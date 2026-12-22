@@ -7,6 +7,7 @@ import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
@@ -147,7 +148,7 @@ public final class WeatherGameTests {
         TestAreas.inEntityTickingArea(helper, origin, 2, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
+            TestBodies.wear(helper, player, TestBodies.LEVIATHAN);
             player.setHealth(player.getMaxHealth());
             player.setYRot(0f);
             player.setXRot(0f);
@@ -165,7 +166,7 @@ public final class WeatherGameTests {
     }
 
     /**
-     * A rock's line takes the first body along it, whichever way each meets the world: from one end a Titan's hit boxes, well before its
+     * A rock's line takes the first body along it, whichever way each meets the world: from one end a leviathan's hit boxes, well before its
      * vanilla box; from the other a Mech's vanilla box (it has no boxes); and a line that stops short of both takes none
      * (perf-debris-query, 2026-12-16: the boxes are walked by a plain loop now, with the same answers).
      */
@@ -174,10 +175,10 @@ public final class WeatherGameTests {
         BlockPos origin = new BlockPos(756_000, 300, 9_000);
         TestAreas.inEntityTickingArea(helper, origin, 3, () -> {
             ServerLevel space = TestPlayers.deepSpace(helper);
-            ServerPlayer titan = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-            com.voidreclaimer.body.Bodies.store(titan, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.TITAN));
-            titan.setYRot(0f);
-            titan.setXRot(0f);
+            ServerPlayer leviathan = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            TestBodies.wear(helper, leviathan, TestBodies.LEVIATHAN);
+            leviathan.setYRot(0f);
+            leviathan.setXRot(0f);
             ServerPlayer mech = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 0.5, origin.getY() + 12.5, origin.getZ() - 29.5);
             com.voidreclaimer.body.Bodies.store(mech, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH));
             double y = origin.getY() + 13.0;
@@ -188,9 +189,9 @@ public final class WeatherGameTests {
                 var fromNorth = com.voidreclaimer.body.BoxCollision.bodyOnLine(space, north, south);
                 var fromSouth = com.voidreclaimer.body.BoxCollision.bodyOnLine(space, south, north);
                 var short_ = com.voidreclaimer.body.BoxCollision.bodyOnLine(space, south, new net.minecraft.world.phys.Vec3(x, y, origin.getZ() - 32.0));
-                TestPlayers.remove(titan);
+                TestPlayers.remove(leviathan);
                 TestPlayers.remove(mech);
-                helper.assertTrue(fromNorth == titan, "from the north the line took " + fromNorth + ", not the Titan's boxes");
+                helper.assertTrue(fromNorth == leviathan, "from the north the line took " + fromNorth + ", not the leviathan's boxes");
                 helper.assertTrue(fromSouth == mech, "from the south the line took " + fromSouth + ", not the Mech's vanilla box");
                 helper.assertTrue(short_ == null, "a line stopping short of both took " + short_);
                 helper.succeed();

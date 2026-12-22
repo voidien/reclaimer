@@ -20,11 +20,11 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Where an Atmospheric Portal sends you. Any portal outside ruined Earth leads to the return gate on the planet (built on
- * first use, at least Ship-sized); the gate leads back out of the portal the trip began at, or to the deep space spawn
+ * first use, at least {@link #MIN_GATE_WIDTH} by {@link #MIN_GATE_HEIGHT} inside); the gate leads back out of the portal the trip began at, or to the deep space spawn
  * when there was none. Both ends put you on the far side of the portal from where you came, a few blocks off its plane.
  */
 public final class PortalTravel {
-    /** The return gate is at least this big, so the Ship can always come home. */
+    /** The return gate is at least this big, so a small block ship can come home from any portal. */
     public static final int MIN_GATE_WIDTH = 12;
     public static final int MIN_GATE_HEIGHT = 6;
     /** Where the return gate stands on the landing area: centered on x = 0, this far along z, one block above the ground. */

@@ -220,6 +220,7 @@ jobs:
           - aJoinedHalfStaysGoneAfterACrash
           - aDockAndAnUndockOutliveACrash
           - anEscapeOutlivesACrash
+          - aMechAndItsColossiOutliveACrash
           - aSalvagedWreckIsNotDoubledByACrash
           - aFabricatorJobSurvivesACrashLikeAChest
           - aFabricatorsOrdersAndPatternsOutliveACrash

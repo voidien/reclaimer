@@ -1762,12 +1762,12 @@ public final class Links {
      * link goes on (as {@link #parkInPlaceOf}).
      */
     /**
-     * A shell put back where the player left it (a hop or a wake), where a ship held them, is given the ship's speed at its spot
+     * A shell put back where the player left it (a hop, a wake or an undock), where a ship held them, is given the ship's speed at its spot
      * ({@code ShipMotion.speedAt}, what a hold reads as the ship's): the rule's next pass takes it at rest on the deck, not at the deck's
      * speed backwards so that it slid along the deck and off (known issue {@code shell-takeover-on-deck}). A ship not loaded here leaves it
      * at rest, as before.
      */
-    private static void movesWithItsShip(BodyHost body, @Nullable HeldOn heldOn) {
+    static void movesWithItsShip(BodyHost body, @Nullable HeldOn heldOn) {
         if (heldOn == null) {
             return;
         }

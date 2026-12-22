@@ -125,6 +125,63 @@ public class FabricatorStorageViewGameTests {
     }
 
     /**
+     * A put goes to the container that already holds the item, though its own is named, before a nearer one that does not; what that one has
+     * no room for goes to the nearer, and so does an item no container holds.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPutGoesToTheChestThatHoldsItBeforeANearerOne(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_606_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            ItemStack named = new ItemStack(Items.COBBLESTONE, 5);
+            named.set(DataComponents.CUSTOM_NAME, Component.literal("Keepsake"));
+            // North is looked at before east.
+            Container near = put(level, pos.north(), Blocks.BARREL, new ItemStack(Items.STICK, 1));
+            Container holder = put(level, pos.east(), Blocks.CHEST, named);
+            helper.assertTrue(StorageLinks.put(level, pos, new ItemStack(Items.COBBLESTONE, 10)).isEmpty() && held(holder, Items.COBBLESTONE) == 15 && held(near, Items.COBBLESTONE) == 0,
+                    "cobblestone should go to the chest that holds some: chest " + held(holder, Items.COBBLESTONE) + " (want 15), nearer barrel " + held(near, Items.COBBLESTONE));
+            for (int slot = 2; slot < holder.getContainerSize(); slot++) {
+                holder.setItem(slot, new ItemStack(Items.STONE, 64));
+            }
+            helper.assertTrue(StorageLinks.put(level, pos, new ItemStack(Items.COBBLESTONE, 64)).isEmpty() && held(holder, Items.COBBLESTONE) == 69 && held(near, Items.COBBLESTONE) == 10,
+                    "what the chest has no room for should go to the barrel: chest " + held(holder, Items.COBBLESTONE) + " (want 69), barrel " + held(near, Items.COBBLESTONE) + " (want 10)");
+            holder.setItem(5, ItemStack.EMPTY);
+            helper.assertTrue(StorageLinks.put(level, pos, new ItemStack(Items.DIAMOND, 3)).isEmpty() && held(near, Items.DIAMOND) == 3,
+                    "an item no container holds should go to the nearest with room: barrel " + held(near, Items.DIAMOND) + ", chest " + held(holder, Items.DIAMOND));
+            tidy(level, pos, null);
+            helper.succeed();
+        });
+    }
+
+    /** A quick take the pockets have room for only in part puts the rest back into the storage: nothing at the feet, and not one item more or less. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aQuickTakeWithFullPocketsPutsTheRestBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_607_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, TestPlayers.deepSpace(helper), pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(pos, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+            Container chest = put(level, pos.east(), Blocks.CHEST, new ItemStack(Items.OAK_PLANKS, 64));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 2, pos.getZ() + 0.5);
+            for (int slot = 0; slot < player.getInventory().items.size(); slot++) {
+                player.getInventory().items.set(slot, new ItemStack(Items.STONE, 64));
+            }
+            // The first slot: a body keeps its later ones shut (InventoryLock).
+            player.getInventory().items.set(0, new ItemStack(Items.OAK_PLANKS, 54));
+            player.openMenu((FabricatorBlockEntity) level.getBlockEntity(pos));
+            FabricatorStorageActionPayload.open(pos).apply(player);
+            boolean took = FabricatorStorageActionPayload.take(pos, new ItemStack(Items.OAK_PLANKS), 64, true).apply(player);
+            int pockets = player.getInventory().countItem(Items.OAK_PLANKS);
+            int dropped = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(6)).size();
+            helper.assertTrue(took && pockets == 64 && held(chest, Items.OAK_PLANKS) == 54 && dropped == 0,
+                    "a quick take of 64 with room for 10: pockets " + pockets + " (want 64), chest " + held(chest, Items.OAK_PLANKS) + " (want 54), dropped stacks " + dropped);
+            player.closeContainer();
+            tidy(level, pos, player);
+            helper.succeed();
+        });
+    }
+
+    /**
      * The tab's actions act only for the open menu and, to take or put, with the tab open: the view is sent at once when it opens and
      * again only when it changes, a take lands in the cursor (onto the same item, never another), a quick take in the inventory, a put
      * from the cursor into the storage, and a number is held to a stack.

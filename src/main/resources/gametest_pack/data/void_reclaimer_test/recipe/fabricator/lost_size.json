@@ -1,0 +1,9 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "result": {
+    "id": "minecraft:echo_shard",
+    "count": 1,
+    "components": {"void_reclaimer:module": {"kind": "utility", "tier": 1, "mass": 0.1, "min_size": "void_reclaimer_test:no_such_size"}}
+  },
+  "inputs": [{"ingredient": {"item": "minecraft:dried_kelp_block"}}]
+}

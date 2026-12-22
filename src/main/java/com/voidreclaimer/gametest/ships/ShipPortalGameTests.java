@@ -7,6 +7,7 @@ import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
 import com.voidreclaimer.earth.AtmosphericPortals;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
@@ -354,7 +355,7 @@ public final class ShipPortalGameTests {
     /**
      * Who crosses the Atmospheric Portal with a ship (known issue crew-ahead-crosses-alone, found in the test client on 2026-11-29, and its
      * review): a body held on the deck is crew though Sable never tracks a held body, but one a field holds in the ship's frame ten blocks
-     * off the hull is not, and a Frigate-sized body held aboard is left behind as too big. The pane leaves a crew member to its ship only
+     * off the hull is not, and a freighter-sized body held aboard is left behind as too big. The pane leaves a crew member to its ship only
      * while the ship is passing through that portal: still beside it, the pane sends it on alone as before, so nobody is kept from the
      * portal by standing on a parked ship. A body held to the world's own blocks, and one floating free, go through by themselves.
      */
@@ -442,22 +443,35 @@ public final class ShipPortalGameTests {
         });
     }
 
+    /** Each message in {@code told} (system chat packets) as "chat KEY", or "bar KEY" for one on the action bar. */
+    private static java.util.List<String> saidKeys(java.util.List<net.minecraft.network.protocol.Packet<?>> told) {
+        java.util.List<String> keys = new java.util.ArrayList<>();
+        for (var packet : told) {
+            if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket said) {
+                String key = said.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words ? words.getKey()
+                        : said.content().getString();
+                keys.add((said.overlay() ? "bar " : "chat ") + key);
+            }
+        }
+        return keys;
+    }
+
     private static void crewAtThePane(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos origin, BlockPos ship, String name,
             ServerSubLevel body) {
         net.minecraft.core.Direction up = net.minecraft.core.Direction.UP;
         Vec3 bow = Vec3.atBottomCenterOf(ship.offset(1, 1, 1));
         ServerPlayer aboard = TestPlayers.survivalInDeepSpace(helper, bow.x, bow.y, bow.z);
         com.voidreclaimer.space.hold.Holds.hold(aboard, body, up, HeldDecks.PULL);
-        ServerPlayer frigate = TestPlayers.survivalInDeepSpace(helper, bow.x - 2, bow.y, bow.z);
-        com.voidreclaimer.body.Bodies.store(frigate, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.SHIP));
-        com.voidreclaimer.space.hold.Holds.hold(frigate, body, up, HeldDecks.PULL);
+        ServerPlayer freighter = TestPlayers.survivalInDeepSpace(helper, bow.x - 2, bow.y, bow.z);
+        com.voidreclaimer.body.Bodies.store(freighter, TestBodies.of(helper, TestBodies.FREIGHTER));
+        com.voidreclaimer.space.hold.Holds.hold(freighter, body, up, HeldDecks.PULL);
         ServerPlayer afield = TestPlayers.survivalInDeepSpace(helper, bow.x, bow.y + 10, bow.z - 4);
         com.voidreclaimer.space.hold.Holds.hold(afield, body, up, HeldDecks.PULL);
         ServerPlayer grounded = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 3.5, origin.getY() + 1, origin.getZ() + 0.5);
         com.voidreclaimer.space.hold.Holds.holdInWorld(grounded, up, HeldDecks.PULL, com.voidreclaimer.space.hold.HoldRule.axis(up));
         ServerPlayer free = TestPlayers.survivalInDeepSpace(helper, origin.getX() + 5.5, origin.getY() + 1, origin.getZ() + 0.5);
-        ServerPlayer[] all = {aboard, frigate, afield, grounded, free};
-        String[] names = {"aboard", "frigate", "afield", "grounded", "free"};
+        ServerPlayer[] all = {aboard, freighter, afield, grounded, free};
+        String[] names = {"aboard", "freighter", "afield", "grounded", "free"};
         BlockPos pane = origin.east(1).above(1);
         var paneState = space.getBlockState(pane);
         boolean lit = paneState.is(ModBlocks.ATMOSPHERIC_PORTAL.get());
@@ -465,10 +479,17 @@ public final class ShipPortalGameTests {
                 .map(p -> names[java.util.Arrays.asList(all).indexOf(p)]).toList().toString();
         // The held ones are crew only by our own count: Sable must not already track them, or the count is not what is tested.
         AeronauticsGameTests.assertUntracked(helper, aboard, "the body held on the deck");
-        AeronauticsGameTests.assertUntracked(helper, frigate, "the Frigate-sized body held on the deck");
+        AeronauticsGameTests.assertUntracked(helper, freighter, "the freighter-sized body held on the deck");
         var crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, body);
         var across = new java.util.ArrayList<>(crew);
+        // What the crossing tells each: the one it leaves is told the vessel went without it, never the pane's words, which send it down aboard one.
+        var toldFreighter = TestPlayers.recordPackets(freighter, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+        var toldAboard = TestPlayers.recordPackets(aboard, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
         com.voidreclaimer.earth.ShipPortalTravel.leaveTheTooBig(space, across);
+        java.util.List<String> leftWords = saidKeys(toldFreighter);
+        java.util.List<String> crewWords = saidKeys(toldAboard);
+        TestPlayers.stopRecording(freighter);
+        TestPlayers.stopRecording(aboard);
         // The pane's own test of whether it sets each on its way: with the ship still beside it, then moving through it.
         java.util.function.Supplier<String> sent = () -> {
             StringBuilder out = new StringBuilder();
@@ -494,10 +515,12 @@ public final class ShipPortalGameTests {
         }
         command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
         helper.assertTrue(lit, "no pane to stand in: " + facts);
-        helper.assertTrue(crew.contains(aboard) && crew.contains(frigate), "a body held on the deck is not its crew, so a crossing would leave it behind: " + facts);
+        helper.assertTrue(crew.contains(aboard) && crew.contains(freighter), "a body held on the deck is not its crew, so a crossing would leave it behind: " + facts);
         helper.assertTrue(!crew.contains(afield), "a body a field holds ten blocks off the hull is counted as crew, and would be set down off the arrived hull: " + facts);
         helper.assertTrue(!crew.contains(grounded) && !crew.contains(free), "a body not aboard is counted as crew: " + facts);
-        helper.assertTrue(across.contains(aboard) && !across.contains(frigate), "the crossing should take the held body and leave the Frigate, too big for the portal: " + facts);
+        helper.assertTrue(across.contains(aboard) && !across.contains(freighter), "the crossing should take the held body and leave the freighter, too big for the portal: " + facts);
+        helper.assertTrue(leftWords.equals(java.util.List.of("chat message.void_reclaimer.ship_portal.left_behind")) && crewWords.isEmpty(),
+                "the body left behind should be told in the chat that the vessel went without it, and the crew nothing: " + leftWords + ", crew " + crewWords);
         helper.assertTrue(still.startsWith("aboard sent"), "the pane keeps a body on a ship that is not passing through: " + facts);
         helper.assertTrue(passing.startsWith("aboard kept"), "the pane sent a body held aboard its ship passing through on alone: " + facts);
         helper.assertTrue(passing.contains("afield sent") && passing.contains("grounded sent") && passing.contains("free sent"),
