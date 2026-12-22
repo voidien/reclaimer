@@ -2,7 +2,7 @@
 - A new block, step 5 of the storage sorting plan: a thin dark steel plate that goes on any face of a container, with Create's own filter slot in the middle. **It sorts nothing yet**; the next PR makes the Fabricator and the player's unloading read it.
 - The whole face takes a click. A plain item is shown and stays in the hand. A List, Attribute or Package Filter goes into the plate as the real item, comes back out with an empty hand, and drops once when the plate is broken.
 - A wrench flips the overflow mark, also on the slot itself; the rim turns from cyan to brass and the action bar says "Overflow: on" or "Overflow: off". Sneaking with a wrench picks the plate up.
-- It costs what the Storage Link Cable costs (1 plate, 4 Metallic and 4 Silicate dust for four) and opens at First Dust.
+- It costs what the Storage Link Cable costs (1 plate, 2 Metallic and 4 Silicate dust for four, or 4 and 4 without a plate) and opens at First Dust.
 - It stays where it is when its container goes. A station takes it along with its filter and mark, turned with the hull, and a Create contraption takes it with the block it is on.
 - A filter of a mod that is gone is kept as saved, and the plate's own item carries it (extensibility rule 9).
 - Computers: `getFilter`, `setFilter`, `clearFilter`, `isOverflow`, `setOverflow` (`docs/CC_PERIPHERALS.md`, "Storage Label"). They never replace a real filter.
