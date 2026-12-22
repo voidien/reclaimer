@@ -175,7 +175,7 @@ class BodyStatsTest {
         assertEquals(16, mech.sockets().size(), "15 + the optional back socket");
         assertEquals(31, freighter.sockets().size());
         Chassis diver = BuiltinBodies.CHASSIS.get(BuiltinBodies.DIVER);
-        assertEquals(8, diver.sockets().size());
+        assertEquals(9, diver.sockets().size(), "8 + the hatch for a pack");
         for (Chassis chassis : List.of(drone, diver, mech, freighter)) {
             Set<String> ids = chassis.sockets().stream().map(Socket::id).collect(Collectors.toSet());
             assertEquals(chassis.sockets().size(), ids.size(), "socket ids unique");

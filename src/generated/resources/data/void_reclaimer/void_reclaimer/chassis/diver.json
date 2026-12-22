@@ -131,6 +131,20 @@
         5.5,
         4.5
       ]
+    },
+    {
+      "parent": "suit",
+      "accepts": [
+        "void_reclaimer:pack"
+      ],
+      "area": "back",
+      "extra": true,
+      "id": "pack",
+      "pivot": [
+        0.0,
+        3.9,
+        5.1
+      ]
     }
   ],
   "walks": true
