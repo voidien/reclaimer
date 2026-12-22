@@ -279,6 +279,9 @@ for k, (d, c) in fluids.items():
     item(G, k + '_bucket', 'vanilla-style iron bucket filled with ' + d,
          'Keep the vanilla bucket shape; only the contents change. Fluid tint in code: ' + c + '.')
 
+item(G, 'dust_bucket', 'vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it',
+     'Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind\'s colour. Now NeoForge\'s bucket model.')
+
 # ---------- blocks ----------
 G = 'Blocks'
 def block(asset, rel, desc, tile='yes', notes='', phase='now', model=''):

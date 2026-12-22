@@ -128,7 +128,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "belt"));
         // A right-click with a bucket pours into these or fills from them (machine/HandFeeding): Create's Spout takes none of its own,
         // and its Fluid Tank only a creative player's.
-        tag(com.voidreclaimer.registry.ModTags.FILLED_BY_CLICK).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "spout"))
+        tag(com.voidreclaimer.registry.ModTags.FILLED_BY_CLICK).add(com.voidreclaimer.registry.ModBlocks.DUST_TANK.get()).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "spout"))
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "fluid_tank"));
         // Our machines with screens, which open from afar over the network; a pack can add its own (far machine screens).
         tag(ModBlocks.FAR_SCREENS).add(ModBlocks.FABRICATOR.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),

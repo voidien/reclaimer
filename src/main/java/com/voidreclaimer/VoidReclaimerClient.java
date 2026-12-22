@@ -271,6 +271,13 @@ public final class VoidReclaimerClient {
     /** The Test Starship item uses vanilla's spawn egg model: brass shell, cyan spots. */
     private static void onRegisterItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
         event.register((stack, layer) -> layer == 0 ? 0xFFBF8B3A : 0xFF2FC0E0, com.voidreclaimer.registry.ModItems.TEST_STARSHIP.get());
+        // A Dust Bucket's dust, the model's second layer, in its kind's colour, solid (the fluid's own tint is see-through).
+        event.register((stack, layer) -> {
+            var level = net.minecraft.client.Minecraft.getInstance().level;
+            var kind = stack.get(com.voidreclaimer.registry.ModDataComponents.DUST_KIND.get());
+            return layer != 1 || level == null || kind == null ? 0xFFFFFFFF
+                    : 0xFF000000 | com.voidreclaimer.dust.DustKinds.color(level.registryAccess(), kind);
+        }, com.voidreclaimer.registry.ModItems.DUST_BUCKET.get());
     }
 
     /** A ship light's face takes its dye's colour, brighter while it shines ({@link com.voidreclaimer.hull.LightTint}); the models carry tint index 0 on it. */

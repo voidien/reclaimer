@@ -117,6 +117,9 @@ public final class ModItems {
     public static final DeferredItem<ModuleItem> GYRO_STABILISER = module("gyro_stabiliser", ModuleStats.utility(3, 0.5f, Optional.of(BuiltinBodies.SHIP_SIZE), new ModuleStats.Stabiliser(0.2f)));
     public static final DeferredItem<ModuleItem> ION_SHIELDING = module("ion_shielding", ModuleStats.utility(2, 0.3f, new ModuleStats.IonShield(1f)));
     public static final DeferredItem<Item> ION_SHIELD_UPGRADE = ITEMS.<Item>registerItem("ion_shield_upgrade", DescribedItem::new, new Item.Properties().stacksTo(16));
+    /** A bucket of dust of one kind ({@code void_reclaimer:dust_kind} on the stack): filled from a pool, a tank or a Spout, never crafted. */
+    public static final DeferredItem<com.voidreclaimer.dust.DustBucketItem> DUST_BUCKET = ITEMS.registerItem("dust_bucket",
+            com.voidreclaimer.dust.DustBucketItem::new, new Item.Properties().craftRemainder(net.minecraft.world.item.Items.BUCKET).stacksTo(1));
     public static final DeferredItem<Item> FILTER_CARTRIDGE = ITEMS.<Item>registerItem("filter_cartridge", DescribedItem::new, new Item.Properties().stacksTo(16));
 
     /** Cosmetic modules: no stats; drawn in Phase 5b. */

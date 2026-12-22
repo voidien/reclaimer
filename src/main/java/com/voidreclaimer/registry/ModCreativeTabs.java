@@ -219,6 +219,9 @@ public final class ModCreativeTabs {
                 for (var fluid : ModFluids.ALL) {
                     output.accept(fluid.bucket().get());
                 }
+                // A bucket of every kind of dust there is, a pack's too.
+                parameters.holders().lookup(com.voidreclaimer.api.VoidReclaimerRegistries.DUST_KIND).ifPresent(kinds ->
+                        kinds.listElementIds().forEach(kind -> output.accept(com.voidreclaimer.dust.DustBucketItem.of(kind.location()))));
                 output.accept(ModItems.TEST_STARSHIP.get());
             })
             .build());
