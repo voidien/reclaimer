@@ -409,7 +409,7 @@ final class BodyPanel {
     /**
      * The room for a fitted section's name in details {@code rightWidth} wide: from past its icon to a space short of its [Remove]
      * ({@code removeWidth} wide, drawn 2 px in from the right; 0 when the section can't be removed), or to the right margin. A longer name
-     * is cut with "..." there: "Titan Sensor Array" ran 6 px under [Remove] in the Body tab's 150 px.
+     * is cut with "..." there: a section's name of 18 letters ran 6 px under [Remove] in the Body tab's 150 px.
      */
     static int sectionNameRoom(int rightWidth, int removeWidth) {
         int end = removeWidth > 0 ? rightWidth - 2 - removeWidth - NAME_GAP : rightWidth - 2;
@@ -500,7 +500,7 @@ final class BodyPanel {
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.inventory", com.voidreclaimer.body.InventoryLock.openSlots(player)), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.tier", stats.coreTier()), Kit.TEXT);
-        // A Ship and up turns as fast as its weight lets it; a smaller body faces where it looks, so it has no line.
+        // A body that turns with its weight turns as fast as its weight lets it; a smaller body faces where it looks, so it has no line.
         double turn = com.voidreclaimer.body.BodyTurning.limits().degreesPerSecond(stats);
         if (Double.isFinite(turn)) {
             ty += 10;

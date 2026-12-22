@@ -56,7 +56,7 @@ class AssemblyCameraTest {
     void theGridKeepsItsLinesApartAtAnyZoom() {
         assertEquals(1, AssemblyCamera.gridStep(40, 12), "close up: a line a block");
         assertEquals(2, AssemblyCamera.gridStep(8, 12));
-        assertEquals(16, AssemblyCamera.gridStep(1, 12), "a Titan fills the view: wide lines");
+        assertEquals(16, AssemblyCamera.gridStep(1, 12), "a leviathan fills the view: wide lines");
         assertTrue(AssemblyCamera.gridStep(1.0E-4, 12) <= 1024, "never loops forever on a tiny scale");
     }
 

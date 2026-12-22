@@ -15,7 +15,7 @@ import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.cache.object.GeoQuad;
 import software.bernie.geckolib.cache.object.GeoVertex;
 
-/** How far a body's model reaches from its origin, so a view can fit any body from the Drone to the Titan, and how long it is. */
+/** How far a body's model reaches from its origin, so a view can fit any body from the Drone to the biggest, and how long it is. */
 public final class BodyBounds {
     /** Room for a section whose model is missing. */
     private static final float SECTION_ROOM = 1f;

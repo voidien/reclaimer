@@ -29,7 +29,7 @@ public final class StatDelta {
     public record TurnLimits(double factor, double slowest, double fastest) {
         public static final TurnLimits DEFAULT = new TurnLimits(BodyHeading.TURN_FACTOR, BodyHeading.SLOWEST_TURN, BodyHeading.FASTEST_TURN);
 
-        /** How fast {@code stats} turns, in degrees a second; infinite for a body below the Ship, whose heading is its view. */
+        /** How fast {@code stats} turns, in degrees a second; infinite for a body that turns without weight, whose heading is its view. */
         public double degreesPerSecond(BodyStats stats) {
             return BodyHeading.degreesPerTick(stats, factor, slowest, fastest) * TICKS_PER_SECOND;
         }
@@ -52,7 +52,7 @@ public final class StatDelta {
 
     /**
      * The stats that differ, in a fixed order; none when the part changes nothing. The turn is the speed the body turns at in degrees a
-     * second, from its turn rate and its mass together, so a heavy part shows it slowing the turn; a body below the Ship has none.
+     * second, from its turn rate and its mass together, so a heavy part shows it slowing the turn; a body that turns without weight has none.
      */
     public static List<Row> between(BodyStats before, BodyStats after, TurnLimits turn) {
         List<Row> rows = new ArrayList<>();

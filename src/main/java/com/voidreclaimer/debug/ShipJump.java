@@ -51,7 +51,7 @@ public final class ShipJump {
 
     /**
      * {@code debug shiplevel}: puts {@code ship} back as it was built, unturned, where it is, and stops it: the camera check's held cases
-     * leave the scene ship turned by their spins, and a Titan never stood on a deck left 137° over (camera-harness, 2026-12-14).
+     * leave the scene ship turned by their spins, and a 61-block body never stood on a deck left 137° over (camera-harness, 2026-12-14).
      */
     public static void level(ServerSubLevel ship) {
         ShipSpeed.spin(ship, Vec3.ZERO);

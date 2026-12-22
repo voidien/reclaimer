@@ -128,7 +128,7 @@ public final class Docks {
         if (!BodyRules.coreRuns(whole.stats().coreTier(), frameBody)) {
             return new Gate(Links.Result.CORE_TOO_WEAK, whole, null);
         }
-        // A frame parked on a deck gives the two its place there, still parked, as a half does when a body joins up.
+        // A frame parked on a deck gives the two its place there, still parked.
         Hold hold = Holds.of(frame);
         Vec3 spot = null;
         if (hold != null && hold.big()) {
@@ -283,19 +283,9 @@ public final class Docks {
         BodyData frameBody = whole.withDocked(null);
         BodyStats innerStats = Bodies.preview(inner, player.registryAccess()).stats();
         BodyStats frameStats = Bodies.preview(frameBody, player.registryAccess()).stats();
-        int open = innerStats.inventorySlots();
         Inventory inventory = player.getInventory();
-        ListTag all = new ListTag();
-        inventory.save(all);
-        ListTag left = new ListTag();
         List<Integer> leaving = new java.util.ArrayList<>();
-        for (Tag entry : all) {
-            int slot = ((CompoundTag) entry).getByte("Slot") & 255;
-            if (slot >= open && slot < MAIN) {
-                left.add(entry.copy());
-                leaving.add(slot);
-            }
-        }
+        ListTag left = beyond(player, innerStats.inventorySlots(), leaving);
         float frameEnergy = Math.min(dock.map(LinkState.Dock::frameEnergy).orElse(0f), frameStats.energyCapacity());
         // The frame's own tether and effects, set aside at the dock (L76); a dock from before they were kept has none.
         ListTag frameEffects = new ListTag();
@@ -355,7 +345,24 @@ public final class Docks {
         }
         Links.saveNow(player.server);
         Links.tell(new BodyDockEvent.Undocked(player, id, wrecked));
+        // A docked body that is gone is no better to go on in than its frame was.
+        GoneBodies.goOn(player);
         return true;
+    }
+
+    /** What {@code player} carries in the inventory rows past the first {@code open} slots, as saved, with those slots added to {@code leaving}. */
+    static ListTag beyond(ServerPlayer player, int open, List<Integer> leaving) {
+        ListTag all = new ListTag();
+        player.getInventory().save(all);
+        ListTag left = new ListTag();
+        for (Tag entry : all) {
+            int slot = ((CompoundTag) entry).getByte("Slot") & 255;
+            if (slot >= open && slot < MAIN) {
+                left.add(entry.copy());
+                leaving.add(slot);
+            }
+        }
+        return left;
     }
 
     /**

@@ -92,7 +92,7 @@ public final class Bodies {
     }
 
     private static BodyData starter(java.util.function.UnaryOperator<ItemStack> mark) {
-        Map<String, ItemStack> sections = BodyMigration.basicSections(BuiltinBodies.DRONE);
+        Map<String, ItemStack> sections = BasicSections.of(BuiltinBodies.DRONE);
         sections.replaceAll((socket, stack) -> mark.apply(stack));
         return new BodyData("hull", sections, Map.of(
                 new BodyData.Mount("hull", ModuleKind.CORE, 0), mark.apply(new ItemStack(ModItems.CORE_MK1.get())),
@@ -117,7 +117,7 @@ public final class Bodies {
     public static BodyData preset(ResourceKey<Chassis> key, boolean full) {
         ResourceKey<Chassis> chassisKey = BuiltinBodies.CHASSIS.containsKey(key) ? key : BuiltinBodies.DRONE;
         Chassis chassis = BuiltinBodies.CHASSIS.get(chassisKey);
-        Map<String, ItemStack> sections = BodyMigration.basicSections(chassisKey);
+        Map<String, ItemStack> sections = BasicSections.of(chassisKey);
         if (chassisKey.equals(BuiltinBodies.MECH)) {
             sections.put("back", new ItemStack(ModItems.ROTOR_ARM.get())); // the jetpack: a Drone rotor arm
         }
@@ -199,12 +199,9 @@ public final class Bodies {
         return new BodyData(chassis.coreSocket(), sections, modules, 0, Cosmetics.DEFAULT, List.of());
     }
 
-    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Ship, Shuttle and Colossus: Mk III, Titan: Mk IV). */
+    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Colossus: Mk III). */
     private static net.minecraft.world.item.Item presetCore(ResourceKey<Chassis> chassis, boolean full) {
-        if (chassis.equals(BuiltinBodies.TITAN)) {
-            return ModItems.CORE_MK4.get();
-        }
-        if (chassis.equals(BuiltinBodies.SHIP) || chassis.equals(BuiltinBodies.SHUTTLE) || chassis.equals(BuiltinBodies.COLOSSUS)) {
+        if (chassis.equals(BuiltinBodies.COLOSSUS)) {
             return ModItems.CORE_MK3.get();
         }
         // The Mech's own parts are tier 2; its data declares the same core (ModDatapackProvider.mechBasicBody).
@@ -333,33 +330,29 @@ public final class Bodies {
                 return chassis;
             }
         }
-        return halfOn(access, body.coreSocket()).orElse(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE));
+        return BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE);
     }
 
     /**
-     * The chassis {@code body}'s core section names, if it names one: what a frame's {@code docks} list is read against (the modular body). A
-     * half of a bigger body names none.
+     * Whether nobody can say what {@code body} is any more: it has no core section the game can read, or one of a chassis that has gone with
+     * its mod or datapack. {@link #chassis} reads it as a Drone, so that it loads, but it is not one: it is never fitted to that layout, and
+     * its player goes on in another body ({@code link.GoneBodies}).
+     */
+    public static boolean coreGone(RegistryAccess access, BodyData body) {
+        SectionStats core = Parts.section(body.core());
+        if (core == null || !core.isCore()) {
+            return true;
+        }
+        return core.chassis().filter(key -> !key.equals(BuiltinBodies.DRONE) && layouts(access).apply(key) == null).isPresent();
+    }
+
+    /**
+     * The chassis {@code body}'s core section names, if it names one: what a frame's {@code docks} list is read against (the modular
+     * body).
      */
     public static java.util.Optional<ResourceKey<Chassis>> chassisKey(BodyData body) {
         SectionStats core = Parts.section(body.core());
         return core == null ? java.util.Optional.empty() : core.chassis();
-    }
-
-    /** The part that can fly apart from {@code body}, if a body of its kind has one. */
-    public static java.util.Optional<Chassis> half(RegistryAccess access, BodyData body) {
-        com.voidreclaimer.api.body.SectionStats core = Parts.section(body.section(body.coreSocket()));
-        if (core == null || core.chassis().isEmpty()) {
-            return java.util.Optional.empty();
-        }
-        String whole = core.chassis().get().location().getPath();
-        return access.registry(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).stream().flatMap(net.minecraft.core.Registry::stream)
-                .filter(chassis -> chassis.halfOf().filter(whole::equals).isPresent()).findFirst();
-    }
-
-    /** The part of a bigger body whose core socket is {@code socket}: a part has no core section to say what it is. */
-    private static java.util.Optional<Chassis> halfOn(RegistryAccess access, String socket) {
-        return access.registry(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).stream().flatMap(net.minecraft.core.Registry::stream)
-                .filter(chassis -> chassis.halfOf().isPresent() && chassis.coreSocket().equals(socket)).findFirst();
     }
 
     static Function<ResourceKey<SizeClass>, SizeClass> sizes(RegistryAccess access) {
@@ -666,6 +659,11 @@ public final class Bodies {
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             BodyData body = data(player);
+            if (coreGone(player.registryAccess(), body)) {
+                // Fitted to the Drone it is read as, it would come apart. It is left behind whole instead (link.GoneBodies).
+                apply(player);
+                return;
+            }
             BodyRules.Change normalized = BodyRules.normalize(body, chassis(player.registryAccess(), body));
             if (!normalized.returned().isEmpty()) {
                 store(player, normalized.body().plusPending(normalized.returned()));
@@ -682,7 +680,7 @@ public final class Bodies {
         }
     }
 
-    /** Hands out items that left the body without an inventory at hand (save migration, layout changes). */
+    /** Hands out items that left the body without an inventory at hand (layout changes, a part kept as saved that reads again). */
     @SubscribeEvent
     static void onPlayerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player && !data(player).pending().isEmpty()) {

@@ -663,7 +663,7 @@ public final class Holds {
      * none of the ship's blocks, then a real gap more where there is room. A small body's world-upright box is in a turned deck, so it is
      * lifted. A parked big body has that box too, which vanilla's move and Sable's collision go by, and its own boxes, let go as they stood
      * resting on the deck within a hair: it is lifted until both are clear and given the gap even when it needs no lift. The lift went by
-     * the upright box alone before (known issue L44), which stood a fin's depth above the deck for a Frigate, so a big body was let go
+     * the upright box alone before (known issue L44), which stood a fin's depth above the deck for a body with a fin under it, so a big body was let go
      * touching a deck that could move into it on the next tick. The ship's blocks are gathered once, over the whole of the lift.
      */
     private static void liftClear(Entity entity, Hold hold, Pose3dc pose) {
@@ -722,7 +722,7 @@ public final class Holds {
 
     /**
      * {@link #lift(List, List, Vec3, boolean, double)}, going {@code coarse} at a time to the first lift that clears, then back over the
-     * stretch before it {@link #LIFT_STEP} at a time, so a long sweep (a Titan's whole height, {@link #setDownClear}) asks a few dozen lifts
+     * stretch before it {@link #LIFT_STEP} at a time, so a long sweep (a 61-block body's whole height, {@link #setDownClear}) asks a few dozen lifts
      * rather than hundreds. With {@code coarse} a whole number of fine steps, it finds the lift stepping finely all the way would, but
      * where a gap between blocks narrower than {@code coarse} would clear sooner: that it steps over, to where the boxes are clear past it.
      * {@code coarse} of {@link #LIFT_STEP} or less steps finely all the way, as a let-go does.
@@ -1255,7 +1255,7 @@ public final class Holds {
 
     /**
      * Whether a big body may be parked in {@code frame} where it is (plan step 6.1b, the page's {@code big-fit}): its size class parks
-     * aboard ({@code SizeClass.parksAboard}; the Shuttle's), and stood flat on the frame's face, pointing the way it points, every corner
+     * aboard ({@code SizeClass.parksAboard}), and stood flat on the frame's face, pointing the way it points, every corner
      * of its boxes is inside one of the frame's plane fields that pull it now and no box is in a block, the ship's or the world's
      * ({@link BigBoxes#fits}). Returns how far along the face's up to lift it first (the least of {@link #PARK_LIFTS} that fits), or NaN
      * where it doesn't fit: it stays a flyer with its thrusters off, and only feels the pull.
@@ -1309,8 +1309,8 @@ public final class Holds {
     }
 
     /**
-     * Where a body built as {@code whole} would stand parked in {@code parked}'s place (the owner's answer {@code n1117f-titan-join-place}:
-     * a Titan's halves joined take the parked half's place): on the face its hold stands on, at its feet and its yaw in the frame, lifted
+     * Where a body built as {@code whole} would stand parked in {@code parked}'s place (a dock and an undock
+     * take the parked frame's place, {@code link/Docks}): on the face its hold stands on, at its feet and its yaw in the frame, lifted
      * along that face's up by the least of {@link #PARK_LIFTS} where it fits as {@link #parkLift} has it. Null where it fits nowhere, or
      * where {@code parked} isn't a parked big body whose frame is here.
      */
@@ -1491,7 +1491,7 @@ public final class Holds {
 
     /**
      * How far at a time {@link #setDownClear} sweeps before it steps back finely ({@link #lift(List, List, Vec3, boolean, double, double)}):
-     * a Titan's sweep runs its whole height, 18 blocks and more, which the fine step alone took about 900 lifts over.
+     * a 61-block body's sweep runs its whole height, 18 blocks and more, which the fine step alone took about 900 lifts over.
      */
     private static final double SET_DOWN_STEP = 12 * LIFT_STEP;
 

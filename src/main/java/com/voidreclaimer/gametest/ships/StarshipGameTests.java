@@ -19,16 +19,12 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Phase 10: the Starship milestone (one item from each nebula chain) and the Ship section recipes it unlocks. */
+/** Phase 10: the Starship milestone (one item from each nebula chain) and the Colossus recipes it unlocks. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class StarshipGameTests {
     private StarshipGameTests() {}
 
-    private static final ResourceLocation SHIP_KEEL = VoidReclaimer.id("replicator/ship_keel");
-    private static final ResourceLocation SHIP_CORE_KIT = VoidReclaimer.id("replicator/ship_core_kit");
-    private static final ResourceLocation SHUTTLE_HULL = VoidReclaimer.id("replicator/shuttle_hull");
-    private static final ResourceLocation SHUTTLE_KIT = VoidReclaimer.id("replicator/shuttle_core_kit");
     private static final ResourceLocation COLOSSUS_TORSO = VoidReclaimer.id("replicator/colossus_torso");
     private static final ResourceLocation COLOSSUS_KIT = VoidReclaimer.id("replicator/colossus_core_kit");
 
@@ -73,16 +69,12 @@ public final class StarshipGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shipRecipesWaitForTheStarshipMilestone(GameTestHelper helper) {
+    public static void colossusRecipesWaitForTheStarshipMilestone(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 88_020.5, 80, 0.5);
         try {
             Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
             Replicator.checkMilestones(player);
             player.setData(ModAttachments.DUST, DustData.of(1000, 1000, 1000, 1000));
-            helper.assertTrue(Replicator.queue(player, SHIP_KEEL) == ReplicatorLogic.QueueResult.LOCKED, "keel unlocked before the milestone");
-            helper.assertTrue(Replicator.queue(player, SHIP_CORE_KIT) == ReplicatorLogic.QueueResult.LOCKED, "core kit unlocked before the milestone");
-            helper.assertTrue(Replicator.queue(player, SHUTTLE_HULL) == ReplicatorLogic.QueueResult.LOCKED, "shuttle hull unlocked before the milestone");
-            helper.assertTrue(Replicator.queue(player, SHUTTLE_KIT) == ReplicatorLogic.QueueResult.LOCKED, "shuttle kit unlocked before the milestone");
             helper.assertTrue(Replicator.queue(player, COLOSSUS_TORSO) == ReplicatorLogic.QueueResult.LOCKED, "colossus torso unlocked before the milestone");
             helper.assertTrue(Replicator.queue(player, COLOSSUS_KIT) == ReplicatorLogic.QueueResult.LOCKED, "colossus kit unlocked before the milestone");
 
@@ -91,17 +83,6 @@ public final class StarshipGameTests {
             give(player, ModMaterials.HIGH_EFFICIENCY_SOLAR_CELL.get());
             give(player, ModMaterials.MICRO_ALLOY_SHEET.get());
             Replicator.checkMilestones(player);
-            // The sections take components (a keel 8 plates and a power cell, the kit the sum of its three, a shuttle hull 6 plates and a cell).
-            give(player, ModMaterials.PLATE.get(), 8);
-            give(player, ModMaterials.POWER_CELL.get(), 1);
-            helper.assertTrue(Replicator.queue(player, SHIP_KEEL) == ReplicatorLogic.QueueResult.QUEUED, "keel still locked");
-            give(player, ModMaterials.PLATE.get(), 10);
-            give(player, ModMaterials.POWER_CELL.get(), 1);
-            give(player, ModMaterials.CIRCUIT.get(), 3);
-            helper.assertTrue(Replicator.queue(player, SHIP_CORE_KIT) == ReplicatorLogic.QueueResult.QUEUED, "core kit still locked");
-            give(player, ModMaterials.PLATE.get(), 6);
-            give(player, ModMaterials.POWER_CELL.get(), 1);
-            helper.assertTrue(Replicator.queue(player, SHUTTLE_HULL) == ReplicatorLogic.QueueResult.QUEUED, "shuttle hull still locked");
             // The Colossus's torso takes 6 plates and a cell, its kit 10 plates, a cell and 2 circuits (the sum of the torso, the pelvis and the head).
             give(player, ModMaterials.PLATE.get(), 6);
             give(player, ModMaterials.POWER_CELL.get(), 1);
@@ -185,14 +166,14 @@ public final class StarshipGameTests {
         }
     }
 
-    /** The Titan's sections and Core Mk IV wait for the Titan milestone (a Dyson tier for now); Core Mk III waits for the Starship. */
+    /** Core Mk IV waits for the third Dyson tier and takes Void Alloy; Core Mk III waits for the Starship. */
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void titanAndCoreRecipesWaitForTheirMilestones(GameTestHelper helper) {
+    public static void coreRecipesWaitForTheirMilestones(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 88_060.5, 80, 0.5);
         try {
             Replicator.checkMilestones(player);
             player.setData(ModAttachments.DUST, DustData.of(100_000, 100_000, 100_000, 100_000));
-            for (String recipe : java.util.List.of("titan_saucer", "titan_nacelle", "titan_core_kit", "core_mk4", "core_mk3")) {
+            for (String recipe : java.util.List.of("core_mk4", "core_mk3")) {
                 helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/" + recipe)) == ReplicatorLogic.QueueResult.LOCKED,
                         recipe + " unlocked too early");
             }
@@ -202,14 +183,13 @@ public final class StarshipGameTests {
             give(player, com.voidreclaimer.registry.ModMaterials.CIRCUIT.get());
             player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.PLATE.get(), 2));
             helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/core_mk3")) == ReplicatorLogic.QueueResult.QUEUED, "Core Mk III still locked");
-            helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/titan_saucer")) == ReplicatorLogic.QueueResult.LOCKED,
-                    "the Starship milestone must not open the Titan");
+            helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/core_mk4")) == ReplicatorLogic.QueueResult.LOCKED,
+                    "the Starship milestone must not open Core Mk IV");
             Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.DYSON_TIER_3));
-            helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/titan_saucer")) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "a Titan saucer took no Void Alloy");
-            player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get(), 10));
-            helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/titan_saucer")) == ReplicatorLogic.QueueResult.QUEUED, "Titan saucer still locked");
+            helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/core_mk4")) == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS, "Core Mk IV took no Void Alloy");
+            player.getInventory().add(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get(), 2));
             helper.assertTrue(Replicator.queue(player, VoidReclaimer.id("replicator/core_mk4")) == ReplicatorLogic.QueueResult.QUEUED, "Core Mk IV still locked");
-            helper.assertTrue(player.getInventory().countItem(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get()) == 0, "the jobs left Void Alloy behind");
+            helper.assertTrue(player.getInventory().countItem(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get()) == 0, "the job left Void Alloy behind");
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
@@ -220,8 +200,7 @@ public final class StarshipGameTests {
     @GameTest(template = "empty", timeoutTicks = 60)
     public static void everyTopTierPartTakesVoidAlloy(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
-        for (String name : java.util.List.of("core_mk4", "solar_core_mk4", "titan_saucer", "titan_neck", "titan_bridge", "titan_sensor_array", "titan_deflector",
-                "titan_bay_door", "titan_pylon", "titan_nacelle", "titan_core_kit")) {
+        for (String name : java.util.List.of("core_mk4", "solar_core_mk4")) {
             var recipe = (com.voidreclaimer.replicator.ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/" + name)).orElseThrow().value();
             helper.assertTrue(recipe.inputs().stream().anyMatch(input -> input.test(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.VOID_ALLOY.get(), input.count()))),
                     name + " takes no Void Alloy: " + recipe.inputs());

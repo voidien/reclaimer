@@ -42,7 +42,7 @@ public final class SystemsLogGameTests {
 
     /**
      * The first look logs the frame and its sensors; a sensor fitted later goes at the end, once; a new frame size goes in too, and what
-     * left the body stays logged, and a Titan's half logs the titan. Each new entry fires its event. The log survives a rejoin through the
+     * left the body stays logged, and a body is logged by its size class, not its chassis. Each new entry fires its event. The log survives a rejoin through the
      * player file, an id no item has any more included, and a death.
      */
     @GameTest(template = "empty")
@@ -80,13 +80,14 @@ public final class SystemsLogGameTests {
         helper.assertTrue(SystemsLog.data(player).has(SystemKind.FRAME, mech), "a new frame size is not logged: " + SystemsLog.data(player));
         helper.assertTrue(SystemsLog.data(player).has(SystemKind.SENSOR, scanner), "a sensor no longer fitted left the log");
 
-        // A half of a Titan is logged by its size class, the titan, never by the half's own chassis.
-        Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN_DRIVE));
+        // The test pack's tripod is of the size class tiny: it is logged by that, never by its own chassis.
+        ResourceLocation tripod = ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tripod");
+        com.voidreclaimer.gametest.TestBodies.wear(helper, player, net.minecraft.resources.ResourceKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS, tripod));
         SystemsLog.check(player);
-        helper.assertTrue(SystemsLog.data(player).has(SystemKind.FRAME, BuiltinBodies.TITAN_SIZE.location()),
-                "the Titan's drive half did not log the titan: " + SystemsLog.data(player));
-        helper.assertTrue(!SystemsLog.data(player).has(SystemKind.FRAME, BuiltinBodies.TITAN_DRIVE.location()),
-                "the Titan's drive half logged its chassis: " + SystemsLog.data(player));
+        helper.assertTrue(SystemsLog.data(player).has(SystemKind.FRAME, ResourceLocation.fromNamespaceAndPath(GameTestPack.NAMESPACE, "tiny")),
+                "the tripod did not log its size class: " + SystemsLog.data(player));
+        helper.assertTrue(!SystemsLog.data(player).has(SystemKind.FRAME, tripod),
+                "the tripod logged its chassis: " + SystemsLog.data(player));
         // Each new entry fired its event once, in the log's order.
         List<String> fired = SystemsLog.data(player).online().stream().map(e -> e.kind().getSerializedName() + " " + e.id()).toList();
         helper.assertTrue(fired.equals(TestEventListeners.ONLINE.get(player.getUUID())),

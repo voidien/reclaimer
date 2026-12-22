@@ -37,7 +37,7 @@ class BodyRigSpecTest {
     }
 
     private static final java.util.Map<String, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis>> RIGS = java.util.Map.of(
-            "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
+            "mech", BuiltinBodies.MECH, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE,
             "colossus", BuiltinBodies.COLOSSUS, "knight_mk1", BuiltinBodies.MECH, "knight_mk2", BuiltinBodies.MECH);
     /** Both marks of the Diver, which has no chassis yet: these are the sockets its chassis is to have, the suit first. */
     private static final java.util.List<String> DIVERS = java.util.List.of("diver_mk1", "diver_mk2");
@@ -207,33 +207,27 @@ class BodyRigSpecTest {
     }
 
     @Test
-    void theMechAndTheTitanStandOnTheirOriginTheOthersAreCentred() throws IOException {
+    void theWalkersStandOnTheirOriginTheOthersAreCentred() throws IOException {
         assertTrue(spec("mech").grounded());
-        assertTrue(spec("titan").grounded());
         assertTrue(spec("knight_mk1").grounded() && spec("knight_mk2").grounded());
         assertTrue(spec("diver_mk1").grounded() && spec("diver_mk2").grounded());
         assertFalse(spec("drone").grounded());
-        assertFalse(spec("shuttle").grounded());
     }
 
     @Test
-    void theDroneAndTheShuttleHidePartsBySocket() throws IOException {
+    void theDroneHidesPartsBySocketAndPitches() throws IOException {
         assertEquals(java.util.Set.of("sensor_dome", "rotor_front_left", "rotor_front_right", "rotor_back_left", "rotor_back_right", "tool_claw"),
                 spec("drone").sockets().keySet());
-        assertEquals(java.util.Set.of("nose", "windshield", "dome", "ridge", "aft", "strut_l", "strut_l2", "strut_r", "strut_r2", "nacelle_l", "nacelle_r"),
-                spec("shuttle").sockets().keySet());
-        assertTrue(spec("drone").pitches() && spec("shuttle").pitches());
+        assertTrue(spec("drone").pitches());
     }
 
     @Test
-    void theTitanFliesLikeAShipAndTheMechStaysUpright() throws IOException {
-        assertTrue(spec("titan").pitches());
+    void theWalkersStayUpright() throws IOException {
         assertFalse(spec("mech").pitches());
         assertFalse(spec("diver_mk1").pitches() || spec("diver_mk2").pitches(), "the Diver tips forward in its own flight moves");
         assertFalse(spec("colossus").pitches(), "the Colossus stands as the Mech does");
         assertTrue(spec("colossus").grounded());
         assertFalse(spec("mech").lean().isNone(), "the upright Mech leans into its motion");
-        assertEquals(180f, spec("titan").yaw());
     }
 
     @Test

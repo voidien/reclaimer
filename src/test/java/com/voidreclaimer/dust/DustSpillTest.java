@@ -79,7 +79,7 @@ class DustSpillTest {
     @Test
     void aBigBodyReachesAPuffWithAnyPartOfItsBox() {
         DustSpill spill = new DustSpill(new Vec3(0, 0.5, 0), new DustData(Map.of(ICE, 10f)));
-        // A Titan's box (about 14 blocks tall) standing on the floor the tank stood on: its middle is 7 blocks up, past the puff.
+        // A leviathan's box (about 14 blocks tall) standing on the floor the tank stood on: its middle is 7 blocks up, past the puff.
         net.minecraft.world.phys.AABB titan = new net.minecraft.world.phys.AABB(-2.5, 0, 1, 2.5, 14.4, 6);
         assertFalse(spill.holds(titan.getCenter(), 3.0), "the test's box has its middle outside the puff");
         assertTrue(spill.reaches(titan, 3.0), "a box whose nearest point is inside reaches the puff");

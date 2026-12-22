@@ -1,4 +1,4 @@
-// Utility, for a Frigate and up. A seat a body carries with it: a squat sealed box, a small dish and one lamp on its lid.
+// Utility, for a Mech and up. A seat a body carries with it: a squat sealed box, a small dish and one lamp on its lid.
 module.exports = {
   about: "a squat andesite box with brass straps, a small dish to one side of its lid and a cyan lamp on the other",
   tier: 2,

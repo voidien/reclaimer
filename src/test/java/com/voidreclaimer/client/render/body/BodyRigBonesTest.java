@@ -38,9 +38,7 @@ class BodyRigBonesTest {
             "drone_gyroscope_mk2", GYROSCOPE,
             "knight_mk1", KNIGHT,
             "knight_mk2", KNIGHT,
-            "mech", Set.of("chest", "spine"),
-            "shuttle", Set.of("body"),
-            "titan", Set.of());
+            "mech", Set.of("chest", "spine"));
     /**
      * Found by this audit and not fixed yet; none today. A fix must take its entry out, and a new bone with no owner fails.
      */
@@ -51,9 +49,7 @@ class BodyRigBonesTest {
             "drone_gyroscope_mk2", Set.of(),
             "knight_mk1", Set.of(),
             "knight_mk2", Set.of(),
-            "mech", Set.of(),
-            "shuttle", Set.of(),
-            "titan", Set.of());
+            "mech", Set.of());
     /** Found by this audit: sections that can come off with nothing changing on the model. The same rule as above. */
     private static final Map<String, Set<String>> KNOWN_EMPTY_SOCKETS = Map.of(
             "diver_mk1", Set.of(),
@@ -62,12 +58,7 @@ class BodyRigBonesTest {
             "drone_gyroscope_mk2", Set.of(),
             "knight_mk1", Set.of(),
             "knight_mk2", Set.of(),
-            "mech", Set.of(),
-            "shuttle", Set.of(),
-            "titan", Set.of());
-
-    /** The Ship's core section's own bones, drawn whatever else is fitted. */
-    private static final Set<String> SHIP_CORE_BONES = Set.of("keel_casing", "keel_frame", "cog_internal");
+            "mech", Set.of());
 
     private record Bone(String parent, boolean hasCubes) {}
 
@@ -133,13 +124,13 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void everyBoneWithCubesHasAnOwner(String name) throws Exception {
         assertEquals(KNOWN_LOOSE_BONES.get(name), loose(name), name + ": bones no socket hides and nothing marks as always on");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void everySectionThatComesOffChangesTheModel(String name) throws Exception {
         JsonObject chassis = name.startsWith("diver_") ? BodyRigSpecTest.diverChassis()
                 : json("/data/void_reclaimer/void_reclaimer/chassis/" + name.replace("_gyroscope_mk2", "").replaceFirst("knight_mk\\d", "mech") + ".json");
@@ -157,7 +148,7 @@ class BodyRigBonesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void alwaysOnMeansACoreBoneNoSocketHides(String name) throws Exception {
         JsonObject rig = rig(name);
         Map<String, Bone> bones = bones(rig);
@@ -167,37 +158,8 @@ class BodyRigBonesTest {
         }
     }
 
-    /**
-     * The Ship has no spec: it is composed from section models, each drawn at the bone named after its socket, and a {@code cap_} bone
-     * closes the gap when a socket is empty. So a socket needs both, and the only other cubes are the core's.
-     */
-    @Test
-    void theComposedShipHasABoneAndACapForEverySocket() throws Exception {
-        JsonObject chassis = json("/data/void_reclaimer/void_reclaimer/chassis/ship.json");
-        JsonObject model = json("/assets/void_reclaimer/geo/body/ship.geo.json");
-        String core = chassis.get("core_socket").getAsString();
-        Set<String> sockets = new HashSet<>();
-        chassis.getAsJsonArray("sockets").forEach(socket -> sockets.add(socket.getAsJsonObject().get("id").getAsString()));
-        Set<String> names = new HashSet<>();
-        Set<String> loose = new HashSet<>();
-        for (JsonElement element : model.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
-            JsonObject bone = element.getAsJsonObject();
-            String name = bone.get("name").getAsString();
-            names.add(name);
-            boolean cap = name.startsWith("cap_") && sockets.contains(name.substring(4));
-            if (bone.has("cubes") && !bone.getAsJsonArray("cubes").isEmpty() && !cap && !SHIP_CORE_BONES.contains(name)) {
-                loose.add(name);
-            }
-        }
-        assertEquals(Set.of(), loose, "cubes that belong to no socket");
-        for (String socket : sockets) {
-            assertTrue(names.contains(BodyLook.socketBone(socket)), "no bone to draw the section in " + socket);
-            assertTrue(socket.equals(core) || names.contains("cap_" + socket), "nothing closes the gap when " + socket + " is empty");
-        }
-    }
-
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech"})
     void everyListedBoneIsInTheModel(String name) throws Exception {
         JsonObject rig = rig(name);
         Set<String> names = bones(rig).keySet();

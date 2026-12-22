@@ -59,7 +59,7 @@ public final class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
      * without the game's registries.
      */
     private static com.voidreclaimer.api.body.Chassis.BasicBody mechBasicBody() {
-        java.util.Map<String, net.minecraft.world.item.ItemStack> sections = com.voidreclaimer.body.BodyMigration.basicSections(BuiltinBodies.MECH);
+        java.util.Map<String, net.minecraft.world.item.ItemStack> sections = com.voidreclaimer.body.BasicSections.of(BuiltinBodies.MECH);
         sections.put("back", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.ROTOR_ARM.get()));
         return new com.voidreclaimer.api.body.Chassis.BasicBody(sections,
                 java.util.Optional.of(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK2.get())));

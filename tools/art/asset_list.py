@@ -19,7 +19,7 @@ promoted = set(open(PROMOTED).read().split()) if os.path.exists(PROMOTED) else s
 OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sprites/kit/button.png',
              'gui/sprites/kit/slot.png', 'gui/sprites/kit/slot_lit.png',
              # Whole models the owner made in RD and committed with their animations (2026-10-29 on).
-             'entity/titan.png', 'entity/shuttle.png', 'entity/station.png', 'entity/mining_probe.png',
+             'entity/station.png', 'entity/mining_probe.png',
              'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
              'entity/mass_driver.png', 'entity/mech_suit.png'}
 
@@ -172,51 +172,21 @@ sections = {
     'mech_shin': 'robot shin segment, andesite with a piston',
     'mech_shin_mk2': 'heavier robot shin, brass armor and twin pistons',
     'mech_foot': 'flat robot foot with small thruster vents',
-    'ship_keel': 'starship keel spine, long andesite beam with brass ribs',
-    'ship_bow': 'pointed starship bow section, brass nose with a cyan window strip',
-    'ship_bridge': 'starship bridge module with a wide cyan glass canopy',
-    'ship_cargo_bay': 'boxy starship cargo bay with large hatch doors',
-    'ship_dorsal_spine': 'starship dorsal spine with antennas and pipes',
-    'ship_engine_nacelle': 'starship engine nacelle, copper nozzle and blue glow',
-    'ship_engine_nacelle_mk2': 'larger brass starship engine nacelle with twin nozzles',
-    'ship_hardpoint': 'starship hardpoint mount, square brass socket for tools',
-    'ship_hull_segment': 'starship hull segment, andesite plating panel',
-    'ship_hull_segment_mk2': 'reinforced starship hull segment, brass plating panel',
-    'ship_rcs_cluster': 'cluster of four tiny maneuvering thruster nozzles',
-    'ship_sensor_mast': 'tall thin sensor mast with a cyan beacon on top',
-    'ship_ventral_fin': 'downward starship fin, andesite with brass edge',
-    'ship_wing': 'short starship wing with copper heat fins',
 }
 for k, v in sections.items():
     item(G, k, v + ' (item icon of a body part)')
-# The Shuttle, the Titan and the Colossus are drawn as one whole model each (entity/shuttle, entity/titan, the Colossus the Mech's at scale 5); their sections are
+# The Colossus is drawn as one whole model (the Mech's at scale 5); its sections are
 # items that show or hide parts of it, so they need icons but no models of their own.
 whole = {
-    'shuttle_nose': 'rounded shuttle nose cone, pale hull plates with a dark tip',
-    'shuttle_windshield': 'shuttle cockpit windshield, wide dark cyan glass in a pale frame',
-    'shuttle_dome': 'small round shuttle roof dome, pale plating',
-    'shuttle_hull': 'shuttle hull section, pale plating with thin seams',
-    'shuttle_ridge': 'shuttle dorsal ridge, a raised pale fin along the back',
-    'shuttle_strut': 'shuttle landing strut, a folded steel leg with a flat foot',
-    'shuttle_nacelle': 'shuttle engine nacelle, a pale pod with a glowing nozzle',
-    'shuttle_aft': 'shuttle aft section with two engine bells',
     'colossus_torso': 'huge robot torso, thick rust-red plating, brass trims, a big glowing cyan core window',
     'colossus_pelvis': 'huge robot hip block, rust-red plating with heavy brass joints',
     'colossus_head': 'huge robot head with a wide visor slit glowing cyan and sensor lenses on top',
     'colossus_hand': 'huge robot hand, thick rust-red fingers with a tool socket in the palm',
     'colossus_back_frame': 'heavy robot back frame, a rust-red rack with two cargo pods and a thruster bell',
-    'titan_saucer': 'wide flat disc-shaped hull section of a huge starship, grey plating with window rows',
-    'titan_neck': 'thick connecting neck section of a huge starship',
-    'titan_bridge': 'raised bridge dome of a huge starship with lit windows',
-    'titan_deflector': 'round glowing dish set in a starship hull',
-    'titan_nacelle': 'long engine nacelle of a huge starship with a glowing blue strip',
-    'titan_pylon': 'angled pylon strut that holds an engine nacelle',
-    'titan_bay_door': 'large hangar bay door with horizontal panels',
-    'titan_sensor_array': 'sensor array panel with small lit lenses',
 }
 for k, v in whole.items():
     item(G, k, v + ' (item icon of a body part)',
-         "Icon only: this section is part of the %s's one whole model." % ('Shuttle' if k.startswith('shuttle') else 'Colossus' if k.startswith('colossus') else 'Titan'))
+         "Icon only: this section is part of the Colossus's one whole model.")
 
 # ---------- items: raw materials and intermediates ----------
 G = 'Materials'
@@ -551,7 +521,6 @@ desc.update({'runner_pack': "the Diver's first pack: a small flying bot in a cra
 rig_desc = {
     'drone': 'complete small hovering robot drone: round andesite hull, four rotor arms, sensor dome on top, small claw underneath',
     'mech': 'complete humanoid robot mech: andesite and brass plating, cyan visor, piston limbs, Create mod style',
-    'ship': 'complete small starship: keel spine, pointed bow, bridge canopy, engine nacelles, short wings, Create mod style',
 }
 for sub in ['body', 'first_person', 'section', 'module']:
     for f in sorted(os.listdir(A + '/geo/' + sub)):
@@ -623,8 +592,6 @@ for m in modules:
 # ---------- whole models (GeckoLib entities and blocks) ----------
 G = 'Entity and block models (GeckoLib)'
 whole_models = {
-    'entity/titan': ('Titan frame: the whole capital ship as one model', 'In use (the Titan body); its sections show or hide parts of it.'),
-    'entity/shuttle': ('Shuttle frame: the whole shuttle as one model', 'In use (the Shuttle body).'),
     'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: holo-displays show it.'),
     'entity/cargo_crate': ("the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp", 'In use (a crate out in the world).'),
     'entity/debris_rock': ("a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break", 'In use (every other rock of a debris storm).'),

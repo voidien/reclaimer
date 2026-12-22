@@ -38,7 +38,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body.HandUsable {
     private static final EntityDataAccessor<Integer> ROLE = SynchedEntityData.defineId(BodyHost.class, EntityDataSerializers.INT);
-    /** Blocks ahead per unit of scale, with one to spare: long bodies such as the Shuttle reach far past their hit box. */
+    /** Blocks ahead per unit of scale, with one to spare: long bodies reach far past their hit box. */
     private static final double AHEAD = 4.0;
     private static final int STALE_CHECK_TICKS = 20;
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();

@@ -24,8 +24,8 @@ public record BodyHeading(float yaw, float pitch, float roll) {
     }
 
     /**
-     * Degrees a second for each unit of turn rate per unit of mass. A basic Ship turns at 45, a basic Shuttle at 123 and a basic Titan at
-     * 15: half turns of 4, 1.5 and 12 seconds, the owner's numbers. Weight scales it, so a loaded body turns slower than an empty one.
+     * Degrees a second for each unit of turn rate per unit of mass. A bare body of 18 blocks turns at 45, one of 17 light blocks at 123
+     * and one of 61 at 15: half turns of 4, 1.5 and 12 seconds, the owner's numbers. Weight scales it, so a loaded body turns slower than an empty one.
      */
     public static final double TURN_FACTOR = 2400.0;
     /** A body with nothing to help it turn still turns, or it could only ever face one way. Degrees a second. */

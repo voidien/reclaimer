@@ -13,21 +13,21 @@ class SeatReachTest {
 
     /** A body of the usual size: 0.6 wide, 1.8 tall, standing at the origin. */
     private static final AABB PLAYER = new AABB(-0.3, 0.0, -0.3, 0.3, 1.8, 0.3);
-    /** A Titan: scale 8, so 4.8 wide and 14.4 tall, standing at the origin. */
-    private static final AABB TITAN = new AABB(-2.4, 0.0, -2.4, 2.4, 14.4, 2.4);
+    /** A leviathan: scale 8, so 4.8 wide and 14.4 tall, standing at the origin. */
+    private static final AABB LEVIATHAN = new AABB(-2.4, 0.0, -2.4, 2.4, 14.4, 2.4);
 
     @Test
     void aSeatAtATallBodysEyesIsInReachOfItsBox() {
         Vec3 atTheEyes = new Vec3(3.5, 13.0, 0.5);
         double fromTheFeet = Math.sqrt(atTheEyes.lengthSqr());
         assertTrue(fromTheFeet > REACH, "the test needs a seat past the feet's reach: " + fromTheFeet);
-        assertTrue(SeatReach.inReach(TITAN, atTheEyes, REACH));
+        assertTrue(SeatReach.inReach(LEVIATHAN, atTheEyes, REACH));
     }
 
     @Test
     void aSeatPastTheBoxesReachIsStillOut() {
-        assertFalse(SeatReach.inReach(TITAN, new Vec3(2.4 + REACH + 0.5, 13.0, 0.0), REACH));
-        assertFalse(SeatReach.inReach(TITAN, new Vec3(0.0, 14.4 + REACH + 0.5, 0.0), REACH));
+        assertFalse(SeatReach.inReach(LEVIATHAN, new Vec3(2.4 + REACH + 0.5, 13.0, 0.0), REACH));
+        assertFalse(SeatReach.inReach(LEVIATHAN, new Vec3(0.0, 14.4 + REACH + 0.5, 0.0), REACH));
     }
 
     @Test
@@ -38,7 +38,7 @@ class SeatReachTest {
 
     @Test
     void aSeatInsideTheBoxIsNoDistanceAway() {
-        assertEquals(0.0, SeatReach.distanceSqr(TITAN, new Vec3(0.0, 13.0, 0.0)), 0.0);
+        assertEquals(0.0, SeatReach.distanceSqr(LEVIATHAN, new Vec3(0.0, 13.0, 0.0)), 0.0);
     }
 
     @Test
