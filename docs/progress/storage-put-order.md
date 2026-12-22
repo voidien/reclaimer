@@ -1,0 +1,11 @@
+## 2026-12-21: What is put away goes to the container that holds it already (`storage-put-order`)
+- A put into a Fabricator's storage (the Storage tab's put and shift-click) went into the nearest container with room, so one item spread over every chest. It goes first to a container that already holds the item, then to any with room, nearest first each time (the owner's answers on the storage sorting page, 2026-12-21). The same item is enough: a named one marks its chest too. The labels to come are more steps of the same order (`fabricator/StorageOrder`, pure; `fabricator/StoragePut`, one look at the storage).
+- **At a station with a vessel docked, each side's own containers come first.** What is put away at the station fills the station's chests before the visitor's, though the visitor's hold has some of the item, and what is put away aboard the visitor stays aboard. What a job is paid from is as before, by distance.
+- A put that undoes a take has a call of its own, `StorageLinks.putBack` (what a quick take had no pocket room for; what a refused Repair Bay or repair drone fill had taken). It does the same as a put for now. Once labels can refuse an item, only the put may: what an undo can't place is dropped.
+- Tests: `StorageOrderTest` (each step before a nearer container, a full one falling through, nearest first, none offered twice or asked for nothing), `FabricatorStorageViewGameTests.aPutGoesToTheChestThatHoldsItBeforeANearerOne` and `aQuickTakeWithFullPocketsPutsTheRestBack`, `StationGameTests.whatIsPutAwayStaysOnItsOwnSideOfTheClamp`.
+- FAULTS_LINE
+- Not seen in a client: no words or drawing changed.
+- Left: the Fabricator's own output and a cancelled job's items still go nearest first (`fabricator-output-order`, next). A vessel that docks counts as the station's for up to a second before its side is known, as its storage does.
+
+## Decisions pending (for the owner)
+- `n1221r-q-own-side-first`: with a vessel docked, the station's own containers are gone through in every step before any of the vessel's, so iron goes into the station's empty chest rather than into the visitor's chest that already holds iron; and a Fabricator aboard the vessel fills the vessel's containers first. The answer said "the station's own containers first"; the other reading is own first only between two containers that both hold the item.
