@@ -48,6 +48,7 @@ public final class VoidReclaimerClient {
             event.register(com.voidreclaimer.registry.ModMenus.REPAIR_BAY.get(), com.voidreclaimer.client.screen.RepairBayScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.STATION_ANCHOR.get(), com.voidreclaimer.client.screen.StationAnchorScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.STATION_CORE.get(), com.voidreclaimer.client.screen.StationCoreScreen::new);
+            event.register(com.voidreclaimer.registry.ModMenus.RUNNER.get(), com.voidreclaimer.client.screen.RunnerScreen::new);
             event.register(com.voidreclaimer.registry.ModMenus.MATTER_EXTRACTOR.get(), com.voidreclaimer.client.screen.MatterExtractorScreen::new);
         });
         modBus.addListener(VoidReclaimerClient::onRegisterClientExtensions);

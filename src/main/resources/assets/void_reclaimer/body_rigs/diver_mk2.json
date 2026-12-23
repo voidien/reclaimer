@@ -48,7 +48,8 @@
       "bone": "pack",
       "offset": [0, -1.459, -0.182],
       "yaw": 180,
-      "scale": 0.912
+      "scale": 0.912,
+      "look": "_mk2"
     }
   },
   "mounts": {

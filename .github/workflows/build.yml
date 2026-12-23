@@ -221,6 +221,11 @@ jobs:
           - aClimbCutOffBeforeItsSaveNeverHappened
           - anEscapeOutlivesACrash
           - aMechAndItsColossiOutliveACrash
+          - aSavedTripHomeOutlivesACrash
+          - anUnsavedTripHomeOutlivesACrash
+          - aRunnersPutOutlivesACrash
+          - aRunnersTakeOutlivesACrash
+          - aSavedTripBackOutlivesACrash
           - aSalvagedWreckIsNotDoubledByACrash
           - aFabricatorJobSurvivesACrashLikeAChest
           - aFabricatorsOrdersAndPatternsOutliveACrash
@@ -351,6 +356,9 @@ jobs:
 
       - name: A station's orbit round a real black hole outlasts a crash
         run: tools/restart-test.sh aero aStationsOrbitOutlastsACrash
+
+      - name: A stack a Runner put away aboard a station is not lost by a crash
+        run: tools/restart-test.sh aero aRunnersPutAboardOutlivesACrash
 
       - name: A ship saved under a script comes back held
         run: tools/restart-test.sh aero aShipSavedUnderAScriptIsHeld

@@ -15,6 +15,7 @@ import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
 import com.voidreclaimer.client.screen.ProbeScreen;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
+import com.voidreclaimer.client.screen.RunnerScreen;
 import com.voidreclaimer.client.screen.ShellPickerScreen;
 import com.voidreclaimer.client.screen.RepairBayScreen;
 import com.voidreclaimer.client.screen.StationAnchorScreen;
@@ -179,6 +180,7 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
                             new State("too_big", "not formed: the box past the config's largest side", mc -> repairBay(mc, RepairBayBlockEntity.Status.TOO_BIG, null, 0, bayWork(0, 0, 0, null))),
                             new State("unloaded", "formed, part of its frame not loaded: kept formed, holding nothing until it all loads", mc -> repairBay(mc, RepairBayBlockEntity.Status.UNLOADED, null, 0, bayWork(0, 0, 0, null))),
                             new State("on_ship", "built aboard a vessel: not formed", mc -> repairBay(mc, RepairBayBlockEntity.Status.ON_SHIP, null, 0, bayWork(0, 0, 0, null))))),
+            new Entry("runner", "a Runner's pack, the first the body has fitted, else one with no filters and no home", DebugScreens::runner),
             new Entry("matter_extractor", "a Matter Extractor working in orbit at 42% of full output, two kinds of dust in its store and three stacks in its output",
                     mc -> matterExtractor(mc, false),
                     List.of(new State("full", "full: its four kinds of dust at their most and 704 items waiting, nine stacks out; more lines than its rows, so the last is cut",
@@ -903,6 +905,13 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
         mass.loadWithComponents(tag, registries);
         ArtificialMassMenu menu = new ArtificialMassMenu(FAKE_ID, mc.player.getInventory(), atOrigin());
         return ArtificialMassScreen.picture(menu, mc.player.getInventory(), ModBlocks.ARTIFICIAL_MASS.get().getName(), mass);
+    }
+
+    /** A Runner's screen: what the body's pack says of itself, or a bare one's; its clicks reach no server menu. */
+    private static Screen runner(Minecraft mc) {
+        var fitted = com.voidreclaimer.body.runner.Runners.fitted(com.voidreclaimer.body.Bodies.data(mc.player));
+        var menu = new com.voidreclaimer.body.runner.RunnerMenu(FAKE_ID, mc.player.getInventory(), fitted == null ? "" : fitted.socket());
+        return new RunnerScreen(menu, mc.player.getInventory(), com.voidreclaimer.registry.ModItems.RUNNER_PACK.get().getDescription());
     }
 
     /**
