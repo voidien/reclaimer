@@ -60,6 +60,8 @@ public final class BuiltinRelics {
     public static final ResourceKey<LootTable> MIND_HUGE_PRIZE = loot("prize/mind_huge");
     /** A crawlspace's cache: components, and now and then a schematic (row n1207c-crawlspaces). */
     public static final ResourceKey<LootTable> CACHE_LOOT = loot("cache");
+    /** A locked room's cache (wreck-locked-room): what a crawlspace's holds, rolled from that same table. */
+    public static final ResourceKey<LootTable> LOCKED_ROOM_LOOT = loot("locked_room");
 
     private BuiltinRelics() {}
 
@@ -117,6 +119,9 @@ public final class BuiltinRelics {
         crawlspace(designs, "transport");
         crawlspace(designs, "ark");
         crawlspace(designs, "great_ark");
+        lockedRoom(designs, "transport");
+        lockedRoom(designs, "ark");
+        lockedRoom(designs, "great_ark");
         return designs;
     }
 
@@ -169,6 +174,12 @@ public final class BuiltinRelics {
     private static void crawlspace(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name) {
         ResourceKey<RelicDesign> key = ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name));
         designs.put(key, designs.get(key).withCrawlspace(Optional.of(CACHE_LOOT)));
+    }
+
+    /** A locked room with a cache, which waking the wreck opens: the designs with a crawlspace (row n1222z-q-locked-room-designs). */
+    private static void lockedRoom(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name) {
+        ResourceKey<RelicDesign> key = ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name));
+        designs.put(key, designs.get(key).withLockedRoom(Optional.of(LOCKED_ROOM_LOOT)));
     }
 
     private static void design(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name, ResourceLocation kind, int weight, double from,

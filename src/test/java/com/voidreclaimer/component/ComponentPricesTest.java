@@ -163,6 +163,22 @@ class ComponentPricesTest {
         assertEquals("void_reclaimer:first_structure", runner.get("milestone").getAsString());
     }
 
+    /** The Lifter is a hinge block at a tank's price, two hands at a Tool Claw each and two arms at a Rotor Arm each, and opens with the suit. */
+    @Test
+    void aLifterCostsATankTwoClawsAndTwoArms() throws Exception {
+        JsonObject lifter = recipe("replicator/lifter_pack");
+        Map<String, Integer> parts = Map.of("diver_tank", 1, "rotor_arm", 2, "tool_claw", 2);
+        for (ResourceLocation kind : DustKinds.BUILTIN.keySet()) {
+            float sum = 0f;
+            for (Map.Entry<String, Integer> part : parts.entrySet()) {
+                JsonObject made = recipe("replicator/" + part.getKey());
+                sum += part.getValue() * dust(made.getAsJsonObject(made.has("dust_only") ? "dust_only" : "cost"), kind);
+            }
+            assertEquals(sum, dust(lifter.getAsJsonObject("dust_only"), kind), 0.01f, kind.getPath());
+        }
+        assertEquals("void_reclaimer:first_structure", lifter.get("milestone").getAsString());
+    }
+
     /** The Crew pack is a locker at a tank's price, a mast at a Rotor Arm's, and its lamps and its aerial at a Sensor Dome's each. */
     @Test
     void aCrewPackCostsATankAMastAndTwoDomes() throws Exception {
@@ -177,6 +193,23 @@ class ComponentPricesTest {
             assertEquals(sum, dust(pack.getAsJsonObject("dust_only"), kind), 0.01f, kind.getPath());
         }
         assertEquals("void_reclaimer:first_structure", pack.get("milestone").getAsString());
+    }
+
+    /** The Waker is a frame at a tank's price, a boom of two Rotor Arms with a Tool Claw at its end, and a coil at a motor's worth, 8 metallic and 2 silicate. */
+    @Test
+    void aWakerCostsATankABoomAndACoil() throws Exception {
+        JsonObject waker = recipe("replicator/waker_pack");
+        Map<String, Integer> parts = Map.of("diver_tank", 1, "rotor_arm", 2, "tool_claw", 1);
+        for (ResourceLocation kind : DustKinds.BUILTIN.keySet()) {
+            float sum = 0f;
+            for (Map.Entry<String, Integer> part : parts.entrySet()) {
+                JsonObject made = recipe("replicator/" + part.getKey());
+                sum += part.getValue() * dust(made.getAsJsonObject(made.has("dust_only") ? "dust_only" : "cost"), kind);
+            }
+            float coil = kind.getPath().equals("metallic") ? 8f : kind.getPath().equals("silicate") ? 2f : 0f;
+            assertEquals(sum + coil, dust(waker.getAsJsonObject("dust_only"), kind), 0.01f, kind.getPath());
+        }
+        assertEquals("void_reclaimer:first_structure", waker.get("milestone").getAsString());
     }
 
     /** At every setting of {@code link.shellPrices} a Diver's shell costs more than a Drone's and less than a Mech's, and takes longer and less long. */

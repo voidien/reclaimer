@@ -1,0 +1,30 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:parts",
+  "cost": {
+    "void_reclaimer:carbon": 1.0,
+    "void_reclaimer:ice": 1.0,
+    "void_reclaimer:metallic": 27.0,
+    "void_reclaimer:silicate": 12.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 1.0,
+    "void_reclaimer:ice": 1.0,
+    "void_reclaimer:metallic": 31.0,
+    "void_reclaimer:silicate": 12.0
+  },
+  "inputs": [
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:first_structure",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:waker_pack"
+  },
+  "ticks": 900
+}

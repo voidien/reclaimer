@@ -1070,6 +1070,27 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A wreck's door is a peripheral that says whether it is open, and has nothing that opens it: only waking the wreck does. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWrecksDoorIsAPeripheralThatOnlyReads(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_728_000, 120, 8);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(at, ModBlocks.WRECK_DOOR.get().defaultBlockState(), 3);
+            var peripheral = capability(level, at);
+            helper.assertTrue(peripheral instanceof com.voidreclaimer.compat.cc.WreckDoorPeripheral && "void_reclaimer:wreck_door".equals(peripheral.getType()),
+                    "CC finds no wreck door peripheral: " + peripheral);
+            List<String> functions = java.util.Arrays.stream(com.voidreclaimer.compat.cc.WreckDoorPeripheral.class.getMethods())
+                    .filter(method -> method.isAnnotationPresent(dan200.computercraft.api.lua.LuaFunction.class)).map(java.lang.reflect.Method::getName).toList();
+            helper.assertTrue(functions.equals(List.of("isOpen")), "its functions are " + functions);
+            var door = (com.voidreclaimer.compat.cc.WreckDoorPeripheral) peripheral;
+            helper.assertTrue(!door.isOpen(), "a shut door reads open");
+            level.setBlock(at, level.getBlockState(at).setValue(com.voidreclaimer.relic.WreckDoorBlock.OPEN, true), 3);
+            helper.assertTrue(door.isOpen(), "an open door reads shut");
+            helper.succeed();
+        });
+    }
+
     /**
      * A Sliding Hatch door is a peripheral that opens partway and at a speed (the owner's ask of 2026-11-04): half open, the half away from
      * the wall lets things through and the half by it doesn't; a speed out of range is kept in range; redstone still holds it.

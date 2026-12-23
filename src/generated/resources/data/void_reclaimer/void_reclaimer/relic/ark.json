@@ -10,6 +10,7 @@
     }
   ],
   "kind": "void_reclaimer:ship",
+  "locked_room": "void_reclaimer:relic/locked_room",
   "loot": "void_reclaimer:relic/large",
   "min_distance": 6000.0,
   "palette": {

@@ -96,6 +96,14 @@ public final class ModAttachments {
     /** The parked body a player was just asked about scrapping ({@link com.voidreclaimer.link.ScrapAsk}). Transient, and the server's alone. */
     public static final Supplier<AttachmentType<com.voidreclaimer.link.ScrapAsk>> SCRAP_ASK = ATTACHMENT_TYPES.register("scrap_ask",
             () -> AttachmentType.builder(() -> com.voidreclaimer.link.ScrapAsk.NONE).build());
+    /** Server-only, transient: whether a player holds the use key for its Waker, and what it charges ({@code body/waker/Wakers}). */
+    public static final Supplier<AttachmentType<com.voidreclaimer.body.waker.WakerHold>> WAKER_HOLD = ATTACHMENT_TYPES.register("waker_hold",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.body.waker.WakerHold.NONE).build());
+    /** Transient: when a player's Waker began to charge and stopped, for everyone who sees it, whose clients move the pack by it. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.body.waker.WakerCharge>> WAKER_CHARGE = ATTACHMENT_TYPES.register("waker_charge",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.body.waker.WakerCharge.NONE)
+                    .sync(com.voidreclaimer.body.waker.WakerCharge.STREAM_CODEC)
+                    .build());
 
     /**
      * The thruster keys others see a player firing ({@link com.voidreclaimer.flight.ShownThrust}): its direction keys while its thrusters
@@ -300,6 +308,17 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> com.voidreclaimer.relic.RelicsCleared.NONE)
                     .serialize(com.voidreclaimer.relic.RelicsCleared.CODEC)
                     .build());
+    /** The wrecks that have been woken, by region (wreck-locked-room, {@code relic/WreckWake}). Server-only. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.relic.WrecksAwake>> WRECKS_AWAKE = ATTACHMENT_TYPES.register("wrecks_awake",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.relic.WrecksAwake.NONE)
+                    .serialize(com.voidreclaimer.relic.WrecksAwake.CODEC)
+                    .build());
+    /** On a chunk: whether the lights of a woken wreck that belong in it have been hung ({@code relic/WokenLights}), so one taken down stays down. */
+    public static final Supplier<AttachmentType<Boolean>> WOKEN_LIGHTS_HUNG = ATTACHMENT_TYPES.register("woken_lights_hung",
+            () -> AttachmentType.builder(() -> false).serialize(com.mojang.serialization.Codec.BOOL).build());
+    /** On a level, never saved: the chunks of woken wrecks that have loaded and are still to be looked at for lights. */
+    public static final Supplier<AttachmentType<it.unimi.dsi.fastutil.longs.LongSet>> WOKEN_LIGHTS_DUE = ATTACHMENT_TYPES.register("woken_lights_due",
+            () -> AttachmentType.<it.unimi.dsi.fastutil.longs.LongSet>builder(() -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet()).build());
     public static final Supplier<AttachmentType<com.voidreclaimer.monolith.MonolithList>> MONOLITHS = ATTACHMENT_TYPES.register("monoliths",
             () -> AttachmentType.builder(() -> com.voidreclaimer.monolith.MonolithList.EMPTY)
                     .serialize(com.voidreclaimer.monolith.MonolithList.CODEC)

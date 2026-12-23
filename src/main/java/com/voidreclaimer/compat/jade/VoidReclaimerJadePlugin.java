@@ -7,6 +7,7 @@ import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.ParkedBodyLines;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.relic.RelicLockerBlockEntity;
+import com.voidreclaimer.relic.WreckDoorBlock;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
@@ -35,7 +36,7 @@ import snownee.jade.api.view.ViewGroup;
 /**
  * Jade, when a player has it (an optional dependency, never bundled): our machines' state under the block's name, in the same lines
  * Create's goggles show ({@link MachineGoggles.Readout}), a worn block's condition (any block with {@link BlockWearStage#STAGE}, an
- * addon's too), a block's given name when Jade's title lacks it, what a click does at the viewer's own parked body, and nothing of
+ * addon's too), a block's given name when Jade's title lacks it, what a click does at the viewer's own parked body, whether a wreck's door is sealed, and nothing of
  * what a wreck's locker holds, so finds stay finds. Jade loads
  * this class itself, by its annotation, and only when Jade is there. Jade doesn't see blocks on a Sable ship without the separate
  * Jade Sable Compat add-on.
@@ -46,6 +47,7 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
     static final ResourceLocation HIDDEN_FINDS = VoidReclaimer.id("hidden_finds");
     static final ResourceLocation WEAR = VoidReclaimer.id("wear");
     static final ResourceLocation BLOCK_NAME = VoidReclaimer.id("block_name");
+    static final ResourceLocation WRECK_DOOR = VoidReclaimer.id("wreck_door");
     static final ResourceLocation PARKED_BODY = VoidReclaimer.id("parked_body");
 
     @Override
@@ -61,6 +63,7 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(MachineLines.INSTANCE, Block.class);
         registration.registerBlockComponent(WearLine.INSTANCE, Block.class);
         registration.registerBlockComponent(BlockNameData.INSTANCE, Block.class);
+        registration.registerBlockComponent(WreckDoorLine.INSTANCE, WreckDoorBlock.class);
         registration.registerEntityComponent(ParkedBody.INSTANCE, BodyHost.class);
     }
 
@@ -119,6 +122,22 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
         @Override
         public ResourceLocation getUid() {
             return WEAR;
+        }
+    }
+
+    /** A wreck's door: "Sealed" or "Open" (wreck-locked-room). From its state. */
+    enum WreckDoorLine implements IBlockComponentProvider {
+        INSTANCE;
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+            tooltip.add(Component.translatable(accessor.getBlockState().getValue(WreckDoorBlock.OPEN)
+                    ? "jade.void_reclaimer.wreck_door.open" : "jade.void_reclaimer.wreck_door.sealed").withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return WRECK_DOOR;
         }
     }
 

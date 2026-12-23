@@ -366,6 +366,15 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.WRECK_NAV_LIGHT.get(), cubeAll(ModBlocks.WRECK_NAV_LIGHT.get()));
         simpleBlockWithItem(ModBlocks.WRECK_EMERGENCY_LIGHT.get(), cubeAll(ModBlocks.WRECK_EMERGENCY_LIGHT.get()));
         simpleBlockWithItem(ModBlocks.WRECK_SPARKS.get(), cubeAll(ModBlocks.WRECK_SPARKS.get()));
+        // The wreck door: a whole block of plate, its two halves gone into the walls but for their edges once it is open. It faces out.
+        var doorShut = models().cube("wreck_door", modLoc("block/relic_casing"), modLoc("block/relic_casing"), modLoc("block/wreck_door"),
+                modLoc("block/wreck_door_inside"), modLoc("block/relic_casing"), modLoc("block/relic_casing")).texture("particle", modLoc("block/relic_casing"));
+        var doorOpen = models().getBuilder("wreck_door_open").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/relic_casing")).texture("edge", modLoc("block/relic_casing"))
+                .element().from(0, 0, 5).to(2, 16, 11).allFaces((direction, face) -> face.texture("#edge")).end()
+                .element().from(14, 0, 5).to(16, 16, 11).allFaces((direction, face) -> face.texture("#edge")).end();
+        horizontalBlock(ModBlocks.WRECK_DOOR.get(), state -> state.getValue(com.voidreclaimer.relic.WreckDoorBlock.OPEN) ? doorOpen : doorShut);
+        simpleBlockItem(ModBlocks.WRECK_DOOR.get(), doorShut);
         simpleBlockWithItem(ModBlocks.RELIC_LOCKER.get(), cubeAll(ModBlocks.RELIC_LOCKER.get()));
         simpleBlock(ModBlocks.RELIC_CORE.get(), cubeAll(ModBlocks.RELIC_CORE.get()));
         stairsBlock(ModBlocks.RELIC_SEAT.get(), modLoc("block/relic_seat"));

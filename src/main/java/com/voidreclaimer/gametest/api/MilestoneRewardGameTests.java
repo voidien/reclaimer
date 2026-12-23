@@ -11,6 +11,7 @@ import com.voidreclaimer.api.milestone.Milestone;
 import com.voidreclaimer.blueprint.BlueprintFiles;
 import com.voidreclaimer.blueprint.PackSchematics;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.nanite.GhostPrint;
@@ -135,6 +136,41 @@ public final class MilestoneRewardGameTests {
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /** {@code milestone why} says what became of each milestone's reward, and asking gives nothing. */
+    @GameTest(template = "empty")
+    public static void theReadoutSaysWhatBecameOfAReward(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_689_500.5, 80, 900.5);
+        try {
+            player.getInventory().clearContent();
+            ResourceKey<Milestone> noTable = ResourceKey.create(VoidReclaimerRegistries.MILESTONE, ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "owed_table"));
+            ResourceKey<Milestone> noPlan = ResourceKey.create(VoidReclaimerRegistries.MILESTONE, ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "owed_plan"));
+            List<String> before = whyReward(player, REWARDED);
+            boolean gaveNothing = player.getInventory().isEmpty() && player.getData(ModAttachments.MILESTONE_REWARDS).given().isEmpty();
+            for (ResourceKey<Milestone> key : List.of(REWARDED, noTable, noPlan)) {
+                Replicator.grant(player, key);
+            }
+            List<String> after = whyReward(player, REWARDED);
+            List<String> table = whyReward(player, noTable);
+            List<String> plan = whyReward(player, noPlan);
+            List<String> none = whyReward(player, Milestones.FIRST_DUST);
+            helper.assertTrue(before.size() == 1 && before.get(0).endsWith("given when the milestone is reached"), "before it is reached: " + before);
+            helper.assertTrue(gaveNothing, "asking gave the reward");
+            helper.assertTrue(after.size() == 1 && after.get(0).contains(": given; "), "once given: " + after);
+            helper.assertTrue(table.size() == 1 && table.get(0).contains("no datapack has this loot table"), "with no loot table: " + table);
+            helper.assertTrue(plan.size() == 1 && plan.get(0).contains(": owed, "), "with no structure: " + plan);
+            helper.assertTrue(none.isEmpty(), "a milestone with no reward: " + none);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** The lines of {@code milestone why} about the reward. */
+    private static List<String> whyReward(ServerPlayer player, ResourceKey<Milestone> milestone) {
+        return TestCommands.run(player.createCommandSourceStack().withPermission(4), "void_reclaimer milestone why @s " + milestone.location())
+                .stream().filter(line -> line.startsWith("reward ")).toList();
     }
 
     /** Dead, or with the mind in another body, the player's reward waits in the Replicator, which death leaves alone, and is there afterwards. */

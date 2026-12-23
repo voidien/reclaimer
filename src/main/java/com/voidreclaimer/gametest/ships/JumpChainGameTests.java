@@ -1,5 +1,7 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.simibubi.create.content.contraptions.chassis.StickerBlock;
+import com.simibubi.create.content.contraptions.chassis.StickerBlockEntity;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.asteroid.TowedRocks;
@@ -50,7 +52,7 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
- * A jump of a vessel with another hull joined to it by one of Simulated's blocks (the owner's yes on {@code n1221j-q-jump-joined-hulls},
+ * A jump of a vessel with another hull joined to it by one of Simulated's blocks or a Create sticker (the owner's yes on {@code n1221j-q-jump-joined-hulls},
  * 2026-12-22): the whole chain arrives, each hull where it was to the others and moving as it was, the joint whole; the landing has room for
  * all of it; and what refuses a jump aboard the vessel refuses it aboard any hull of the chain.
  */
@@ -67,6 +69,9 @@ public final class JumpChainGameTests {
     private static final BlockPos DOCK = new BlockPos(1_686_000, 230, 0);
     private static final BlockPos ROOM = new BlockPos(1_687_000, 230, 0);
     private static final BlockPos TIED = new BlockPos(1_688_000, 230, 0);
+    private static final BlockPos STICKER = new BlockPos(1_733_000, 230, 0);
+    private static final BlockPos STUCK_TO = new BlockPos(1_734_000, 230, 0);
+    private static final BlockPos STUCK_FAST = new BlockPos(1_735_000, 230, 0);
     private static final double FAST = 60.0;
     private static final BlockPos SPEEDY = new BlockPos(1_700_000, 230, 0);
     private static final BlockPos LATE = new BlockPos(1_713_000, 230, 0);
@@ -143,6 +148,117 @@ public final class JumpChainGameTests {
             connector[0] = find(space, deck.ship(), DockingConnectorBlockEntity.class);
             return deck;
         }, () -> connector[0].isLocked());
+    }
+
+    /** A hull held by a Create sticker aboard the vessel goes with the jump, still held. */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
+    public static void aJumpTakesAHullItsStickerHolds(GameTestHelper helper) {
+        StickerBlockEntity[] sticker = new StickerBlockEntity[1];
+        jumpsWhole(helper, STICKER, space -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, STICKER, 2, new Quaterniond(), (level, top) -> {
+                JumpGoGameTests.helmAndDrive(level, top);
+                stickerArm(level, top, 1);
+            });
+            HeldDecks.build(space, STICKER.east(7), 2, new Quaterniond(), (level, top) -> arm(level, top, -1));
+            sticker[0] = find(space, deck.ship(), StickerBlockEntity.class);
+            return deck;
+        }, () -> holds(sticker[0]));
+    }
+
+    /** So does a hull that holds the vessel by a sticker of its own. */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
+    public static void aJumpTakesAHullStuckToTheVessel(GameTestHelper helper) {
+        StickerBlockEntity[] sticker = new StickerBlockEntity[1];
+        jumpsWhole(helper, STUCK_TO, space -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, STUCK_TO, 2, new Quaterniond(), (level, top) -> {
+                JumpGoGameTests.helmAndDrive(level, top);
+                arm(level, top, 1);
+            });
+            HeldDecks.Deck other = HeldDecks.build(space, STUCK_TO.east(7), 2, new Quaterniond(), (level, top) -> stickerArm(level, top, -1));
+            sticker[0] = find(space, other.ship(), StickerBlockEntity.class);
+            return deck;
+        }, () -> holds(sticker[0]));
+    }
+
+    /**
+     * A sticker that holds a block of the world, or one of the world's that holds the vessel, refuses a jump for as long as it holds; and a
+     * hull stuck to the vessel brings what is roped to it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void aStickerOnTheWorldRefusesAJump(GameTestHelper helper) {
+        ServerLevel space = JumpGoGameTests.space(helper);
+        TestAreas.inEntityTickingArea(helper, space, STUCK_FAST, 3, () -> {
+            HeldDecks.removeShipsNear(space, STUCK_FAST, 40);
+            HeldDecks.Deck deck = HeldDecks.build(space, STUCK_FAST, 2, new Quaterniond(), (level, top) -> {
+                JumpGoGameTests.helmAndDrive(level, top);
+                stickerArm(level, top, 1);
+                arm(level, top, -1);
+            });
+            ServerSubLevel ship = deck.ship();
+            BlockPos post = STUCK_FAST.above().east(4);
+            BlockPos pad = STUCK_FAST.above().west(4);
+            space.setBlock(post, Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            space.setBlock(pad, Blocks.AIR.defaultBlockState(), 3);
+            JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Config.JUMP_BUFFER.get());
+            StickerBlockEntity aboard = find(space, ship, StickerBlockEntity.class);
+            JumpGoGameTests.waitUntil(helper, 60, () -> holds(aboard), () -> {
+                BlockPos ours = JoinedHulls.of(space, ship).tiedAt();
+                JumpRefusal refused = Jumps.start(space, ship, space.dimension(), middle(ship).add(0, 0, WAY), "Far", null);
+                Jumps.cancel(space.getServer(), ship.getUniqueId());
+                space.removeBlock(post, false);
+                JumpGoGameTests.waitUntil(helper, 60, () -> !holds(aboard), () -> {
+                    boolean free = !tied(space, ship);
+                    space.setBlock(pad, sticker(Direction.EAST), 3);
+                    StickerBlockEntity fixed = (StickerBlockEntity) space.getBlockEntity(pad);
+                    JumpGoGameTests.waitUntil(helper, 60, () -> holds(fixed), () -> {
+                        BlockPos theirs = JoinedHulls.of(space, ship).tiedAt();
+                        space.removeBlock(pad, false);
+                        HeldDecks.Deck stuck = HeldDecks.build(space, STUCK_FAST.east(7), 2, new Quaterniond(), (level, top) -> {
+                            arm(level, top, -1);
+                            connector(level, top);
+                        });
+                        HeldDecks.Deck third = HeldDecks.build(space, STUCK_FAST.east(21), 2, new Quaterniond(), JumpChainGameTests::connector);
+                        boolean roped = tie(space, stuck.ship(), third.ship());
+                        JumpGoGameTests.waitUntil(helper, 60, () -> holds(aboard), () -> {
+                            JoinedHulls chain = JoinedHulls.of(space, ship);
+                            JoinedHulls fromTheEnd = JoinedHulls.of(space, third.ship());
+                            BlockPos held = find(space, ship, StickerBlockEntity.class).getBlockPos();
+                            remove(space, List.of(ship, stuck.ship(), third.ship()));
+                            helper.assertTrue(held.equals(ours) && refused == JumpRefusal.TIED, "a sticker aboard that holds a block of the world: tied at " + ours
+                                    + ", the sticker at " + held + ", the jump refused " + refused);
+                            helper.assertTrue(free, "a vessel whose sticker holds nothing still reads tied");
+                            helper.assertTrue(theirs != null, "a sticker of the world that holds the vessel did not tie it");
+                            helper.assertTrue(roped && chain.hulls().size() == 3 && chain.ropes().size() == 1 && !chain.tied(), "the vessel, the hull stuck to it and the one roped to that: roped "
+                                    + roped + ", " + chain.hulls().size() + " hulls, " + chain.ropes().size() + " ropes, tied " + chain.tiedAt());
+                            helper.assertTrue(fromTheEnd.hulls().size() == 3 && !fromTheEnd.tied(), "asked of the far end the chain holds " + fromTheEnd.hulls().size() + " hulls, tied " + fromTheEnd.tiedAt());
+                            helper.succeed();
+                        });
+                    });
+                });
+            });
+        });
+    }
+
+    /** An arm of iron on a deck's top, out past its edge along x to 3 blocks from its middle, for a sticker to meet. */
+    private static void arm(ServerLevel level, BlockPos top, int way) {
+        level.setBlock(top.offset(2 * way, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+        level.setBlock(top.offset(3 * way, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+    }
+
+    /** The same arm with a sticker put out at its end. */
+    private static void stickerArm(ServerLevel level, BlockPos top, int way) {
+        arm(level, top, way);
+        level.setBlock(top.offset(3 * way, 0, 0), sticker(way > 0 ? Direction.EAST : Direction.WEST), 3);
+    }
+
+    private static BlockState sticker(Direction way) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "sticker")).defaultBlockState()
+                .setValue(StickerBlock.FACING, way).setValue(StickerBlock.EXTENDED, true);
+    }
+
+    /** Whether {@code sticker} holds something by Sable's joint, as it saves it. */
+    private static boolean holds(StickerBlockEntity sticker) {
+        return !sticker.isRemoved() && sticker.saveCustomOnly(sticker.getLevel().registryAccess()).contains("SableConstraint");
     }
 
     /**
@@ -556,8 +672,8 @@ public final class JumpChainGameTests {
             HeldDecks.Deck deck = rig.build(space);
             helper.runAfterDelay(10, () -> JumpGoGameTests.waitUntil(helper, 300, joined, () -> {
                 ServerSubLevel ship = deck.ship();
-                List<ServerSubLevel> hulls = hulls(ship);
-                helper.assertTrue(hulls.size() == 2, "the test needs two joined hulls, but the chain holds " + hulls.size());
+                List<ServerSubLevel> hulls = built(space, at);
+                helper.assertTrue(hulls.size() == 2, "the test needs two hulls, but there are " + hulls.size());
                 ServerSubLevel other = hulls.get(0) == ship ? hulls.get(1) : hulls.get(0);
                 UUID id = ship.getUniqueId();
                 TestEventListeners.JUMPS.remove(id);
@@ -588,7 +704,7 @@ public final class JumpChainGameTests {
                         seen[0] += " | " + state("a second on", ship, other, last, target, item);
                         List<String> heard = TestEventListeners.JUMPS.getOrDefault(id, List.of());
                         VoidReclaimer.LOGGER.info("JUMPCHAIN {}: {}, heard {}", at.getX(), seen[0], heard);
-                        boolean stillWhole = hulls(ship).size() == 2 && middle(other).subtract(middle(ship)).distanceTo(last[0]) < 1.0;
+                        boolean stillWhole = JoinedHulls.of(space, ship).hulls().size() == 2 && middle(other).subtract(middle(ship)).distanceTo(last[0]) < 1.0;
                         boolean stillJoined = joined.getAsBoolean();
                         double itemOff = item.position().z - above.z;
                         long paid = Config.JUMP_BUFFER.get() - drive.stored();
@@ -613,7 +729,14 @@ public final class JumpChainGameTests {
         }
         return String.format(Locale.ROOT, "%s: the vessel %.2f from the target at %s, was %s; the joined hull at %s from it, was %s, speed %s, was %s; chain of %d; the item %s from the vessel, was %s",
                 when, middle(ship).distanceTo(target), HeldDecks.speedOf(ship), last[1], middle(other).subtract(middle(ship)), last[0], HeldDecks.speedOf(other), last[2],
-                hulls(ship).size(), item.position().subtract(middle(ship)), last[3]);
+                JoinedHulls.of((ServerLevel) ship.getLevel(), ship).hulls().size(), item.position().subtract(middle(ship)), last[3]);
+    }
+
+    /** Every hull within 40 blocks of {@code at}: those a rig built, however they are joined. */
+    private static List<ServerSubLevel> built(ServerLevel space, BlockPos at) {
+        Vec3 near = Vec3.atCenterOf(at);
+        return SubLevelContainer.getContainer(space).getAllSubLevels().stream().map(ServerSubLevel.class::cast)
+                .filter(hull -> !hull.isRemoved() && middle(hull).distanceTo(near) < 40.0).toList();
     }
 
     private static List<ServerSubLevel> hulls(ServerSubLevel ship) {

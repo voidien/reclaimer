@@ -592,6 +592,13 @@ A plain block, found through the peripheral capability; a door answers from eith
 | `toggle()` | opens it if shut, shuts it if open; false if redstone holds it |
 | `isPowered()` | whether a redstone signal holds it open, which a script can't override |
 
+## Sealed Door (`WreckDoorPeripheral`)
+The door of a locked room in a wreck, a plain block found through the peripheral capability (`void_reclaimer:wreck_door`). A script reads it and can't open it: only waking the wreck does, or a hand from inside.
+
+| Function | Returns |
+|---|---|
+| `isOpen()` | whether it is open; once open it stays open |
+
 ## Sliding Hatch (`SlidingHatchPeripheral`, a `MovingDoorPeripheral`)
 A plain block, found through the peripheral capability. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
 
@@ -1268,7 +1275,7 @@ end
 | `display.mirror(layer, { names })` | `true`; a display already showing the layer is left as it is. `false, "no_such_layer"` when the first display has no such layer. A Lua error, naming the display, when a name reaches no display (monitors take no mirrors yet), a display has the other dimensions (a 3D layer on the HUD), the layer is private and the display public, the display already has its own layer of that name, or the display refuses the layer (a kind it does not draw, its limits, its rate): no new mirror is kept, nothing is left half shown |
 | `display.unmirror(layer[, { names }])` | ends the layer's mirrors on the displays named, or on every display, taking the layer off each: `true`, or `false`, why and the display that kept it (its own layer from then on) |
 
-A change through a mirror's own handle to the mirrored layer is `false, "mirrored"` (change it on its own display); a `removeLayer` there ends that mirror. A `clear()` of the owning display takes the layer off its mirrors too, and a `clear()` of a mirror ends the mirrors on it. When a mirror refuses a later change (its rate, a limit, a kind it does not draw), the owner keeps the change, the mirror ends and the layer leaves that display, and the call is a Lua error naming it. A display whose rate refuses that removal too (or a refused `mirror`'s roll-back) keeps the layer as its own, which the error says: the program can take it off there itself. A layer is private unless made with `public = true`, and a private layer never reaches a public display (a projector); a public one may reach a private one. A look or click on a mirrored object is the display's own event, naming the display the player looked at. Mirrors are never saved: a reboot forgets them, as it forgets the layers.
+A change through a mirror's own handle to the mirrored layer is `false, "mirrored"` (change it on its own display); a `removeLayer` there ends that mirror. A `clear()` of the owning display takes the layer off its mirrors too, and a `clear()` of a mirror ends the mirrors on it. When a mirror refuses a later change (its rate, a limit, a kind it does not draw), the owner keeps the change, the mirror ends and the layer leaves that display, and the call is a Lua error naming it. A display whose rate refuses that removal too (or a refused `mirror`'s roll-back) keeps the layer as its own, which the error says: the program can take it off there itself. A layer is private unless made with `public = true`, and a private layer never reaches a public display (a projector); a public one may reach a private one. A look or click on a mirrored object is the display's own event, naming the display the player looked at. A layer its own display let go by itself (the Mk II left the core, the projector was broken) is gone from its mirrors too at your next call on it, and `mirror` says `no_such_layer`: make it again first, with `public = true` if it had that. Mirrors are never saved: a reboot forgets them, as it forgets the layers.
 
 ```lua
 -- One status layer on the projector on top, mirrored on the player's world view

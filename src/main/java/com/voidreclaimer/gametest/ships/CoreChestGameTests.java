@@ -8,6 +8,7 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.AnchorRules;
 import com.voidreclaimer.station.StationAssembly;
+import com.voidreclaimer.station.StationChunks;
 import com.voidreclaimer.station.StationCoreBlockEntity;
 import com.voidreclaimer.station.StationCoreMenu;
 import java.util.List;
@@ -209,11 +210,13 @@ public final class CoreChestGameTests {
             helper.assertTrue(core.chestSlots() == start, "a Core in the world has " + core.chestSlots() + " slots");
             // A heart is listed once it has loaded, which for a block just set is the next tick.
             helper.runAfterDelay(2, () -> {
+                // A core looks which chunks to keep once in a hundred ticks, each on a tick of its own, so it is made to look here and below: the line always tells of the one chunk.
+                StationChunks.tickCore(space, pos, core.id());
                 // `debug stations` reads it as it sits in the world, and from where the asker stands.
                 List<String> plain = com.voidreclaimer.debug.StationsReadout.lines(space, Vec3.atCenterOf(pos).add(3, 4, 0));
                 String limit = Integer.toString(core.maxBlocks());
                 helper.assertTrue(plain.get(0).contains("nearest first") && plain.stream().anyMatch(line -> line.startsWith("  Chest Yard: void_reclaimer:station_core, not assembled (up to "
-                        + limit + " blocks), Replicator x") && line.endsWith(", chest " + start + " of 512 slots open, 5 blocks away (in reach)")), "debug stations, in the world: " + plain);
+                        + limit + " blocks), Replicator x") && line.endsWith(", chest " + start + " of 512 slots open, keeps 1 chunk loaded, 5 blocks away (in reach)")), "debug stations, in the world: " + plain);
                 StationAssembly.Result result = StationAssembly.assemble(core);
                 helper.assertTrue(result == StationAssembly.Result.ASSEMBLED, "assembly: " + result);
                 helper.runAfterDelay(10, () -> {
@@ -224,10 +227,11 @@ public final class CoreChestGameTests {
                     int expected = AnchorRules.chestSlots(counted, start, Config.CORE_CHEST_MAX_SLOTS.get(), Config.CORE_CHEST_BLOCKS_PER_SLOT.get());
                     boolean takes = moved.chest().insertItem(start, new ItemStack(Items.DIAMOND), true).isEmpty();
                     boolean refuses = moved.chest().insertItem(slots, new ItemStack(Items.DIAMOND), true).getCount() == 1;
+                    StationChunks.tickCore(space, moved.getBlockPos(), moved.id());
                     List<String> built = com.voidreclaimer.debug.StationsReadout.lines(space, moved.worldSpot().add(0, 5_000, 0));
                     AeronauticsGameTests.command(server, space, pos, "sable remove @e[name=Chest Yard,limit=1]");
                     helper.assertTrue(built.stream().anyMatch(line -> line.startsWith("  Chest Yard: void_reclaimer:station_core, " + counted + " of " + limit + " blocks, Replicator x")
-                            && line.contains(", chest " + slots + " of 512 slots open, 5000") && line.endsWith(" blocks away")), "debug stations, assembled: " + built);
+                            && line.contains(", chest " + slots + " of 512 slots open, keeps 1 chunk loaded, 5000") && line.endsWith(" blocks away")), "debug stations, assembled: " + built);
                     helper.assertTrue(counted >= Config.CORE_CHEST_BLOCKS_PER_SLOT.get() && slots == expected && slots > start && takes && refuses,
                             "a station of " + counted + " blocks has a chest of " + slots + " slots, not " + expected + " (the first new slot takes: " + takes + ", the one past refuses: " + refuses + ")");
                     helper.succeed();

@@ -199,8 +199,12 @@ for k, v in diver.items():
          "Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model.")
 item(G, 'runner_pack', 'small flying robot seen from the front, one cyan eye, two copper fans on its shoulders, two claw arms, rust and dark iron (item icon of a body part)',
      "Placeholder icon, the model's bot drawn small.")
+item(G, 'lifter_pack', 'two jointed mechanical arms on a hinge block holding a wooden crate over it, brass knuckles, rust and dark iron (item icon of a body part)',
+     "Placeholder icon, the pack drawn small with a crate in its hands.")
 item(G, 'crew_pack', 'small rust and dark iron locker with brass doors and a cyan lamp, a short mast on it with a ring aerial (item icon of a body part)',
      'Placeholder icon, the model drawn small.')
+item(G, 'waker_pack', 'upright copper coil in a dark iron frame with a brass ring on top, a jointed iron boom beside it ending in a two-pronged contact with a cyan spark (item icon of a body part)',
+     "Placeholder icon, the model's coil and boom drawn small.")
 
 # ---------- items: raw materials and intermediates ----------
 G = 'Materials'
@@ -384,6 +388,8 @@ block('relic_crossed_chart', 'block/relic_crossed_chart.png', 'a pale star chart
 block('wreck_nav_light', 'block/wreck_nav_light.png', 'a green nav lens in a scorched housing, blinking: two frames, dim and lit')
 block('wreck_emergency_light', 'block/wreck_emergency_light.png', 'a red emergency lens behind a cracked grille, glowing steady')
 block('wreck_sparks', 'block/wreck_sparks.png', 'a torn panel with burnt cables, a few bright yellow sparks')
+block('wreck_door', 'block/wreck_door.png', 'a sealed door from outside: scorched hull plate in two halves with a dark seam between them, a dead red lamp across the seam (a placeholder: relic_hull with the seam and lamp drawn on)', tile='no')
+block('wreck_door_inside', 'block/wreck_door_inside.png', 'the same door from inside: the seam, and a worn brass pull bar on each half (a placeholder: relic_hull with them drawn on)', tile='no')
 block('relic_locker', 'block/relic_locker.png', 'rust orange metal locker door with a heavy latch')
 block('relic_core', 'block/relic_core.png', 'dark housing with a faintly glowing cyan crystal core in the middle')
 block('monolith_stone', 'block/monolith_stone.png', 'smooth black stone with a faint vertical grain, plain, the body of a tall monolith')

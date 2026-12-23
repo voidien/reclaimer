@@ -86,11 +86,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
 | Tools & modules | 78 | 64 | 0 | 12 | 2 | 0 | 0 |
-| Body sections | 28 | 12 | 0 | 16 | 0 | 0 | 0 |
+| Body sections | 30 | 14 | 0 | 16 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
-| Blocks | 195 | 141 | 0 | 2 | 6 | 0 | 46 |
+| Blocks | 197 | 143 | 0 | 2 | 6 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -183,7 +183,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hud_link_mk2 | `item/hud_link_mk2.png` | 16x16 | no | placeholder | small square chip in a dark plum frame with a glowing magenta core and a bright magenta visor bar along its top edge, a second thin bar under it | Placeholder: the HUD Link icon recoloured magenta (hud-link-mk2, 2026-12-15). Fitted in the core, it completes the HUD and draws AR. |
 | survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
 
-### Body sections (28)
+### Body sections (30)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -214,7 +214,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | diver_leg | `item/diver_leg.png` | 16x16 | no | placeholder | short diving suit leg, dark rubber, andesite shin plate, a heavy boot with a brass toe (item icon of a body part) | Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model. |
 | diver_tank | `item/diver_tank.png` | 16x16 | no | placeholder | brass bracket for an air tank with a dark strap (item icon of a body part) | Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model. |
 | runner_pack | `item/runner_pack.png` | 16x16 | no | placeholder | small flying robot seen from the front, one cyan eye, two copper fans on its shoulders, two claw arms, rust and dark iron (item icon of a body part) | Placeholder icon, the model's bot drawn small. |
+| lifter_pack | `item/lifter_pack.png` | 16x16 | no | placeholder | two jointed mechanical arms on a hinge block holding a wooden crate over it, brass knuckles, rust and dark iron (item icon of a body part) | Placeholder icon, the pack drawn small with a crate in its hands. |
 | crew_pack | `item/crew_pack.png` | 16x16 | no | placeholder | small rust and dark iron locker with brass doors and a cyan lamp, a short mast on it with a ring aerial (item icon of a body part) | Placeholder icon, the model drawn small. |
+| waker_pack | `item/waker_pack.png` | 16x16 | no | placeholder | upright copper coil in a dark iron frame with a brass ring on top, a jointed iron boom beside it ending in a two-pronged contact with a cyan spark (item icon of a body part) | Placeholder icon, the model's coil and boom drawn small. |
 
 ### Materials (36)
 
@@ -283,7 +285,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (195)
+### Blocks (197)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -379,6 +381,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | wreck_nav_light | `block/wreck_nav_light.png` | 16x16 | yes | placeholder | a green nav lens in a scorched housing, blinking: two frames, dim and lit |  |
 | wreck_emergency_light | `block/wreck_emergency_light.png` | 16x16 | yes | placeholder | a red emergency lens behind a cracked grille, glowing steady |  |
 | wreck_sparks | `block/wreck_sparks.png` | 16x16 | yes | placeholder | a torn panel with burnt cables, a few bright yellow sparks |  |
+| wreck_door | `block/wreck_door.png` | 16x16 | no | placeholder | a sealed door from outside: scorched hull plate in two halves with a dark seam between them, a dead red lamp across the seam (a placeholder: relic_hull with the seam and lamp drawn on) |  |
+| wreck_door_inside | `block/wreck_door_inside.png` | 16x16 | no | placeholder | the same door from inside: the seam, and a worn brass pull bar on each half (a placeholder: relic_hull with them drawn on) |  |
 | relic_locker | `block/relic_locker.png` | 16x16 | yes | placeholder | rust orange metal locker door with a heavy latch |  |
 | relic_core | `block/relic_core.png` | 16x16 | yes | placeholder | dark housing with a faintly glowing cyan crystal core in the middle |  |
 | monolith_stone | `block/monolith_stone.png` | 16x16 | yes | placeholder | smooth black stone with a faint vertical grain, plain, the body of a tall monolith |  |

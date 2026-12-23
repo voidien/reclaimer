@@ -126,12 +126,21 @@ public final class ModDataComponents {
     /** What makes a section a short-range Uplink; a default component, so a recipe or an addon's section can give another range. */
     public static final Supplier<DataComponentType<com.voidreclaimer.api.body.UplinkStats>> UPLINK = COMPONENTS.registerComponentType("uplink",
             builder -> builder.persistent(com.voidreclaimer.api.body.UplinkStats.CODEC).networkSynchronized(com.voidreclaimer.api.body.UplinkStats.STREAM_CODEC));
+    /** What makes a section a Waker; a default component, so a recipe or an addon's section can give another. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.api.body.WakerStats>> WAKER = COMPONENTS.registerComponentType("waker",
+            builder -> builder.persistent(com.voidreclaimer.api.body.WakerStats.CODEC).networkSynchronized(com.voidreclaimer.api.body.WakerStats.STREAM_CODEC));
     /** A Runner's two filters. */
     public static final Supplier<DataComponentType<com.voidreclaimer.body.runner.RunnerFilters>> RUNNER_FILTERS = COMPONENTS.registerComponentType("runner_filters",
             builder -> builder.persistent(com.voidreclaimer.body.runner.RunnerFilters.CODEC).networkSynchronized(com.voidreclaimer.body.runner.RunnerFilters.STREAM_CODEC));
     /** Where a Runner's bot is and what it carries: the one place that stack is. Absent while the bot is in its cradle with empty hooks. */
     public static final Supplier<DataComponentType<com.voidreclaimer.body.runner.RunnerTrip>> RUNNER_TRIP = COMPONENTS.registerComponentType("runner_trip",
             builder -> builder.persistent(com.voidreclaimer.body.runner.RunnerTrip.CODEC).networkSynchronized(com.voidreclaimer.body.runner.RunnerTrip.STREAM_CODEC));
+    /** What makes a section a Lifter; a default component, as {@link #RUNNER} is. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.api.body.LifterStats>> LIFTER = COMPONENTS.registerComponentType("lifter",
+            builder -> builder.persistent(com.voidreclaimer.api.body.LifterStats.CODEC).networkSynchronized(com.voidreclaimer.api.body.LifterStats.STREAM_CODEC));
+    /** The block a Lifter carries, whole: the one place it is while it is not in the world. Absent when it carries none. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.body.lifter.LifterLoad>> LIFTER_LOAD = COMPONENTS.registerComponentType("lifter_load",
+            builder -> builder.persistent(com.voidreclaimer.body.lifter.LifterLoad.CODEC).networkSynchronized(com.voidreclaimer.body.lifter.LifterLoad.STREAM_CODEC));
     /** A Helper Drone item's battery as a share of full, 0 to 1. Absent means full. */
     public static final Supplier<DataComponentType<Float>> HELPER_BATTERY = COMPONENTS.registerComponentType("helper_battery",
             builder -> builder.persistent(com.mojang.serialization.Codec.floatRange(0f, 1f)).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.FLOAT));

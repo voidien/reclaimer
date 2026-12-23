@@ -2,6 +2,7 @@ package com.voidreclaimer.marks.ar;
 
 import com.voidreclaimer.api.display.DisplayCapabilities;
 import com.voidreclaimer.marks.display.DisplayPoints;
+import com.voidreclaimer.marks.display.LayerHolder;
 import com.voidreclaimer.api.display.DisplayComputer;
 import com.voidreclaimer.api.display.DisplayTarget;
 import com.voidreclaimer.marks.ProgramHud;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 
 /**
@@ -23,7 +25,7 @@ import net.minecraft.world.level.Level;
  * and its objects {@link ArShape}s, kept and sent by {@link ProgramAr}. A layer in the world's frame is drawn in whatever level the player
  * is in (the owner's answer), so a change carries no dimension. Private: only the placer sees it.
  */
-public final class WorldDisplay implements DisplayTarget {
+public final class WorldDisplay implements DisplayTarget, LayerHolder {
     /** The name a program reaches it by. */
     public static final String NAME = "world";
     /** The units of its coordinates. */
@@ -85,6 +87,13 @@ public final class WorldDisplay implements DisplayTarget {
     private static @Nullable String ownVessel(DisplayComputer computer) {
         UUID id = computer.level() == null ? null : Ships.idAt(computer.level(), computer.position());
         return id == null ? null : id.toString();
+    }
+
+    @Override
+    public boolean holds(DisplayComputer computer, String name, String layer) {
+        ServerPlayer player = ProgramAr.reach(computer.server(), computer.id()).value();
+        ArScene scene = player == null ? null : ProgramAr.sceneView(player.getUUID(), computer.id());
+        return player == null || scene != null && scene.groups().containsKey(layer);
     }
 
     @Override

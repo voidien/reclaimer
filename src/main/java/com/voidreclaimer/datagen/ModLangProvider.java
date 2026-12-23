@@ -525,7 +525,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.other_dimension", "Jump refused: that place is in another dimension");
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
         add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
-        add("message.void_reclaimer.jump.tied", "Jump refused: a bearing, rope, spring or connector ties this vessel to something that can't come along");
+        add("message.void_reclaimer.jump.tied", "Jump refused: a bearing, rope, spring, connector or sticker ties this vessel to something that can't come along");
         add("message.void_reclaimer.jump.too_long", "Jump refused: this vessel, with what is joined to it, reaches too far to land in one piece");
         add("message.void_reclaimer.jump.in_pull", "Jump refused: this vessel is inside a black hole's pull");
         add("message.void_reclaimer.jump.target_in_pull", "Jump refused: that place is inside a black hole's pull");
@@ -695,6 +695,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.WRECK_NAV_LIGHT.get(), "Nav Light");
         add(ModItems.WRECK_EMERGENCY_LIGHT.get(), "Emergency Light");
         add(ModItems.WRECK_SPARKS.get(), "Sparking Panel");
+        add(ModItems.WRECK_DOOR.get(), "Sealed Door");
+        add(com.voidreclaimer.relic.WreckDoorBlock.SEALED, "No power: from out here this door opens only once the wreck is awake");
         add(ModItems.RELIC_LOCKER.get(), "Old Locker");
         add(ModBlocks.RELIC_CORE.get(), "Sealed Core");
         add(ModItems.DATA_CORE.get(), "Data Core");
@@ -2058,6 +2060,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.parked_body.dust", "Dust left in it: %s");
         add("config.jade.plugin_void_reclaimer.block_name", "Void Reclaimer: a block's given name");
         add("jade.void_reclaimer.wear.worn", "Condition: worn");
+        add("config.jade.plugin_void_reclaimer.wreck_door", "Void Reclaimer: whether a wreck's door is sealed");
+        add("jade.void_reclaimer.wreck_door.sealed", "Sealed");
+        add("jade.void_reclaimer.wreck_door.open", "Open");
         add("jade.void_reclaimer.wear.damaged", "Condition: damaged");
         add("jade.void_reclaimer.wear.failing", "Condition: failing");
         add("goggles.void_reclaimer.pylon.unraised", "%s of %s blocks left to fill with the Nanite Swarm");
@@ -3306,9 +3311,13 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DIVER_LEG.get(), "Diver Leg");
         add(ModItems.DIVER_TANK.get(), "Diver Tank");
         add(ModItems.RUNNER_PACK.get(), "Runner");
+        add(ModItems.LIFTER_PACK.get(), "Lifter");
         add(ModItems.CREW_PACK.get(), "Crew Pack");
         add("tooltip.void_reclaimer.uplink.range", "Links to a shell or drone up to %s blocks away");
         runner();
+        lifter();
+        add(ModItems.WAKER_PACK.get(), "Waker");
+        waker();
         add(ModItems.MECH_TORSO.get(), "Mech Torso");
         add(ModItems.MECH_PELVIS.get(), "Mech Pelvis");
         add(ModItems.MECH_HEAD.get(), "Mech Head");
@@ -3446,6 +3455,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.unknown_size", "That module needs a body of a size this world does not have.");
         add("message.void_reclaimer.body.core_too_low", "A weaker core couldn't run the installed parts.");
         add("message.void_reclaimer.body.required", "The core section and core module can only be replaced, not removed.");
+        add("message.void_reclaimer.body.carrying", "The Lifter still holds a block. Set it down first.");
         add("message.void_reclaimer.body.docked", "A body is docked in this frame as its core. Undock it before changing the core.");
         add("message.void_reclaimer.body.escaped", "Frame wrecked. I got out in the docked body; the wreck keeps the frame and what it carried.");
         add("message.void_reclaimer.body.empty", "Nothing there.");
@@ -3603,7 +3613,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.diver_suit", "The core of a Diver body, a spare for one you have. It holds the power core, and every other piece attaches to it. To get a Diver, make its Remote Shell.");
         add("replicator.void_reclaimer.description.diver_tank", "A Diver's back tank. It carries a storage and a thruster module.");
         add("replicator.void_reclaimer.description.crew_pack", "A pack for a Diver's back: press the Uplink key to run a shell or drone within 64 blocks from where the Diver stands. No Relay carries it further. Its lamp is lit while one is in reach.");
+        add("replicator.void_reclaimer.description.waker_pack", "A pack for a Diver's back. Hold the use key with empty hands beside a wreck and it wakes: its lights come on, a sealed door opens and it tells one line of its story. A rogue wreck stays dark.");
         add("replicator.void_reclaimer.description.runner_pack", "A pack for a Diver's back: a small bot that flies salvage home to your storage and brings back what you run short of.");
+        add("replicator.void_reclaimer.description.lifter_pack", "A pack for a Diver's back: two arms that lift a chest, a barrel or a machine with everything in it. Sneak-use to lift, use to set down.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone, a spare for one you have. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");
         add("replicator.void_reclaimer.description.dust_sensor", "Shows the dust cloud you are in and sends pulses that help you find clouds. Install it in a sensor slot.");
@@ -3804,6 +3816,18 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("quantum_receiver", "A rotation source fed by the Dyson Sphere: the more Shell Truss Modules are launched, the more power, up to full output when the shell is complete.");
     }
 
+    /** The Waker's words: how far the charge is, and one line for each reason it does nothing. */
+    private void waker() {
+        add("message.void_reclaimer.waker.charging", "Waking the wreck: %s%%");
+        add("message.void_reclaimer.waker.woken", "The wreck is awake.");
+        add("message.void_reclaimer.waker.no_wreck", "No wreck it can wake within %s blocks.");
+        add("message.void_reclaimer.waker.awake", "This wreck is awake already.");
+        add("message.void_reclaimer.waker.no_power", "Not enough energy to wake it.");
+        add("message.void_reclaimer.waker.too_far", "The wreck is more than %s blocks away.");
+        add("message.void_reclaimer.waker.hand_full", "It works with empty hands.");
+        add("tooltip.void_reclaimer.waker", "Wakes a wreck within %s blocks: %s energy over %s s");
+    }
+
     /** The Runner, the Diver's first pack: its screen, its item, and what it says when its bot can't fly. */
     private void runner() {
         add("body.void_reclaimer.runner.open", "Set filters");
@@ -3842,5 +3866,28 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.runner.no_room_body", "No room in your inventory.");
         add("message.void_reclaimer.runner.no_power", "Not enough energy for a trip.");
         add("message.void_reclaimer.runner.ready", "Ready.");
+    }
+
+    private void lifter() {
+        add("tooltip.void_reclaimer.lifter.carries", "Holds: %s. Use it on a block to set it down.");
+        add("message.void_reclaimer.lifter.lifted", "Lifted: %s. Use an empty hand to set it down.");
+        add("message.void_reclaimer.lifter.no_tools", "My tools don't work while I carry a block. Set it down first.");
+        add("message.void_reclaimer.lifter.left_at", "Set down: %s, at %s, %s, %s.");
+        add("message.void_reclaimer.lifter.left_in_wreck", "No free spot for %s: it is still in the Lifter, in the wreck.");
+        add("message.void_reclaimer.lifter.not_carried", "The Lifter can't carry that.");
+        add("message.void_reclaimer.lifter.never_moved", "That block has to stay where it is.");
+        add("message.void_reclaimer.lifter.joined", "That is part of something bigger. The Lifter carries single blocks.");
+        add("message.void_reclaimer.lifter.last_of_vessel", "That is the only block of its vessel, so it stays.");
+        add("message.void_reclaimer.lifter.would_join", "It would join the one beside it. Set it down somewhere else.");
+        add("message.void_reclaimer.lifter.owned", "That belongs to someone else.");
+        add("message.void_reclaimer.lifter.locked", "That is locked.");
+        add("message.void_reclaimer.lifter.unreadable", "Part of that block can't be read, so it stays as it is.");
+        add("message.void_reclaimer.lifter.not_allowed", "I may not change blocks here.");
+        add("message.void_reclaimer.lifter.no_power", "Not enough energy to lift.");
+        add("message.void_reclaimer.lifter.not_saved", "The world could not be saved just now. Try again.");
+        add("message.void_reclaimer.lifter.carrying", "The Lifter already carries a block.");
+        add("message.void_reclaimer.lifter.no_room", "No room for it there.");
+        add("message.void_reclaimer.lifter.near_vessel", "A vessel is here. Aim at a surface to set it down.");
+        add("message.void_reclaimer.lifter.in_doubt", "The vessel this block was on is not loaded. Go to it first.");
     }
 }

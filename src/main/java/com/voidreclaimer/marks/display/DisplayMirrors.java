@@ -29,7 +29,8 @@ import javax.annotation.Nullable;
  * {@code public = true} never reaches a public display.
  *
  * <p>A target keeps no copy a program can read back, so this keeps one: each layer the program made on each display, its options as given
- * and its objects as given ({@link Kept}), changed only by an edit the display took. A mirror is made from that copy.
+ * and its objects as given ({@link Kept}), changed only by an edit the display took. A mirror is made from that copy. A display can let a
+ * layer go by itself, so each call first asks it whether the layer is still there ({@link LayerHolder}).
  */
 public final class DisplayMirrors {
     /** A change through a display's handle to a layer that is another display's mirror: the program changes the layer on its own display. */
@@ -113,6 +114,7 @@ public final class DisplayMirrors {
     /** {@code setLayer} on {@code display}: {@code own} is the display's own edit, made on the computer's thread. */
     public synchronized Answer setLayer(DisplayComputer computer, Display display, String layer, @Nullable Map<?, ?> options,
             DisplayTarget.Edit own) {
+        forgetGone(computer, display, layer);
         if (ownerOf(display.name(), layer) != null) {
             return Answer.of(MIRRORED);
         }
@@ -138,6 +140,7 @@ public final class DisplayMirrors {
 
     /** {@code put} on {@code display}. */
     public synchronized Answer put(DisplayComputer computer, Display display, String layer, String id, Map<?, ?> object, DisplayTarget.Edit own) {
+        forgetGone(computer, display, layer);
         if (ownerOf(display.name(), layer) != null) {
             return Answer.of(MIRRORED);
         }
@@ -154,6 +157,7 @@ public final class DisplayMirrors {
     /** {@code putAll} on {@code display}: its objects in id order. */
     public synchronized Answer putAll(DisplayComputer computer, Display display, String layer, SortedMap<String, Map<?, ?>> objects,
             DisplayTarget.Batch own) {
+        forgetGone(computer, display, layer);
         if (ownerOf(display.name(), layer) != null) {
             return Answer.of(MIRRORED);
         }
@@ -168,6 +172,7 @@ public final class DisplayMirrors {
 
     /** {@code remove} on {@code display}. */
     public synchronized Answer remove(DisplayComputer computer, Display display, String layer, String id, DisplayTarget.Edit own) {
+        forgetGone(computer, display, layer);
         if (ownerOf(display.name(), layer) != null) {
             return Answer.of(MIRRORED);
         }
@@ -188,6 +193,7 @@ public final class DisplayMirrors {
      * one mirror.
      */
     public synchronized Answer removeLayer(DisplayComputer computer, Display display, String layer, DisplayTarget.Edit own) {
+        forgetGone(computer, display, layer);
         Display owner = ownerOf(display.name(), layer);
         String why = own.apply();
         if (why != null) {
@@ -197,15 +203,7 @@ public final class DisplayMirrors {
             end(owner.name(), layer, display.name());
             return Answer.DONE;
         }
-        Map<String, Kept> layers = kept.get(display.name());
-        Kept was = layers == null ? null : layers.remove(layer);
-        Mirror mirror = mirrors.getOrDefault(display.name(), Map.of()).get(layer);
-        if (mirror != null) {
-            for (Display shown : List.copyOf(mirror.shownOn.values())) {
-                end(display.name(), layer, shown.name());
-                takeOff(computer, shown, layer, was);
-            }
-        }
+        letGo(computer, display.name(), layer);
         return Answer.DONE;
     }
 
@@ -244,6 +242,7 @@ public final class DisplayMirrors {
             throw new Refused("display.mirror needs the layer's own display and at least one more");
         }
         Display owner = displays.getFirst();
+        displays.forEach(display -> forgetGone(computer, display, layer));
         Display ownedBy = ownerOf(owner.name(), layer);
         if (ownedBy != null) {
             throw new Refused("layer '" + layer + "' on display '" + owner.name() + "' is a mirror of display '" + ownedBy.name() + "'");
@@ -374,6 +373,39 @@ public final class DisplayMirrors {
         return kept.computeIfAbsent(display, key -> new HashMap<>()).computeIfAbsent(layer, key -> new Kept());
     }
 
+    private static boolean holds(DisplayComputer computer, Display display, String layer) {
+        return !(display.target() instanceof LayerHolder holder) || holder.holds(computer, display.name(), layer);
+    }
+
+    /**
+     * Forgets {@code layer} of {@code display}, or of the display it mirrors, once its own display let it go by itself ({@link LayerHolder}):
+     * the copy here is of a layer nobody sees, and its {@code public = true} must not reach the next layer of that name. Its mirrors end with
+     * it, as they do when the program removes it. A mirror {@code display} let go of ends too, so mirroring there again shows the layer whole.
+     */
+    private void forgetGone(DisplayComputer computer, Display display, String layer) {
+        Display owner = ownerOf(display.name(), layer);
+        if (owner != null && !holds(computer, display, layer)) {
+            end(owner.name(), layer, display.name());
+        }
+        Display own = owner == null ? display : owner;
+        if (kept.getOrDefault(own.name(), Map.of()).containsKey(layer) && !holds(computer, own, layer)) {
+            letGo(computer, own.name(), layer);
+        }
+    }
+
+    /** Forgets {@code owner}'s {@code layer}, gone from that display, and takes it off every display that mirrors it. */
+    private void letGo(DisplayComputer computer, String owner, String layer) {
+        Map<String, Kept> layers = kept.get(owner);
+        Kept was = layers == null ? null : layers.remove(layer);
+        Mirror mirror = mirrors.getOrDefault(owner, Map.of()).get(layer);
+        if (mirror != null) {
+            for (Display shown : List.copyOf(mirror.shownOn.values())) {
+                end(owner, layer, shown.name());
+                takeOff(computer, shown, layer, was);
+            }
+        }
+    }
+
     /**
      * Passes a change the owner took on to each display {@code layer} of {@code owner} is mirrored on. A display that refuses it no longer
      * shows the layer: the mirror ends, the layer is taken off it, and the change is {@link Refused}, naming it, after every other mirror
@@ -387,7 +419,7 @@ public final class DisplayMirrors {
         String refused = null;
         Kept made = kept.getOrDefault(owner.name(), Map.of()).get(layer);
         for (Display shown : List.copyOf(mirror.shownOn.values())) {
-            String why = change.apply(shown);
+            String why = holds(computer, shown, layer) ? change.apply(shown) : NO_SUCH_LAYER;
             if (why != null) {
                 end(owner.name(), layer, shown.name());
                 boolean stays = takeOff(computer, shown, layer, made) != null;
@@ -406,9 +438,13 @@ public final class DisplayMirrors {
      * Takes {@code layer} off {@code shown}, which no longer mirrors it: null once it went, else why the display refused (its rate counts a
      * removal too). A layer that stays is the display's own from then on, recorded as the program last made it ({@code as}), so a later
      * mirror onto that display is refused as one already there and the program's own edits there reach it; never left shown and unknown.
+     * A display that has no such layer let it go by itself: nothing stays.
      */
     private @Nullable String takeOff(DisplayComputer computer, Display shown, String layer, @Nullable Kept as) {
         String why = shown.target().removeLayer(computer, shown.name(), layer).apply();
+        if (NO_SUCH_LAYER.equals(why)) {
+            return null;
+        }
         if (why != null) {
             Kept copy = layer(shown.name(), layer);
             if (as != null) {

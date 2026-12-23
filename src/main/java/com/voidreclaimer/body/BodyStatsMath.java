@@ -42,6 +42,18 @@ public final class BodyStatsMath {
                 modules.stream().map(m -> new Installed<>(m, 1f)).toList());
     }
 
+    /** {@code stats} with {@code push} of its thrust, along and across the nose, and all else as it was: a body that carries a block still brakes. */
+    public static BodyStats withPush(BodyStats stats, float push) {
+        if (push == 1f) {
+            return stats;
+        }
+        FlightStats f = stats.flight();
+        return new BodyStats(stats.size(), stats.scale(), stats.sizeRank(), stats.mass(), stats.massBudget(), stats.coreTier(),
+                new FlightStats(f.mass(), f.thrust() * push, f.brakeForce(), f.maxSpeed(), f.sideBrakeForce(), f.sideThrust() * push),
+                stats.energyUse(), stats.energyCapacity(), stats.solarRate(), stats.maxHealth(), stats.reach(), stats.dustIntake(), stats.rows(),
+                stats.dustCapacity(), stats.stability(), stats.turnRate(), stats.rollBoost(), stats.dysonSolar(), stats.turnsWithWeight());
+    }
+
     /**
      * Sections' contributions (except mass and rows) scale with their effectiveness; so do the modules mounted on them
      * (a module's effectiveness is its own condition's times its section's, {@link Wear#effect}).

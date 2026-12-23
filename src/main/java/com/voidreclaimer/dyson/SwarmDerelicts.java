@@ -201,7 +201,9 @@ public final class SwarmDerelicts {
             return null;
         }
         RelicField.Spot spot = new RelicField.Spot(0, 0, one.at(), one.seed(), Math.floorMod((int) one.seed(), 4));
-        return new Built(entry, Relics.build(level.getServer(), spot, entry));
+        // No locked room: a derelict is no region's wreck, so nothing could ever wake it (relic/WreckWake).
+        Relics.Entry plain = new Relics.Entry(entry.id(), entry.design().withLockedRoom(java.util.Optional.empty()));
+        return new Built(plain, Relics.build(level.getServer(), spot, plain));
     }
 
     @SubscribeEvent

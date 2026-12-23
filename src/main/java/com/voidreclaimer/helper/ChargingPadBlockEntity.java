@@ -28,7 +28,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  *
  * <p>It charges a body standing on it too, in use or parked ({@link BodyCharge}), at a rate and price of its own, and before the drones.
  */
-public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout {
+public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, com.voidreclaimer.machine.MachineGoggles.Readout, com.voidreclaimer.api.control.OwnedBlock {
     private static final String ENERGY = "energy";
     private static final String OWNER = "owner";
     /** Ticks between looks for drones. */
@@ -60,6 +60,7 @@ public class ChargingPadBlockEntity extends BlockEntity implements com.simibubi.
     }
 
     /** The player who placed it, or empty: one placed by a machine, or before pads had owners (2026-11-14). */
+    @Override
     public java.util.Optional<java.util.UUID> owner() {
         return java.util.Optional.ofNullable(owner);
     }

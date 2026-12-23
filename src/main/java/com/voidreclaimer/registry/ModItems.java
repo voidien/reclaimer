@@ -174,6 +174,16 @@ public final class ModItems {
             .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
             .component(ModDataComponents.UPLINK.get(), new com.voidreclaimer.api.body.UplinkStats(64.0))));
 
+    /** The Diver's fourth pack: two arms that lift one block whole, carry it and set it down. */
+    public static final DeferredItem<SectionItem> LIFTER_PACK = ITEMS.register("lifter_pack", () -> new SectionItem(new Item.Properties().stacksTo(1)
+            .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
+            .component(ModDataComponents.LIFTER.get(), new com.voidreclaimer.api.body.LifterStats(0.5f))));
+
+    /** The Diver's second pack: a coil and a boom that wake a wreck, 40 energy over five seconds. */
+    public static final DeferredItem<SectionItem> WAKER_PACK = ITEMS.register("waker_pack", () -> new SectionItem(new Item.Properties().stacksTo(1)
+            .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
+            .component(ModDataComponents.WAKER.get(), new com.voidreclaimer.api.body.WakerStats(8f, 5f, 8f))));
+
     // ---- Mech sections (tier 2) ---------------------------------------------------------------------------
 
     /** The Mech's core section; was the Mech frame. A full Mech adds up to about the old frame's stats. */
@@ -289,6 +299,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> WRECK_NAV_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_NAV_LIGHT);
     public static final DeferredItem<BlockItem> WRECK_EMERGENCY_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_EMERGENCY_LIGHT);
     public static final DeferredItem<BlockItem> WRECK_SPARKS = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_SPARKS);
+    public static final DeferredItem<BlockItem> WRECK_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.WRECK_DOOR);
     public static final DeferredItem<BlockItem> RELIC_LOCKER = ITEMS.registerSimpleBlockItem(ModBlocks.RELIC_LOCKER);
     /** A wreck's memory, cut out whole. It carries its kind in {@code ModDataComponents.RELIC_KIND}, and a Monolith decodes it into one log. */
     public static final DeferredItem<net.minecraft.world.item.Item> DATA_CORE = ITEMS.registerSimpleItem("data_core", new net.minecraft.world.item.Item.Properties().stacksTo(16));
