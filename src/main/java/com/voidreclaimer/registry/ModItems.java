@@ -371,13 +371,14 @@ public final class ModItems {
     public static final DeferredItem<com.voidreclaimer.shipcam.FeedCardItem> FEED_CARD = ITEMS.registerItem("feed_card",
             com.voidreclaimer.shipcam.FeedCardItem::new, new Item.Properties().stacksTo(1));
 
-    /** Every hull plating block's item, by block id: each grade's block, slab and stairs. */
+    /** Every hull plating item, by block id: each grade's block (and its other shapes, {@code hull/PlateItem}), slab and stairs. */
     public static final Map<String, DeferredItem<BlockItem>> HULL = hull();
 
     private static Map<String, DeferredItem<BlockItem>> hull() {
         Map<String, DeferredItem<BlockItem>> items = new java.util.LinkedHashMap<>();
         ModBlocks.HULL.values().forEach(set -> {
-            items.put(set.grade().name(), ITEMS.registerSimpleBlockItem(set.block()));
+            // The plate item makes the block and every other shape of it (hull/PlateItem).
+            items.put(set.grade().name(), ITEMS.<BlockItem>registerItem(set.grade().name(), p -> new com.voidreclaimer.hull.PlateItem(set, p)));
             items.put(set.grade().slab(), ITEMS.registerSimpleBlockItem(set.slab()));
             items.put(set.grade().stairs(), ITEMS.registerSimpleBlockItem(set.stairs()));
         });

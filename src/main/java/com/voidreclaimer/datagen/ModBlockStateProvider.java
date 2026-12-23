@@ -434,6 +434,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             simpleBlockItem(set.slab().get(), models().getExistingFile(modLoc("block/" + set.grade().slab())));
             wearingStairs(set.stairs().get(), texture);
             simpleBlockItem(set.stairs().get(), models().getExistingFile(modLoc("block/" + set.grade().stairs())));
+            // The other shapes are drawn in code (client/render/ShapedPlateModel puts itself in this plain plate's place), worn ones too.
+            simpleBlock(set.shaped().get(), full);
         });
         // Viewports and grating: see-through, drawn cut out.
         var viewport = modLoc("block/viewport");

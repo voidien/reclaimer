@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReferenceArray;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockModelShaper;
@@ -124,6 +125,12 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
                         event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state),
                                 (location, model) -> model instanceof JoinedPlateModel ? model : new JoinedPlateModel(model, plate, sheet, joined));
                     }
+                }
+                ShapedPlateModel shapes = new ShapedPlateModel(plate, IntStream.rangeClosed(1, 3)
+                        .mapToObj(stage -> sprite(event, "block/wear_crack_" + stage)).toArray(TextureAtlasSprite[]::new));
+                JoinedPlateModel shaped = new JoinedPlateModel(shapes, plate, sheet, joined);
+                for (BlockState state : set.shaped().get().getStateDefinition().getPossibleStates()) {
+                    event.getModels().put(BlockModelShaper.stateToModelLocation(state), shaped);
                 }
             });
         }

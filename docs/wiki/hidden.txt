@@ -56,3 +56,13 @@ word: Monolith  # a late-game reveal
 word: survivor  # a late-game reveal
 word: ruined  # the world beyond the portal
 word: codex  # the story's book
+
+# A plate in another shape is no item of its own: the plate goes in as it
+!armored_plating_shaped  # a shape of the plate, picked with the plate in hand
+!cyan_hull_plating_shaped  # a shape of the plate, picked with the plate in hand
+!dark_hull_plating_shaped  # a shape of the plate, picked with the plate in hand
+!hazard_plating_shaped  # a shape of the plate, picked with the plate in hand
+!hull_plating_shaped  # a shape of the plate, picked with the plate in hand
+!light_alloy_plating_shaped  # a shape of the plate, picked with the plate in hand
+!pale_hull_plating_shaped  # a shape of the plate, picked with the plate in hand
+!plum_hull_plating_shaped  # a shape of the plate, picked with the plate in hand
