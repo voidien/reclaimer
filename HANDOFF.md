@@ -9,14 +9,14 @@ Last updated 2026-12-23.
 **Next is the UI redo (the owner, 2026-12-02):** the whole UI, aligned with Space Engineers; the answers, the plan and its open rows: `docs/design/ui.md`, "Redo (2026-12)". Built in that plan's order through the Body tab (2026-12-03): every machine on the standard, the Fabricator, the body's inventory panes and the Body tab's titles. The Control Panel's 64 PRs (the plan: `~/Projects/reclaimer-audit/control-panel-plan-1203/cp-plan-final.json`), the Dyson plan and vanilla kit 3 are all built (2026-12-10); older approved ideas: `docs/approved-ideas.md`. Still under way: the known-issues sweep of `docs/known-issues.md` (asked 2026-11-22; worst for a player first, one branch per issue; most of what is left is accepted, waits on the owner or is the T14's: CC: Tweaked, Machines and materials and Earth; the design questions among them are Running-page rows).
 
 **The Next list:**
-- **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill. Its pack, from 59246670b (12-18 evening, with the owner's patched Sable): `~/Projects/reclaimer-audit/solo-1212c/pack-1213/` (zips `void-reclaimer-0.1.0-5924667*.zip`, `-cc` with CC; `server/`). Every player needs this pack (protocol 20; main is 21: rebuild it).
+- **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill. Its pack, from 59246670b (12-18 evening, with the owner's patched Sable): `~/Projects/reclaimer-audit/solo-1212c/pack-1213/` (zips `void-reclaimer-0.1.0-5924667*.zip`, `-cc` with CC; `server/`). Every player needs this pack (protocol 20; main is past it: rebuild it).
 - **Next (the owner, 12-15): the parked branch:** `orbit-log` (w87; a Later); `join-on-moving-deck` and `hold-login-load` landed 12-17 (edba45864, cfa26c448). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - Perf asks (12-01, 12-02), left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
 - **New bodies (the owner, 12-21/22):** a gyroscope Drone, a Diver (1.2 blocks), a knight Mech (1.8); Ship, Shuttle and Titan gone, the Colossus stays (`n1222a-q-colossus` open). In main.
 - **Hulls (the owner, 12-22):** shapes, covers, carving and a new First Ship are in main. **The look is settled: andesite and brass, all art drawn by code, no Retro Diffusion** (`docs/design/art.md`).
-- **HUD Link Mk II's navigation (12-23):** in main but the lead marker and the Vessel Sensor's part (rows `n1223c-q-lead-target`, `-q-sensor-contacts`).
+- **HUD Link Mk II's navigation (12-23):** in main, the lead marker, target labels and the Vessel Sensor's part too.
 - **New models (12-22):** made with the model kit (`tools/art/models`), "all the good ones in"; the owner ticks any to take out or change: https://claude.ai/artifact/PmRz9nULfmnyZFqjwAK5j1.
 - **Exploration (12-19):** `docs/design/world-and-dust.md`, "Exploration: discoveries", built through item 11 (12-20); item 12 (signals, ruins) waits on the owner reading the drafts (`n1219d-q-discovery-log-text`).
 - **Logistics (the owner, 12-21: more automation, an endgame with no hand-grinding):** dust is a Create fluid (one fluid, its kind a component); drones ferry fluid; Station Cores keep their drones' chunks loaded (miners too); our fluids pour into the world (blocks, touch effects, gases shimmer, dust pools keep their kind). Its rows were answered 12-22 (any field flows, a Dust Bucket).
@@ -31,7 +31,7 @@ Last updated 2026-12-23.
 
 **The wikis** (the CC wiki, Reclaimer's Handbook) are rebuilt at a stretch's end: `docs/wiki/README.md`, "Publish".
 
-**Full CI** last ran green on e135b6deb (2026-12-23, on GitHub Actions, 1569 s: batch order seed 3778393822; run 51380471403). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on 63fed76d6 (2026-12-23, on GitHub Actions, 1404 s: batch order seed 1677645677; run 51397553515). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
 
 What is built in an area: its design doc; older states: `docs/history.md`, `git show 17ac0bc0:HANDOFF.md`.
 
