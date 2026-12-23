@@ -1,0 +1,135 @@
+package com.voidreclaimer.client.render;
+
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.registry.ModBlocks;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReferenceArray;
+import javax.annotation.Nullable;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.block.BlockModelShaper;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.Material;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.model.BakedModelWrapper;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
+
+/**
+ * A hull plate's block model as the chunk mesh sees it: its plate texture is swapped for the part of the plate's sheet at the block's
+ * place in the world ({@link PlateSheet}), so the plates of a hull join into bigger panels. Asked without a place (an item, a copycat, a
+ * moving contraption's block) it draws the block's own single plate. The block's own quads are shared and never changed (FerriteCore):
+ * each keeps up to sixteen copies, one a place, made when first asked for. The cracks of a worn plate have another texture and stay.
+ */
+public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
+    static final ModelProperty<Integer> KEY = new ModelProperty<>();
+    private static final int STRIDE = net.neoforged.neoforge.client.model.IQuadTransformer.STRIDE;
+    private static final int UV = net.neoforged.neoforge.client.model.IQuadTransformer.UV0;
+
+    private final TextureAtlasSprite plate;
+    private final TextureAtlasSprite sheet;
+    private final Map<BakedQuad, AtomicReferenceArray<BakedQuad>> joined;
+
+    /** {@code joined} holds the copies made: one map for every state of a plate, whose states share most of their quads. */
+    JoinedPlateModel(BakedModel model, TextureAtlasSprite plate, TextureAtlasSprite sheet, Map<BakedQuad, AtomicReferenceArray<BakedQuad>> joined) {
+        super(model);
+        this.plate = plate;
+        this.sheet = sheet;
+        this.joined = joined;
+    }
+
+    @Override
+    public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+        return super.getModelData(level, pos, state, data).derive().with(KEY, PlateSheet.key(pos)).build();
+    }
+
+    @Override
+    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType renderType) {
+        List<BakedQuad> quads = super.getQuads(state, side, rand, data, renderType);
+        Integer key = data.get(KEY);
+        if (key == null || quads.isEmpty()) {
+            return quads;
+        }
+        List<BakedQuad> out = new ArrayList<>(quads.size());
+        for (BakedQuad quad : quads) {
+            out.add(quad.getSprite() == plate ? at(quad, PlateSheet.place(key, quad.getDirection())) : quad);
+        }
+        return out;
+    }
+
+    private BakedQuad at(BakedQuad quad, int place) {
+        AtomicReferenceArray<BakedQuad> places = joined.computeIfAbsent(quad, q -> new AtomicReferenceArray<>(PlateSheet.PLACES));
+        BakedQuad made = places.get(place);
+        if (made == null) {
+            made = onSheet(quad, place, sheet);
+            places.set(place, made);
+        }
+        return made;
+    }
+
+    /** The same quad with the sheet's texture, each corner where the block's own corner lies on it. */
+    static BakedQuad onSheet(BakedQuad quad, int place, TextureAtlasSprite sheet) {
+        int[] vertices = quad.getVertices().clone();
+        Direction face = quad.getDirection();
+        float[] u = new float[4];
+        float[] v = new float[4];
+        float midU = 0;
+        float midV = 0;
+        for (int corner = 0; corner < 4; corner++) {
+            int at = corner * STRIDE;
+            float x = Float.intBitsToFloat(vertices[at]);
+            float y = Float.intBitsToFloat(vertices[at + 1]);
+            float z = Float.intBitsToFloat(vertices[at + 2]);
+            u[corner] = PlateSheet.across(place, face, x, z);
+            v[corner] = PlateSheet.down(place, face, y, z);
+            midU += u[corner] / 4;
+            midV += v[corner] / 4;
+        }
+        // Drawn in a hair toward the middle, as the game bakes every face, so no texel of the sprite beside it shows at an edge.
+        float shrink = sheet.uvShrinkRatio();
+        for (int corner = 0; corner < 4; corner++) {
+            vertices[corner * STRIDE + UV] = Float.floatToRawIntBits(sheet.getU(net.minecraft.util.Mth.lerp(shrink, u[corner], midU)));
+            vertices[corner * STRIDE + UV + 1] = Float.floatToRawIntBits(sheet.getV(net.minecraft.util.Mth.lerp(shrink, v[corner], midV)));
+        }
+        return new BakedQuad(vertices, quad.getTintIndex(), face, sheet, quad.isShade(), quad.hasAmbientOcclusion());
+    }
+
+    /** Every plate block's states, wrapped once the models are baked (and again on each resource reload). */
+    @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    static final class Wrap {
+        private Wrap() {}
+
+        @SubscribeEvent
+        static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
+            ModBlocks.HULL.values().forEach(set -> {
+                TextureAtlasSprite plate = sprite(event, "block/" + set.grade().name());
+                TextureAtlasSprite sheet = sprite(event, "block/" + set.grade().name() + "_sheet");
+                Map<BakedQuad, AtomicReferenceArray<BakedQuad>> joined = new ConcurrentHashMap<>();
+                for (Block block : List.of(set.block().get(), set.slab().get(), set.stairs().get())) {
+                    for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+                        event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state),
+                                (location, model) -> model instanceof JoinedPlateModel ? model : new JoinedPlateModel(model, plate, sheet, joined));
+                    }
+                }
+            });
+        }
+
+        private static TextureAtlasSprite sprite(ModelEvent.ModifyBakingResult event, String path) {
+            return event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS, VoidReclaimer.id(path)));
+        }
+    }
+}

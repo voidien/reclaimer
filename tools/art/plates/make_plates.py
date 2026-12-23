@@ -3,7 +3,8 @@
 
     python3 tools/art/plates/make_plates.py            # writes the textures
     python3 tools/art/plates/make_plates.py --check    # says whether the files are what this makes (exit 1 if not)
-    python3 tools/art/plates/make_plates.py --sheet OUT.png   # one picture of them all, eight times their size, to look at
+    python3 tools/art/plates/make_plates.py --sheet OUT.png   # one picture of them all, five times their size, to look at
+    python3 tools/art/plates/make_plates.py --sheets OUT.png  # the same of the joined sheets (NAME_sheet.png), each twice across
 
 A take (`takes/NAME.png`) is six 16 x 16 faces under each other, as they were drawn: north, east, south, west, up, down. Only its light
 and dark is used: each texel's brightness picks a place along a ramp, so another look is another ramp here and one run of this script.
@@ -53,6 +54,16 @@ INLAID = {
 RAMPS['cyan'] = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in '#1A86A6 #2FC0E0 #5AD8F0 #8BE8F7 #C4F4FD #E6FBFF'.split()]
 STEPS = 14
 
+# The sheets: 4 x 4 blocks of plate that repeat over a hull (client/render/JoinedPlateModel). A panel is (its first block across and down,
+# its width and height in blocks); the seams between the blocks of one panel are painted over, so the plates join into bigger ones.
+SHEET = 4
+BRICK = ((0, 0, 2, 1), (2, 0, 2, 1), (1, 1, 2, 1), (3, 1, 2, 1), (0, 2, 2, 1), (2, 2, 2, 1), (1, 3, 2, 1), (3, 3, 2, 1))
+PANELS = {
+    'light': ((0, 0, 3, 1), (3, 0, 1, 1), (0, 1, 1, 1), (1, 1, 3, 1), (0, 2, 2, 1), (2, 2, 2, 1), (0, 3, 1, 1), (1, 3, 3, 1)),
+    'plate': BRICK,
+    'armored': ((0, 0, 2, 2), (2, 0, 2, 2), (1, 2, 2, 2), (3, 2, 2, 2)),
+}
+
 
 def take(name):
     with open(os.path.join(HERE, 'takes', name + '.png'), 'rb') as f:
@@ -95,6 +106,55 @@ def stripes(px, plain):
     return [[px[y][x] if (x + y) % 16 < 8 else plain[y][x] for x in range(len(px[0]))] for y in range(len(px))]
 
 
+def level(px):
+    """The face without its slow fade from one edge to the other, which would show as a step where two blocks of a panel meet."""
+    inner = range(3, 13)
+    mid = sum(inner) / len(inner)
+    spread = sum((i - mid) ** 2 for i in inner) * len(inner)
+    across = sum((x - mid) * light(px[y][x]) for y in inner for x in inner) / spread
+    down = sum((y - mid) * light(px[y][x]) for y in inner for x in inner) / spread
+    return [[tuple(c - across * (x - mid) - down * (y - mid) for c in p[:3]) for x, p in enumerate(row)] for y, row in enumerate(px)]
+
+
+def sheet(faces, panels):
+    """A sheet of 4 x 4 blocks: a seam inside a panel is painted over with the plate beside it, mirrored, so its blotches run on."""
+    size, n = 16 * SHEET, 0
+    out = [[None] * size for _ in range(size)]
+    for bx, by, w, h in panels:
+        for y in range(h):
+            for x in range(w):
+                q = [list(row) for row in faces[n % len(faces)]]
+                n += 1
+                for row in q:
+                    if x > 0:
+                        row[0:5] = row[5:10][::-1]
+                    if x < w - 1:
+                        row[11:16] = row[6:11][::-1]
+                if y > 0:
+                    q[0:5] = [list(row) for row in q[5:10][::-1]]
+                if y < h - 1:
+                    q[11:16] = [list(row) for row in q[6:11][::-1]]
+                left, top = (bx + x) % SHEET * 16, (by + y) % SHEET * 16
+                for i in range(16):
+                    out[top + i][left:left + 16] = q[i]
+    return out
+
+
+def sheets():
+    """Each plate's sheet, from the four sides of its take, so no two blocks beside each other are the same."""
+    out = {}
+    for name, (of, ramp, lo, hi) in PLATES.items():
+        sides = [level(take(of)[side]) for side in FACES[:4]]
+        px = sheet([shade(q, RAMPS[ramp], lo, hi) for q in sides], PANELS[of])
+        if name == 'armored_plating':
+            copper_band(px, 15)
+            copper_band(px, 47)
+        if name == 'hazard_plating':
+            px = stripes(px, sheet([shade(q, RAMPS['black'], .4, 4.6) for q in sides], PANELS[of]))
+        out[name + '_sheet'] = px
+    return out
+
+
 def pictures():
     out = {}
     for name, (of, ramp, lo, hi) in PLATES.items():
@@ -116,6 +176,14 @@ def pictures():
 
 def main(args):
     pics = pictures()
+    if args[:1] == ['--sheets']:
+        rows = []
+        big = list(sheets().values())
+        for a, b in zip(big[::2], big[1::2]):
+            rows += [[p for p in left * 2 + right * 2 for _ in range(4)] for left, right in zip(a, b) for _ in range(4)]
+        with open(args[1], 'wb') as f:
+            f.write(png_write(rows))
+        return 0
     if args[:1] == ['--sheet']:
         rows = []
         for name, px in pics.items():
@@ -129,6 +197,7 @@ def main(args):
         with open(args[1], 'wb') as f:
             f.write(png_write([p + gap + q for p, q in zip(a, b)]))
         return 0
+    pics.update(sheets())
     stale = []
     for name, px in pics.items():
         path = os.path.join(BLOCKS, name + '.png')
