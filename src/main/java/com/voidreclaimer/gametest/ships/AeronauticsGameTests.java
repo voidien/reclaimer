@@ -1633,12 +1633,20 @@ public final class AeronauticsGameTests {
             player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS, player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS).withDampener(false));
             var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
             dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -10), new org.joml.Vector3d());
-            Vec3[] up = new Vec3[3];
+            Vec3[] up = new Vec3[4];
+            double[] left = new double[1];
+            var inherited = ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.LivingEntityMovementExtension) player).sable$getInheritedVelocity();
             helper.startSequence().thenExecuteFor(25, () -> com.voidreclaimer.flight.ShipFrame.tick(player, true)).thenExecute(() -> {
                 player.stopRiding();
                 player.setDeltaMovement(Vec3.ZERO);
+                // Sable's own handing over of the ship's speed, before our tick or after it in the same one, does not come on top.
+                inherited.set(0.0, 0.0, -0.5);
                 com.voidreclaimer.flight.ShipFrame.tick(player, true);
                 up[0] = player.getDeltaMovement().scale(20.0);
+                left[0] = inherited.length();
+                inherited.set(0.0, 0.0, -0.5);
+                com.voidreclaimer.flight.ThrusterFlight.travel(player);
+                up[3] = player.getDeltaMovement().scale(20.0);
                 player.setDeltaMovement(Vec3.ZERO);
                 com.voidreclaimer.flight.ShipFrame.serverMoved(player, false, false, false);
                 up[1] = player.getDeltaMovement().scale(20.0);
@@ -1653,6 +1661,8 @@ public final class AeronauticsGameTests {
                 TestPlayers.remove(player);
                 removeShip(server, space, pos);
                 helper.assertTrue(up[0].z < -5.0, "getting up from a ship at 10 b/s leaves the pilot at " + up[0] + " b/s");
+                helper.assertTrue(left[0] == 0.0, "Sable's inherited speed is still there after the pilot was given the ship's: " + left[0]);
+                helper.assertTrue(up[3].distanceTo(up[0]) < 0.5, "with Sable's inherited speed on top the pilot goes " + up[3] + " b/s, not the ship's " + up[0]);
                 helper.assertTrue(up[1].distanceTo(up[0]) < 0.01, "the teleport after it leaves the pilot at " + up[1] + " b/s, not " + up[0]);
                 helper.assertTrue(off.distanceTo(up[2]) < 1.5, "two seconds on the pilot is " + off + " from the ship's middle, not " + up[2]);
                 helper.succeed();
@@ -1706,6 +1716,53 @@ public final class AeronauticsGameTests {
                 helper.assertTrue(up[1].lengthSqr() == 0.0, "the server gave a flyer the speed " + up[1] + ", which is its client's to hold");
                 helper.assertTrue(up[2].lengthSqr() == 0.0 && !drifts[1], "a body vanilla moves gets up at " + up[2] + " b/s on top of the deck's carry");
                 helper.assertTrue(up[3].lengthSqr() == 0.0, "a teleport gave a body vanilla moves " + up[3] + " b/s");
+                helper.succeed();
+            });
+        }));
+    }
+
+    /**
+     * A body loose in a ship under way that flies into the wall ahead of it slowly comes to rest against it at the ship's speed: before, the
+     * wall counted as standing still, and one touch cost a third of the speed (play run 35, 2026-12-23).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyThatTouchesTheWallAheadInAShipKeepsTheShipsSpeed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(97_600, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            var settings = com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS;
+            player.setData(settings, player.getData(settings).withDampener(false));
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            boolean[] met = new boolean[1];
+            double[] slowest = {Double.MAX_VALUE};
+            helper.startSequence().thenExecute(() -> {
+                // A wall in the ship, two blocks ahead of the seat and wide enough for what the pilot's box is off the middle.
+                BlockPos seat = BlockPos.containing(ship.logicalPose().transformPositionInverse(player.position()));
+                for (BlockPos p : BlockPos.betweenClosed(seat.offset(-1, 0, -3), seat.offset(1, 3, -3))) {
+                    space.setBlock(p, com.voidreclaimer.registry.ModBlocks.HULL.get("hull_plating").block().get().defaultBlockState(), 3);
+                }
+            }).thenIdle(2).thenExecute(() -> dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(
+                    new org.joml.Vector3d(0, 0, -10), new org.joml.Vector3d())).thenExecuteFor(25, () -> com.voidreclaimer.flight.ShipFrame.tick(player, true)).thenExecute(() -> {
+                player.stopRiding();
+                com.voidreclaimer.flight.ShipFrame.tick(player, true);
+                // Two blocks a second faster than the ship, toward the wall.
+                player.setDeltaMovement(com.voidreclaimer.flight.ShipFrame.speed(player).add(0.0, 0.0, -0.1));
+            }).thenExecuteFor(50, () -> {
+                com.voidreclaimer.flight.ShipFrame.tick(player, true);
+                com.voidreclaimer.flight.ThrusterFlight.travel(player);
+                met[0] |= player.horizontalCollision;
+                slowest[0] = Math.min(slowest[0], -player.getDeltaMovement().z * 20.0);
+            }).thenExecute(() -> {
+                double hull = -com.voidreclaimer.flight.ShipFrame.speed(player).z * 20.0;
+                double body = -player.getDeltaMovement().z * 20.0;
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertTrue(hull > 5.0 && met[0], "the pilot never met the wall: the ship goes " + hull + " b/s, met " + met[0]);
+                helper.assertTrue(slowest[0] > hull - 0.5 && Math.abs(body - hull) < 0.5,
+                        "against the wall ahead the pilot goes " + body + " b/s, " + slowest[0] + " at the slowest, the ship " + hull);
                 helper.succeed();
             });
         }));

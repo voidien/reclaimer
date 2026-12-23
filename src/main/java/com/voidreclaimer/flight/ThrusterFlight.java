@@ -176,6 +176,23 @@ public final class ThrusterFlight {
         return wanted.subtract(kept).add(byVanilla);
     }
 
+    /**
+     * The speed a body keeps that met the hull of the ship it flies with. Vanilla stops a body at a wall as if the wall stood still; a wall going
+     * {@code hull} the same way leaves it that speed, or its own if it was slower. Without this one contact cost a pilot loose in a ship at 8
+     * b/s a third of their speed and the ship flew on without them: the client's copy of a hull that stands still for one tick is enough for
+     * it (play run 35, 2026-12-23). Never gives a body more than it {@code wanted}, nor changes a contact with a hull that stands or comes at
+     * it. {@code lost}: what the contact took. Pure.
+     */
+    static Vec3 keptByHull(Vec3 wanted, Vec3 left, Vec3 lost, Vec3 hull) {
+        if (lost.lengthSqr() == 0.0) {
+            return left;
+        }
+        Vec3 way = lost.normalize();
+        double keeps = Math.min(wanted.dot(way), hull.dot(way));
+        double now = left.dot(way);
+        return keeps > now ? left.add(way.scale(keeps - now)) : left;
+    }
+
     /** How fast {@code speed} was going the way {@code hit} points: nothing if it was going the other way. */
     private static Vec3 along(Vec3 speed, Vec3 hit) {
         Vec3 way = hit.normalize();
@@ -201,9 +218,17 @@ public final class ThrusterFlight {
     private static void takeShipSpeed(Player player) {
         Vector3d inherited = ((LivingEntityMovementExtension) player).sable$getInheritedVelocity();
         if (inherited.lengthSquared() > 0.0) {
-            player.addDeltaMovement(new Vec3(inherited.x, inherited.y, inherited.z));
+            // Who got up from a seat this tick has the ship's speed already (ShipFrame.tick).
+            if (!ShipFrame.gaveSpeed(player)) {
+                player.addDeltaMovement(new Vec3(inherited.x, inherited.y, inherited.z));
+            }
             inherited.zero();
         }
+    }
+
+    /** Drops the speed Sable has {@code player} inherit from a ship it left, for a body given that speed another way. */
+    static void dropShipSpeed(Player player) {
+        ((LivingEntityMovementExtension) player).sable$getInheritedVelocity().zero();
     }
 
     /** The speed a flyer asked for in a flight tick, before what it met bent it, and on which of its ticks. */
@@ -289,6 +314,9 @@ public final class ThrusterFlight {
         double smallest = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting() ? SMALLEST_PUSH : SMALLEST_DRIFT;
         if (shipNear && lost.lengthSqr() > smallest * smallest && hit.lengthSqr() > 0.0 && !Tether.isRecalling(player)) {
             pushed.accept(hit);
+        }
+        if (shipNear && ShipFrame.ship(player) != null && player.level().noBlockCollision(player, player.getBoundingBox().expandTowards(wanted))) {
+            player.setDeltaMovement(keptByHull(wanted, player.getDeltaMovement(), lost, ShipFrame.speed(player)));
         }
         player.calculateEntityAnimation(true);
         calmWalkBob(player);

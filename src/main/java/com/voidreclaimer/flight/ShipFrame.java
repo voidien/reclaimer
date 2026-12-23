@@ -169,6 +169,11 @@ public final class ShipFrame {
             if (own) {
                 offChair(player, frame.held(player.level()));
             }
+            // Sable hands who leaves its ship the same speed as its inherited velocity: only one of the two counts, or the pilot shoots
+            // forward at up to twice the ship's speed, into the cockpit's front.
+            if (own) {
+                ThrusterFlight.dropShipSpeed(player);
+            }
             // Thrusters off in zero-G it drifts on at that speed; both sides mark it, as for a body let go by a frame.
             if (com.voidreclaimer.space.hold.Drift.leaveSeat(player, frame.speed)) {
                 frame.upLeft = own ? UP_TICKS : 0;
@@ -177,6 +182,11 @@ public final class ShipFrame {
                 frame.upLeft = UP_TICKS;
             }
         }
+    }
+
+    /** Whether {@code player} was given the vessel's speed this very tick, so Sable's own handing over of it ({@code ThrusterFlight.takeShipSpeed}) is dropped. */
+    static boolean gaveSpeed(Player player) {
+        return player.getData(ModAttachments.SHIP_FRAME).upLeft == UP_TICKS;
     }
 
     /**
