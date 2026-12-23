@@ -198,6 +198,29 @@ public record HelperLinks(Optional<BlockPos> source, Optional<BlockPos> destinat
         return dimension.isEmpty() || dimension.get().equals(here);
     }
 
+    /**
+     * These links as they are once a ship has taken their drone from {@code from} to {@code to} and is a new ship there, its blocks laid
+     * elsewhere (the Atmospheric Portal, {@code earth/ShipPortalTravel}): each place {@code aboard} says was the ship's is where
+     * {@code lies} puts it, with {@code ship} as its ship (none for a hull that came out as loose blocks). With every link aboard they are
+     * links made in {@code to}, and the drone works on. A link that stayed behind keeps them the links of the dimension they were made in:
+     * the drone holds still in {@code to} ({@link #fitDimension}), and goes on once its ship has brought it back. No links stay none.
+     */
+    public HelperLinks crossed(java.util.function.Predicate<BlockPos> aboard, java.util.function.UnaryOperator<BlockPos> lies, Optional<UUID> ship,
+                               ResourceKey<Level> from, ResourceKey<Level> to) {
+        java.util.List<BlockPos> places = places();
+        if (places.isEmpty()) {
+            return this;
+        }
+        java.util.function.UnaryOperator<BlockPos> now = pos -> aboard.test(pos) ? lies.apply(pos).immutable() : pos;
+        Map<BlockPos, UUID> kept = new HashMap<>();
+        for (BlockPos pos : places) {
+            Optional<UUID> on = aboard.test(pos) ? ship : Optional.ofNullable(ships.get(pos));
+            on.ifPresent(id -> kept.put(now.apply(pos), id));
+        }
+        ResourceKey<Level> made = places.stream().allMatch(aboard) ? to : dimension.orElse(from);
+        return new HelperLinks(source.map(now), destination.map(now), mine.map(now), collect.map(now), Optional.of(made), repair.map(now), watch.map(now), kept);
+    }
+
     /** Whether the drone collects cloud dust for its owner. */
     public boolean collecting() {
         return collect.isPresent();
