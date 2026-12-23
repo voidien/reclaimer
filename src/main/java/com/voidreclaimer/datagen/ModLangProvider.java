@@ -1013,8 +1013,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.repair_bay.on_ship", "Not formed: the vessel this bay was built on is gone.");
         add("message.void_reclaimer.repair_bay.holding", "Holding %s still in the bay. Thrust to fly out.");
         add("message.void_reclaimer.repair_bay.holding_unnamed", "Holding a vessel still in the bay. Thrust to fly out.");
-        add("message.void_reclaimer.repair_bay.holding_no_helm", "Holding %s still in the bay. It has no Helm to fly it out: break a frame block to free it.");
-        add("message.void_reclaimer.repair_bay.holding_unnamed_no_helm", "Holding a vessel still in the bay. It has no Helm to fly it out: break a frame block to free it.");
+        add("message.void_reclaimer.repair_bay.holding_no_helm", "Holding %s still in the bay. It has no Helm to fly it out: press Let go on the bay's screen to free it.");
+        add("message.void_reclaimer.repair_bay.holding_unnamed_no_helm", "Holding a vessel still in the bay. It has no Helm to fly it out: press Let go on the bay's screen to free it.");
         add("message.void_reclaimer.repair_bay.too_fast", "The vessel inside is too fast to hold: slow it to %s b/s or less.");
         add("message.void_reclaimer.repair_bay.crowded", "More than one vessel is inside the bay: it holds none of them.");
         add("message.void_reclaimer.repair_bay.let_go", "Let the vessel go. It is held again only after it leaves the bay and comes back.");
@@ -1048,7 +1048,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.repair_bay.vessel.held", "%s, held still");
         add("screen.void_reclaimer.repair_bay.vessel.held_unnamed", "A vessel, held still");
         add("screen.void_reclaimer.repair_bay.vessel.held_how", "Thrust to fly out");
-        add("screen.void_reclaimer.repair_bay.vessel.held_no_helm", "No Helm: break a frame block");
+        add("screen.void_reclaimer.repair_bay.vessel.held_no_helm", "No Helm: press Let go");
+        add("screen.void_reclaimer.repair_bay.let_go", "Let go");
         add("screen.void_reclaimer.repair_bay.vessel.none", "None inside");
         add("screen.void_reclaimer.repair_bay.vessel.none_how", "Fly one wholly inside to hold it");
         add("screen.void_reclaimer.repair_bay.vessel.too_fast", "One inside, too fast to hold");

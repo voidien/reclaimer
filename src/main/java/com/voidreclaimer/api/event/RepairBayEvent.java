@@ -125,7 +125,7 @@ public abstract class RepairBayEvent extends Event {
         public enum Reason {
             /** Its pilot, or with nobody seated a Helm script, thrust for {@code repairBay.letGoTicks} ticks. */
             THRUST,
-            /** A computer called the bay's {@code stop()}. */
+            /** Told to: a computer called the bay's {@code stop()}, or a player pressed Let go on its screen. */
             COMPUTER,
             /** Its repairs are done ({@link Done}). */
             DONE,
