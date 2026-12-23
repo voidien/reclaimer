@@ -60,6 +60,10 @@ public class SectionItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         DescribedItem.describe(this, tooltip);
         RunnerPacks.describe(stack, tooltip);
+        com.voidreclaimer.api.body.UplinkStats uplink = stack.get(ModDataComponents.UPLINK.get());
+        if (uplink != null) {
+            tooltip.add(Component.translatable("tooltip.void_reclaimer.uplink.range", ModuleItem.fmt((float) uplink.range())).withStyle(ChatFormatting.DARK_AQUA));
+        }
         com.voidreclaimer.relic.Artifacts.describe(stack, tooltip);
         SectionStats stats = Parts.section(stack);
         if (stats == null) {

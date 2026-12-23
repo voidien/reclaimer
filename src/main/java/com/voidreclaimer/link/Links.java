@@ -115,6 +115,8 @@ public final class Links {
         WAKING,
         /** The seat's signal does not reach the shell. */
         OUT_OF_RANGE,
+        /** The Uplink the link was asked through came off the body, or wore out, before the link was made. */
+        NO_UPLINK,
         /** A hop needs a link from a seat that stands at a station (a Station Core, or an Anchor's share). */
         NOT_AT_STATION,
         /** A hop to the shell the player is in already. */
@@ -190,7 +192,7 @@ public final class Links {
     }
 
     /** Whether a link of {@code player}'s is on its way: its shell is being looked for, or it runs at the end of this tick. */
-    static boolean linkOnItsWay(ServerPlayer player) {
+    public static boolean linkOnItsWay(ServerPlayer player) {
         return ShellReach.linking(player) || MOVES.stream().anyMatch(move -> move.player().equals(player.getUUID()) && move.shell() != null);
     }
 
@@ -535,6 +537,11 @@ public final class Links {
         if (!mayEnter(player, there)) {
             return Result.CANNOT_REACH;
         }
+        Optional<Result> unheard = BodyUplink.unheard(player, seat, place(shell));
+        if (unheard.isPresent()) {
+            return unheard.get();
+        }
+        Optional<Double> reach = BodyUplink.range(player, seat);
         if (refused(player, shell.getUUID(), false)) {
             return Result.CANCELLED;
         }
@@ -561,7 +568,7 @@ public final class Links {
         state = state(player);
         // An old copy can be linked to when the outbox cannot be read, and the list must not go back with it.
         long epoch = Math.max(shell.epoch(), state.known(shell.getUUID()).map(LinkState.KnownShell::epoch).orElse(0L)) + 1;
-        player.setData(ModAttachments.LINK, state.withoutOutbox(shell.getUUID()).withLink(new LinkState.Link(shell.getUUID(), epoch, homeTag, from, Optional.ofNullable(seat), player.server.overworld().getGameTime()))
+        player.setData(ModAttachments.LINK, state.withoutOutbox(shell.getUUID()).withLink(new LinkState.Link(shell.getUUID(), epoch, homeTag, from, Optional.ofNullable(seat), player.server.overworld().getGameTime()).withReach(reach))
                 .withKnown(new LinkState.KnownShell(shell.getUUID(), epoch, place(shell), false, false)));
         if (!wear(player, body)) {
             boolean restored = wear(player, home);
@@ -617,6 +624,11 @@ public final class Links {
         if (!mayEnter(player, there)) {
             return Result.CANNOT_REACH;
         }
+        Optional<Result> unheard = BodyUplink.unheard(player, seat, place(drone));
+        if (unheard.isPresent()) {
+            return unheard.get();
+        }
+        Optional<Double> reach = BodyUplink.range(player, seat);
         UUID id = drone.getUUID();
         if (refused(player, id, true)) {
             return Result.CANCELLED;
@@ -645,7 +657,7 @@ public final class Links {
         state = state(player);
         long epoch = Math.max(drone.linkEpoch(), state.known(id).map(LinkState.KnownShell::epoch).orElse(0L)) + 1;
         player.setData(ModAttachments.LINK, state.withoutOutbox(id).withLink(new LinkState.Link(id, epoch, homeTag, from, Optional.ofNullable(seat),
-                player.server.overworld().getGameTime(), false, 0L, Optional.of(droneTag))).withKnown(LinkState.KnownShell.drone(id, epoch, at)));
+                player.server.overworld().getGameTime(), false, 0L, Optional.of(droneTag)).withReach(reach)).withKnown(LinkState.KnownShell.drone(id, epoch, at)));
         if (!wear(player, body)) {
             boolean restored = wear(player, home);
             arrive(player, here, from.position(), from.yaw(), from.pitch());
@@ -742,7 +754,7 @@ public final class Links {
         } else {
             DroneRows.note(drone);
         }
-        if (!Signal.read(player.server, asked.from(), place(target)).reachable()) {
+        if (!Signal.read(player.server, asked.from(), asked.reach(), place(target), Signal.Shielding.NONE).reachable()) {
             return Result.OUT_OF_RANGE;
         }
         // From a drone body, what else it held goes into the main body in the link. One that can't be read sends it into the shell taken

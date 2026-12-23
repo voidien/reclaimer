@@ -47,7 +47,7 @@ public final class SignalMapper {
         }
         Links.state(player).link().filter(link -> link.seat().isPresent() && link.from().dimension().equals(level.dimension())).ifPresent(link -> {
             Vec3 seat = link.from().position();
-            nodes.add(new HoloNetworkMap.Node(seat.x, seat.z, true, Signal.range(player.server, link.from())));
+            nodes.add(new HoloNetworkMap.Node(seat.x, seat.z, true, link.reach().orElseGet(() -> Signal.range(player.server, link.from()))));
         });
         Vec3 at = player.position();
         // The map widens to the swarm's mapping reach (swarm-mapping-marks), so what it marks lies on it.

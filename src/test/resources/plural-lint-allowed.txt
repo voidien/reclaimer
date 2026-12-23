@@ -58,6 +58,7 @@ toast.void_reclaimer.logs count  # never 1: MilestoneToast.BATCH_FROM is more
 tooltip.void_reclaimer.archive.shard limit  # a set limit or capacity
 tooltip.void_reclaimer.module.air_filter measure  # a time
 tooltip.void_reclaimer.module.lander measure  # a distance in blocks
+tooltip.void_reclaimer.uplink.range measure  # a distance in blocks
 message.void_reclaimer.repair_bay.formed count  # never 1: a formed box is at least 3 a side
 message.void_reclaimer.repair_bay.too_big count  # never 1: the config's least is 3
 message.void_reclaimer.repair_bay.too_small count  # never 1: BayShape.MIN_SIDE is 3

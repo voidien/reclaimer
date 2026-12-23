@@ -63,8 +63,6 @@ public final class HomeBreak {
     }
 
     private static void put(ServerPlayer player, LinkState.Link link, CompoundTag home) {
-        LinkState.Link changed = new LinkState.Link(link.shell(), link.epoch(), home, link.from(), link.seat(), link.since(), link.shielded(), link.seatEnd(),
-                link.drone(), link.aboard());
-        player.setData(ModAttachments.LINK, Links.state(player).withLink(changed));
+        player.setData(ModAttachments.LINK, Links.state(player).withLink(link.withHome(home)));
     }
 }

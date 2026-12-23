@@ -323,6 +323,34 @@ class LinkStateTest {
         assertTrue(new LinkState.Link(SHELL, 1L, body(1), PLACE).aboard().isEmpty(), "a new link rides a ship");
     }
 
+    /** The reach of a short-range Uplink's link, through a save and every change; one from before the field is a seat's (empty). */
+    @Test
+    void aShortReachStaysWithItsLinkThroughASaveAndEveryChange() {
+        LinkState.Link link = new LinkState.Link(SHELL, 1L, body(1), PLACE, Optional.of(new UUID(7L, 8L)), 1234L).withReach(Optional.of(64.0));
+        LinkState state = LinkState.NONE.withLink(link);
+        assertEquals(state, throughASave(state));
+        LinkState.Aboard aboard = new LinkState.Aboard(new UUID(3L, 4L), new Vec3(2.5, 1.0, -0.5));
+        LinkState.Link changed = link.carriedTo(new Vec3(1, 2, 3)).withShielded(true).withSeatEnd(5L).withHome(body(3)).withAboard(Optional.of(aboard))
+                .withShell(new UUID(9L, 9L), 2L, body(2), Optional.empty());
+        assertEquals(Optional.of(64.0), changed.reach(), "a carry, a shield change, a seat's loss, a new home, a ship or a hop lost the reach");
+        CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
+        assertTrue(saved.getCompound("link").contains("reach"), "the field is written");
+        saved.getCompound("link").remove("reach");
+        assertEquals(link.withReach(Optional.empty()), LinkState.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().link().orElseThrow());
+    }
+
+    /** A reach that can't be read costs only the reach: the link, which holds the main body, still loads. */
+    @Test
+    void aReachThatCantBeReadLeavesTheLinkWhole() {
+        LinkState.Link link = new LinkState.Link(SHELL, 1L, body(1), PLACE, Optional.of(new UUID(7L, 8L)), 1234L).withReach(Optional.of(64.0));
+        for (net.minecraft.nbt.Tag bad : java.util.List.of(net.minecraft.nbt.StringTag.valueOf("far"), net.minecraft.nbt.DoubleTag.valueOf(-1.0))) {
+            CompoundTag saved = (CompoundTag) LinkState.CODEC.encodeStart(NbtOps.INSTANCE, LinkState.NONE.withLink(link)).getOrThrow();
+            saved.getCompound("link").put("reach", bad);
+            LinkState back = LinkState.CODEC.parse(NbtOps.INSTANCE, saved).result().orElse(LinkState.NONE);
+            assertEquals(Optional.of(link.withReach(Optional.empty())), back.link(), "a reach of " + bad + " lost the link");
+        }
+    }
+
     /** A ship and spot that can't be read cost only the ride: the link, which holds the main body, still loads. */
     @Test
     void aShipAndSpotThatCantBeReadLeaveTheLinkWhole() {
