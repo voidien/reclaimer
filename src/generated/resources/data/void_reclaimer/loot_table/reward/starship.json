@@ -1,0 +1,55 @@
+{
+  "type": "minecraft:advancement_reward",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "functions": [
+            {
+              "function": "minecraft:set_name",
+              "name": {
+                "translate": "schematic.void_reclaimer.first_ship"
+              },
+              "target": "item_name"
+            },
+            {
+              "function": "minecraft:set_lore",
+              "lore": [
+                {
+                  "color": "gray",
+                  "italic": false,
+                  "translate": "schematic.void_reclaimer.first_ship.what"
+                },
+                {
+                  "color": "gray",
+                  "italic": false,
+                  "translate": "schematic.void_reclaimer.first_ship.place",
+                  "with": [
+                    {
+                      "translate": "key.keyboard.left.control"
+                    }
+                  ]
+                },
+                {
+                  "color": "gray",
+                  "italic": false,
+                  "translate": "schematic.void_reclaimer.first_ship.print"
+                }
+              ],
+              "mode": "replace_all"
+            },
+            {
+              "function": "void_reclaimer:pack_schematic",
+              "structure": "void_reclaimer:first_ship"
+            }
+          ],
+          "name": "create:schematic"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "void_reclaimer:reward/starship"
+}

@@ -108,6 +108,11 @@ public final class SchematicPrint {
      */
     @Nullable
     public static SchematicLevel plan(ServerLevel level, ItemStack schematic) {
+        net.minecraft.resources.ResourceLocation structure = com.voidreclaimer.blueprint.PackSchematics.structure(schematic);
+        if (structure != null) {
+            // A datapack's structure: no file to look for (mixin/PackSchematicMixin gives it to Create).
+            return com.voidreclaimer.blueprint.PackSchematics.template(level.getServer(), structure).isEmpty() ? null : SchematicInstances.get(level, schematic);
+        }
         Path path = uploaded(schematic);
         if (path == null) {
             return null;
