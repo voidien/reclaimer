@@ -47,7 +47,7 @@ class HelmTraceTest {
     @Test
     void theLinesSayWhatWasAskedAndWhatHappened() {
         HelmTrace trace = shipLaggingBy(2);
-        trace.setup(new double[] {90, 120, 400}, "mouse");
+        trace.setup(new double[] {90, 120, 400}, java.util.List.of(), "mouse");
         String text = String.join("\n", trace.lines(0));
         assertTrue(text.contains("Steering: mouse"), text);
         assertTrue(text.contains("yaw 120"), text);

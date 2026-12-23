@@ -1361,7 +1361,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         AimController steering = settings.aimSteering() ? AimController.Aimed.DEFAULT : AimController.Direct.DEFAULT;
         AimController.Authority authority = AimController.Authority.of(model, frame, ship.getMassTracker().getInverseInertiaTensor(), gyroTurn);
         Vector3d torque = steering.torque(frame, new AimController.Request(input, mouse.right(), mouse.up(), lookInShip, spin, settings.rcsLock(), authority, Math.toRadians(Config.HELM_KEY_RATE.get()), levelTo));
-        trace.setup(new double[] {Math.toDegrees(authority.pitch()), Math.toDegrees(authority.yaw()), Math.toDegrees(authority.roll())}, settings.aimSteering() ? "aim" : "mouse");
+        trace.setup(new double[] {Math.toDegrees(authority.pitch()), Math.toDegrees(authority.yaw()), Math.toDegrees(authority.roll())}, authority.oneWays(), settings.aimSteering() ? "aim" : "mouse");
         trace.record(new HelmTrace.Sample(mouse.right(), mouse.up(), axes(torque, frame), degrees(axes(spin, frame))));
         return torque;
     }
