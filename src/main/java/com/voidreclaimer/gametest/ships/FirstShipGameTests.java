@@ -49,8 +49,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class FirstShipGameTests {
     /** How many blocks the schematic holds; the Helm's top grows with its chair and is no block to print. */
-    private static final int BLOCKS = 112;
-    /** Its outside lights: a lamp in the nose and one over each engine, two strips a side by the nose, three along each wing tip. */
+    private static final int BLOCKS = 120;
+    /** Its outside lights: two lamps in the nose, the front one a slope, and one over each engine, two strips a side by the nose, three along each wing tip. */
     private static final int LIGHTS = 14;
     /** How long its empty stores fill in the sun before it flies: 20 seconds. */
     private static final int SUN_TICKS = 400;
@@ -306,13 +306,13 @@ public final class FirstShipGameTests {
         helper.runAfterDelay(5, () -> whenPrinted(helper, printer, waited + 5, then));
     }
 
-    /** Whether {@code got} is {@code want} as printed: the same block, turned and coloured the same. A light may shine by now. */
+    /** Whether {@code got} is {@code want} as printed: the same block, shaped, turned and coloured the same. A light may shine by now. */
     private static boolean same(net.minecraft.world.level.block.state.BlockState want, net.minecraft.world.level.block.state.BlockState got) {
         if (want.getBlock() instanceof ShipLightBlock && got.getBlock() instanceof ShipLightBlock) {
             return want.setValue(ShipLightBlock.LIT, false).equals(got.setValue(ShipLightBlock.LIT, false));
         }
         return want.getBlock() == got.getBlock() && want.getValues().entrySet().stream()
-                .filter(value -> value.getKey().getName().equals("facing") || value.getKey().getName().equals("half") || value.getKey().getName().equals("type"))
+                .filter(value -> java.util.Set.of("facing", "half", "type", "shape").contains(value.getKey().getName()))
                 .allMatch(value -> value.getValue().equals(got.getValue(value.getKey())));
     }
 
