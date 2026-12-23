@@ -229,6 +229,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(com.voidreclaimer.registry.ModTags.LINKED_STORAGE).add(ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.RELIC_LOCKER.get())
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "chests"))
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "barrels"))
+                // Vanilla's own tag: NeoForge has no c:shulker_boxes for blocks, only for items, so that one alone named no box at all.
+                .addTag(net.minecraft.tags.BlockTags.SHULKER_BOXES)
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "shulker_boxes"))
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "toolboxes"))
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));
