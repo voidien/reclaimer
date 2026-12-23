@@ -144,7 +144,7 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
                     mc -> jumpList(mc, false)),
             new Entry("jump_list_spooling", "that list while the vessel spools for Home: every row waits, and a Cancel button", mc -> jumpList(mc, true)),
             new Entry("shape_wheel", "the shape wheel with a Hull Plate: every shape a plate can go in as, open until Esc with no key held",
-                    mc -> new ShapeWheelScreen(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name()), false)),
+                    mc -> new ShapeWheelScreen(com.voidreclaimer.hull.PlateFamily.of(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name())), false)),
             new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive, its archive line decoding", DebugScreens::monolith,
                     monolithStates()),
             new Entry("monolith_far", "that Monolith opened from afar: its tributes and archive, no body inventory", DebugScreens::monolithFar),

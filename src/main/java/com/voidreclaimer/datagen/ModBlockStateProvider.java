@@ -222,8 +222,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.SCAFFOLD.get(), cubeAll(ModBlocks.SCAFFOLD.get()));
         simpleBlockWithItem(ModBlocks.AIRSHIP_ENVELOPE.get(), cubeAll(ModBlocks.AIRSHIP_ENVELOPE.get()));
         wearingCube(ModBlocks.GONDOLA_HULL.get(), cubeAll(ModBlocks.GONDOLA_HULL.get()), modLoc("block/gondola_hull"));
-        simpleBlockWithItem(ModBlocks.WIRED_HULL_PLATE.get(), models().cubeColumn("wired_hull_plate", modLoc("block/wired_hull_plate"),
-                modLoc("block/wired_hull_plate_end")));
+        var wired = models().cubeColumn("wired_hull_plate", modLoc("block/wired_hull_plate"), modLoc("block/wired_hull_plate_end"));
+        simpleBlockWithItem(ModBlocks.WIRED_HULL_PLATE.get(), wired);
+        simpleBlock(ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), wired);
         simpleBlockWithItem(ModBlocks.HULL_BATTERY.get(), cubeAll(ModBlocks.HULL_BATTERY.get()));
         simpleBlockWithItem(ModBlocks.JUMP_DRIVE.get(), cubeAll(ModBlocks.JUMP_DRIVE.get()));
         var matterExtractor = models().orientable("matter_extractor", modLoc("block/matter_extractor_side"), modLoc("block/matter_extractor_front"),
@@ -440,6 +441,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         // Viewports and grating: see-through, drawn cut out.
         var viewport = modLoc("block/viewport");
         wearingCube(ModBlocks.VIEWPORT.get(), models().cubeAll("viewport", viewport).renderType("cutout"), viewport);
+        simpleBlock(ModBlocks.VIEWPORT_SHAPED.get(), models().getExistingFile(modLoc("block/viewport")));
         paneBlockWithRenderType(ModBlocks.VIEWPORT_PANE.get(), viewport, modLoc("block/viewport_pane_top"), "cutout");
         wearingPaneCracks(ModBlocks.VIEWPORT_PANE.get());
         itemModels().withExistingParent("viewport_pane", mcLoc("item/generated")).texture("layer0", viewport).renderType("cutout");
@@ -521,6 +523,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         getVariantBuilder(ModBlocks.HULL_LAMP.get()).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? lampOn : lamp).build(), com.voidreclaimer.hull.ShipLightBlock.COLOR);
         simpleBlockItem(ModBlocks.HULL_LAMP.get(), lamp);
+        // In a shape: the client makes the model from the shape (ShapedPlateModel); the whole block's stands in, for the particles and a missing client.
+        simpleBlock(ModBlocks.HULL_LAMP_SHAPED.get(), lamp);
         var strip = lightStrip("light_strip", modLoc("block/light_strip"));
         var stripOn = lightStrip("light_strip_on", modLoc("block/light_strip_on"));
         getVariantBuilder(ModBlocks.LIGHT_STRIP.get()).forAllStatesExcept(state -> {

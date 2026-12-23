@@ -94,7 +94,7 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.IrisHatchBlockEntity>> IRIS_HATCH = BLOCK_ENTITIES.register("iris_hatch",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.IrisHatchBlockEntity::new, ModBlocks.IRIS_HATCH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShipLightBlockEntity>> SHIP_LIGHT = BLOCK_ENTITIES.register("ship_light",
-            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get()).build(null));
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.LIGHT_STRIP.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.fabricator.StorageLabelBlockEntity>> STORAGE_LABEL = BLOCK_ENTITIES.register("storage_label",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.fabricator.StorageLabelBlockEntity::new, ModBlocks.STORAGE_LABEL.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.HullCameraBlockEntity>> HULL_CAMERA = BLOCK_ENTITIES.register("hull_camera",
@@ -102,7 +102,7 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.VideoScreenBlockEntity>> VIDEO_SCREEN = BLOCK_ENTITIES.register("video_screen",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.shipcam.VideoScreenBlockEntity::new, ModBlocks.VIDEO_SCREEN.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.WiredPlateBlockEntity>> WIRED_PLATE = BLOCK_ENTITIES.register("wired_plate",
-            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.WiredPlateBlockEntity::new, ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get()).build(null));
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.WiredPlateBlockEntity::new, ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.WIRED_CONDUIT.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.HullBatteryBlockEntity>> HULL_BATTERY = BLOCK_ENTITIES.register("hull_battery",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HullBatteryBlockEntity::new, ModBlocks.HULL_BATTERY.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.ship.jump.JumpDriveBlockEntity>> JUMP_DRIVE = BLOCK_ENTITIES.register("jump_drive",

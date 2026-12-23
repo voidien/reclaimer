@@ -286,7 +286,8 @@ public final class VoidReclaimerClient {
         var lamp = com.voidreclaimer.registry.ModBlocks.HULL_LAMP.get();
         var strip = com.voidreclaimer.registry.ModBlocks.LIGHT_STRIP.get();
         event.register((state, level, pos, tintIndex) -> com.voidreclaimer.hull.LightTint.of(
-                state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR), state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), lamp, strip);
+                state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR), state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), lamp,
+                com.voidreclaimer.registry.ModBlocks.HULL_LAMP_SHAPED.get(), strip);
     }
 
     private static void onRegisterDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {

@@ -86,6 +86,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         });
         // A viewport four from one hull plating and glass; a pane sixteen from six viewports.
         wearing(ModBlocks.VIEWPORT.get(), 0.0625f);
+        wearing(ModBlocks.VIEWPORT_SHAPED.get(), 0.0625f);
         wearing(ModBlocks.VIEWPORT_PANE.get(), 0.0234375f);
         // Grating eight from a plate, or two cut from a hull plating; its slab two cut from one.
         wearing(ModBlocks.DECK_GRATING.get(), 0.125f);
@@ -98,7 +99,9 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.SLIDING_HATCH.get());
         dropSelf(ModBlocks.IRIS_HATCH.get());
         dropSelf(ModBlocks.HULL_LAMP.get());
+        dropSelf(ModBlocks.HULL_LAMP_SHAPED.get());
         dropSelf(ModBlocks.WIRED_HULL_PLATE.get());
+        dropSelf(ModBlocks.WIRED_HULL_PLATE_SHAPED.get());
         dropSelf(ModBlocks.WIRED_CONDUIT.get());
         dropSelf(ModBlocks.HULL_BATTERY.get());
         dropSelf(ModBlocks.JUMP_DRIVE.get());

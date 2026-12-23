@@ -7,7 +7,7 @@ import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.hull.PlateItem;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.PlateShapeChoice;
-import com.voidreclaimer.hull.ShapedPlateBlock;
+import com.voidreclaimer.hull.ShapedBlock;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.HashMap;
@@ -62,12 +62,14 @@ public final class PlateShapeGhost {
             return null;
         }
         PlateItem plate = PlateItem.held(mc.player);
-        if (plate == null || !mc.player.mayBuild()) {
+        PlateShape shape = plate == null ? null : plate.family().next(PlateShapeChoice.client());
+        if (shape == null || !mc.player.mayBuild()) {
             return null;
         }
         InteractionHand hand = mc.player.getMainHandItem().getItem() == plate ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         BlockPlaceContext context = new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit);
-        return context.canPlace() ? Map.entry(context.getClickedPos(), plate.plate().shaped().get().placed(context, PlateShapeChoice.client())) : null;
+        BlockState state = context.canPlace() ? ((ShapedBlock) plate.family().shaped().get()).placed(context, shape) : null;
+        return state == null ? null : Map.entry(context.getClickedPos(), state);
     }
 
     private static void renderStage(RenderLevelStageEvent event) {
@@ -81,9 +83,9 @@ public final class PlateShapeGhost {
         }
         BlockPos pos = next.getKey();
         BlockState state = next.getValue();
-        float[] edges = EDGES.computeIfAbsent((state.getValue(ShapedPlateBlock.SHAPE).ordinal() * 4 + state.getValue(ShapedPlateBlock.FACING).get2DDataValue()) * 2
-                + state.getValue(ShapedPlateBlock.HALF).ordinal(), key -> PlateShape.edges(state.getValue(ShapedPlateBlock.SHAPE)
-                .sides(state.getValue(ShapedPlateBlock.FACING), state.getValue(ShapedPlateBlock.HALF))));
+        PlateShape shape = ShapedBlock.shape(state);
+        float[] edges = EDGES.computeIfAbsent((shape.ordinal() * 4 + state.getValue(ShapedBlock.FACING).get2DDataValue()) * 2 + state.getValue(ShapedBlock.HALF).ordinal(),
+                key -> PlateShape.edges(shape.sides(state.getValue(ShapedBlock.FACING), state.getValue(ShapedBlock.HALF))));
         Vec3 eye = event.getCamera().getPosition();
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
