@@ -223,6 +223,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.separate.docked", "Docked. My core runs the frame.");
         add("message.void_reclaimer.separate.undocked", "Undocked. The frame stays parked here.");
         add("message.void_reclaimer.separate.dock_refused", "Can't: %s.");
+        add("message.void_reclaimer.climb.done", "Climbed in. My old body stays parked here.");
+        add("message.void_reclaimer.climb.done_dust", "Climbed in. No room for %s dust, so it stays in my old body.");
         add("message.void_reclaimer.separate.dock_refused_speed", "Can't: %s (%s of %s b/s).");
         add("message.void_reclaimer.separate.dock_refused_far", "Can't: %s (%s of %s blocks).");
         add("key.void_reclaimer.unlink", "Leave Shell");
@@ -2239,6 +2241,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("link.void_reclaimer.result.speeds_differ", "match the frame's speed to dock");
         add("link.void_reclaimer.result.core_too_weak", "my core can't run that frame's parts");
         add("link.void_reclaimer.result.one_dock", "a frame takes one docked body, and this one is already part of a dock");
+        add("link.void_reclaimer.result.climbed", "climbed in: the old body stays parked");
+        add("link.void_reclaimer.result.body_docked", "a body is docked in one of the two, so undock it first");
+        add("link.void_reclaimer.result.riding", "you are seated, so get up first");
+        add("link.void_reclaimer.result.body_too_far", "that body is too far off to climb into");
+        add("link.void_reclaimer.result.body_moving", "match that body's speed to climb into it");
+        add("link.void_reclaimer.result.would_drift_off", "the vessel is moving, and no gravity here would hold the body you leave");
         add("link.void_reclaimer.result.cancelled", "something stopped it");
         add("link.void_reclaimer.result.failed", "something went wrong, and the move was undone");
         add("message.void_reclaimer.shell.unknown_chassis", "This shell's chassis (%s) has no body to unfold into.");
@@ -2248,6 +2256,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.wreck.left", "Salvaged %s; %s more will not fit");
         add("message.void_reclaimer.wreck.left_unread", "Salvaged %s; left, as their mod isn't loaded: %s");
         add("message.void_reclaimer.wreck.left_both", "Salvaged %s; %s more will not fit; left, as their mod isn't loaded: %s");
+        add("message.void_reclaimer.wreck.dust_left", "Salvaged %s and %s dust; no room for %s more dust");
         add("message.void_reclaimer.wreck.empty", "Salvaged %s: the wreck is empty");
         add("message.void_reclaimer.wreck.stacks", "%s stacks");
         add("message.void_reclaimer.wreck.stacks_one", "1 stack");

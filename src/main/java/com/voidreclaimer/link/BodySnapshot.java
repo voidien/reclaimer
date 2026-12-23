@@ -6,6 +6,7 @@ import com.mojang.serialization.DataResult;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyRules;
 import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.registry.ModAttachments;
@@ -22,6 +23,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
@@ -34,8 +37,8 @@ import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
 /**
- * All that belongs to a body and not to the mind running it, so that a link can move a mind from one body to another. Dust,
- * the Replicator, milestones and the like stay with the mind and are not here.
+ * All that belongs to a body and not to the mind running it, so that a link can move a mind from one body to another. The dust
+ * reserve, the Replicator, milestones and the like stay with the mind and are not here; dust the reserve had no room for waits in a body.
  *
  * <p>Items and effects stay as the game saves them, one slot at a time, so one bad item stays that item alone: an item that can't be
  * read whole waits among the body's kept items, as saved ({@link #applyTo(ServerPlayer)}), and the rest come through. An effect that
@@ -44,24 +47,52 @@ import org.slf4j.Logger;
  * @param items    as {@code Inventory.save} writes them, armor and offhand included
  * @param selected the selected hotbar slot
  * @param effects  each as {@code MobEffectInstance.save} writes it
+ * @param leftDust dust that waits in this body: what the reserve had no room for when its player climbed out of it ({@link Climbs},
+ *                 {@link LeftDust}); none in a save from before it
+ * @param name     the name a name tag gave this body, which it keeps while a player wears it; none in a save from before it
  */
-public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, ListTag items, int selected, float health, ListTag effects) {
+public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, ListTag items, int selected, float health, ListTag effects,
+                           DustData leftDust, Optional<Component> name) {
     private static final Logger LOGGER = LogUtils.getLogger();
+
+    /** A body with no dust waiting in it and no name of its own. */
+    public BodySnapshot(BodyData body, EnergyData energy, TetherData tether, ListTag items, int selected, float health, ListTag effects) {
+        this(body, energy, tether, items, selected, health, effects, DustData.EMPTY, Optional.empty());
+    }
 
     /** With {@code more} waiting among the body's parts, so they stay with it wherever it goes, a wreck or a crash included. */
     public BodySnapshot withPending(List<net.minecraft.world.item.ItemStack> more) {
         List<net.minecraft.world.item.ItemStack> all = new java.util.ArrayList<>(body.pending());
         all.addAll(more);
-        return new BodySnapshot(body.withPending(all), energy, tether, items, selected, health, effects);
+        return new BodySnapshot(body.withPending(all), energy, tether, items, selected, health, effects, leftDust, name);
     }
 
     /** With {@code more}, items from a mod that has gone, kept as saved among the body's pending items. */
     public BodySnapshot withUnreadPending(List<Tag> more) {
-        return more.isEmpty() ? this : new BodySnapshot(body.plusUnreadPending(more), energy, tether, items, selected, health, effects);
+        return more.isEmpty() ? this : new BodySnapshot(body.plusUnreadPending(more), energy, tether, items, selected, health, effects, leftDust, name);
+    }
+
+    public BodySnapshot withBody(BodyData value) {
+        return new BodySnapshot(value, energy, tether, items, selected, health, effects, leftDust, name);
     }
 
     public BodySnapshot withEnergy(EnergyData value) {
-        return new BodySnapshot(body, value, tether, items, selected, health, effects);
+        return new BodySnapshot(body, value, tether, items, selected, health, effects, leftDust, name);
+    }
+
+    /** With {@code value} as all the dust that waits in it. */
+    public BodySnapshot withLeftDust(DustData value) {
+        return new BodySnapshot(body, energy, tether, items, selected, health, effects, value, name);
+    }
+
+    /** With the hotbar slot {@code value} selected. */
+    public BodySnapshot withSelected(int value) {
+        return new BodySnapshot(body, energy, tether, items, value, health, effects, leftDust, name);
+    }
+
+    /** What the body's own storage adds to the reserve of a player whose main body it is ({@code DustData.capacity}). */
+    float dustCapacity(RegistryAccess registries) {
+        return Bodies.preview(fitted(registries), registries).stats().dustCapacity();
     }
 
     /**
@@ -83,7 +114,8 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
             unreadEffects.forEach(effect -> effects.add(effect.copy()));
         }
         return new BodySnapshot(Bodies.data(player), player.getData(ModAttachments.ENERGY), restingTether(player),
-                items, inventory.selected, player.getHealth(), effects);
+                items, inventory.selected, player.getHealth(), effects, LeftDust.in(player),
+                Optional.ofNullable(player.getExistingDataOrNull(ModAttachments.BODY_NAME)));
     }
 
     /**
@@ -129,7 +161,7 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
     /** What {@code host} is holding now. */
     public static BodySnapshot of(BodyHost host) {
         return new BodySnapshot(Bodies.data(host), host.getData(ModAttachments.ENERGY), restingTether(host),
-                host.items(), host.selected(), host.getHealth(), host.effects());
+                host.items(), host.selected(), host.getHealth(), host.effects(), LeftDust.in(host), Optional.ofNullable(host.getCustomName()));
     }
 
     /** A winch in mid-pull does not carry over: whoever comes back is not holding the key, and nothing would stop it. */
@@ -161,6 +193,8 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         }
         Energy.update(player, energy, true);
         player.setData(ModAttachments.TETHER, tether);
+        LeftDust.set(player, leftDust);
+        name.ifPresentOrElse(own -> player.setData(ModAttachments.BODY_NAME, own), () -> player.removeData(ModAttachments.BODY_NAME));
         Inventory inventory = player.getInventory();
         // Inventory.load reads leniently: an item it can't read whole goes among the body's kept items instead, as saved.
         ListTag readable = new ListTag();
@@ -208,6 +242,8 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
     public void applyTo(BodyHost host) {
         host.setData(ModAttachments.ENERGY, energy);
         host.setData(ModAttachments.TETHER, tether);
+        LeftDust.set(host, leftDust);
+        name.ifPresent(host::setCustomName);
         host.wear(fitted(host.registryAccess()));
         host.setItems(items);
         host.setSelected(selected);
@@ -229,12 +265,18 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         tag.putInt("selected", selected);
         tag.putFloat("health", health);
         tag.put("effects", effects.copy());
+        // Left out when there is none, so a body without them saves as it did before they were kept.
+        if (!leftDust.amounts().isEmpty()) {
+            tag.put("left_dust", DustData.CODEC.encodeStart(ops, leftDust).getOrThrow());
+        }
+        name.ifPresent(own -> tag.put("name", ComponentSerialization.CODEC.encodeStart(ops, own).getOrThrow()));
         return tag;
     }
 
     /**
      * The snapshot in {@code tag}, or empty when its body or items cannot be read. A body may be many hours of work, so it is
-     * never replaced by a starter one: the caller keeps the tag, and the player can be told. Energy and tether have safe defaults.
+     * never replaced by a starter one: the caller keeps the tag, and the player can be told. Energy, tether, the dust left in it and its
+     * name have safe defaults, which a save from before they were kept reads too.
      */
     public static Optional<BodySnapshot> load(CompoundTag tag, HolderLookup.Provider registries) {
         if (!tag.contains("body") || !tag.contains("items", Tag.TAG_LIST)) {
@@ -248,7 +290,9 @@ public record BodySnapshot(BodyData body, EnergyData energy, TetherData tether, 
         }
         return Optional.of(new BodySnapshot(body.getOrThrow(), read(EnergyData.CODEC, tag, "energy", ops, EnergyData::createDefault),
                 read(TetherData.CODEC, tag, "tether", ops, () -> TetherData.NONE), tag.getList("items", Tag.TAG_COMPOUND).copy(),
-                tag.getInt("selected"), tag.getFloat("health"), tag.getList("effects", Tag.TAG_COMPOUND).copy()));
+                tag.getInt("selected"), tag.getFloat("health"), tag.getList("effects", Tag.TAG_COMPOUND).copy(),
+                read(DustData.CODEC, tag, "left_dust", ops, () -> DustData.EMPTY),
+                read(ComponentSerialization.CODEC.xmap(Optional::of, Optional::orElseThrow), tag, "name", ops, Optional::empty)));
     }
 
     private static <T> T read(Codec<T> codec, CompoundTag tag, String key, RegistryOps<Tag> ops, Supplier<T> fallback) {

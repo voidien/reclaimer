@@ -175,6 +175,9 @@ public final class Docks {
                 .withDock(new LinkState.Dock(id, Math.max(frame.epoch(), known.epoch()), player.getHealth(), parked.energy().energy(),
                         parked.tether(), parked.effects().stream().map(effect -> (CompoundTag) effect).toList())));
         Bodies.store(player, docked);
+        // Dust left in the frame joins as its items do: what the reserve has room for now, the rest as room opens.
+        LeftDust.set(player, LeftDust.in(player).plus(parked.leftDust()));
+        LeftDust.pour(player, player);
         player.setHealth(Math.max(1f, Math.min(parked.health(), player.getMaxHealth())));
         EnergyData energy = player.getData(ModAttachments.ENERGY);
         Energy.update(player, new EnergyData(Math.min(energy.energy(), energy.capacity()), energy.capacity(), energy.lowPower()), true);
