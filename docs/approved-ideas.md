@@ -76,7 +76,6 @@ The debug and development-speed tools among these that are not built yet, ranked
 
 ### Earth and endgame
 
-
 ### Saves, code and extension points
 
 - (i144) **One shared helper for "a list of stacks kept as saved"** (the reviewer's idea). **Built as far as it fits; the rest parked (2026-12-01 note): nothing here is left to build unless the parked reason changes.** Partly done (2026-11-13): `registry/SavedStacks` reads strictly and keeps, writes back and drops kept stacks for the six blocks and the link and railgun reads (`keep-unread-items`, `keep-unread-reads`). The body's own kept list (`BodyData`) and `ModCodecs.keepingUnread` keep theirs their own way, and that is left (parked 2026-11-21, `i144-parked`): `SavedStacks` fills slots of an `Items` list and drops an entry that holds nothing, while the body's lists are slotless, work over any `DynamicOps`, and hold sections, modules and a docked body as well as stacks, so moving `pending` over would change what is written for an empty entry and the other lists have no stack to read. The one call they share, `SavedStacks.readWhole`, is already used by `DroneBodies` and `BodySnapshot`.
@@ -234,6 +233,25 @@ The debug and development-speed tools among these that are not built yet, ranked
 - ~~(n1218k-idea-gametest-spot-reserve) **Reserve GameTest spots across worktrees.** Two builders in parallel picked the same five GameTest spots; it was found only when the branches met (a refused heavy run and fixes in two branches). tools/gametest_spot.py next: scans every live worktree's GameTest sources and hands out a free spot, so parallel branches never collide. (section: tooling)~~ **Built (2026-12-19, `wrap-1219b`).**
   - *Moved 2026-12-19 from "Ideas for the owner":* the owner's answer on the Running page (`n1218k-idea-gametest-spot-reserve`): **Build it**
 
+### Moved from "Ideas for the owner" on 2026-12-22
+
+- ~~(n1221j-idea-bay-let-go-button) **A "Let go" button on the Repair Bay's screen**, so a vessel with no Helm can leave without a frame block being broken. (section: ships)~~ **Built (2026-12-22, `bay-let-go`).**
+  - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221j-idea-bay-let-go-button`): Idea: A "Let go" button on the Repair Bay's screen: **Build it** Being built in the stretch of 2026-12-22.
+- ~~(n1221i-idea-dust-bucket) **A Dust Bucket** (from dust-pour): today only an open Create pipe end pours a pool of dust and takes one back; a bucket that picks up a pool and pours it elsewhere, its kind kept on the bucket (`void_reclaimer:dust_kind`), would let a player move dust by hand as with every other fluid.~~ **Built (2026-12-22, `dust-bucket`).**
+  - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221i-idea-dust-bucket`): Idea: a Dust Bucket: **Build it** Being built in the stretch of 2026-12-22.
+- ~~(n1221j-idea-guard-lighter) **Let the guard pass commands that only name a heavy job** (a syntax check, a fault list check and saving a script were each stopped because the text names a test run or a client start; loosening a refusal is the owner's, rule 11). (section: tooling)~~ **Built (2026-12-22, `guard-lighter`).**
+  - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221j-idea-guard-lighter`): Idea: let the guard pass commands that only name a heavy job: **Build it** Being built in the stretch of 2026-12-22.
+
+### From the Running page's answers of 2026-12-22
+
+- ~~(n1222z-idea-pack-clearance-tool) **A tool that says where a pack or part touches the body.** As it is: the check that a pack stays clear of the helmet and heels was written by hand twice. (section: art)~~ **Built (2026-12-23, `pack-clearance`).**
+- ~~(n1222z-idea-wired-plate-shares) **A wired plate shares its power between lights.** As it is: a Wired Hull Plate fills one light before it serves the next, so a new ship's lights come on one after another, and some stay dark for half a minute. (section: ships)~~ **Built (2026-12-23, `wired-plate-shares`).**
+- ~~(n1222z-idea-debug-sort) **A debug command that says where an item would go.** As it is: to see why storage put something in a chest, you have to try it. (section: machines)~~ **Built (2026-12-22, `fabricator-sort`).**
+- ~~(n1222z-idea-look-leftovers) **The test client clears old bodies first.** As it is: the test world keeps wrecks and parked bodies of earlier looks. One stood where a look needed clear floor and took its clicks. (section: tooling)~~ **Built (2026-12-23, `look-leftovers`).**
+- ~~(n1222z-idea-template-locked-room) **Locked rooms in hand-drawn wrecks.** As it is: the wreck's wake opens every Sealed Door that stands in the wreck, wherever it is. Only the generated wrecks get a locked room now. (section: relics)~~ **Built (2026-12-23, `template-locked-room`).**
+- ~~(n1222z-idea-debug-lifter) **A readout of what a Lifter carries.** As it is: what a Lifter pack holds can only be read from the saved file. (section: tooling)~~ **Built (2026-12-23, `debug-lifter`).**
+- ~~(n1222z-idea-links-survive-dock) **Drones and Runners keep their links through a dock.** As it is: a ship that docks and undocks is a new ship to a Helper Drone that was away, so the drone's links say the ship is gone and must be made again. After a trip through the Atmospheric Portal they now find it. (section: control)~~ **Built (2026-12-23, `links-through-dock`).**
+
 ## Waiting on the owner
 
 Approved, but not built until the owner says more (audit, 2026-11-13).
@@ -241,6 +259,17 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
 - (i010) **Printing on a preset Mech runs out of energy (T14's measure):** 3.3 cells a second lasts under a minute, then about 2. A pylon is about 28 minutes on a preset Mech, near two hours for four. A cheaper print, or printing as the Replicator charges, would close the gap with the 13 minutes the docs quote at full power. **The owner chose "print as the Replicator charges, no stop-and-wait" (2026-11-12).** Not built: what to change is unclear, since a print use (`GhostPrint.use`) already runs at the recharge rate once the buffer is empty; the two readings I see (a rate that never refuses, or a queued Replicator job) were a question on the Running Decisions page, and the owner answered "leave it as it is until I say more" (2026-11-13).
 
 ## Later
+
+### From the Running page's answers of 2026-12-22
+
+- (n1222z-idea-jump-names-joint) **The refused jump names the joint.** As it is: "tied to something that can't come along" does not say what. On a big ship you have to look for it. (section: ships)
+- (n1222z-idea-look-steps) **Give a running test client new steps.** As it is: a look in the test client runs a fixed script. A wrong click means a new start, up to an hour in the queue. (section: tooling)
+- (n1222z-idea-link-status-reach) **The link readout says how far the link carries.** As it is: `/void_reclaimer link status` prints the same lines for a link through the Crew pack (64 blocks) and one through a seat or the Uplink module (its own range). (section: control)
+- (n1222z-idea-portal-crash-save) **Save both worlds at each portal crossing.** As it is: a ship that crosses the Atmospheric Portal is in two worlds' saves, written a moment apart. A crash in that moment can leave the ship on the old side. (section: ships)
+- (n1222z-idea-ledger-absent) **The away readout works for a player who is away.** As it is: `/void_reclaimer debug ledger` shows what the world keeps for a player while they are gone, but it takes only players who are here, and their lines have just been read and dropped. (section: tooling)
+- (n1222z-idea-debug-look-at) **A debug command that turns your eyes to a body.** As it is: in the test client a click on a parked body or a picture from the side needs exact coordinates. A miss costs a whole new client run, and two of the Diver's pictures failed that way. (section: tooling)
+- (n1222z-idea-usekey) **A line that says who takes your use key.** As it is: a right-click can go to a parked body, a tool, a block, or a pack such as the Waker, in an order that is spread over the code. The Waker's review found a click on a Create filter that got lost that way. (section: tooling)
+- (n1222z-q-crew-pack-idea-status) **The link's status says how far it carries.** As it is: while you are away through a Crew pack, nothing says that the link ends at 64 blocks until the signal falls. (section: tooling)
 
 ### The stretch of 2026-12-17 to 18 (12-17)
 
@@ -460,6 +489,10 @@ Raised by the night's builders and reviewers; the owner's answer on the Running 
 
   `ShipG` already reads the vessel's load each tick, and the Helm readout (`HelmBlockEntity.Readout`) is sent each tick, so the readout needs only two more numbers.
   - *Moved 2026-12-18 from "Ideas for the owner":* the owner's answer on the Running page (`n1119n-mirror-in-ship`): **Later (recommended)**
+- (n1221k-idea-drone-links-follow) **A drone's links follow their block when a station is assembled or set down** (from station-keeps-glue): a Helper Drone knows its chest, pad and tank by where they stand, so lifting a base into a station, or setting it down, stops every drone of that base until each is linked again. The Far Screens list already follows its machines (`control/BlockFinder`).
+  - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221k-idea-drone-links-follow`): Idea: a drone's links follow their block when a station is assembled or set down: **Later (recommended)** Later: kept in the archive of ideas.
+- (n1221l-idea-recall-far-vessel) **The recall key reaches an anchor on a vessel that has unloaded** (from tether-ship-away): a Tether Anchor on the ground is recalled to from any distance in its dimension, one aboard only while its vessel is loaded, so the recall fails when it is wanted most. The teleport would wake the vessel first, then set the player down beside the anchor for the same energy and cooldown.
+  - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221l-idea-recall-far-vessel`): Idea: the recall key reaches an anchor on a vessel that has unloaded: **Later (recommended)** Later: kept in the archive of ideas.
 
 ### Tests and CI
 
@@ -818,6 +851,8 @@ From the agent's read; none built (the first two change what the code does, the 
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1127c-heater-asks-by-recipe`): **Later (recommended)**
 - (n1201d-harvester-hook) **A Harvester-style hook on `ToolModuleType`.** `Drilling.digs` still checks for `ToolModules.HARVESTER` by name, so an addon cannot make a tool that digs rock and lets it drop whole unless it takes ore whole too. A method such as `digsRockWhole()` would open that up, as `grindsRock` did for grinding.
   - *Moved 2026-12-01 from "Ideas for the owner":* the owner's answer on the Running page (`n1201d-harvester-hook`): **Later (recommended)**
+- (n1221i-idea-drones-left-out) **Say which drones a Station Core leaves out** (from the station-drones review): when a core keeps more drones working than its cap allows, its goggles line and its CC peripheral say "keeps 4 of 6 drones" and name the ones left out, so a player knows why a miner stopped. (`debug tickets` says it since tickets-drones, for debugging.)
+  - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221i-idea-drones-left-out`): Idea: say which drones a Station Core leaves out: **Later (recommended)** Later: kept in the archive of ideas.
 
 ### Moved from "Ideas for the owner" on 2026-12-01
 
@@ -1224,19 +1259,12 @@ From the agent's read; none built (the first two change what the code does, the 
 - (n1220b-idea-orphan-drop-on-removed) **Let an orphan rock go from the saved list when Sable removes it for good** (the builder of `rock-orphans-saved`): listen for Sable's removed-for-good notice, as towed rocks do, and drop the id, closing the known issue `rock-orphans-saved` (a rock mined away during its run stays on the list until the 1024 cap pushes it out) and making `debug discovery list` count only rocks that can come back. On the Running page, Later recommended. (section: world)
   - *Moved 2026-12-20 from "Ideas for the owner":* the owner's answer on the Running page (`n1220b-idea-orphan-drop-on-removed`): Let an orphan rock go from the saved list when Sable removes it for good: **Later (recommended)** Later: not built.
 
+### Moved from "Ideas for the owner" on 2026-12-22
 
-
-
-
-
-
-
-
-
-
-
-
-
+- (n1221i-idea-bucket-open-space) **A bucket poured into open space** (from fluid-blocks): in zero-G a bucket needs a block to pour against; it could pour at a fixed reach into empty air, as the poured block then stays still there anyway.
+  - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221i-idea-bucket-open-space`): Idea: a bucket poured into open space: **Later (recommended)** Later: kept in the archive of ideas.
+- (n1222z-idea-runner-send-wait) **"Send home" waits a little.** The bot leaves when it has half a stack to take, or when about 10 seconds have passed since its last trip. Now it leaves for a single block, so while you mine near home it flies and pays for a trip every few seconds.
+  - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1222z-idea-runner-send-wait`): The Runner waits before it takes things home: **Later (recommended)** Left for later.
 
 ## Build it,Later,No
 

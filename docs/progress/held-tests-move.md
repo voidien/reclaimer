@@ -1,8 +1,0 @@
-## 2026-12-22: The held, parked, docking and ship tests no longer need the bodies that are going (body overhaul, step 3b: `held-tests-move`)
-- The tests that took the Shuttle, the Frigate or the Titan as "a big body" now take the test pack's `skiff`, `freighter` and `leviathan` (`TestBodies`), which have their boxes and numbers, so no measured height, reach or speed in them changed. No game code changed.
-- Tests renamed after the body they park (`aSwitchedOffShuttleParksWhereItFits` is `aSwitchedOffSkiffParksWhereItFits`, and so on; `docs/design/hit-boxes.md` follows).
-- Left as they are, they go with the Titan's splitting: `HeldPlayerGameTests.aParkedTitanComesApartAndJoinsAgainOnItsDeck` and its helper `topOfWhole`; and with the `perf_parked` scene (step 5): `PerfScenesGameTests` and `TickCostBench.parkedBigBodiesBench`.
-- Tests: 46 moved. Main suite (33): `HeldPlayerGameTests` (9), `HeldBigLetGoGameTests` (2), `HeldLetGoSweepGameTests` (12), `ReheldCrewLookGameTests` (1), `ParkedRestGameTests` (6), `TickCostGameTests` (1), `DockingGameTests` (2). Aeronautics suite (13): `AeronauticsGameTests`, the ones that use `bodyAtAShip` (11), `StationGameTests.aBigBodyStopsAtAShip`, `ShipPortalGameTests.aBodyHeldOnAShipIsItsCrewAndThePaneLeavesItToTheShipPassingThrough`. They pass with their classes and neighbours (97 main, 31 Aeronautics).
-- Seen to fail: all 46, by four groups of faults (`tools/fault.py`). In the main suite all 33 failed with nothing held parked, and 32 again with each test's own rule broken (`debugHoldParkParksABigBody` had no fault of its own there); in the Aeronautics suite 12 of the 13 failed on their own rule and `aBigBodyStopsAtAShip` with a big body made an ordinary one.
-- Not seen in a client: tests only.
-- Known issues: none.

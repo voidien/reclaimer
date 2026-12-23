@@ -1,5 +1,0 @@
-## 2026-12-22: A Lifter with nothing to carry rests its hands on the shoulders (`lifter-hands-shoulders`)
-- The owner's pick on the Running Decisions page (`n1222z-q-pack-models-empty-hands`): the empty hands lie on the Diver's shoulders. They folded down behind the back before (`lifter-look`).
-- Client only: six turns in `client/render/body/LifterLook`. They were worked out from the models, not by eye: each palm lies on top of its shoulder, its lips before and behind it, the elbow up beside the helmet. At rest no part of an arm touches the helmet; the palms go up to 0.03 of a block into the chest's edge and the tanks, where it does not show.
-- Test: `LifterLookTest` puts both looks of the pack on both Divers by the rig's own place for it, and asks that each hand is over its shoulder and within a pixel of its top. Seen to fail: 4 of 4 faults (`reclaimer-audit/packs-1222/lifter/f-shoulders.log`).
-- Not seen in a client: the pose was looked at in a drawing of the models' boxes only. In the game it still needs a look standing, running (the helmet nods, the arms swing) and in first person: `reclaimer-audit/packs-1222/lifter/look-lifter.sh`.

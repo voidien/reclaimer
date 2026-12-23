@@ -1,9 +1,0 @@
-## 2026-12-22: A client look says what earlier looks left near the player and clears it (`look-leftovers`, the owner's "Build it" on n1222z-idea-look-leftovers)
-- `tools/client-test/quick.sh leftovers [RADIUS] [list]`: names every parked body and wreck within 48 blocks and where it stands, then removes them for good and looks again until none is left. `list` only says.
-- Every look made with `look_lib.sh` does it as it starts (`look_start`), and may again where it goes next (`look_clear [RADIUS]`). `LOOK_LEFTOVERS=keep` leaves them; `look-regress.sh` sets it, as its pictures are compared with a baseline shot in a pinned world.
-- Only the test client's own world: `quick.sh start` notes the game's process and the world it opened, and `leftovers` refuses unless that is this game and `vrtest`. A server, any other world, and a client `window` opened are refused with nothing sent.
-- It sends vanilla's `/kill` and `/execute ... data get`, so the mod has no command that could clear a world. A main body's stand-in while its player is linked away is left alone. Vessels, helper drones and loose items are left too.
-- Tests: `tools/test_quick_leftovers.py` with a stand-in game: each body named, a parked body's wreck taken too, the reach, the stand-in spared, `list`, none there, one that stays, five clients it refuses, bad words. `tools/test_look_lib.sh`: a look starts with it, the radius, `keep` and `list`. `test_quick_wait.py` follows `cmd`'s lines into the function `ask`.
-- Seen to fail: `tools/fault.py`, 7 of 7 caught.
-- Not seen in a client: no client could run tonight. The first look should check that the real game's lines read as the stand-in's ("Remote Shell has the following entity data: [...]") and that a parked body is gone after it.
-- Left: a look that starts the client with `quick.sh start` alone, without `look_lib.sh`, has to call `leftovers` itself.
