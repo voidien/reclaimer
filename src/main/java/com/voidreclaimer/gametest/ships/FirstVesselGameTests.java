@@ -94,15 +94,14 @@ public final class FirstVesselGameTests {
         });
     }
 
-    /** "Super Glue, which is made with slime, or Honey Glue, which is made with honey": the recipes as the packs load them. */
+    /** "Super Glue, which the Fabricator makes, or Honey Glue, which is made with honey": the recipes as the packs load them. */
     @GameTest(template = "empty")
-    public static void superGlueTakesSlimeAndHoneyGlueHoney(GameTestHelper helper) {
+    public static void theFabricatorMakesSuperGlueAndHoneyGlueTakesHoney(GameTestHelper helper) {
         var recipes = helper.getLevel().getRecipeManager();
-        var slime = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SLIME_BALL);
         var glue = recipes.getRecipes().stream().map(net.minecraft.world.item.crafting.RecipeHolder::value)
+                .filter(recipe -> recipe instanceof com.voidreclaimer.fabricator.FabricatingRecipe)
                 .filter(recipe -> recipe.getResultItem(helper.getLevel().registryAccess()).is(com.simibubi.create.AllItems.SUPER_GLUE.get())).toList();
-        helper.assertTrue(!glue.isEmpty() && glue.stream().allMatch(recipe -> recipe.getIngredients().stream().anyMatch(i -> i.test(slime))),
-                "a Super Glue recipe takes no slime: " + glue);
+        helper.assertTrue(glue.size() == 1, "Fabricator recipes that make Super Glue: " + glue);
         var honey = recipes.getRecipes().stream().map(net.minecraft.world.item.crafting.RecipeHolder::value)
                 .filter(recipe -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(recipe.getResultItem(helper.getLevel().registryAccess()).getItem())
                         .toString().equals("simulated:honey_glue")).toList();

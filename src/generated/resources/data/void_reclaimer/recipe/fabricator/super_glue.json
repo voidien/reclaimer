@@ -1,0 +1,27 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:carbon": 8.0,
+    "void_reclaimer:ice": 4.0
+  },
+  "energy": 2.0,
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "c:plates/iron"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "c:nuggets/iron"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "create:super_glue"
+  },
+  "ticks": 40
+}

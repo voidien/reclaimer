@@ -806,6 +806,31 @@ public class FabricatorGameTests {
         });
     }
 
+    /** Super Glue at the owner's price of 2026-12-22: an iron sheet, an iron nugget, 8 Carbon and 4 Ice for one, open from the start; a unit of Ice short, none. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theFabricatorMakesSuperGlue(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_662_400, 80, 0);
+        var sheet = com.simibubi.create.AllItems.IRON_SHEET.get();
+        var glue = com.simibubi.create.AllItems.SUPER_GLUE.get();
+        withFabricator(helper, pos, List.of(new ItemStack(sheet), new ItemStack(Items.IRON_NUGGET)), (level, fabricator, player) -> {
+            ResourceLocation id = VoidReclaimer.id("fabricator/super_glue");
+            var holder = Fabricator.fabricating(level, id);
+            helper.assertTrue(holder != null && holder.value().milestone().isEmpty(), "no open Fabricator recipe for super glue");
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(0, 0, 3, 8));
+            Result poor = queue(helper, player, fabricator, id);
+            helper.assertTrue(poor != Result.QUEUED && carried(player, sheet) == 1, "super glue with 3 Ice: " + poor + ", sheets left " + carried(player, sheet));
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(0, 0, 4, 8));
+            Result result = queue(helper, player, fabricator, id);
+            helper.assertTrue(result == Result.QUEUED && carried(player, sheet) == 0 && carried(player, Items.IRON_NUGGET) == 0,
+                    "super glue: " + result + ", sheets left " + carried(player, sheet) + ", nuggets left " + carried(player, Items.IRON_NUGGET));
+            var left = player.getData(ModAttachments.DUST);
+            helper.assertTrue(left.total() < 0.01f, "dust left of 4 Ice and 8 Carbon: " + left);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, glue) == 1, "glue out: " + inOutput(fabricator, glue)))
+                    .thenExecute(() -> done(helper, level, pos, player));
+        });
+    }
+
     /**
      * Create's filters can be made in deep space (the owner's answers of 2026-12-21): two White Wool from 8 Silicate dust and nothing
      * else, open from the start, and then, with that wool and the nuggets in a chest touching the Fabricator, Create's own recipes for
