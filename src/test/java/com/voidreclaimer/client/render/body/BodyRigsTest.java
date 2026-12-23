@@ -1,0 +1,109 @@
+package com.voidreclaimer.client.render.body;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import com.voidreclaimer.VoidReclaimer;
+import java.io.ByteArrayInputStream;
+import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Predicate;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+/** Which rig a body gets: by its chassis's own id, whoever's it is, then by the tier of its own core. */
+class BodyRigsTest {
+    private static final ResourceLocation PLAIN = VoidReclaimer.id("plain");
+    private static final ResourceLocation CLEAN = VoidReclaimer.id("clean");
+    private static final ResourceLocation LATE = VoidReclaimer.id("late");
+
+    private static String json(String looks) {
+        return "{\"model\":\"a:m\",\"texture\":\"a:t\",\"animations\":\"a:n\",\"scale\":0.5,\"pitches\":true,\"looks\":" + looks + "}";
+    }
+
+    private static BodyRigSpec spec(String looks) {
+        return BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(json(looks))).getOrThrow();
+    }
+
+    private static final Map<ResourceLocation, BodyRigSpec> SPECS = Map.of(
+            PLAIN, spec("[{\"min_core_tier\":4,\"rig\":\"late\"},{\"min_core_tier\":2,\"rig\":\"clean\"},{\"min_core_tier\":3,\"rig\":\"gone\"}]"),
+            CLEAN, spec("[{\"min_core_tier\":1,\"rig\":\"late\"}]"),
+            LATE, spec("[]"));
+
+    @AfterEach
+    void noSpecsLoaded() {
+        load(Map.of());
+    }
+
+    @Test
+    void theLookGoesByTheHighestTierTheCoreReaches() {
+        assertEquals(PLAIN, BodyRigs.look(PLAIN, 0, SPECS::get).id(), "no core");
+        assertEquals(PLAIN, BodyRigs.look(PLAIN, 1, SPECS::get).id());
+        assertEquals(CLEAN, BodyRigs.look(PLAIN, 2, SPECS::get).id(), "from that tier on, and a look's own looks are not followed");
+        assertEquals(CLEAN, BodyRigs.look(PLAIN, 3, SPECS::get).id(), "a look whose rig is not there is passed over");
+        assertEquals(LATE, BodyRigs.look(PLAIN, 4, SPECS::get).id());
+        assertEquals(LATE, BodyRigs.look(PLAIN, 9, SPECS::get).id());
+        assertEquals(SPECS.get(LATE), BodyRigs.look(PLAIN, 9, SPECS::get).spec(), "with its own spec");
+    }
+
+    @Test
+    void aComposedRigHasNoSpecAndNoLooks() {
+        BodyRigs.Rig ship = BodyRigs.look(VoidReclaimer.id("ship"), 4, SPECS::get);
+        assertNull(ship.spec());
+        assertEquals(VoidReclaimer.id("geo/body/ship.geo.json"), ship.model());
+        assertEquals(VoidReclaimer.id("animations/body/ship.animation.json"), ship.animations());
+        assertEquals(1f, ship.scale());
+        assertTrue(ship.pitches());
+        assertEquals(2.7, ship.originHeight(5.4, 3.0), 1e-6, "its middle");
+        BodyRigs.Rig mech = new BodyRigs.Rig(VoidReclaimer.id("mech"), null);
+        assertFalse(mech.pitches());
+        assertEquals(15.0 / 16.0 * 1.2, mech.originHeight(2.16, 1.2), 1e-6, "its pelvis");
+    }
+
+    @Test
+    void aWholeModelRigAnswersFromItsSpec() {
+        BodyRigs.Rig rig = new BodyRigs.Rig(LATE, SPECS.get(LATE));
+        assertEquals("a:m a:n", rig.model() + " " + rig.animations());
+        assertEquals(0.5f, rig.scale());
+        assertTrue(rig.pitches());
+    }
+
+    /** Loads rig files as the game does, from file ids to their text. */
+    private static void load(Map<ResourceLocation, String> files) {
+        ResourceManager resources = (ResourceManager) Proxy.newProxyInstance(BodyRigsTest.class.getClassLoader(), new Class<?>[] {ResourceManager.class}, (proxy, method, args) -> {
+            assertEquals("listResources", method.getName());
+            Map<ResourceLocation, Resource> found = new HashMap<>();
+            files.forEach((id, text) -> {
+                @SuppressWarnings("unchecked")
+                Predicate<ResourceLocation> wanted = (Predicate<ResourceLocation>) args[1];
+                if (id.getPath().startsWith(args[0] + "/") && wanted.test(id)) {
+                    found.put(id, new Resource(null, () -> new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8))));
+                }
+            });
+            return found;
+        });
+        BodyRigSpec.Loader.INSTANCE.onResourceManagerReload(resources);
+    }
+
+    @Test
+    void aRigIsLoadedUnderItsFilesOwnNamespace() {
+        ResourceLocation theirs = ResourceLocation.fromNamespaceAndPath("addon", "drone");
+        load(Map.of(theirs.withPath("body_rigs/drone.json"), json("[]"),
+                VoidReclaimer.id("body_rigs/drone.json"), json("[{\"min_core_tier\":2,\"rig\":\"addon:drone\"}]"),
+                VoidReclaimer.id("body_rigs/sub/bad.json"), "{}"));
+        assertNotNull(BodyRigSpec.Loader.get(theirs));
+        assertTrue(BodyRigSpec.Loader.get(theirs).looks().isEmpty(), "an addon's drone is not ours");
+        assertEquals(1, BodyRigSpec.Loader.get(VoidReclaimer.id("drone")).looks().size());
+        assertNull(BodyRigSpec.Loader.get(VoidReclaimer.id("sub/bad")), "a file that can't be read is no rig");
+    }
+}

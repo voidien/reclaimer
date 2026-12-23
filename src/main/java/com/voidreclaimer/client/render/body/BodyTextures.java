@@ -30,8 +30,8 @@ public final class BodyTextures implements ResourceManagerReloadListener {
     private BodyTextures() {}
 
     /** Art texture of a body rig or a part: {@code textures/entity/body/NAME.png}. */
-    public static ResourceLocation art(String name) {
-        return VoidReclaimer.id("textures/entity/body/" + name + ".png");
+    public static ResourceLocation art(ResourceLocation name) {
+        return name.withPath(path -> "textures/entity/body/" + path + ".png");
     }
 
     /** The accent mask of a part: white where the player's accent colour is applied. */
@@ -43,7 +43,7 @@ public final class BodyTextures implements ResourceManagerReloadListener {
      * The art texture {@code name} with the casing's material in its swatch. Falls back to the plain art texture when the
      * casing has no texture or a file can't be read.
      */
-    public ResourceLocation painted(String name, RegistryAccess access, ResourceKey<Casing> casingKey) {
+    public ResourceLocation painted(ResourceLocation name, RegistryAccess access, ResourceKey<Casing> casingKey) {
         ResourceLocation art = art(name);
         Optional<ResourceLocation> swatch = access.registry(VoidReclaimerRegistries.CASING)
                 .flatMap(registry -> registry.getOptional(casingKey)).flatMap(Casing::texture);
