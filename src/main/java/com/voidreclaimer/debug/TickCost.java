@@ -75,6 +75,7 @@ public final class TickCost {
     public static final String CATCH_UP_TIDES = "blackhole/CatchUpTides";
     public static final String CREW_AWAY_ARM = "blackhole/CrewAway arm";
     public static final String CREW_AWAY_TAKE = "blackhole/CrewAway take";
+    public static final String SENSOR_CONTACTS = "station/SensorContacts";
     public static final String GRAVIMETER = "blackhole/Gravimeter";
     public static final String MATTER_EXTRACTORS = "blackhole/MatterExtractors";
     public static final String BLACK_HOLE_SHIPS = "blackhole/BlackHoleShips";
@@ -112,7 +113,7 @@ public final class TickCost {
     /** Every handler that is timed, as the report names it. */
     public static final List<String> COVERED = List.of(ENERGY, ZERO_GRAVITY, RELAYS, RELAY_MODEMS, GHOSTS, GHOST_SYNC, JUMP_VISITS,
             BLACK_HOLE_WATCH, BLACK_HOLE_ORBITS, BLACK_HOLE_ROCK, BLACK_HOLE_SIGHT, BLACK_HOLE_BODY_TIDES, BLACK_HOLE_TIDES, CATCH_UP_TIDES,
-            CREW_AWAY_ARM, CREW_AWAY_TAKE, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS, SHIP_PORTAL_TRAVEL, BLACK_HOLE_LOOSE, PULL_LOOSE, HELM,
+            CREW_AWAY_ARM, CREW_AWAY_TAKE, SENSOR_CONTACTS, GRAVIMETER, MATTER_EXTRACTORS, BLACK_HOLE_SHIPS, SHIP_PORTAL_TRAVEL, BLACK_HOLE_LOOSE, PULL_LOOSE, HELM,
             HELD_TRAVEL, JUMPS, LINK_SIGNAL, SIGNAL_MAPPER, LINK_MOVES, ITEM_SLEEP_SHIPS);
 
     /** What a row of one of our block entity types' ticks starts with, before the type's id. */
