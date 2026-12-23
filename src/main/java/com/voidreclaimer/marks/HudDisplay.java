@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.api.display.DisplayCapabilities;
 import com.voidreclaimer.api.display.DisplayComputer;
 import com.voidreclaimer.api.display.DisplayTarget;
+import com.voidreclaimer.marks.display.LayerHolder;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,7 @@ import net.minecraft.world.level.Level;
  * at its slot ({@link HudTables}). Limits, rate and lifetime are the panel's ({@code cc.hud*}, shared over the player's computers). Private:
  * only the player sees it.
  */
-public final class HudDisplay implements DisplayTarget {
+public final class HudDisplay implements DisplayTarget, LayerHolder {
     /** The name a program reaches it by. */
     public static final String NAME = "hud";
 
@@ -92,6 +93,13 @@ public final class HudDisplay implements DisplayTarget {
 
     private static @Nullable String why(ProgramHud.Result result) {
         return result.done() ? null : result.why();
+    }
+
+    @Override
+    public boolean holds(DisplayComputer computer, String name, String layer) {
+        ServerPlayer player = ProgramHud.reach(computer.server(), computer.id()).value();
+        HudScene scene = player == null ? null : ProgramHud.scene(player.getUUID(), computer.id());
+        return player == null || scene != null && scene.layer(layer) != null;
     }
 
     @Override
