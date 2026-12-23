@@ -3469,6 +3469,7 @@
   "screen.void_reclaimer.runner.state.stopped": "Stopped",
   "screen.void_reclaimer.runner.state.waiting": "Waiting",
   "screen.void_reclaimer.shape_wheel": "Plate shapes",
+  "screen.void_reclaimer.shape_wheel.let_go": "Let go: place it like this",
   "screen.void_reclaimer.shape_wheel.placed_whole": "What I aim at is a full block",
   "screen.void_reclaimer.shape_wheel.reshape": "Right-click: reshape what I aim at",
   "screen.void_reclaimer.shape_wheel.split": "Right-click: cut to a slab, get the other back",
