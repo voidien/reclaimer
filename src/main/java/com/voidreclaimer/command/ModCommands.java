@@ -3015,6 +3015,7 @@ public final class ModCommands {
         for (String line : com.voidreclaimer.replicator.MilestoneWhy.explain(milestone.criterion(), com.voidreclaimer.replicator.Replicator.context(player, data))) {
             source.sendSuccess(() -> Component.literal(line), false);
         }
+        com.voidreclaimer.replicator.MilestoneRewards.state(player, key).ifPresent(line -> source.sendSuccess(() -> Component.literal(line), false));
         return 1;
     }
 
