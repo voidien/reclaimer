@@ -172,7 +172,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.low_power", "LOW POWER: no thrust. Find sunlight");
         add("hud.void_reclaimer.low_power.mid", "LOW POWER: no thrust");
         add("hud.void_reclaimer.low_power.short", "LOW POWER");
-        // A body with no thrust at all, such as a Mech fresh from its torso before its shins or feet carry a thruster module.
+        // A body with no thrust at all, such as a Mech whose shins and feet carry no thruster module.
         add("hud.void_reclaimer.no_thrusters", "NO THRUSTERS");
         add("hud.void_reclaimer.no_thrusters.short", "NO THR");
 
@@ -2458,9 +2458,9 @@ public final class ModLangProvider extends LanguageProvider {
                 + "reach milestones.");
         add("codex.void_reclaimer.body.title", "Body");
         add("codex.void_reclaimer.body.text", "My body is built from parts: a frame, a core, thrusters, tools, storage and sensors. The Body "
-                + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries. A new frame "
-                + "keeps my core; the old sections come off with their modules, to be fitted again. %s on a parked body of mine climbs into "
-                + "it, and this one stays parked. %s beside a bigger frame docks this body in it, as its core.");
+                + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries. A body "
+                + "stays the frame it was built on: for a bigger one I build its Remote Shell and set it down. %s on a parked body of mine "
+                + "climbs into it, and this one stays parked. %s beside a bigger frame docks this body in it, as its core.");
         add("codex.void_reclaimer.tools.title", "Tools");
         add("codex.void_reclaimer.tools.text", "A tool works from an empty hand, and rock breaks only to a drill. Hold %s to choose which tool "
                 + "is active.");
@@ -3291,9 +3291,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.COLOSSUS_HEAD.get(), "Colossus Head");
         add(ModItems.COLOSSUS_HAND.get(), "Colossus Hand");
         add(ModItems.COLOSSUS_BACK_FRAME.get(), "Colossus Back Frame");
-        add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Needs a Core Mk III.");
-        add("item.void_reclaimer.drone_hull.tooltip", "Core section: installing it makes the body a Drone.");
-        add("item.void_reclaimer.mech_torso.tooltip", "Core section: installing it makes the body a Mech.");
+        add("item.void_reclaimer.colossus_torso.tooltip", "Core section of a Colossus, a walking body five times a Mech's size. Fits only a Colossus; needs a Core Mk III.");
+        add("item.void_reclaimer.drone_hull.tooltip", "Core section of a Drone, to replace a worn one. Fits only a Drone.");
+        add("item.void_reclaimer.mech_torso.tooltip", "Core section of a Mech, to replace a worn one. Fits only a Mech.");
         add("tooltip.void_reclaimer.section", "%s section · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.core", "%s (core section) · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.section.budget", "budget +%s");
@@ -3414,17 +3414,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.modules_returned_2", "%s and %s returned: fit them once their sections are in.");
         add("message.void_reclaimer.body.modules_returned_3", "%s, %s and %s returned: fit them once their sections are in.");
         add("message.void_reclaimer.body.modules_returned_more", "%s, %s, %s and %s more returned: fit them once their sections are in.");
-        add("message.void_reclaimer.body.drone_shell_left", "My old Drone stays here as a Remote Shell.");
         // A module named more than once in a swap line, "4 Thruster Mk I" (BodyRules.namesGrouped).
         add("message.void_reclaimer.body.named_count", "%s %s");
-        add("message.void_reclaimer.body.drone_shell_left_1",
-                "My old Drone stays here as a Remote Shell, with its %s. Sneak and use it to scrap it, then use the wreck to take it.");
-        add("message.void_reclaimer.body.drone_shell_left_2",
-                "My old Drone stays here as a Remote Shell, with its %s and %s. Sneak and use it to scrap it, then use the wreck to take them.");
-        add("message.void_reclaimer.body.drone_shell_left_3",
-                "My old Drone stays here as a Remote Shell, with its %s, %s and %s. Sneak and use it to scrap it, then use the wreck to take them.");
-        add("message.void_reclaimer.body.drone_shell_left_more", "My old Drone stays here as a Remote Shell, with its %s, %s, %s and %s more."
-                + " Sneak and use it to scrap it, then use the wreck to take them.");
+        // A body stays the frame it was built on (BodyRules.OTHER_FRAME): the way to another one is its shell and a climb.
+        add("message.void_reclaimer.body.other_frame", "Another body's frame. Build that body's Remote Shell, set it down and climb in.");
         add("message.void_reclaimer.body.unknown_chassis", "That core section's layout isn't loaded.");
         add("message.void_reclaimer.body.inventory_full", "No free inventory slot for the parts that would come off.");
         add("message.void_reclaimer.body.returned", "Parts that no longer fit your body were returned to your inventory.");
@@ -3459,6 +3452,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.queue_none_coming", "Nothing to queue: the Replicator is making the missing parts already.");
         add("message.void_reclaimer.blueprint.queue_no_design", "Not queued, as no unlocked design makes them from dust alone: %s");
         add("message.void_reclaimer.blueprint.refused", "These wouldn't fit this body, so they stayed in the pack: %s");
+        // The design's core section is another frame's (Blueprints.otherFrame): nothing is fitted, queued or paid.
+        add("message.void_reclaimer.blueprint.other_frame", "That design is a %1$s and this body isn't, so nothing was done. Climb into a %1$s first.");
         add("message.void_reclaimer.blueprint.gone", "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s");
         add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
@@ -3521,18 +3516,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
         add("replicator.void_reclaimer.description.relay", "Carries an Uplink Seat's signal further, from relay to relay. Runs on Forge Energy and goes dark without it. Right-click to read it. Lit aboard, it keeps a vessel loaded.");
-        add("replicator.void_reclaimer.description.drone_shell_cheap", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.drone_shell_reduced", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.drone_shell_parts", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.drone_shell_premium", "A Drone body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.mech_shell_cheap", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.mech_shell_reduced", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.mech_shell_parts", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.mech_shell_premium", "A Mech body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.colossus_shell_cheap", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.colossus_shell_reduced", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.colossus_shell_parts", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
-        add("replicator.void_reclaimer.description.colossus_shell_premium", "A Colossus body with nobody in it. Use it to set it down in front of you, then link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.drone_shell_cheap", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.drone_shell_reduced", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.drone_shell_parts", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.drone_shell_premium", "A Drone body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.mech_shell_cheap", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.mech_shell_reduced", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.mech_shell_parts", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.mech_shell_premium", "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_cheap", "A Colossus body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_reduced", "A Colossus body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_parts", "A Colossus body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
+        add("replicator.void_reclaimer.description.colossus_shell_premium", "A Colossus body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat.");
         add("replicator.void_reclaimer.description.portal_frame", "Frame blocks for an Atmospheric Portal. Build a flat rectangle at least 3 wide and 5 high inside, bigger for a vessel, then light it with a Portal Igniter.");
         add("replicator.void_reclaimer.description.holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout. The readouts are built in; the Display Link is Create's.");
         add("replicator.void_reclaimer.description.portal_igniter", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
@@ -3542,7 +3537,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
         add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
-        add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
+        add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later, in a body of the same frame, to rebuild it from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
         add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass edging for a Mech's torso. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");
@@ -3550,16 +3545,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.cloud_siphon", "A Create machine. Turned by a shaft inside a dense dust cloud, it condenses the cloud into raw items.");
         add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Mech's head. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.colossus_back_frame", "A Colossus back frame with two storage mounts and a thruster mount.");
-        add("replicator.void_reclaimer.description.colossus_core_kit", "The three main Colossus pieces: torso, pelvis and head, cheaper as a set.");
+        add("replicator.void_reclaimer.description.colossus_core_kit", "Spares for a Colossus: its torso, pelvis and head, cheaper as a set. To get a Colossus, make its Remote Shell.");
         add("replicator.void_reclaimer.description.colossus_hand", "A Colossus hand with two tool mounts.");
         add("replicator.void_reclaimer.description.colossus_head", "A Colossus head with three sensor mounts.");
         add("replicator.void_reclaimer.description.colossus_pelvis", "The hips of a Colossus. Its legs attach to them, and they add stability.");
-        add("replicator.void_reclaimer.description.colossus_torso", "The core of a Colossus body. It holds your power core and storage; every other piece attaches to it.");
+        add("replicator.void_reclaimer.description.colossus_torso", "The core of a Colossus body, a spare for one you have. It holds the power core and storage; every other piece attaches to it. To get a Colossus, make its Remote Shell.");
         add("replicator.void_reclaimer.description.core_mk1", "Your power core: stores energy and charges from sunlight. Every body needs one.");
         add("replicator.void_reclaimer.description.core_mk2", "Runs tier 2 parts, the Mech's among them. A larger core with more energy and faster solar charging.");
         add("replicator.void_reclaimer.description.core_mk3", "Runs tier 3 parts, the Colossus's among them. A core with far more energy.");
         add("replicator.void_reclaimer.description.core_mk4", "Runs tier 4 parts, such as Hull Plating Mk III. The core that stores the most energy.");
-        add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone. Every other Drone part attaches to it, and it holds your core and storage.");
+        add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone, a spare for one you have. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");
         add("replicator.void_reclaimer.description.dust_sensor", "Shows the dust cloud you are in and sends pulses that help you find clouds. Install it in a sensor slot.");
         add("replicator.void_reclaimer.description.electrolyzer", "A Create machine that splits Purified Water into Oxygen and Hydrogen gas when a shaft turns it.");
@@ -3568,7 +3563,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches.");
         add("replicator.void_reclaimer.description.magnetic_barrel_nozzle", "The top of the old three-block Mass Driver. Inert: the Launch Complex launches payloads now.");
         add("replicator.void_reclaimer.description.matter_harvester", "A tool module that mines asteroid rock slowly and lets the blocks drop as items. They hang where the rock was: fly through them, or draw them in with a Tractor Beam.");
-        add("replicator.void_reclaimer.description.mech_core_kit", "Swap its torso for the Drone Hull, on a Core Mk II, to become a Mech. The three main Mech pieces, torso, pelvis and head, cheaper as a set.");
+        add("replicator.void_reclaimer.description.mech_core_kit", "Spares for a Mech: its torso, pelvis and head, cheaper as a set. To get a Mech, make its Remote Shell.");
         add("replicator.void_reclaimer.description.mech_foot", "A Mech foot. It can carry a thruster module.");
         add("replicator.void_reclaimer.description.mech_forearm", "A Mech forearm. Attach it between the upper arm and the hand.");
         add("replicator.void_reclaimer.description.mech_forearm_mk2", "A sturdier Mech forearm with a tool mount of its own.");
@@ -3578,7 +3573,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.mech_shin", "A Mech shin. It can carry a thruster module.");
         add("replicator.void_reclaimer.description.mech_shin_mk2", "A sturdier Mech shin that also carries a thruster module.");
         add("replicator.void_reclaimer.description.mech_thigh", "A Mech thigh. Attach it between the pelvis and the shin.");
-        add("replicator.void_reclaimer.description.mech_torso", "Swap it for the Drone Hull, on a Core Mk II, to become a Mech. The core of a Mech body, it holds your power core and storage, and every other Mech piece attaches to it.");
+        add("replicator.void_reclaimer.description.mech_torso", "The core of a Mech body, a spare for one you have. It holds the power core and storage, and every other piece attaches to it. To get a Mech, make its Remote Shell.");
         add("replicator.void_reclaimer.description.mech_upper_arm", "A Mech upper arm. Attach it to the torso, then add a forearm.");
         // The word before "Turtle" in the name of a turtle that carries the Mechanical Drill (CC: Tweaked, CC track item 3).
         add("upgrade.void_reclaimer.mechanical_drill.adjective", "Drilling");

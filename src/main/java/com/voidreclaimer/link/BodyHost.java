@@ -118,7 +118,7 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
         return level.addFreshEntity(host) ? Optional.of(host) : Optional.empty();
     }
 
-    /** A new shell of {@code owner}'s in their view, far enough off for its size. Debug only: nothing in survival makes one yet. */
+    /** A new shell of {@code owner}'s in their view, far enough off for its size: what a Remote Shell item sets down. */
     public static BodyHost shellAhead(ServerPlayer owner, BodyData body) {
         Vec3 eyes = owner.getEyePosition();
         BodyHost shell = spawn(owner.serverLevel(), eyes, HostRole.SHELL, body, owner.getUUID());

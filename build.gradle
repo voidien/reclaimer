@@ -469,7 +469,7 @@ tasks.register('fastTest', Test) {
             '**/ExhibitsListedTest.class', '**/HintTest.class', '**/CodexEntryTest.class', '**/FabricatorShortOfTest.class',
             '**/ReplicatorSyncTest.class', '**/WithersKeepUnreadTest.class', '**/BodyDockedTest.class', '**/DockingTest.class', '**/PayPoolTest.class', '**/JobReturnTest.class', '**/StorageViewTest.class',
             '**/FabricatorJobTest.class', '**/TwinAnvilMenuTest.class', '**/ReplicatorPricesTest.class', '**/EveryItemHasARecipeOrAReasonTest.class', '**/PaysAsPlainTest.class',
-            '**/RelicSignalCodecTest.class', '**/RelicHeavyPartsCodecTest.class', '**/OldDronePartsTest.class', '**/CoreLinkPayTest.class',
+            '**/RelicSignalCodecTest.class', '**/RelicHeavyPartsCodecTest.class', '**/CoreLinkPayTest.class',
             '**/ArGhostsTest.class', '**/StorageRefusalStripTest.class'
 }
 

@@ -19,7 +19,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * A body layout: which sockets a body has and how they hang together. The chassis's core section (Drone hull, Mech
- * torso, Ship keel) names its chassis; installing it sets the layout and the size class. Entries live in the synced
+ * torso, Ship keel) names its chassis and with it the layout and the size class; it goes on a body
+ * of its own chassis, and another body is climbed into as a Remote Shell, which needs {@code basicBody}. Entries live in the synced
  * datapack registry {@code void_reclaimer:chassis}; the name defaults to {@code body.<ns>.chassis.<path>}.
  *
  * @param sizeClass  size class of bodies built on it

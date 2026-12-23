@@ -75,7 +75,7 @@ public final class ModAdvancementProvider implements AdvancementProvider.Advance
         task(tree, Milestones.FIRST_DUST, Milestones.AWAKENING, ModItems.DUST_SENSOR);
         task(tree, Milestones.DIVERSIFIED, Milestones.FIRST_DUST, ModItems.CLOUD_SIPHON);
         task(tree, Milestones.FIRST_STRUCTURE, Milestones.DIVERSIFIED, ModItems.BACKUP_CORE);
-        task(tree, Milestones.EXPANSION, Milestones.FIRST_STRUCTURE, ModItems.MECH_TORSO);
+        task(tree, Milestones.EXPANSION, Milestones.FIRST_STRUCTURE, ModItems.MECH_SHELL);
         task(tree, Milestones.STARSHIP, Milestones.EXPANSION, ModItems.HELM);
         task(tree, Milestones.DYSON_TIER_1, Milestones.STARSHIP, ModItems.LAUNCH_CONTROLLER);
         // Black holes Phase 3 PR 5: come within one's pull, a starship's reach.

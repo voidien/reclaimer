@@ -30,6 +30,7 @@ import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.tether.TetherData;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -507,9 +508,9 @@ public final class DockingGameTests {
             BodyHost parked = level.getEntitiesOfClass(BodyHost.class, player.getBoundingBox().inflate(8.0), host -> host != small && !host.isRemoved()).get(0);
             parked.setOldPosAndRot();
             UUID frame = parked.getUUID();
-            helper.assertTrue(!frame.equals(id) && SeparateBodyPayload.apply(player) == Links.Result.DOCKED && Links.state(player).docks().get(0).frame().equals(frame),
+            helper.assertTrue(!frame.equals(id) && SeparateBodyPayload.apply(player).equals(Optional.of(Links.Result.DOCKED)) && Links.state(player).docks().get(0).frame().equals(frame),
                     "the key from beside the Mech did not dock the Drone into it");
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.UNDOCKED, "the key did not undock");
+            helper.assertTrue(SeparateBodyPayload.apply(player).equals(Optional.of(Links.Result.UNDOCKED)), "the key did not undock");
             if (level.getEntity(frame) instanceof BodyHost back) {
                 back.discard();
             }
