@@ -33,8 +33,7 @@ CODE_ART = {'block/%s.png' % name for name in (*FACES, *pictures())} | {'item/%s
 CODE_ART |= {'gui/sprites/hud/%s.png' % name for name in DUSTS}
 CODE_ART |= {'block/%s_sheet.png' % name for name in (*PLATES, *PAINTS)}
 # Drawn once by a script that was not kept, and good as they are.
-CODE_ART |= {'gui/sprites/kit/thin_panel.png', 'gui/sprites/icon/ai_core.png', 'holo/panel.png', 'holo/glow.png',
-             'entity/body/running_lights.png', 'entity/body/running_lights_accent.png'}
+CODE_ART |= {'gui/sprites/kit/thin_panel.png', 'gui/sprites/icon/ai_core.png', 'holo/panel.png', 'holo/glow.png'}
 CODE_ART |= {'item/%s.png' % name for name in ('colossus_torso', 'colossus_pelvis', 'colossus_head', 'colossus_hand', 'colossus_back_frame',
                                                'runner_pack', 'lifter_pack', 'crew_pack', 'waker_pack')}
 
@@ -100,7 +99,7 @@ item(G, 'solar_core_mk1', 'small round power core with a gold shell and a warm y
 item(G, 'solar_core_mk2', 'larger gold power core with a bright yellow center and two rings of solar vanes')
 item(G, 'solar_core_mk3', 'heavy gold and steel power core with a white-gold center and overlapping solar vanes')
 item(G, 'solar_core_mk4', 'dark gold power core with a blazing white center, solar vanes spread like a corona')
-item(G, 'thruster_mk1', 'small copper rocket thruster nozzle with an andesite mount')
+item(G, 'thruster_mk1', 'small copper rocket bell under an andesite chamber, a feed pipe at its side')
 item(G, 'thruster_mk2', 'larger brass rocket thruster with a flared nozzle and a faint blue exhaust glow')
 item(G, 'storage_mk1', 'small andesite storage pod with a hatch and brass latches')
 item(G, 'storage_mk2', 'larger brass storage pod with two hatches and copper bands')
@@ -155,9 +154,9 @@ item(G, 'range_module', 'short brass mast with a cyan antenna tip and two thin r
 item(G, 'storm_scanner', 'small brass dish on a stubby mast with a cyan lightning-shaped needle')
 item(G, 'deflector', 'small dished steel emitter with a cyan ring and a faint shield glow')
 item(G, 'landing_module', 'stubby andesite landing strut with a brass foot and a small downward vent')
-item(G, 'running_lights', 'short brass strip set with three small round lamps, the middle one lit')
+item(G, 'running_lights', 'short brass bar with copper ends and three lit lamps, the middle one the largest')
 item(G, 'brass_trim', 'decorative curved brass trim plate with rivets (cosmetic part)')
-item(G, 'cogwheel_crown', 'ring of small brass cogwheels forming a crown (cosmetic part)')
+item(G, 'cogwheel_crown', 'brass crown: a hoop with a cogwheel standing at each side and copper-tipped points (cosmetic part)')
 item(G, 'hull_door', 'steel ship door with a square window in the top half, standing upright')
 item(G, 'core_mk3', 'heavy power core: steel shell, bright cyan-white center, three rings of cog teeth')
 item(G, 'core_mk4', 'dense dark power core with a blazing white-cyan center and rings of cog teeth like a corona')
