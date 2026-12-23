@@ -97,7 +97,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 85 | 0 | 0 | 20 | 0 | 0 | 65 |
 | Body animations | 11 | 0 | 0 | 11 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 170 | 0 | 0 | 40 | 0 | 0 | 130 |
-| Entity and block models (GeckoLib) | 22 | 0 | 0 | 0 | 0 | 4 | 18 |
+| Entity and block models (GeckoLib) | 22 | 0 | 0 | 0 | 0 | 1 | 21 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (81)
@@ -669,13 +669,13 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
-| mining_probe (entity) | `entity/mining_probe.png` | 64x87 tex | no | owner art | small mining probe drone with thrusters; boxy Minecraft-style model | In use: holo-displays show it. Promote with --promote-as entity/mining_probe. Animations: idle, thrust. |
+| mining_probe (entity) | `entity/mining_probe.png` | 128x128 tex | no | made in code (model kit) | a small mining probe: a riveted andesite hull on four feet, a steel drill in a brass chuck, two copper arms with claws, a copper hatch, two thrusters | In use: holo-displays show it. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust. |
 | cargo_crate (entity) | `entity/cargo_crate.png` | 128x64 tex | no | made in code (model kit) | the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp | In use (a crate out in the world). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, open. |
 | debris_rock (entity) | `entity/debris_rock.png` | 64x64 tex | no | made in code (model kit) | a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break | In use (every other rock of a debris storm). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle. |
 | debris_rock_long (entity) | `entity/debris_rock_long.png` | 64x64 tex | no | made in code (model kit) | a debris storm's rock, long: a split shard of dark cool stone, blunt at one end and pointed at the other | In use (every other rock of a debris storm). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle. |
 | helper_drone (entity) | `entity/helper_drone.png` | 64x64 tex | no | made in code (model kit) | the helper drone: a small courier with four ducted fans, a brass cradle, a two-finger claw and a tank | In use (the Helper Drone). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust, claw_open, claw_close, carry. |
-| mass_driver (entity) | `entity/mass_driver.png` | 1024x1408 tex | no | owner art | long electromagnetic launch rail with copper coils and brass rings; boxy Minecraft-style model | In use: the launch complex's Mass Driver. Promote with --promote-as entity/mass_driver. Animations: idle. |
-| station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |
+| mass_driver (entity) | `entity/mass_driver.png` | 256x256 tex | no | made in code (model kit) | an electromagnetic launcher on a stepped andesite pad: a barrel of copper coils between square brass collars, an iron breech in two yokes, lattice towers, cranes and dishes | In use: the launch complex's Mass Driver. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle. |
+| station (entity) | `entity/station.png` | 256x128 tex | no | made in code (model kit) | a ring station: an andesite hub under a copper dome, three rings with lit windows and brass rails, glass sun wings, three pairs of curved docking arms | Only on holo-displays, by its id. Change the spec in tools/art/models/specs/entity, not the files. Animations: none. |
 | mech_suit (entity) | `entity/mech_suit.png` | 128x214 tex | no | owner art | humanoid mech suit, the owner's re-rig, worn by the Mech until the knight; boxy Minecraft-style model | In use (the Colossus body). Promote with --promote-as entity/mech_suit. Animations: menace_walk, swing_tool, zoom_flight, fly_back, fly_left, fly_right, menace_run, idle_ambient, idle_impatient, swing_tool_arms. |
 | drone_gyroscope_mk1 (entity) | `entity/drone_gyroscope_mk1.png` | 64x64 tex | no | made in code (model kit) | the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm | In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust. |
 | drone_gyroscope_mk1 (entity), paint layer | `entity/drone_gyroscope_mk1_paint.png` | 64x64 tex | no | made in code (model kit) | the painted plates of drone_gyroscope_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
