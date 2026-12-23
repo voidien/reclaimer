@@ -8,6 +8,7 @@
 
 A take (`takes/NAME.png`) is six 16 x 16 faces under each other, as they were drawn: north, east, south, west, up, down. Only its light
 and dark is used: each texel's brightness picks a place along a ramp, so another look is another ramp here and one run of this script.
+Three of the paints have no take: looks.py draws them.
 """
 import os
 import sys
@@ -15,6 +16,8 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..', '..')
 sys.path.insert(0, os.path.join(HERE, '..'))
+sys.path.insert(0, HERE)
+import looks  # noqa: E402
 from pngutil import png_read, png_write  # noqa: E402
 
 BLOCKS = os.path.join(ROOT, 'src/main/resources/assets/void_reclaimer/textures/block')
@@ -179,6 +182,7 @@ def sheets():
         if name == 'hazard_plating':
             px = stripes(px, sheet([shade(q, RAMPS['black'], .4, 4.6) for q in sides], PANELS[of]))
         out[name + '_sheet'] = px
+    out.update({name + '_sheet': paint(False) for name, paint in looks.PAINTS.items()})
     return out
 
 
@@ -301,6 +305,7 @@ def drawn():
     out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
     out.update(engine_housing=housing(), engine_housing_end=housing_end())
     out.update(vent())
+    out.update({name: paint(True) for name, paint in looks.PAINTS.items()})
     return out
 
 

@@ -236,7 +236,7 @@ class WornDropsTest {
                 seen++;
             }
         }
-        assertEquals(14, seen, "one a grade and paint, the wired plate, the lamp, the window and the three cover frames");
+        assertEquals(17, seen, "one a grade and paint, the wired plate, the lamp, the window and the three cover frames");
     }
 
     @Test
