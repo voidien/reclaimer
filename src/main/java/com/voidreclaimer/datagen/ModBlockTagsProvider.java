@@ -76,9 +76,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/painted_slab"))).add(set.slab().get());
             }
         });
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_SHAPED.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get());
         tag(net.minecraft.tags.BlockTags.SLABS).add(ModBlocks.DECK_GRATING_SLAB.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_CAMERA.get(), ModBlocks.VIDEO_SCREEN.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.JUMP_DRIVE.get(),
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.HULL_CAMERA.get(), ModBlocks.VIDEO_SCREEN.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.JUMP_DRIVE.get(),
                 ModBlocks.MATTER_EXTRACTOR.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VESSEL_SENSOR.get());
@@ -100,7 +100,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                         net.minecraft.world.level.block.Blocks.NETHERITE_BLOCK);
         // The owner's answer of 2026-11-10: our own windows and lights too, whose recipes have hull plating in them (no other mod's glass).
         // The owner's answer of 2026-11-11 (the running page): no trapdoors, not the Hull Door and not our Scaffold.
-        magnetic.add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.JUMP_DRIVE.get());
+        magnetic.add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_SHAPED.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.JUMP_DRIVE.get());
         // And Create's machines: every block of Create's a wrench turns (shafts, gearboxes, presses, tanks, pipes), listed one by one so
         // a datapack can take any out; not its sails, belts, water wheels,
         // table cloths and the like, which are cloth and wood (its casings are added below). The list is as of the Create this was generated with.
@@ -143,14 +143,14 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // redstone state and stays listed. Optional, so the tag loads without Create.
         // Blocks no rename changes (the owner's answer cp-rename-guard): empty, for a datapack to fill.
         tag(ModBlocks.CONTROL_PANEL_NO_RENAME);
-        var hidden = tag(ModBlocks.CONTROL_PANEL_HIDDEN).add(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(),
-                ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get());
+        var hidden = tag(ModBlocks.CONTROL_PANEL_HIDDEN).add(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.WIRED_CONDUIT.get(),
+                ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.LIGHT_STRIP.get());
         for (String carrier : CREATE_POWER_CARRIERS) {
             hidden.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", carrier));
         }
         // What a world station's grid follows past its own blocks (control/CarrierWalk, n1203g-cp2-joins-scope): our cables and conduit,
         // and Create's item transport, optional so the tag loads without Create (it has no tags of its own for these).
-        var carriers = tag(ModBlocks.GRID_CARRIERS).add(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(),
+        var carriers = tag(ModBlocks.GRID_CARRIERS).add(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.WIRED_CONDUIT.get(),
                 ModBlocks.HULL_BATTERY.get(), ModBlocks.STORAGE_LINK_CABLE.get());
         for (String carrier : CREATE_ITEM_CARRIERS) {
             carriers.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", carrier));

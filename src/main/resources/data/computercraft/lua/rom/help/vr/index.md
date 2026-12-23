@@ -288,7 +288,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 
 ## iris-hatch: Iris Hatch
 
-## hull-lamp-and-light-strip: Hull Lamp and Light Strip (void_reclaimer:hull_lamp, void_reclaimer:light_strip)
+## hull-lamp-and-light-strip: Hull Lamp and Light Strip (void_reclaimer:hull_lamp, void_reclaimer:hull_lamp_shaped, void_reclaimer:light_strip)
 - getColor() -> string: The dye its face is tinted with, by name
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
@@ -316,7 +316,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getFeed() -> number or nil: The id of the camera the joined screen shows, or nil when it shows none
 - setFeed([id: number]): Sets the camera the joined screen shows, by its id; nil, 0 or below...
 
-## wired-hull-plate-and-wired-conduit: Wired Hull Plate and Wired Conduit (void_reclaimer:wired_conduit, void_reclaimer:wired_hull_plate)
+## wired-hull-plate-and-wired-conduit: Wired Hull Plate and Wired Conduit (void_reclaimer:wired_conduit, void_reclaimer:wired_hull_plate, void_reclaimer:wired_hull_plate_shaped)
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
 - getEnergyPerStep() -> number: The most Forge Energy it hands on to each touching block in one step (4...

@@ -229,7 +229,7 @@ class WornDropsTest {
                 seen++;
             }
         }
-        assertEquals(8, seen, "one a grade and paint");
+        assertEquals(11, seen, "one a grade and paint, and the wired plate, the lamp and the window");
     }
 
     @Test

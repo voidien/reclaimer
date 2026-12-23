@@ -7,13 +7,12 @@ import com.mojang.math.Axis;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.hull.PlateFamily;
 import com.voidreclaimer.hull.PlateItem;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.PlateShapeChoice;
-import com.voidreclaimer.hull.Reshape;
-import com.voidreclaimer.hull.ShapedPlateBlock;
+import com.voidreclaimer.hull.ShapedBlock;
 import com.voidreclaimer.network.PlateShapePayload;
-import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -46,16 +45,16 @@ public final class ShapeWheelScreen extends Screen {
     /** The widest a line of words in the middle may be. */
     private static final int INNER = 2 * (RADIUS - CELL / 2) - 16;
 
-    private final ModBlocks.HullSet plate;
+    private final PlateFamily family;
     /** Whether letting go of the key picks and closes; the look at it with no key held ({@code /vrphoto screen shape_wheel}) stays open. */
     private final boolean untilRelease;
     private int hovered = -1;
     /** Whether this wheel was used on a placed plate: letting go of the key then closes it and picks nothing. */
     private boolean reshaped;
 
-    public ShapeWheelScreen(ModBlocks.HullSet plate, boolean untilRelease) {
+    public ShapeWheelScreen(PlateFamily family, boolean untilRelease) {
         super(Component.translatable("screen.void_reclaimer.shape_wheel"));
-        this.plate = plate;
+        this.family = family;
         this.untilRelease = untilRelease;
     }
 
@@ -67,24 +66,24 @@ public final class ShapeWheelScreen extends Screen {
         return !sharedKey || !mainHandEmpty || !hasTools;
     }
 
-    /** How many places the wheel has: the whole block, then every shape. */
-    static int places() {
-        return PlateShape.values().length + 1;
+    /** How many places the wheel has for a block that comes in {@code shapes}: the whole block, then each shape. */
+    static int places(List<PlateShape> shapes) {
+        return shapes.size() + 1;
     }
 
     /** The shape at a place of the wheel, clockwise from the top; null for the first, the whole block. */
     @Nullable
-    static PlateShape shapeAt(int place) {
-        return place == 0 ? null : PlateShape.values()[place - 1];
+    static PlateShape shapeAt(int place, List<PlateShape> shapes) {
+        return place == 0 ? null : shapes.get(place - 1);
     }
 
-    /** The place the mouse points at, by its way from the middle; -1 near the middle. */
-    static int placeAt(double dx, double dy) {
+    /** The one of {@code places} the mouse points at, by its way from the middle; -1 near the middle. */
+    static int placeAt(double dx, double dy, int places) {
         if (dx * dx + dy * dy <= DEAD_ZONE * DEAD_ZONE) {
             return -1;
         }
-        double each = Math.PI * 2 / places();
-        return Math.floorMod((int) Math.floor((Math.atan2(dy, dx) + Math.PI / 2 + each / 2) / each), places());
+        double each = Math.PI * 2 / places;
+        return Math.floorMod((int) Math.floor((Math.atan2(dy, dx) + Math.PI / 2 + each / 2) / each), places);
     }
 
     private static Component nameOf(@Nullable PlateShape shape) {
@@ -95,7 +94,7 @@ public final class ShapeWheelScreen extends Screen {
     @Nullable
     private static BlockHitResult aimed(Minecraft mc) {
         return mc.level != null && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
-                && Reshape.plate(mc.level.getBlockState(hit.getBlockPos())) != null ? hit : null;
+                && PlateFamily.of(mc.level.getBlockState(hit.getBlockPos())) != null ? hit : null;
     }
 
     @Override
@@ -133,7 +132,7 @@ public final class ShapeWheelScreen extends Screen {
         if (hovered < 0) {
             return;
         }
-        PlateShape shape = shapeAt(hovered);
+        PlateShape shape = shapeAt(hovered, family.shapes());
         PlateShapeChoice.setClient(shape);
         PacketDistributor.sendToServer(new PlateShapePayload(Optional.ofNullable(shape), Optional.empty()));
     }
@@ -143,7 +142,7 @@ public final class ShapeWheelScreen extends Screen {
         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             BlockHitResult aim = aimed(Minecraft.getInstance());
             if (aim != null && hovered >= 0) {
-                PacketDistributor.sendToServer(new PlateShapePayload(Optional.ofNullable(shapeAt(hovered)), Optional.of(aim)));
+                PacketDistributor.sendToServer(new PlateShapePayload(Optional.ofNullable(shapeAt(hovered, family.shapes())), Optional.of(aim)));
                 reshaped = true;
             }
             return true;
@@ -165,25 +164,29 @@ public final class ShapeWheelScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         int cx = width / 2;
         int cy = height / 2;
-        hovered = placeAt(mouseX - cx, mouseY - cy);
-        PlateShape chosen = mc.player == null ? null : PlateShapeChoice.of(mc.player);
-        for (int i = 0; i < places(); i++) {
-            double a = -Math.PI / 2 + i * Math.PI * 2 / places();
+        int places = places(family.shapes());
+        hovered = placeAt(mouseX - cx, mouseY - cy, places);
+        PlateShape chosen = mc.player == null ? null : family.next(PlateShapeChoice.of(mc.player));
+        for (int i = 0; i < places; i++) {
+            PlateShape shape = shapeAt(i, family.shapes());
+            double a = -Math.PI / 2 + i * Math.PI * 2 / places;
             int x = cx + (int) Math.round(Math.cos(a) * RADIUS);
             int y = cy + (int) Math.round(Math.sin(a) * RADIUS);
-            Kit.thin(graphics, x - CELL / 2, y - CELL / 2, x + CELL / 2, y + CELL / 2, ModuleWheelScreen.cellLook(shapeAt(i) == chosen, i == hovered),
+            Kit.thin(graphics, x - CELL / 2, y - CELL / 2, x + CELL / 2, y + CELL / 2, ModuleWheelScreen.cellLook(shape == chosen, i == hovered),
                     ClientConfig.SCREEN_OPACITY.get());
-            draw(graphics, shapeAt(i), x, y, 20);
+            draw(graphics, shape, x, y, 20);
         }
         // The middle: the shape pointed at, or the one picked, large, with its name over it and what a click does under it.
-        PlateShape shown = hovered >= 0 ? shapeAt(hovered) : chosen;
+        PlateShape shown = hovered >= 0 ? shapeAt(hovered, family.shapes()) : chosen;
         Component name = nameOf(shown);
         Kit.label(graphics, font, name, cx - font.width(name) / 2, cy - 46, hovered >= 0 ? Kit.ACCENT : Kit.TEXT);
         draw(graphics, shown, cx, cy - 6, 40);
         BlockHitResult aim = aimed(mc);
         if (aim != null) {
-            boolean same = Reshape.shape(mc.level.getBlockState(aim.getBlockPos())) == shown;
-            Component says = Component.translatable(same ? shown == null ? "screen.void_reclaimer.shape_wheel.placed_whole" : "screen.void_reclaimer.shape_wheel.turn"
+            BlockState at = mc.level.getBlockState(aim.getBlockPos());
+            boolean same = ShapedBlock.shape(at) == shown;
+            PlateFamily placed = PlateFamily.of(at);
+            Component says = !placed.has(shown) ? Component.translatable("message.void_reclaimer.plate_shape.not_in", placed.block().get().getName()) : Component.translatable(same ? shown == null ? "screen.void_reclaimer.shape_wheel.placed_whole" : "screen.void_reclaimer.shape_wheel.turn"
                     : "screen.void_reclaimer.shape_wheel.reshape");
             List<FormattedCharSequence> lines = font.split(says, INNER);
             for (int i = 0; i < lines.size(); i++) {
@@ -194,8 +197,7 @@ public final class ShapeWheelScreen extends Screen {
 
     /** The held plate in a shape (null for the whole block), {@code size} pixels, as an item's picture of a block is turned. */
     private void draw(GuiGraphics graphics, @Nullable PlateShape shape, int x, int y, int size) {
-        BlockState state = shape == null ? plate.block().get().defaultBlockState()
-                : plate.shaped().get().defaultBlockState().setValue(ShapedPlateBlock.SHAPE, shape).setValue(ShapedPlateBlock.FACING, Direction.EAST);
+        BlockState state = shape == null ? family.state(null) : family.state(shape).setValue(ShapedBlock.FACING, Direction.EAST);
         PoseStack poses = graphics.pose();
         poses.pushPose();
         poses.translate(x, y, 100);

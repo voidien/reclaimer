@@ -460,6 +460,9 @@ public final class ModLangProvider extends LanguageProvider {
                     .collect(java.util.stream.Collectors.joining(" ")));
         }
         add(ModItems.VIEWPORT.get(), "Viewport");
+        add(com.voidreclaimer.registry.ModBlocks.VIEWPORT_SHAPED.get(), "Shaped Viewport");
+        add(com.voidreclaimer.registry.ModBlocks.HULL_LAMP_SHAPED.get(), "Shaped Hull Lamp");
+        add(com.voidreclaimer.registry.ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), "Shaped Wired Hull Plate");
         add(ModItems.VIEWPORT_PANE.get(), "Viewport Pane");
         add(ModItems.DECK_GRATING.get(), "Deck Grating");
         add(ModItems.DECK_GRATING_SLAB.get(), "Deck Grating Slab");
@@ -3513,13 +3516,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.gone", "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s");
         add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
-        add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate)");
+        add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp or window)");
         add("screen.void_reclaimer.shape_wheel", "Plate shapes");
-        add("screen.void_reclaimer.shape_wheel.reshape", "Right-click: reshape the plate I aim at");
-        add("screen.void_reclaimer.shape_wheel.turn", "Right-click: turn the plate I aim at");
-        add("screen.void_reclaimer.shape_wheel.placed_whole", "The plate I aim at is a full block");
-        add("tooltip.void_reclaimer.plate_shapes", "Hold %s to pick its shape. Any shape takes one plate.");
+        add("screen.void_reclaimer.shape_wheel.reshape", "Right-click: reshape what I aim at");
+        add("screen.void_reclaimer.shape_wheel.turn", "Right-click: turn what I aim at");
+        add("screen.void_reclaimer.shape_wheel.placed_whole", "What I aim at is a full block");
+        add("tooltip.void_reclaimer.plate_shapes", "Hold %s to pick its shape. Any shape takes one.");
         add("message.void_reclaimer.plate_shape.in_the_way", "Something is in the way of that shape");
+        add("message.void_reclaimer.plate_shape.not_in", "%s: not made in that shape");
         add("key.void_reclaimer.jump_list", "Jump List (at a Helm)");
         add("key.void_reclaimer.helm_cameras", "Step Through Cameras (at the Helm)");
         add("screen.void_reclaimer.module_wheel", "Tool modules");

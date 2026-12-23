@@ -5,9 +5,16 @@ import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.HullGrade;
+import com.voidreclaimer.hull.PlateFamily;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.PlateShapeChoice;
+import com.voidreclaimer.hull.PlateTurn;
+import com.voidreclaimer.hull.ShapedBlock;
 import com.voidreclaimer.hull.ShapedPlateBlock;
+import com.voidreclaimer.hull.ShipLightBlock;
+import com.voidreclaimer.hull.ShipLightBlockEntity;
+import com.voidreclaimer.hull.WiredPlateBlock;
+import com.voidreclaimer.hull.WiredPlateBlockEntity;
 import com.voidreclaimer.network.PlateShapePayload;
 import com.voidreclaimer.registry.ModBlocks;
 import dev.ryanhcode.sable.physics.config.block_properties.PhysicsBlockPropertyHelper;
@@ -37,6 +44,11 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class HullShapeGameTests {
+    /** A plain plate, and the hull's working blocks that come in shapes. */
+    private static List<PlateFamily> families() {
+        return List.of(PlateFamily.of(ModBlocks.HULL.get(HullGrade.STANDARD.name())), PlateFamily.WIRED_PLATE, PlateFamily.LAMP, PlateFamily.VIEWPORT);
+    }
+
     /** A player's click with the stack in hand on the top of the block at {@code on}, as the game takes it. */
     private static void clickTop(ServerLevel level, ServerPlayer player, BlockPos on) {
         player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
@@ -134,17 +146,18 @@ public class HullShapeGameTests {
     /** A blueprint, a bearing or a station that turns or mirrors a shaped plate turns the solid part with it: no shape ends up another way round. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aShapedPlateTurnsAndMirrorsWithItsShip(GameTestHelper helper) {
-        BlockState plate = ModBlocks.HULL.get(HullGrade.STANDARD.name()).shaped().get().defaultBlockState();
-        for (PlateShape shape : PlateShape.values()) {
-            for (Direction facing : Direction.Plane.HORIZONTAL) {
-                for (Half half : Half.values()) {
-                    BlockState state = plate.setValue(ShapedPlateBlock.SHAPE, shape).setValue(ShapedPlateBlock.FACING, facing).setValue(ShapedPlateBlock.HALF, half);
-                    VoxelShape boxes = shape.boxes(facing, half);
-                    check(helper, state, "a quarter turn", state.rotate(Rotation.CLOCKWISE_90), moved(boxes, at -> new Vec3(-at.z, at.y, at.x)));
-                    check(helper, state, "a half turn", state.rotate(Rotation.CLOCKWISE_180), moved(boxes, at -> new Vec3(-at.x, at.y, -at.z)));
-                    // LEFT_RIGHT swaps north and south, FRONT_BACK east and west.
-                    check(helper, state, "mirrored left to right", state.mirror(Mirror.LEFT_RIGHT), moved(boxes, at -> new Vec3(at.x, at.y, -at.z)));
-                    check(helper, state, "mirrored front to back", state.mirror(Mirror.FRONT_BACK), moved(boxes, at -> new Vec3(-at.x, at.y, at.z)));
+        for (PlateFamily family : families()) {
+            for (PlateShape shape : family.shapes()) {
+                for (Direction facing : Direction.Plane.HORIZONTAL) {
+                    for (Half half : Half.values()) {
+                        BlockState state = ShapedBlock.lay(family.shaped().get().defaultBlockState(), shape, new PlateTurn(facing, half));
+                        VoxelShape boxes = shape.boxes(facing, half);
+                        check(helper, state, "a quarter turn", state.rotate(Rotation.CLOCKWISE_90), moved(boxes, at -> new Vec3(-at.z, at.y, at.x)));
+                        check(helper, state, "a half turn", state.rotate(Rotation.CLOCKWISE_180), moved(boxes, at -> new Vec3(-at.x, at.y, -at.z)));
+                        // LEFT_RIGHT swaps north and south, FRONT_BACK east and west.
+                        check(helper, state, "mirrored left to right", state.mirror(Mirror.LEFT_RIGHT), moved(boxes, at -> new Vec3(at.x, at.y, -at.z)));
+                        check(helper, state, "mirrored front to back", state.mirror(Mirror.FRONT_BACK), moved(boxes, at -> new Vec3(-at.x, at.y, at.z)));
+                    }
                 }
             }
         }
@@ -152,7 +165,7 @@ public class HullShapeGameTests {
     }
 
     private static void check(GameTestHelper helper, BlockState from, String how, BlockState to, VoxelShape wanted) {
-        VoxelShape got = to.getValue(ShapedPlateBlock.SHAPE).boxes(to.getValue(ShapedPlateBlock.FACING), to.getValue(ShapedPlateBlock.HALF));
+        VoxelShape got = ShapedBlock.boxes(to);
         helper.assertTrue(!Shapes.joinIsNotEmpty(got, wanted, net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME), from + " " + how + " became " + to);
     }
 
@@ -187,10 +200,10 @@ public class HullShapeGameTests {
                 helper.assertTrue(slope.is(set.shaped().get()) && slope.getValue(ShapedPlateBlock.SHAPE) == PlateShape.SLOPE && slope.getValue(BlockWearStage.STAGE) == 1,
                         "a worn armored plate asked to be a slope is " + slope);
                 ask(player, PlateShape.SLOPE, at);
-                helper.assertTrue(level.getBlockState(at).equals(ShapedPlateBlock.turned(slope)), "the shape it has should turn it: " + level.getBlockState(at));
+                helper.assertTrue(level.getBlockState(at).equals(ShapedBlock.turned(slope)), "the shape it has should turn it: " + level.getBlockState(at));
                 ask(player, PlateShape.LOW_SLOPE, at);
                 BlockState low = level.getBlockState(at);
-                helper.assertTrue(low.getValue(ShapedPlateBlock.SHAPE) == PlateShape.LOW_SLOPE && low.getValue(ShapedPlateBlock.FACING) == ShapedPlateBlock.turned(slope).getValue(ShapedPlateBlock.FACING),
+                helper.assertTrue(low.getValue(ShapedPlateBlock.SHAPE) == PlateShape.LOW_SLOPE && low.getValue(ShapedPlateBlock.FACING) == ShapedBlock.turned(slope).getValue(ShapedPlateBlock.FACING),
                         "a low slope from a slope should lie the same way: " + low);
                 ask(player, null, at);
                 helper.assertTrue(level.getBlockState(at).equals(worn), "asked to be whole again it is " + level.getBlockState(at));
@@ -229,6 +242,103 @@ public class HullShapeGameTests {
             level.removeBlock(far, false);
             level.removeBlock(slab, false);
             helper.succeed();
+        });
+    }
+
+    /**
+     * A wired plate, a lamp and a window go in as the shape picked if they come in it, else whole; each weighs, breaks and drops as its whole block.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLampOrWindowTakesTheShapesItHas(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(1_753_000, 80, 0);
+        TestAreas.inLoadedArea(helper, floor, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(floor, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            BlockPos at = floor.above();
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
+            try {
+                for (PlateFamily family : families()) {
+                    Block whole = family.block().get();
+                    level.setBlock(at, whole.defaultBlockState(), 3);
+                    double mass = PhysicsBlockPropertyHelper.getMass(level, at, level.getBlockState(at));
+                    float hardness = level.getBlockState(at).getDestroySpeed(level, at);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(whole, 40));
+                    for (PlateShape shape : PlateShape.values()) {
+                        level.removeBlock(at, false);
+                        PlateShapeChoice.set(player, shape);
+                        int before = player.getMainHandItem().getCount();
+                        clickTop(level, player, floor);
+                        BlockState placed = level.getBlockState(at);
+                        helper.assertTrue(family.shapes().contains(shape) ? placed.is(family.shaped().get()) && ShapedBlock.shape(placed) == shape : placed.is(whole),
+                                whole + " with a " + shape + " picked went in as " + placed);
+                        helper.assertTrue(player.getMainHandItem().getCount() == before - 1, "a " + shape + " cost " + (before - player.getMainHandItem().getCount()));
+                        double weighs = PhysicsBlockPropertyHelper.getMass(level, at, placed);
+                        helper.assertTrue(Math.abs(weighs - mass) < 1e-6 && placed.getDestroySpeed(level, at) == hardness, placed + " weighs " + weighs + " and is as hard as "
+                                + placed.getDestroySpeed(level, at) + ", whole " + mass + " and " + hardness);
+                        List<ItemStack> drops = Block.getDrops(placed, level, at, level.getBlockEntity(at), player, new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE));
+                        helper.assertTrue(drops.size() == 1 && drops.get(0).is(whole.asItem()) && drops.get(0).getCount() == 1, placed + " drops " + drops);
+                        if (family.shapes().contains(shape)) {
+                            ItemStack held = player.getMainHandItem();
+                            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.simibubi.create.AllItems.WRENCH.get()));
+                            clickTop(level, player, at);
+                            helper.assertTrue(level.getBlockState(at).equals(ShapedBlock.turned(placed)), "a wrench on " + placed + " made " + level.getBlockState(at));
+                            player.setItemInHand(InteractionHand.MAIN_HAND, held);
+                        }
+                    }
+                }
+            } finally {
+                PlateShapeChoice.set(player, null);
+                TestPlayers.remove(player);
+            }
+            level.removeBlock(at, false);
+            level.removeBlock(floor, false);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The wheel gives a placed wired plate or lamp another shape and leaves what it holds in it: its power, its water, its dye and its light. Power runs
+     * on through a shaped wired plate to a shaped lamp. A shape a lamp does not come in changes nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aReshapedWireAndLampKeepTheirPower(GameTestHelper helper) {
+        BlockPos wire = new BlockPos(1_754_000, 80, 0);
+        BlockPos lamp = wire.east();
+        TestAreas.inEntityTickingArea(helper, wire, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(wire, ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState().setValue(WiredPlateBlock.WATERLOGGED, true), 3);
+            level.setBlock(lamp, ModBlocks.HULL_LAMP.get().defaultBlockState().setValue(ShipLightBlock.COLOR, net.minecraft.world.item.DyeColor.RED), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, wire.getX() + 0.5, wire.getY() + 0.5, wire.getZ() - 2.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.HULL_LAMP.get()));
+            var energy = level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, wire, Direction.WEST);
+            int put = energy.receiveEnergy(Integer.MAX_VALUE, false);
+            helper.assertTrue(put > 0, "the wired plate took no power");
+            for (PlateShape shape : new PlateShape[] {PlateShape.SLOPE, PlateShape.POST, null, PlateShape.CORNER}) {
+                ask(player, shape, wire);
+                BlockState now = level.getBlockState(wire);
+                helper.assertTrue(ShapedBlock.shape(now) == shape && now.getValue(WiredPlateBlock.WATERLOGGED), "the wired plate asked to be a " + shape + " is " + now);
+                int holds = level.getBlockEntity(wire) instanceof WiredPlateBlockEntity plate ? plate.storedEnergy() : -1;
+                helper.assertTrue(holds == put, "a wired plate with " + put + " FE made a " + shape + " holds " + holds);
+            }
+            ask(player, PlateShape.PANEL, lamp);
+            helper.assertTrue(level.getBlockState(lamp).is(ModBlocks.HULL_LAMP.get()), "a lamp comes in no panel, it is " + level.getBlockState(lamp));
+            ask(player, PlateShape.SLOPE, lamp);
+            helper.assertTrue(level.getBlockState(lamp).is(ModBlocks.HULL_LAMP_SHAPED.get()) && level.getBlockState(lamp).getValue(ShipLightBlock.COLOR) == net.minecraft.world.item.DyeColor.RED,
+                    "a red lamp asked to be a slope is " + level.getBlockState(lamp));
+            int[] lit = {0};
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.getBlockEntity(lamp) instanceof ShipLightBlockEntity light && light.isLit()
+                    && level.getBlockState(lamp).getValue(ShipLightBlock.LIT) && level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, lamp) == 15,
+                    "the sloped lamp beside the shaped wired plate is dark: " + level.getBlockState(lamp))).thenExecute(() -> {
+                        lit[0] = ((ShipLightBlockEntity) level.getBlockEntity(lamp)).storedEnergy();
+                        ask(player, null, lamp);
+                        BlockState back = level.getBlockState(lamp);
+                        int holds = ((ShipLightBlockEntity) level.getBlockEntity(lamp)).storedEnergy();
+                        TestPlayers.remove(player);
+                        helper.assertTrue(back.is(ModBlocks.HULL_LAMP.get()) && back.getValue(ShipLightBlock.LIT) && back.getValue(ShipLightBlock.COLOR) == net.minecraft.world.item.DyeColor.RED
+                                && holds == lit[0] && holds > 0, "a lit red lamp with " + lit[0] + " FE made whole again is " + back + " with " + holds);
+                        level.removeBlock(wire, false);
+                        level.removeBlock(lamp, false);
+                    }).thenSucceed();
         });
     }
 }

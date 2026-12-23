@@ -97,6 +97,12 @@ public enum PlateShape implements StringRepresentable {
     private static final int CELLS = 8;
 
     private final String id = name().toLowerCase(Locale.ROOT);
+    /**
+     * The shapes a lamp and a window come in ({@link PlateFamily}): those that carry a hull's own slopes on. A lamp's state also holds its dye
+     * and its light, so each shape more would add 512 states.
+     */
+    public static final List<PlateShape> SLOPING = List.of(SLOPE, CORNER, INNER_CORNER, LOW_SLOPE, HIGH_SLOPE, UPRIGHT_SLOPE);
+
     private final Way way;
     private final int[][] polygons;
     private final Solid solid;

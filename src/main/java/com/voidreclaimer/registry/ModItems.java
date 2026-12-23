@@ -348,7 +348,7 @@ public final class ModItems {
     /** The asteroid stones' items, by name, in {@link ModBlocks#STONE_TYPES}' order. */
     public static final Map<String, DeferredItem<BlockItem>> ASTEROID_STONES = asteroidStones();
 
-    public static final DeferredItem<BlockItem> VIEWPORT = ITEMS.registerSimpleBlockItem(ModBlocks.VIEWPORT);
+    public static final DeferredItem<BlockItem> VIEWPORT = ITEMS.registerItem("viewport", p -> new com.voidreclaimer.hull.PlateItem(com.voidreclaimer.hull.PlateFamily.VIEWPORT, p));
     public static final DeferredItem<BlockItem> VIEWPORT_PANE = ITEMS.registerSimpleBlockItem(ModBlocks.VIEWPORT_PANE);
     public static final DeferredItem<BlockItem> DECK_GRATING = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_GRATING);
     public static final DeferredItem<BlockItem> DECK_GRATING_SLAB = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_GRATING_SLAB);
@@ -359,8 +359,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HULL_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_HATCH);
     public static final DeferredItem<BlockItem> SLIDING_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.SLIDING_HATCH);
     public static final DeferredItem<BlockItem> IRIS_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.IRIS_HATCH);
-    public static final DeferredItem<BlockItem> HULL_LAMP = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_LAMP);
-    public static final DeferredItem<BlockItem> WIRED_HULL_PLATE = ITEMS.registerSimpleBlockItem(ModBlocks.WIRED_HULL_PLATE);
+    public static final DeferredItem<BlockItem> HULL_LAMP = ITEMS.registerItem("hull_lamp", p -> new com.voidreclaimer.hull.PlateItem(com.voidreclaimer.hull.PlateFamily.LAMP, p));
+    public static final DeferredItem<BlockItem> WIRED_HULL_PLATE = ITEMS.registerItem("wired_hull_plate", p -> new com.voidreclaimer.hull.PlateItem(com.voidreclaimer.hull.PlateFamily.WIRED_PLATE, p));
     public static final DeferredItem<BlockItem> WIRED_CONDUIT = ITEMS.registerSimpleBlockItem(ModBlocks.WIRED_CONDUIT);
     public static final DeferredItem<BlockItem> HULL_BATTERY = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_BATTERY);
     public static final DeferredItem<BlockItem> JUMP_DRIVE = ITEMS.registerSimpleBlockItem(ModBlocks.JUMP_DRIVE);
@@ -378,7 +378,7 @@ public final class ModItems {
         Map<String, DeferredItem<BlockItem>> items = new java.util.LinkedHashMap<>();
         ModBlocks.HULL.values().forEach(set -> {
             // The plate item makes the block and every other shape of it (hull/PlateItem).
-            items.put(set.grade().name(), ITEMS.<BlockItem>registerItem(set.grade().name(), p -> new com.voidreclaimer.hull.PlateItem(set, p)));
+            items.put(set.grade().name(), ITEMS.<BlockItem>registerItem(set.grade().name(), p -> new com.voidreclaimer.hull.PlateItem(com.voidreclaimer.hull.PlateFamily.of(set), p)));
             items.put(set.grade().slab(), ITEMS.registerSimpleBlockItem(set.slab()));
             items.put(set.grade().stairs(), ITEMS.registerSimpleBlockItem(set.stairs()));
         });

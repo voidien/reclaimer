@@ -6,48 +6,56 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.voidreclaimer.hull.PlateShape;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 /** The shape wheel's places: the mouse over a cell points at that cell's shape, and every shape has a cell that fits the smallest window. */
 class ShapeWheelScreenTest {
-    private static double[] middle(int place) {
-        double a = -Math.PI / 2 + place * Math.PI * 2 / ShapeWheelScreen.places();
+    private static final List<PlateShape> ALL = List.of(PlateShape.values());
+
+    private static double[] middle(int place, int places) {
+        double a = -Math.PI / 2 + place * Math.PI * 2 / places;
         return new double[] {Math.cos(a) * ShapeWheelScreen.RADIUS, Math.sin(a) * ShapeWheelScreen.RADIUS};
     }
 
     @Test
     void theMouseOnACellPointsAtItsShape() {
-        for (int place = 0; place < ShapeWheelScreen.places(); place++) {
-            double[] at = middle(place);
-            assertEquals(place, ShapeWheelScreen.placeAt(at[0], at[1]), "the middle of cell " + place);
-            // Halfway in, and just short of the line to the next cell on both sides.
-            assertEquals(place, ShapeWheelScreen.placeAt(at[0] / 2, at[1] / 2), "halfway to cell " + place);
-            double edge = Math.PI / ShapeWheelScreen.places() * 0.98;
-            for (double turn : new double[] {edge, -edge}) {
-                assertEquals(place, ShapeWheelScreen.placeAt(at[0] * Math.cos(turn) - at[1] * Math.sin(turn), at[0] * Math.sin(turn) + at[1] * Math.cos(turn)),
-                        "cell " + place + ", turned by " + turn);
+        for (int places : new int[] {ShapeWheelScreen.places(ALL), ShapeWheelScreen.places(PlateShape.SLOPING)}) {
+            for (int place = 0; place < places; place++) {
+                double[] at = middle(place, places);
+                assertEquals(place, ShapeWheelScreen.placeAt(at[0], at[1], places), "the middle of cell " + place);
+                // Halfway in, and just short of the line to the next cell on both sides.
+                assertEquals(place, ShapeWheelScreen.placeAt(at[0] / 2, at[1] / 2, places), "halfway to cell " + place);
+                double edge = Math.PI / places * 0.98;
+                for (double turn : new double[] {edge, -edge}) {
+                    assertEquals(place, ShapeWheelScreen.placeAt(at[0] * Math.cos(turn) - at[1] * Math.sin(turn), at[0] * Math.sin(turn) + at[1] * Math.cos(turn), places),
+                            "cell " + place + ", turned by " + turn);
+                }
             }
+            assertEquals(-1, ShapeWheelScreen.placeAt(3, -4, places), "the middle points at none");
         }
-        assertEquals(-1, ShapeWheelScreen.placeAt(3, -4), "the middle points at none");
     }
 
     @Test
     void theWheelHoldsTheWholeBlockAndEveryShapeOnce() {
-        assertNull(ShapeWheelScreen.shapeAt(0), "the whole block is at the top");
-        Set<PlateShape> seen = new HashSet<>();
-        for (int place = 1; place < ShapeWheelScreen.places(); place++) {
-            seen.add(ShapeWheelScreen.shapeAt(place));
+        for (List<PlateShape> shapes : List.of(ALL, PlateShape.SLOPING)) {
+            assertNull(ShapeWheelScreen.shapeAt(0, shapes), "the whole block is at the top");
+            Set<PlateShape> seen = new HashSet<>();
+            for (int place = 1; place < ShapeWheelScreen.places(shapes); place++) {
+                assertTrue(seen.add(ShapeWheelScreen.shapeAt(place, shapes)), "place " + place + " has a shape twice");
+            }
+            assertEquals(Set.copyOf(shapes), seen);
         }
-        assertEquals(Set.of(PlateShape.values()), seen);
     }
 
     @Test
     void theCellsDoNotOverlapAndFitTheSmallestWindow() {
         assertTrue(2 * ShapeWheelScreen.RADIUS + ShapeWheelScreen.CELL <= 240, "the game's smallest window is 240 high");
-        for (int place = 0; place < ShapeWheelScreen.places(); place++) {
-            double[] a = middle(place);
-            double[] b = middle((place + 1) % ShapeWheelScreen.places());
+        int places = ShapeWheelScreen.places(ALL);
+        for (int place = 0; place < places; place++) {
+            double[] a = middle(place, places);
+            double[] b = middle((place + 1) % places, places);
             assertTrue(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) >= ShapeWheelScreen.CELL, "cells " + place + " and the next overlap");
         }
     }

@@ -57,7 +57,7 @@ public final class ClientBodyController {
             com.voidreclaimer.hull.PlateItem plate = com.voidreclaimer.hull.PlateItem.held(player);
             if (mc.screen == null && plate != null && com.voidreclaimer.client.screen.ShapeWheelScreen.comesFirst(player.getMainHandItem().isEmpty(),
                     com.voidreclaimer.body.Modules.hasToolMounts(player), ModKeyMappings.SHAPE_WHEEL.same(ModKeyMappings.MODULE_WHEEL)) && !player.isSpectator() && !ClientPilotController.isPiloting(player)) {
-                mc.setScreen(new com.voidreclaimer.client.screen.ShapeWheelScreen(plate.plate(), true));
+                mc.setScreen(new com.voidreclaimer.client.screen.ShapeWheelScreen(plate.family(), true));
             }
         }
         while (ModKeyMappings.MODULE_WHEEL.consumeClick()) {

@@ -471,6 +471,9 @@ public final class ModBlocks {
     /** A window in a hull: steel-framed glass, sturdier than glass and still see-through. */
     public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> VIEWPORT = BLOCKS.registerBlock("viewport",
             com.voidreclaimer.blockwear.WearingTransparent::new, seeThrough(1.0f, SoundType.GLASS));
+    /** A viewport in a slope's shapes ({@code hull/PlateFamily}): it has no item of its own, the viewport makes it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ShapedWindowBlock> VIEWPORT_SHAPED = BLOCKS.registerBlock("viewport_shaped",
+            com.voidreclaimer.hull.ShapedWindowBlock::new, seeThrough(1.0f, SoundType.GLASS));
     /** A thin viewport, joining its neighbours as a glass pane does. */
     public static final DeferredBlock<net.minecraft.world.level.block.IronBarsBlock> VIEWPORT_PANE = BLOCKS.registerBlock("viewport_pane",
             com.voidreclaimer.blockwear.WearingPane::new, seeThrough(0.6f, SoundType.GLASS));
@@ -516,6 +519,9 @@ public final class ModBlocks {
     /** A ship light: shines only on Forge Energy, and passes it on to the lights it touches. */
     public static final DeferredBlock<com.voidreclaimer.hull.ShipLightBlock> HULL_LAMP = BLOCKS.registerBlock("hull_lamp",
             com.voidreclaimer.hull.ShipLightBlock::new, light());
+    /** A hull lamp in a slope's shapes ({@code hull/PlateFamily}), made with the lamp's own item. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ShapedLampBlock> HULL_LAMP_SHAPED = BLOCKS.registerBlock("hull_lamp_shaped",
+            com.voidreclaimer.hull.ShapedLampBlock::new, light());
     /** A ship light as a thin panel on any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.LightStripBlock> LIGHT_STRIP = BLOCKS.registerBlock("light_strip",
             com.voidreclaimer.hull.LightStripBlock::new, light().noOcclusion());
@@ -531,6 +537,9 @@ public final class ModBlocks {
     /** A hull plate with a wire in it: carries Forge Energy through a ship's hull to what touches it (i007). */
     public static final DeferredBlock<com.voidreclaimer.hull.WiredPlateBlock> WIRED_HULL_PLATE = BLOCKS.registerBlock("wired_hull_plate",
             com.voidreclaimer.hull.WiredPlateBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL));
+    /** A wired plate in any shape a plate has ({@code hull/PlateFamily}), made with the wired plate's own item. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ShapedWiredPlateBlock> WIRED_HULL_PLATE_SHAPED = BLOCKS.registerBlock("wired_hull_plate_shaped",
+            com.voidreclaimer.hull.ShapedWiredPlateBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL));
     /** A thin conduit that carries Forge Energy through a hull to what touches it: the wired plate's power in a pipe (i007). */
     public static final DeferredBlock<com.voidreclaimer.hull.WiredConduitBlock> WIRED_CONDUIT = BLOCKS.registerBlock("wired_conduit",
             com.voidreclaimer.hull.WiredConduitBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.5f, 6.0f).sound(SoundType.METAL).noOcclusion());

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "void_reclaimer:block/wired_hull_plate"
+    }
+  }
+}
