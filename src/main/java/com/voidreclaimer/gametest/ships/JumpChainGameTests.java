@@ -633,7 +633,7 @@ public final class JumpChainGameTests {
                         remove(space, hulls);
                         helper.assertTrue(chained && attached, "the rope let go: chained " + chained + ", attached " + attached + ", " + seen);
                         helper.assertTrue(clear[0] >= 3, "the decks met " + clear[0] + " ticks after the jump, too soon to judge: " + seen);
-                        // The rope's own pull has put them 0.14 a tick off at most, in ten runs; fewer ticks clear leave less room.
+                        // The rope's own pull has put them 0.14 a tick off at most, in eight runs; fewer ticks clear leave less room.
                         helper.assertTrue(off < Math.min(1.0, 0.1 + 0.2 * clear[0]), "the hulls are " + off + " from where their motion to each other before the jump would have them: " + seen);
                         helper.assertTrue(lost < FAST * 0.05, "the vessel lost " + lost + " of its speed: " + seen);
                         helper.succeed();
