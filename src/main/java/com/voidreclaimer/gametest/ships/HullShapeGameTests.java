@@ -106,9 +106,9 @@ public class HullShapeGameTests {
         });
     }
 
-    /** Every shape weighs a whole plate and is as hard as one, in every grade: the grade decides weight and strength, not the cut. */
+    /** Every shape weighs its share of a plate and is as hard as a whole one, in every grade and on a Cover Frame: a slope half, a round pillar near all of it. */
     @GameTest(template = "empty", timeoutTicks = 100)
-    public static void everyShapeWeighsAndBreaksAsItsPlate(GameTestHelper helper) {
+    public static void everyShapeWeighsWhatIsLeftAndBreaksAsItsPlate(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1_751_000, 80, 0);
         TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
@@ -123,12 +123,45 @@ public class HullShapeGameTests {
                     level.setBlock(pos, set.shaped().get().defaultBlockState().setValue(ShapedPlateBlock.SHAPE, shape), 3);
                     BlockState state = level.getBlockState(pos);
                     double shaped = PhysicsBlockPropertyHelper.getMass(level, pos, state);
-                    helper.assertTrue(Math.abs(shaped - mass) < 1e-6, "a " + shape + " of " + grade.name() + " weighs " + shaped + ", its plate " + mass);
+                    helper.assertTrue(Math.abs(shaped - mass * filled(shape)) < 0.01 * mass, "a " + shape + " of " + grade.name() + " weighs " + shaped + ", its plate " + mass);
                     helper.assertTrue(state.getDestroySpeed(level, pos) == hardness && set.shaped().get().getExplosionResistance() == blast,
                             "a " + shape + " of " + grade.name() + " is not as strong as its plate");
                 }
             }
             level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** How much of its block a shape fills, by counting points inside it. */
+    private static double filled(PlateShape shape) {
+        int in = 0;
+        int cells = 96;
+        for (int i = 0; i < cells * cells * cells; i++) {
+            // Off the middle of their cells by a third and a sixth, so that no point lies on a slope.
+            in += shape.solid(net.minecraft.core.Direction.SOUTH, net.minecraft.world.level.block.state.properties.Half.BOTTOM, (i % cells + 0.5) / cells,
+                    (i / cells % cells + 0.5 - 1 / 3.0) / cells, (i / cells / cells + 0.5 + 1 / 6.0) / cells) ? 1 : 0;
+        }
+        return (double) in / (cells * cells * cells);
+    }
+
+    /** A Cover Frame's shapes weigh their share of the frame, and a Carved Block an eighth of a Hull Plate for each half cube of it that has a piece. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCutFrameAndACarvedBlockWeighWhatIsLeft(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, new BlockPos(1_751_300, 80, 0), 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos pos = new BlockPos(1_751_300, 80, 0);
+            ModBlocks.COVER_FRAMES.values().forEach(set -> {
+                double whole = PhysicsBlockPropertyHelper.getMass(level, pos, set.block().get().defaultBlockState());
+                double slope = PhysicsBlockPropertyHelper.getMass(level, pos, set.shaped().get().defaultBlockState().setValue(ShapedPlateBlock.SHAPE, PlateShape.SLOPE));
+                helper.assertTrue(whole > 0 && Math.abs(slope - whole / 2) < 1e-3, "a slope of " + set.grade().name() + "'s frame weighs " + slope + " of " + whole);
+            });
+            double plate = PhysicsBlockPropertyHelper.getMass(level, pos, ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState());
+            BlockState carved = ModBlocks.CARVED_BLOCK.get().defaultBlockState();
+            for (int halves : new int[] {255, 0b1111, 0b10000001, 0b100}) {
+                double weighs = PhysicsBlockPropertyHelper.getMass(level, pos, carved.setValue(com.voidreclaimer.hull.CarvedBlock.HALVES, halves));
+                helper.assertTrue(Math.abs(weighs - plate * Integer.bitCount(halves) / 8) < 1e-3, Integer.bitCount(halves) + " half cubes weigh " + weighs + ", a plate " + plate);
+            }
             helper.succeed();
         });
     }
@@ -247,7 +280,8 @@ public class HullShapeGameTests {
     }
 
     /**
-     * A wired plate, a lamp and a window go in as the shape picked if they come in it, else whole; each weighs, breaks and drops as its whole block.
+     * A wired plate, a lamp and a window go in as the shape picked if they come in it, else whole; each weighs its share of its whole block, and breaks
+     * and drops as it.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aLampOrWindowTakesTheShapesItHas(GameTestHelper helper) {
@@ -274,7 +308,8 @@ public class HullShapeGameTests {
                                 whole + " with a " + shape + " picked went in as " + placed);
                         helper.assertTrue(player.getMainHandItem().getCount() == before - 1, "a " + shape + " cost " + (before - player.getMainHandItem().getCount()));
                         double weighs = PhysicsBlockPropertyHelper.getMass(level, at, placed);
-                        helper.assertTrue(Math.abs(weighs - mass) < 1e-6 && placed.getDestroySpeed(level, at) == hardness, placed + " weighs " + weighs + " and is as hard as "
+                        double share = family.shapes().contains(shape) ? filled(shape) : 1;
+                        helper.assertTrue(Math.abs(weighs - mass * share) < 0.01 * mass && placed.getDestroySpeed(level, at) == hardness, placed + " weighs " + weighs + " and is as hard as "
                                 + placed.getDestroySpeed(level, at) + ", whole " + mass + " and " + hardness);
                         List<ItemStack> drops = Block.getDrops(placed, level, at, level.getBlockEntity(at), player, new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE));
                         helper.assertTrue(drops.size() == 1 && drops.get(0).is(whole.asItem()) && drops.get(0).getCount() == 1, placed + " drops " + drops);

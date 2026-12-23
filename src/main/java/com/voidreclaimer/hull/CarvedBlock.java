@@ -35,7 +35,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A block cut into pieces with the Plate Carver, and made of the pieces of other blocks ({@link Carving}, in its {@link CarvedBlockEntity}). It
- * weighs and holds as a Hull Plate does, whatever it is made of. What a ship and a body bump into is in its state, made of half cubes
+ * holds as a Hull Plate does, whatever it is made of, and weighs an eighth of one for each half cube with a piece in it. What a ship and a body bump into is in its state, made of half cubes
  * ({@link Carving#halves}); what a look finds is the pieces themselves. It hides nothing behind it, so light passes. Broken, it is one item
  * that carries its pieces and can be set down again.
  */

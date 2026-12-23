@@ -1,0 +1,60 @@
+{
+  "overrides": {
+    "shape=corner": {
+      "sable:mass": 0.3
+    },
+    "shape=fin": {
+      "sable:mass": 0.1125
+    },
+    "shape=floor_panel": {
+      "sable:mass": 0.225
+    },
+    "shape=half_beam": {
+      "sable:mass": 0.225
+    },
+    "shape=half_cube": {
+      "sable:mass": 0.1125
+    },
+    "shape=half_wall": {
+      "sable:mass": 0.45
+    },
+    "shape=high_slope": {
+      "sable:mass": 0.675
+    },
+    "shape=inner_corner": {
+      "sable:mass": 0.6
+    },
+    "shape=low_slope": {
+      "sable:mass": 0.225
+    },
+    "shape=panel": {
+      "sable:mass": 0.225
+    },
+    "shape=post": {
+      "sable:mass": 0.225
+    },
+    "shape=round_pillar": {
+      "sable:mass": 0.6145
+    },
+    "shape=slab": {
+      "sable:mass": 0.45
+    },
+    "shape=slope": {
+      "sable:mass": 0.45
+    },
+    "shape=thin_wall": {
+      "sable:mass": 0.225
+    },
+    "shape=upright_slope": {
+      "sable:mass": 0.45
+    },
+    "shape=wing": {
+      "sable:mass": 0.1125
+    }
+  },
+  "priority": 1200,
+  "properties": {
+    "sable:mass": 0.9
+  },
+  "selector": "void_reclaimer:armored_cover_frame_shaped"
+}
