@@ -5,3 +5,4 @@
 - Networking: `SensorContactsPayload` says whether a vessel is last seen; the protocol is 24.
 - Tests: `ShipSpeedsTest` (4 new), `SensorContactsTest`, `FarContactsTest`, `ShipResumeGameTests.aParkedShipIsRememberedUnloaded` (over a restart), `SensorContactsGameTests.aVesselPutAwayIsSentAsLastSeenWhereItWas`.
 - Reviewer: nothing that must be fixed; two small points are the known issue `stored-contacts`.
+- Client look: aboard a deck with a charged Vessel Sensor, a ship put away 315 blocks ahead was marked "Vessel, last seen 315 b", between loaded ones with their closing speed, and Ctrl+T took it as the target.
