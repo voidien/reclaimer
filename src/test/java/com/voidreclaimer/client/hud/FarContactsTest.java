@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 
 /** What a Vessel Sensor aboard adds to the contacts, on the client ({@link FarContacts}). */
 class FarContactsTest {
-    private static final Far MOVING = new Far(new UUID(0, 1), new Vec3(400, 0, 0), new Vec3(-10, 0, 4), 12, false);
-    private static final Far OTHER = new Far(new UUID(0, 2), new Vec3(0, 0, 350), Vec3.ZERO, 6, true);
+    private static final Far MOVING = new Far(new UUID(0, 1), new Vec3(400, 0, 0), new Vec3(-10, 0, 4), 12, false, false);
+    private static final Far OTHER = new Far(new UUID(0, 2), new Vec3(0, 0, 350), Vec3.ZERO, 6, true, false);
 
     @Test
     void aScanCountsForTwoSecondsAndNoLonger() {
@@ -35,5 +35,21 @@ class FarContactsTest {
     void aVesselKnownBothWaysShowsOnce() {
         assertEquals(List.of(OTHER), FarContacts.rest(List.of(MOVING, OTHER), Set.of(MOVING.id())::contains));
         assertEquals(List.of(MOVING, OTHER), FarContacts.rest(List.of(MOVING, OTHER), id -> false));
+    }
+
+    @Test
+    void aVesselPutAwaySaysItWasLastSeenThereAndIsMarkedWithNoSizeKnown() {
+        var away = new ContactLayer.Seen(new UUID(0, 3), new Vec3(400, 0, 0), 0, ContactLayer.Kind.VESSEL, Vec3.ZERO, 0, Double.POSITIVE_INFINITY, true);
+        assertEquals("hud.void_reclaimer.contact.last_seen", what(ContactLayer.label(away, Vec3.ZERO, null)));
+        assertEquals("hud.void_reclaimer.contact.last_seen", what(ContactLayer.label(away, Vec3.ZERO, "Old tug")), "a label of your own hides that it is not there now");
+        var here = new ContactLayer.Seen(new UUID(0, 4), new Vec3(400, 0, 0), 5, ContactLayer.Kind.VESSEL, Vec3.ZERO, 0, Double.POSITIVE_INFINITY);
+        assertEquals("hud.void_reclaimer.contact.vessel", what(ContactLayer.label(here, Vec3.ZERO, null)));
+        assertEquals(List.of(away), ContactLayer.nearest(List.of(away), Vec3.ZERO, 4), "a ship saved before sizes were kept shows nothing");
+    }
+
+    /** The key of the words a contact's label names it by. */
+    private static String what(net.minecraft.network.chat.Component label) {
+        var args = ((net.minecraft.network.chat.contents.TranslatableContents) label.getContents()).getArgs();
+        return ((net.minecraft.network.chat.contents.TranslatableContents) ((net.minecraft.network.chat.Component) args[0]).getContents()).getKey();
     }
 }

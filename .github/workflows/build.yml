@@ -361,6 +361,9 @@ jobs:
       - name: A drifting ship keeps its speed over a restart
         run: tools/restart-test.sh aero aDriftingShipKeepsItsSpeed
 
+      - name: A parked ship is remembered over a restart
+        run: tools/restart-test.sh aero aParkedShipIsRememberedUnloaded
+
       - name: A worn vessel keeps its wear over a restart
         run: tools/restart-test.sh aero aWornVesselOutlivesARestart
 

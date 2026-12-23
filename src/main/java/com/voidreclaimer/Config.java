@@ -999,7 +999,7 @@ public final class Config {
         PULSE_COOLDOWN_SECONDS = BUILDER.comment("Seconds between pulses.").defineInRange("pulseCooldown", 10, 0, 600);
         PULSE_RANGE = BUILDER.comment("How far a pulse can detect a cloud, in blocks.").defineInRange("pulseRange", 2048.0, 64.0, 16384.0);
         HUM_RANGE = BUILDER.comment("Range of the directional hum, in blocks from a cloud's edge.").defineInRange("humRange", 512.0, 16.0, 4096.0);
-        VESSEL_SENSOR_RANGE = BUILDER.comment("How far a Vessel Sensor block reaches, in blocks: the vessels it lists to a computer, and shows a rider with a HUD Link Mk II. Only vessels the game has loaded.").defineInRange("vesselSensorRange", 512, 16, 8192);
+        VESSEL_SENSOR_RANGE = BUILDER.comment("How far a Vessel Sensor block reaches, in blocks: the vessels it lists to a computer, and shows a rider with a HUD Link Mk II. A computer gets only vessels the game has loaded; the Mk II also shows those put away, where they were last seen.").defineInRange("vesselSensorRange", 512, 16, 8192);
         VESSEL_SENSOR_FE_BUFFER = BUILDER.comment("Forge Energy a Vessel Sensor holds.").defineInRange("vesselSensorFeBuffer", 4000, 1, 100_000_000);
         VESSEL_SENSOR_FE_PER_SCAN = BUILDER.comment("Forge Energy a Vessel Sensor takes for each scan; without it the scan is refused. 200 is 10 FE/t for a scan a second. 0: scans are free.")
                 .defineInRange("vesselSensorFePerScan", 200, 0, 100_000_000);
