@@ -27,6 +27,18 @@ class RelaidTest {
     }
 
     @Test
+    void oneAfterAnotherIsTheSameAsBothInTurn() {
+        BlockPos chest = WAS.offset(3, 1, -2), far = new BlockPos(20_000_512, 80, 20_000_512);
+        for (int first = 0; first < 4; first++) {
+            for (int second = 0; second < 4; second++) {
+                Relaid out = new Relaid(WAS, NOW, first), back = new Relaid(NOW.offset(7, 0, 4), far, second);
+                assertEquals(back.block(out.block(chest)), out.then(back).block(chest), first + " turns, then " + second);
+                assertEquals(back.face(out.face(Direction.EAST)), out.then(back).face(Direction.EAST), first + " turns, then " + second);
+            }
+        }
+    }
+
+    @Test
     void aFaceAndAWayTurnAsTheBlocksDo() {
         for (int turns = 0; turns < 4; turns++) {
             Relaid relaid = new Relaid(WAS, NOW, turns);

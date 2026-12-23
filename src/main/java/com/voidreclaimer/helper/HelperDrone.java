@@ -348,12 +348,26 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             return;
         }
         for (BlockPos pos : linkPlaces(links)) {
-            if (Ships.inPlots(server, pos)) {
+            if (!linkShips.containsKey(pos) && Ships.inPlots(server, pos)) {
                 UUID ship = Ships.idAt(server, pos);
                 if (ship != null) {
                     linkShips.putIfAbsent(pos.immutable(), ship);
                 }
             }
+        }
+    }
+
+    /**
+     * A ship that went through the Atmospheric Portal and back while this drone was away from it is a new ship: the links go to that one.
+     * The ship of every link is kept first, while it is here: of a stop the drone has not looked at yet, nothing else would say which ship it was on.
+     */
+    private void findShipAgain(ServerLevel server) {
+        if (links.fitDimension(server.dimension())) {
+            noteLinkShips();
+            com.voidreclaimer.earth.FormerShips.follow(server, linksWithShips()).ifPresent(found -> {
+                setLinks(found);
+                DroneIndex.note(this);
+            });
         }
     }
 
@@ -864,6 +878,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             }
             oldCopy = DroneRows.stale(this);
             if (!oldCopy) {
+                findShipAgain(server);
                 DroneRows.moved(this);
                 DroneIndex.moved(this);
             }

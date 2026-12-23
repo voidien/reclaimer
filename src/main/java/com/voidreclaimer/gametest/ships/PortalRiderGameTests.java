@@ -308,7 +308,10 @@ public final class PortalRiderGameTests {
             Vec3 over = rig.on(Blocks.EMERALD_BLOCK).add(0.0, 1.3, -1.0);
             HelperDrone worker = HelperDrone.spawn(space, over, new HelperLinks(Optional.of(rig.chest()), Optional.of(rig.barrel())), player.getUUID());
             HelperDrone parted = HelperDrone.spawn(space, over.add(1.0, 0.0, 0.0), new HelperLinks(Optional.of(rig.irons()), Optional.of(outside)), player.getUUID());
-            UUID heldId = held.getUUID(), looseId = loose.getUUID(), workerId = worker.getUUID(), partedId = parted.getUUID();
+            // Off the hull, and with no power, so that it does not fly aboard before the ship goes: it stays in deep space.
+            HelperDrone away = HelperDrone.spawn(space, over.add(0.0, 12.0, 0.0), new HelperLinks(Optional.of(rig.chest()), Optional.of(rig.barrel())), player.getUUID());
+            away.setBattery(0f);
+            UUID heldId = held.getUUID(), looseId = loose.getUUID(), workerId = worker.getUUID(), partedId = parted.getUUID(), awayId = away.getUUID();
             float heldYaw = held.getYRot();
             rig.push();
             Vec3[] waits = new Vec3[1];
@@ -343,6 +346,8 @@ public final class PortalRiderGameTests {
                     .thenWaitUntil(() -> helper.assertTrue(count(earth, ((HelperDrone) earth.getEntity(workerId)).links().destination().orElseThrow(), Items.DIAMOND) > 0,
                             "the drone does not work on aboard: " + ((HelperDrone) earth.getEntity(workerId)).mark()))
                     .thenExecute(() -> {
+                        helper.assertTrue(space.getEntity(awayId) == away && away.mark() == HelperStatus.SHIP_GONE, "left in deep space, the drone away at work says "
+                                + away.mark() + ", and there is " + space.getEntity(awayId));
                         HelperDrone waiting = (HelperDrone) earth.getEntity(partedId);
                         helper.assertTrue(waiting.mark() == HelperStatus.LINKS_AWAY, "the drone with a link left behind says " + waiting.mark());
                         HelperDrone loaded = HelperDrone.restore(earth, new LinkState.Place(earth.dimension(), waiting.position(), 0f, 0f), partedId,
@@ -399,6 +404,14 @@ public final class PortalRiderGameTests {
                             RigidBodyHandle.of(rig.arrived(space)).getLinearVelocity(new Vector3d()).negate(), new Vector3d()))
                     .thenWaitUntil(() -> helper.assertTrue(count(space, outside, Items.IRON_INGOT) > 0,
                             "back in deep space, the drone does not work again: " + ((HelperDrone) space.getEntity(partedId)).mark()))
+                    .thenWaitUntil(() -> {
+                        HelperLinks links = away.linksWithShips();
+                        UUID back = rig.arrived(space).getUniqueId();
+                        helper.assertTrue(links.source().map(space::getBlockState).filter(s -> s.is(Blocks.CHEST)).isPresent()
+                                && links.destination().map(space::getBlockState).filter(s -> s.is(Blocks.BARREL)).isPresent()
+                                && links.ships().size() == 2 && links.ships().values().stream().allMatch(back::equals) && away.mark() != HelperStatus.SHIP_GONE,
+                                "the drone that was away does not find its ship again: it says " + away.mark() + ", its links " + links + ", the ship is " + back);
+                    })
                     .thenExecute(() -> {
                         space.removeBlock(outside, false);
                         rig.clean();
