@@ -270,6 +270,11 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
                 Codec.BOOL.optionalFieldOf("drone", false).forGetter(KnownShell::drone)
         ).apply(instance, KnownShell::new));
 
+        /** Last seen at {@code place}: it was moved with its owner away ({@link BodiesAway}). So it is not missing, nor is an old copy the one to find. */
+        KnownShell seenAt(Place place) {
+            return new KnownShell(shell, epoch, place, wrecked, gone, Optional.empty(), false, relays, drone);
+        }
+
         /** With an older copy seen standing at {@code place}, or none. */
         KnownShell withOldCopy(Optional<Place> place) {
             return new KnownShell(shell, epoch, at, wrecked, gone, place, missing, relays, drone);

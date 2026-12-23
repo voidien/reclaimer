@@ -101,6 +101,7 @@ public final class WarmRuns {
             "com.voidreclaimer.dust.DustSpills",
             "com.voidreclaimer.link.BodyUplink",
             "com.voidreclaimer.link.Links",
+            "com.voidreclaimer.link.BodiesAway",
             "com.voidreclaimer.link.Outboxes",
             "com.voidreclaimer.link.SeatsAway",
             "com.voidreclaimer.link.ShellReach",

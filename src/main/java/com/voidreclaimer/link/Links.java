@@ -1431,11 +1431,13 @@ public final class Links {
     /**
      * Keeps a put-back shell's outbox where the shell is: one on a ship's deck goes with the ship, and the look after a crash would not
      * find it at a place it has left, and would build a second one there ({@link DroneRows#moved}, for a drone). Called once a second from the
-     * shell's tick; written only once it is out of the outbox's chunk, and only for the copy the outbox holds.
+     * shell's tick; written only once it is out of the outbox's chunk, and only for the copy the outbox holds. With its owner away their file
+     * can't be written: the server keeps the place for their next login ({@link BodiesAway}).
      */
     static void moved(BodyHost shell) {
         ServerPlayer owner = owner(shell);
         if (owner == null) {
+            BodiesAway.note(shell);
             return;
         }
         LinkState state = state(owner);
@@ -1456,9 +1458,15 @@ public final class Links {
         }
     }
 
-    /** A shell destroyed for good: nothing is to bring it back. An old copy is not the shell, so its end changes nothing. */
+    /**
+     * A shell destroyed for good: nothing is to bring it back. An old copy is not the shell, so its end changes nothing. With its owner away
+     * it is written down for their next login ({@link BodiesAway}).
+     */
     static void destroyed(BodyHost shell) {
         ServerPlayer owner = owner(shell);
+        if (owner == null) {
+            BodiesAway.gone(shell);
+        }
         if (owner != null && !older(state(owner), shell)) {
             DeathMarker.clear(owner, shell.getUUID());
             LinkState state = state(owner);
