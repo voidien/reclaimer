@@ -4,3 +4,4 @@
 - Loaded vessels go first among the 64 sent. No chunk is loaded. A computer's scan still lists loaded vessels only.
 - Networking: `SensorContactsPayload` says whether a vessel is last seen; the protocol is 24.
 - Tests: `ShipSpeedsTest` (4 new), `SensorContactsTest`, `FarContactsTest`, `SensorContactsGameTests.aVesselPutAwayIsSentAsLastSeenWhereItWas`.
+- Reviewer: nothing that must be fixed; two small points are the known issue `stored-contacts`.
