@@ -3,12 +3,14 @@ package com.voidreclaimer.fabricator;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -20,7 +22,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * The storage a Fabricator pays a job from before the body (the owner's answers of 2026-11-14): the storage blocks (a chest, a barrel, a
@@ -36,10 +37,16 @@ public final class StorageLinks {
 
     /** How long, in ticks, the storage blocks aboard a ship are remembered before the ship is looked through again. */
     static final int ABOARD_TICKS = 20;
-    /** The storage blocks aboard each ship, as of a tick: looking through a big ship is not done for every job, screen and stock check. */
+    /** The storage blocks aboard each ship, and the vessels docked to it, as of a tick: looking through a big ship is not done for every job, screen and stock check. */
     private static final Map<ServerSubLevel, Aboard> ABOARD = new WeakHashMap<>();
 
-    private record Aboard(long tick, List<BlockPos> storage) {}
+    /**
+     * What a look through a ship found.
+     *
+     * @param storage where its storage blocks are
+     * @param docked  the blocks of each vessel a Docking Clamp aboard holds, which are in the ship's plot while it does
+     */
+    private record Aboard(long tick, List<BlockPos> storage, List<Set<BlockPos>> docked) {}
 
     /** Whether a block counts as storage: in {@link ModTags#LINKED_STORAGE} and not in {@link ModTags#NOT_LINKED}. */
     public static boolean counts(BlockState state) {
@@ -157,7 +164,7 @@ public final class StorageLinks {
 
     /** Adds the containers aboard {@code ship} to {@code found}, nearest {@code from} first. */
     private static void aboard(ServerLevel level, ServerSubLevel ship, BlockPos from, List<StoredContainer> found) {
-        List<BlockPos> positions = new ArrayList<>(aboardPositions(level, ship));
+        List<BlockPos> positions = new ArrayList<>(aboard(level, ship).storage());
         positions.sort(Comparator.comparingDouble(at -> at.distSqr(from)));
         for (BlockPos at : positions) {
             if (level.isLoaded(at)) {
@@ -166,21 +173,33 @@ public final class StorageLinks {
         }
     }
 
-    /** Where the storage blocks of {@code ship} are, in its plot, as of at most {@link #ABOARD_TICKS} ago. */
-    private static List<BlockPos> aboardPositions(ServerLevel level, ServerSubLevel ship) {
+    /**
+     * The blocks of each vessel docked to the ship or station {@code pos} is on, one set a vessel, as of at most {@link #ABOARD_TICKS} ago:
+     * two blocks are on one side of a clamp when each set holds both or neither. None off a ship.
+     */
+    static List<Set<BlockPos>> dockedAt(Level level, BlockPos pos) {
+        return level instanceof ServerLevel server && Ships.shipAt(server, pos) instanceof ServerSubLevel ship ? aboard(server, ship).docked() : List.of();
+    }
+
+    /** Where the storage blocks of {@code ship} are, in its plot, and what is docked to it, as of at most {@link #ABOARD_TICKS} ago. */
+    private static Aboard aboard(ServerLevel level, ServerSubLevel ship) {
         long now = level.getGameTime();
         Aboard cached = ABOARD.get(ship);
         if (cached != null && now >= cached.tick() && now - cached.tick() < ABOARD_TICKS) {
-            return cached.storage();
+            return cached;
         }
         List<BlockPos> storage = new ArrayList<>();
+        List<Set<BlockPos>> docked = new ArrayList<>();
         for (BlockPos at : Ships.blocksOf(level, ship)) {
             if (counts(level.getBlockState(at))) {
                 storage.add(at.immutable());
+            } else if (level.getBlockEntity(at) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+                docked.add(Set.copyOf(clamp.dockedBlocks()));
             }
         }
-        ABOARD.put(ship, new Aboard(now, List.copyOf(storage)));
-        return storage;
+        Aboard found = new Aboard(now, List.copyOf(storage), List.copyOf(docked));
+        ABOARD.put(ship, found);
+        return found;
     }
 
     /** Copies of what the storage touching {@code pos} holds, the slots a job could take from: for a screen to count and a computer to read. */
@@ -307,16 +326,21 @@ public final class StorageLinks {
         return taken;
     }
 
-    /** Puts {@code stack} into the storage touching {@code pos}, nearest first, as far as it has room. What is left: empty when it all went in. */
+    /**
+     * Puts {@code stack} into the storage touching {@code pos}, as far as it has room: a container that already holds the item first, then
+     * any ({@link StoragePut}). What is left: empty when it all went in.
+     */
     public static ItemStack put(Level level, BlockPos pos, ItemStack stack) {
-        ItemStack left = stack.copy();
-        for (IItemHandler handler : around(level, pos)) {
-            if (left.isEmpty()) {
-                break;
-            }
-            left = ItemHandlerHelper.insertItemStacked(handler, left, false);
-        }
-        return left;
+        return new StoragePut(level, pos).insert(stack);
+    }
+
+    /**
+     * Puts back what was just taken out of the storage touching {@code pos} and could not be used. In the order {@link #put} goes by, and
+     * then any container with room, whatever that order would leave out: only a storage with no room at all gives some of it back. What is
+     * left of an undone take is dropped, so an undo always comes here and never to {@link #put}, whose order may one day refuse an item.
+     */
+    public static ItemStack putBack(Level level, BlockPos pos, ItemStack stack) {
+        return new StoragePut(level, pos).insert(stack);
     }
 
     /** What {@link #stacks} holds, {@link #compact compacted}: the list sent to a player with the Fabricator's screen open. */
