@@ -124,7 +124,7 @@ class CrewLookTest {
         Hold from = hold();
         CrewLook.hear(from, FROM, false);
         Hold to = new Hold(from.ship, Direction.NORTH, 0.08, Vec3.ZERO);
-        Holds.keepLook(from, to);
+        Holds.keepLook(from, to, 7);
         assertNotNull(to.lookFrom, "the new face's hold lost the word, so the turn would not be taken out");
         assertTrue(to.lookFrom.equals(FROM, 1.0E-12), "the word went over changed: " + to.lookFrom);
         assertNull(to.look, "no look yet: the next tick takes it");
@@ -138,7 +138,7 @@ class CrewLookTest {
         from.lookFrom = new Quaterniond(FROM);
         Hold to = new Hold(from.ship, Direction.NORTH, 0.08, Vec3.ZERO);
         to.lookFrom = new Quaterniond(FROM);
-        Holds.keepLook(from, to);
+        Holds.keepLook(from, to, 7);
         assertNotNull(to.look, "the look did not go over");
         assertNull(to.lookFrom, "a word went over with a look");
     }
@@ -149,12 +149,12 @@ class CrewLookTest {
         Hold from = hold();
         CrewLook.hear(from, FROM, false);
         Hold to = new Hold(new UUID(3L, 4L), Direction.UP, 0.08, Vec3.ZERO);
-        Holds.keepLook(from, to);
+        Holds.keepLook(from, to, 7);
         assertNull(to.lookFrom, "another ship's hold took this ship's word");
         Hold looked = hold();
         looked.look = new FrameLook.Angles(10.0f, 5.0f);
         Hold other = new Hold(new UUID(3L, 4L), Direction.UP, 0.08, Vec3.ZERO);
-        Holds.keepLook(looked, other);
+        Holds.keepLook(looked, other, 7);
         assertNull(other.look, "another ship's hold took this ship's look");
         assertNull(other.lookFrom);
     }
