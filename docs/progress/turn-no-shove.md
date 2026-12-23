@@ -9,4 +9,4 @@
 - Decided alone, on the owner's word to tune flight numbers freely this stretch: row `n1223e-da-turn-no-shove`.
 - Reviewer: two must-fix findings, both fixed in the branch (the engines held back, and two axes at once).
 - Tests: `ThrustAllocatorTest.aFullPitchLeavesMainEnginesNearTheMiddleShut`, `enginesOffTheMiddleAreHeldBackSoTheJetsKeepTheShipStraight`, `twoTurnsAskedAtOnceEachGetTheirJets`, and `aThrusterWithHalfTheBestLeverCountsInFull` with the new share. Seen to fail: 4 of 4 faults.
-- Not seen in a client yet.
+- Client look: the scene ship at rest, pitched up, pitched down and yawed by a key held for two seconds: 90, 90 and 84 degrees a second, 0.00 blocks a second gained while turning and after, and no spin left once the key was up.
