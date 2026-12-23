@@ -96,9 +96,9 @@ public final class BuiltinRelics {
         template(designs, "unfinished_order", Relics.UNFINISHED_ORDER, 3, MEDIUM, MEDIUM_LOOT, MIND_MEDIUM_PRIZE, 17);
         template(designs, "cargo_section", Relics.SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
         // Three stories of the villagers who fled, told by their props (relic-stories-ships): the survey ship, the ore freighter, the lots ship.
-        template(designs, "survey_ship", Relics.SURVEY_SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 15);
-        template(designs, "ore_freighter", Relics.ORE_FREIGHTER, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 21);
-        template(designs, "lots_ship", Relics.LOTS_SHIP, 2, LARGE, LARGE_LOOT, SHIP_LARGE_PRIZE, 25);
+        template(designs, "survey_ship", Relics.SURVEY_SHIP, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 18);
+        template(designs, "ore_freighter", Relics.ORE_FREIGHTER, 3, MEDIUM, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, 24);
+        template(designs, "lots_ship", Relics.LOTS_SHIP, 2, LARGE, LARGE_LOOT, SHIP_LARGE_PRIZE, 28);
         // The ships that never got off.
         crashed(designs, "crashed_skiff", 3, SMALL_LOOT, SHIP_SHARDS, ship(false), 12, 20);
         crashed(designs, "crashed_transport", 2, MEDIUM_LOOT, SHIP_MEDIUM_PRIZE, ship(true), 24, 36);
@@ -122,6 +122,10 @@ public final class BuiltinRelics {
         lockedRoom(designs, "transport");
         lockedRoom(designs, "ark");
         lockedRoom(designs, "great_ark");
+        // Drawn in their templates (template-locked-room): the room behind the aft bulkhead of the three story ships.
+        lockedRoom(designs, "survey_ship");
+        lockedRoom(designs, "ore_freighter");
+        lockedRoom(designs, "lots_ship");
         return designs;
     }
 
@@ -176,7 +180,7 @@ public final class BuiltinRelics {
         designs.put(key, designs.get(key).withCrawlspace(Optional.of(CACHE_LOOT)));
     }
 
-    /** A locked room with a cache, which waking the wreck opens: the designs with a crawlspace (row n1222z-q-locked-room-designs). */
+    /** A locked room with a cache, which waking the wreck opens: the designs with a crawlspace (row n1222z-q-locked-room-designs), and the story ships. */
     private static void lockedRoom(Map<ResourceKey<RelicDesign>, RelicDesign> designs, String name) {
         ResourceKey<RelicDesign> key = ResourceKey.create(VoidReclaimerRegistries.RELIC, VoidReclaimer.id(name));
         designs.put(key, designs.get(key).withLockedRoom(Optional.of(LOCKED_ROOM_LOOT)));

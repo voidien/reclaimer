@@ -4,7 +4,8 @@
     python3 tools/relic_templates.py            writes every .nbt
     python3 tools/relic_templates.py --check    says if any .nbt is out of date, for tools/verify.sh
 
-A template's file gives its legend, one letter per block with its properties if any, then its layers from the bottom up. In a layer each row runs north
+A template's file gives its legend, one letter per block with its properties if any, and what its block entity saves (words only), as
+block[facing=north]{LootTable=ns:path}, then its layers from the bottom up. In a layer each row runs north
 to south and each column west to east, between two bars so no editor trims it. A dot is air, written over whatever is there, so a wreck buried in rock keeps
 its rooms. A space is nothing, and leaves what is there. "layer x3" repeats a layer. The Structure Block makes the same files, for anyone who would
 rather build in game.
@@ -78,11 +79,18 @@ def parse(path):
     return legend, layers
 
 
+BLOCK = re.compile(r'([^\[{]+)(?:\[([^\]]*)\])?(?:\{([^}]*)\})?')
+
+
+def pairs(text):
+    return TAG_COMPOUND, {key: (TAG_STRING, value) for key, value in (pair.split('=') for pair in text.split(','))}
+
+
 def block_state(block):
-    match = re.fullmatch(r'([^\[]+)(?:\[(.*)\])?', block)
+    match = BLOCK.fullmatch(block)
     state = {'Name': (TAG_STRING, match.group(1))}
     if match.group(2):
-        state['Properties'] = (TAG_COMPOUND, {key: (TAG_STRING, value) for key, value in (pair.split('=') for pair in match.group(2).split(','))})
+        state['Properties'] = pairs(match.group(2))
     return state
 
 
@@ -103,7 +111,11 @@ def template(path):
                 if letter not in used:
                     used[letter] = len(palette)
                     palette.append(block_state(legend[letter]))
-                blocks.append({'pos': ints(x, y, z), 'state': (TAG_INT, used[letter])})
+                placed = {'pos': ints(x, y, z), 'state': (TAG_INT, used[letter])}
+                saved = BLOCK.fullmatch(legend[letter]).group(3)
+                if saved:
+                    placed['nbt'] = pairs(saved)
+                blocks.append(placed)
     root = {
         'DataVersion': (TAG_INT, DATA_VERSION),
         'size': ints(width, len(layers), depth),

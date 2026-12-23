@@ -1,0 +1,20 @@
+# For a GameTest: a Sealed Door that shuts nothing in (one wall is missing), and a locker saved with a loot table of its own.
+h = void_reclaimer:relic_hull
+d = void_reclaimer:wreck_door[facing=north,open=false]
+k = void_reclaimer:relic_locker{LootTable=void_reclaimer_test:relic/own}
+
+layer
+|hhhhh|
+|hhhhh|
+|hhhhh|
+|hhhhh|
+layer x2
+|hhdhh|
+|h...h|
+|h...h|
+|h.k.h|
+layer
+|hhhhh|
+|hhhhh|
+|hhhhh|
+|hhhhh|

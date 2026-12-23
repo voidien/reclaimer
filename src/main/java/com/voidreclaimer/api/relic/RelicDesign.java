@@ -34,7 +34,8 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * @param crawlspace  the loot of the cache at the end of a crawlspace only a Drone fits, cut into a built shape under its floor (IDEA-008);
  *                    empty for none, the default. A template gets none
  * @param lockedRoom  the loot of the cache in a locked room: a closed space inside a built shape whose door only waking the wreck opens from
- *                    outside. Empty for none, the default; a wreck with no place for one has none, and a template gets none
+ *                    outside. Empty for none, the default; a wreck with no place for one has none. A template has the room its drawing has: a
+ *                    Sealed Door, and a locker behind it saved with this table as its {@code LootTable}
  */
 public record RelicDesign(ResourceKey<Level> dimension, ResourceLocation kind, int weight, double minDistance, double maxDistance, float damage, ResourceKey<LootTable> loot,
                           Optional<ResourceKey<LootTable>> prize, Map<String, BlockState> palette, Shape shape,

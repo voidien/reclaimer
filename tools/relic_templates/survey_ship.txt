@@ -1,4 +1,4 @@
-# The survey ship: the villagers' scientists looking for a new home. A bridge of smashed instruments, a chart room of worlds crossed out one by one, a sensor mast, and its data core aft.
+# The survey ship: the villagers' scientists looking for a new home. A bridge of smashed instruments, a chart room of worlds crossed out one by one, a sensor mast, and its data core aft. Behind it a shut room: its door opens from outside only once the wreck is woken.
 h = void_reclaimer:relic_hull
 c = void_reclaimer:relic_casing
 a = void_reclaimer:relic_array
@@ -8,10 +8,15 @@ o = void_reclaimer:relic_core
 g = minecraft:tinted_glass
 i = void_reclaimer:relic_smashed_instruments
 x = void_reclaimer:relic_crossed_chart
+d = void_reclaimer:wreck_door[facing=north,open=false]
+k = void_reclaimer:relic_locker{LootTable=void_reclaimer:relic/locked_room}
 
 layer
 |   c   |
 |  hhh  |
+| hhhhh |
+| hhhhh |
+| hhhhh |
 | hhhhh |
 | hhhhh |
 | hhhhh |
@@ -39,6 +44,9 @@ layer
 | h...h |
 | h.o.h |
 | h...h |
+| hhdhh |
+| h...h |
+| h.k.h |
 | hhhhh |
 |  ccc  |
 layer
@@ -54,6 +62,9 @@ layer
 | g...g |
 | h...h |
 | g...g |
+| h...h |
+| hhdhh |
+| h...h |
 | h...h |
 | hhhhh |
 |  ccc  |
@@ -72,6 +83,9 @@ layer
 | hhhhh |
 | hhhhh |
 | hhhhh |
+| hhhhh |
+| hhhhh |
+| hhhhh |
 |  c c  |
 layer
 |       |
@@ -81,6 +95,9 @@ layer
 |       |
 |       |
 |   a   |
+|       |
+|       |
+|       |
 |       |
 |       |
 |       |

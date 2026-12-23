@@ -75,6 +75,8 @@ public final class LockedRoomGameTests {
     private static final int RESTART_Z = 60_000;
     private static final int UNMADE_Z = 90_000;
     private static final int RELOAD_Z = 120_000;
+    private static final BlockPos DRAWN_SPOT = new BlockPos(1_795_000, 300, 8);
+    private static final List<String> DRAWN = List.of("survey_ship", "ore_freighter", "lots_ship");
     private static final StringTag UNREADABLE = StringTag.valueOf("vr_test not a region");
 
     private LockedRoomGameTests() {}
@@ -180,7 +182,7 @@ public final class LockedRoomGameTests {
         helper.succeed();
     }
 
-    /** A wreck of a level's own field that has a locked room. */
+    /** A built wreck of a level's own field that has a locked room, which is all in its door's chunk; a drawn one need not be. */
     private record Found(RelicField.Spot spot, Relics.Entry entry, List<Relics.Placed> blocks, BlockPos door) {
         ChunkPos chunk() {
             return chunkOf(door);
@@ -192,7 +194,7 @@ public final class LockedRoomGameTests {
         List<Relics.Entry> designs = Relics.designs(space);
         for (RelicField.Spot spot : field.near(x, z, ROOM_RANGE)) {
             Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
-            if (entry != null && entry.design().lockedRoom().isPresent()) {
+            if (entry != null && entry.design().lockedRoom().isPresent() && entry.design().shape().built().isPresent()) {
                 List<Relics.Placed> blocks = Relics.build(space.getServer(), spot, entry);
                 BlockPos door = door(entry, blocks);
                 if (door != null) {
@@ -408,6 +410,97 @@ public final class LockedRoomGameTests {
                 TestPlayers.remove(player);
             }
         });
+    }
+
+    /**
+     * The three story ships have a locked room in their drawing (template-locked-room), and every one of 60 wrecks of each has it whole: a
+     * two-block Sealed Door, shut, with the one cache behind it and no other way in, whatever the damage took of the rest.
+     */
+    @GameTest(template = "empty")
+    public static void aDrawnLockedRoomIsShutInEveryWreck(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        for (String name : DRAWN) {
+            Relics.Entry entry = design(server, name);
+            Set<Integer> sizes = new HashSet<>();
+            for (int seed = 1; seed <= 60; seed++) {
+                List<Relics.Placed> wreck = Relics.build(server, new RelicField.Spot(0, 0, DRAWN_SPOT, seed * 104_729L, seed), entry);
+                String what = name + " " + seed;
+                sizes.add(wreck.size());
+                Map<BlockPos, BlockState> blocks = new HashMap<>();
+                wreck.forEach(block -> blocks.put(block.at(), block.state()));
+                BlockPos door = door(entry, wreck);
+                helper.assertTrue(door != null && blocks.get(door.above()).equals(blocks.get(door)) && !blocks.get(door).getValue(WreckDoorBlock.OPEN), what + " has no shut door of two blocks");
+                List<Relics.Placed> caches = wreck.stream().filter(block -> block.loot() != null).toList();
+                helper.assertTrue(caches.size() == 1 && caches.getFirst().loot().equals(BuiltinRelics.LOCKED_ROOM_LOOT)
+                        && caches.getFirst().state().is(ModBlocks.RELIC_LOCKER.get()), what + " has " + caches + " for its one cache");
+                Set<BlockPos> room = new HashSet<>(Set.of(door.relative(blocks.get(door).getValue(WreckDoorBlock.FACING).getOpposite())));
+                List<BlockPos> next = new ArrayList<>(room);
+                while (!next.isEmpty()) {
+                    BlockPos at = next.removeLast();
+                    BlockState state = blocks.get(at);
+                    helper.assertTrue(state != null, what + ": the room is open to the outside at " + at + ", its door is at " + door);
+                    if (state.isAir() || state.is(ModBlocks.RELIC_LOCKER.get())) {
+                        helper.assertTrue(apart(at, door) <= 5, what + ": the room is open at " + at + ", its door is at " + door);
+                        for (Direction way : Direction.values()) {
+                            if (room.add(at.relative(way))) {
+                                next.add(at.relative(way));
+                            }
+                        }
+                    }
+                }
+                helper.assertTrue(room.contains(caches.getFirst().at()), what + "'s cache is not in its room");
+            }
+            helper.assertTrue(sizes.size() > 10, name + ": the damage took nothing, or the same from each: " + sizes);
+        }
+        helper.succeed();
+    }
+
+    /** The drawn room in the world: its cache rolls its own loot and the other lockers the wreck's, and a hand opens the door from inside only. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aDrawnLockedRoomHoldsItsOwnCache(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Relics.Entry ship = design(server, "ore_freighter");
+        List<Relics.Placed> wreck = Relics.build(server, new RelicField.Spot(0, 0, DRAWN_SPOT, 104_729L, 1), ship);
+        BlockPos door = door(ship, wreck);
+        TestAreas.inLoadedArea(helper, door, 9, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            Relics.write(space, ship, wreck, at -> apart(at, door) <= 9);
+            List<String> tables = wreck.stream().filter(block -> block.state().is(ModBlocks.RELIC_LOCKER.get()) && apart(block.at(), door) <= 9)
+                    .map(block -> ((RelicLockerBlockEntity) space.getBlockEntity(block.at())).getLootTable().location().getPath()).sorted().toList();
+            helper.assertTrue(tables.equals(List.of("relic/locked_room", "relic/medium", "relic/prize/ship_medium")), "the lockers aft hold " + tables);
+            Direction out = space.getBlockState(door).getValue(WreckDoorBlock.FACING);
+            BlockPos inside = door.relative(out.getOpposite());
+            assertClosed(helper, space, inside);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, inside.getX() + 0.5, inside.getY(), inside.getZ() + 0.5);
+            try {
+                click(player, space, door, out);
+                assertDoor(helper, space, door, false);
+                click(player, space, door, out.getOpposite());
+                assertDoor(helper, space, door, true);
+                helper.succeed();
+            } finally {
+                TestPlayers.remove(player);
+            }
+        });
+    }
+
+    /** A pack's drawing: a locker saved with a loot table keeps it, and a door that shuts nothing in saves no wall from the damage. */
+    @GameTest(template = "empty")
+    public static void aDrawnDoorWithNoRoomKeepsNoWall(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        Relics.Entry freighter = design(server, "ore_freighter");
+        Relics.Entry open = new Relics.Entry(VoidReclaimer.id("test_open_room"), new com.voidreclaimer.api.relic.RelicDesign(com.voidreclaimer.api.relic.RelicDesign.DEEP_SPACE,
+                Relics.SHIP, 1, 0.0, com.voidreclaimer.api.relic.RelicDesign.ANY_DISTANCE, 1f, freighter.design().loot(), java.util.Optional.empty(), Map.of(),
+                com.voidreclaimer.api.relic.RelicDesign.Shape.ofTemplate(ResourceLocation.fromNamespaceAndPath("void_reclaimer_test", "relic/open_room"), 5)));
+        int least = Integer.MAX_VALUE;
+        for (int seed = 1; seed <= 20; seed++) {
+            List<Relics.Placed> wreck = Relics.build(server, new RelicField.Spot(0, 0, DRAWN_SPOT, seed * 104_729L, 0), open);
+            least = Math.min(least, (int) wreck.stream().filter(block -> block.state().is(ModBlocks.RELIC_HULL.get())).count());
+            List<String> own = wreck.stream().filter(block -> block.loot() != null).map(block -> block.loot().location().toString()).distinct().toList();
+            helper.assertTrue(own.equals(List.of("void_reclaimer_test:relic/own")), "the drawn lockers' own loot is " + own);
+        }
+        helper.assertTrue(least < 20, "a door with no room kept its walls: " + least + " of 60 hull blocks are the fewest left");
+        helper.succeed();
     }
 
     private static void click(ServerPlayer player, ServerLevel level, BlockPos at, Direction face) {
