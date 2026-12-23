@@ -81,6 +81,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
             wearing(set.block().get(), 0.25f);
             wearingSlab(set.slab().get(), 0.125f);
             wearing(set.stairs().get(), 0.25f);
+            // Any other shape is one plate: its item is the plate's.
+            wearing(set.shaped().get(), 0.25f);
         });
         // A viewport four from one hull plating and glass; a pane sixteen from six viewports.
         wearing(ModBlocks.VIEWPORT.get(), 0.0625f);

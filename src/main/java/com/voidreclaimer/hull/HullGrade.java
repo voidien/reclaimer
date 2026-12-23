@@ -6,7 +6,7 @@ import net.minecraft.world.level.material.MapColor;
 
 /**
  * A grade of hull plating, ours to build ships and stations from (the owner's answers of 2026-11-04): light alloy, standard and armored,
- * each a block, a slab and stairs. One table drives the blocks, items, models, loot, tags, names and recipes.
+ * each a block, a slab, stairs and a block of every other shape ({@link PlateShape}). One table drives the blocks, items, models, loot, tags, names and recipes.
  *
  * @param name     the block id: the slab and stairs add {@code _slab} and {@code _stairs}
  * @param title    its name in English
@@ -61,5 +61,10 @@ public record HullGrade(String name, String title, MapColor color, float hardnes
 
     public String stairs() {
         return name + "_stairs";
+    }
+
+    /** The block of its other shapes ({@link ShapedPlateBlock}). */
+    public String shaped() {
+        return name + "_shaped";
     }
 }

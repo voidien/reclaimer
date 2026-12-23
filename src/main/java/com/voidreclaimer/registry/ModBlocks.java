@@ -441,9 +441,10 @@ public final class ModBlocks {
             new AsteroidStone("snow", DustKinds.ICE, MapColor.SNOW, ResourceLocation.parse("minecraft:snow_block"), ResourceLocation.parse("minecraft:block/snow")),
             new AsteroidStone("powder_snow", DustKinds.ICE, MapColor.SNOW, ResourceLocation.parse("minecraft:powder_snow_bucket"), ResourceLocation.parse("minecraft:block/powder_snow"))
     );
-    /** One grade of hull plating's three blocks ({@code hull/HullGrade}). */
+    /** One grade of hull plating's blocks ({@code hull/HullGrade}): {@code shaped} is the plate in any other shape, with no item of its own. */
     public record HullSet(com.voidreclaimer.hull.HullGrade grade, DeferredBlock<net.minecraft.world.level.block.Block> block,
-                          DeferredBlock<net.minecraft.world.level.block.SlabBlock> slab, DeferredBlock<net.minecraft.world.level.block.StairBlock> stairs) {}
+                          DeferredBlock<net.minecraft.world.level.block.SlabBlock> slab, DeferredBlock<net.minecraft.world.level.block.StairBlock> stairs,
+                          DeferredBlock<com.voidreclaimer.hull.ShapedPlateBlock> shaped) {}
 
     /** Each grade's blocks, by its block id, lightest first. */
     public static final java.util.Map<String, HullSet> HULL = hull();
@@ -460,7 +461,9 @@ public final class ModBlocks {
                     com.voidreclaimer.blockwear.WearingSlab::new, properties.get());
             DeferredBlock<net.minecraft.world.level.block.StairBlock> stairs = BLOCKS.<net.minecraft.world.level.block.StairBlock>registerBlock(grade.stairs(),
                     p -> new com.voidreclaimer.blockwear.WearingStairs(block.get().defaultBlockState(), p), properties.get());
-            sets.put(grade.name(), new HullSet(grade, block, slab, stairs));
+            DeferredBlock<com.voidreclaimer.hull.ShapedPlateBlock> shaped = BLOCKS.<com.voidreclaimer.hull.ShapedPlateBlock>registerBlock(grade.shaped(),
+                    com.voidreclaimer.hull.ShapedPlateBlock::new, properties.get());
+            sets.put(grade.name(), new HullSet(grade, block, slab, stairs, shaped));
         }
         return java.util.Collections.unmodifiableMap(sets);
     }

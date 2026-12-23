@@ -1,0 +1,203 @@
+package com.voidreclaimer.hull;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BiConsumer;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.state.properties.Half;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+/** The shapes of a hull plate, every way round: what is drawn is closed and faces out, and what collides fits what is drawn. */
+class PlateShapeTest {
+    private static void everyWay(BiConsumer<PlateShape, PlateTurn> test) {
+        for (PlateShape shape : PlateShape.values()) {
+            for (Direction facing : Direction.Plane.HORIZONTAL) {
+                for (Half half : Half.values()) {
+                    test.accept(shape, new PlateTurn(facing, half));
+                }
+            }
+        }
+    }
+
+    private static String point(float[] corners, int i) {
+        return Math.round(corners[3 * i] * 1600) + "," + Math.round(corners[3 * i + 1] * 1600) + "," + Math.round(corners[3 * i + 2] * 1600);
+    }
+
+    @Test
+    void everyEdgeIsSharedByTwoSidesThatRunItOppositeWays() {
+        everyWay((shape, turn) -> {
+            Map<String, Integer> edges = new HashMap<>();
+            for (PlateShape.Side side : shape.sides(turn.facing(), turn.half())) {
+                for (int i = 0; i < side.count(); i++) {
+                    edges.merge(point(side.corners(), i) + " to " + point(side.corners(), (i + 1) % side.count()), 1, Integer::sum);
+                }
+            }
+            edges.forEach((edge, times) -> {
+                String[] ends = edge.split(" to ");
+                assertEquals(times, edges.get(ends[1] + " to " + ends[0]), shape + " " + turn + " is open or inside out along " + edge);
+            });
+        });
+    }
+
+    /** A closed surface that faces out holds its own volume, and the same as counting points inside: so no side is turned in. */
+    @Test
+    void whatIsDrawnHoldsWhatIsSolid() {
+        everyWay((shape, turn) -> {
+            double drawn = 0;
+            for (PlateShape.Side side : shape.sides(turn.facing(), turn.half())) {
+                float[] c = side.corners();
+                for (int i = 1; i + 1 < side.count(); i++) {
+                    Vec3 a = new Vec3(c[0], c[1], c[2]);
+                    Vec3 b = new Vec3(c[3 * i], c[3 * i + 1], c[3 * i + 2]);
+                    Vec3 d = new Vec3(c[3 * i + 3], c[3 * i + 4], c[3 * i + 5]);
+                    drawn += a.dot(b.cross(d)) / 6;
+                }
+            }
+            int inside = 0;
+            int n = 40;
+            for (int x = 0; x < n; x++) {
+                for (int y = 0; y < n; y++) {
+                    for (int z = 0; z < n; z++) {
+                        // Off the middles a little, so a slope's own plane runs through no point.
+                        inside += shape.solid(turn.facing(), turn.half(), (x + .47) / n, (y + .49) / n, (z + .52) / n) ? 1 : 0;
+                    }
+                }
+            }
+            assertEquals((double) inside / (n * n * n), drawn, 0.03, shape + " " + turn);
+        });
+    }
+
+    @Test
+    void itsBoxesFollowItsSidesToATwoSixteenthsStep() {
+        everyWay((shape, turn) -> {
+            double boxes = 0;
+            for (AABB box : shape.boxes(turn.facing(), turn.half()).toAabbs()) {
+                boxes += box.getXsize() * box.getYsize() * box.getZsize();
+                for (double x : new double[] {box.minX, box.maxX}) {
+                    for (double y : new double[] {box.minY, box.maxY}) {
+                        for (double z : new double[] {box.minZ, box.maxZ}) {
+                            // Every corner of a box is in the shape or at most a step outside it.
+                            boolean near = false;
+                            for (int i = -1; i <= 1 && !near; i++) {
+                                for (int j = -1; j <= 1 && !near; j++) {
+                                    for (int k = -1; k <= 1 && !near; k++) {
+                                        double u = Math.clamp(x + i * .126, 0, 1);
+                                        double v = Math.clamp(y + j * .126, 0, 1);
+                                        double w = Math.clamp(z + k * .126, 0, 1);
+                                        near = shape.solid(turn.facing(), turn.half(), u, v, w);
+                                    }
+                                }
+                            }
+                            assertTrue(near, shape + " " + turn + " collides far outside itself at " + x + " " + y + " " + z);
+                        }
+                    }
+                }
+            }
+            assertTrue(boxes > 0, shape + " " + turn + " collides with nothing");
+        });
+        assertEquals(1, PlateShape.SLAB.boxes(Direction.SOUTH, Half.BOTTOM).toAabbs().size());
+        assertTrue(PlateShape.SLOPE.boxes(Direction.SOUTH, Half.BOTTOM).toAabbs().size() <= 8, "a slope is eight steps");
+    }
+
+    @Test
+    void aSlopesHighSideIsWhereItFaces() {
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            double x = .5 + facing.getStepX() * .4;
+            double z = .5 + facing.getStepZ() * .4;
+            assertTrue(PlateShape.SLOPE.solid(facing, Half.BOTTOM, x, .8, z), facing + " is its high side");
+            assertTrue(!PlateShape.SLOPE.solid(facing, Half.BOTTOM, 1 - x, .8, 1 - z), "the side away from " + facing + " is its low side");
+            Direction left = facing.getCounterClockWise();
+            assertTrue(PlateShape.CORNER.solid(facing, Half.BOTTOM, .5 + (facing.getStepX() + left.getStepX()) * .4, .8,
+                    .5 + (facing.getStepZ() + left.getStepZ()) * .4), "a corner is high between " + facing + " and " + left);
+        }
+    }
+
+    private static PlateTurn turn(PlateShape shape, Direction face, Direction look, double x, double y, double z) {
+        return PlateTurn.placed(shape, face, look, new Vec3(x, y, z));
+    }
+
+    @Test
+    void aSlopeLeansOnTheWallClickedOrRisesAwayFromThePlayer() {
+        for (Direction look : Direction.Plane.HORIZONTAL) {
+            assertEquals(new PlateTurn(look, Half.BOTTOM), turn(PlateShape.SLOPE, Direction.UP, look, .5, 0, .5), "on a floor, looking " + look);
+            assertEquals(new PlateTurn(look, Half.TOP), turn(PlateShape.SLOPE, Direction.DOWN, look, .5, 1, .5), "under a ceiling");
+        }
+        assertEquals(new PlateTurn(Direction.WEST, Half.TOP), turn(PlateShape.SLOPE, Direction.EAST, Direction.SOUTH, 0, .8, .5), "high on a wall");
+        assertEquals(new PlateTurn(Direction.WEST, Half.BOTTOM), turn(PlateShape.SLOPE, Direction.EAST, Direction.SOUTH, 0, .2, .5), "low on a wall");
+    }
+
+    @Test
+    void aCornersSolidPartIsAwayFromThePlayerOnTheSideClicked() {
+        for (Direction look : Direction.Plane.HORIZONTAL) {
+            for (Direction side : new Direction[] {look.getClockWise(), look.getCounterClockWise()}) {
+                PlateTurn turn = turn(PlateShape.CORNER, Direction.UP, look, .5 + side.getStepX() * .3, 0, .5 + side.getStepZ() * .3);
+                assertTrue(PlateShape.CORNER.solid(turn.facing(), turn.half(), .5 + (look.getStepX() + side.getStepX()) * .4, .8,
+                        .5 + (look.getStepZ() + side.getStepZ()) * .4), "looking " + look + ", clicked to the " + side + ": " + turn);
+            }
+        }
+    }
+
+    @Test
+    void aHalfCubeGoesWhereTheClickIs() {
+        for (double x : new double[] {.2, .8}) {
+            for (double y : new double[] {.2, .8}) {
+                for (double z : new double[] {.2, .8}) {
+                    PlateTurn turn = turn(PlateShape.HALF_CUBE, Direction.NORTH, Direction.SOUTH, x, y, z);
+                    assertTrue(PlateShape.HALF_CUBE.solid(turn.facing(), turn.half(), x, y, z), "clicked at " + x + " " + y + " " + z + ": " + turn);
+                }
+            }
+        }
+    }
+
+    @Test
+    void aPanelStandsOnTheSideClickedAndAPostStandsOutFromIt() {
+        for (Direction face : Direction.Plane.HORIZONTAL) {
+            PlateTurn panel = turn(PlateShape.PANEL, face, face.getOpposite(), .5, .8, .5);
+            assertEquals(new PlateTurn(face.getOpposite(), Half.BOTTOM), panel, "against the block that was clicked");
+            PlateTurn post = turn(PlateShape.POST, face, face.getOpposite(), .5, .8, .5);
+            assertTrue(PlateShape.POST.solid(post.facing(), post.half(), .5 + face.getStepX() * .45, .5, .5 + face.getStepZ() * .45), "a post out from " + face);
+        }
+        assertEquals(Half.BOTTOM, turn(PlateShape.POST, Direction.UP, Direction.EAST, .5, 0, .5).half(), "upright on a floor");
+    }
+
+    /** Turned on and on, a shape lies every way it can: as many as there are different sets of boxes. */
+    @Test
+    void turningBringsUpEveryWayAShapeCanLie() {
+        for (PlateShape shape : PlateShape.values()) {
+            Set<String> all = new HashSet<>();
+            for (Direction facing : Direction.Plane.HORIZONTAL) {
+                for (Half half : Half.values()) {
+                    all.add(boxes(shape, new PlateTurn(facing, half)));
+                }
+            }
+            Set<String> seen = new HashSet<>();
+            PlateTurn turn = new PlateTurn(Direction.SOUTH, Half.BOTTOM);
+            for (int i = 0; i < 8; i++) {
+                seen.add(boxes(shape, turn));
+                turn = turn.next(shape);
+            }
+            assertEquals(all, seen, shape.toString());
+        }
+    }
+
+    private static String boxes(PlateShape shape, PlateTurn turn) {
+        return shape.boxes(turn.facing(), turn.half()).toAabbs().stream().map(AABB::toString).sorted().toList().toString();
+    }
+
+    @Test
+    void namesAreTheirOwn() {
+        Set<String> names = new HashSet<>();
+        for (PlateShape shape : PlateShape.values()) {
+            assertTrue(names.add(shape.getSerializedName()), shape + " shares its name");
+            assertEquals("plate_shape.void_reclaimer." + shape.getSerializedName(), shape.nameKey());
+        }
+        assertEquals(17, names.size());
+    }
+}

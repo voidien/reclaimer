@@ -451,7 +451,13 @@ public final class ModLangProvider extends LanguageProvider {
             add(ModItems.HULL.get(grade.name()).get(), grade.title());
             add(ModItems.HULL.get(grade.slab()).get(), grade.title() + " Slab");
             add(ModItems.HULL.get(grade.stairs()).get(), grade.title() + " Stairs");
+            add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).shaped().get(), "Shaped " + grade.title());
         });
+        for (com.voidreclaimer.hull.PlateShape shape : com.voidreclaimer.hull.PlateShape.values()) {
+            // SLOPE to "Slope", LOW_SLOPE to "Low Slope".
+            add(shape.nameKey(), java.util.Arrays.stream(shape.getSerializedName().split("_")).map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1))
+                    .collect(java.util.stream.Collectors.joining(" ")));
+        }
         add(ModItems.VIEWPORT.get(), "Viewport");
         add(ModItems.VIEWPORT_PANE.get(), "Viewport Pane");
         add(ModItems.DECK_GRATING.get(), "Deck Grating");

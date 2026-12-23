@@ -65,14 +65,14 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get(), ModBlocks.GREENHOUSE.get(), ModBlocks.SOLAR_PANEL.get());
         // Hull plating: a pickaxe's, slabs and stairs as vanilla's are, and by grade for Sable's mass (data/void_reclaimer/physics_block_properties).
         ModBlocks.HULL.values().forEach(set -> {
-            tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get());
+            tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get(), set.shaped().get());
             tag(net.minecraft.tags.BlockTags.SLABS).add(set.slab().get());
             tag(net.minecraft.tags.BlockTags.STAIRS).add(set.stairs().get());
-            tag(com.voidreclaimer.registry.ModTags.HULL_PLATING).add(set.block().get(), set.slab().get(), set.stairs().get());
-            tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().name()))).add(set.block().get(), set.stairs().get());
+            tag(com.voidreclaimer.registry.ModTags.HULL_PLATING).add(set.block().get(), set.slab().get(), set.stairs().get(), set.shaped().get());
+            tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().name()))).add(set.block().get(), set.stairs().get(), set.shaped().get());
             tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().slab()))).add(set.slab().get());
             if (set.grade().paintDye().isPresent()) {
-                tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/painted"))).add(set.block().get(), set.stairs().get());
+                tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/painted"))).add(set.block().get(), set.stairs().get(), set.shaped().get());
                 tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/painted_slab"))).add(set.slab().get());
             }
         });

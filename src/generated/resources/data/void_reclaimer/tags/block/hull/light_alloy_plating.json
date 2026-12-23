@@ -1,6 +1,7 @@
 {
   "values": [
     "void_reclaimer:light_alloy_plating",
-    "void_reclaimer:light_alloy_plating_stairs"
+    "void_reclaimer:light_alloy_plating_stairs",
+    "void_reclaimer:light_alloy_plating_shaped"
   ]
 }
