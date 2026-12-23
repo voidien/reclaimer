@@ -176,68 +176,6 @@ public final class ThrusterFlight {
         return wanted.subtract(kept).add(byVanilla);
     }
 
-    /** How long back the hull's fastest tick counts for {@link #keepHullSpeed}: a client's copy of a ship may miss a tick or two. */
-    private static final int HULL_TICKS = 3;
-
-    /** The speed each player's own ship's hull left it, and on which of its ticks ({@link #keepHullSpeed}). Side: both, as {@link #ASKED}. */
-    private static final java.util.Map<Player, Asked> KEPT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-
-    private static Vec3 keptLastTick(Player player) {
-        Asked kept = KEPT.get(player);
-        return kept != null && player.tickCount - kept.tick() <= 1 ? kept.speed() : Vec3.ZERO;
-    }
-
-    /**
-     * The way into the hull of the ship {@code player} flies with (a unit vector, square to what was hit), when that hull and nothing else took
-     * speed off it in this tick's move; else null. Sable says what was hit: another ship, a world block ({@code rockAhead}) or what a big
-     * body's own boxes met is no hull that goes its way.
-     */
-    @javax.annotation.Nullable
-    private static Vec3 ownHullHit(Player player, Vec3 wanted, Vec3 before) {
-        dev.ryanhcode.sable.sublevel.SubLevel ship = ShipFrame.ship(player);
-        Vec3 took = before.subtract(player.getDeltaMovement());
-        if (ship == null || took.lengthSqr() < 1.0E-12 || Tether.isRecalling(player)) {
-            return null;
-        }
-        var info = ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.EntityMovementExtension) player).sable$getCollisionInfo();
-        if (info == null || info.firstCollisions == null || info.firstCollisions.size() != 1 || !info.firstCollisions.containsKey(ship)
-                || com.voidreclaimer.body.BoxCollision.rockAhead(player, wanted)) {
-            return null;
-        }
-        org.joml.Vector3dc normal = info.firstCollisions.get(ship).globalDirection();
-        Vec3 way = new Vec3(normal.x(), normal.y(), normal.z()).normalize();
-        return took.dot(way) < 0.0 ? way.reverse() : way;
-    }
-
-    /**
-     * Leaves a body that met the hull of the ship it flies with ({@link #ownHullHit}, {@code way}) the hull's speed that way: vanilla and Sable
-     * stop it as if the wall stood still. Without this one contact cost a pilot loose in a ship at 8 b/s a third of their speed and the ship flew on
-     * without them; the client's copy of the ship missing one tick is enough for it (play run 35, 2026-12-23).
-     */
-    private static void keepHullSpeed(Player player, Vec3 before, @javax.annotation.Nullable Vec3 way) {
-        if (way == null) {
-            return;
-        }
-        double hull = Math.min(ShipFrame.speed(player).dot(way),
-                com.voidreclaimer.body.ShipMotion.fastestLately(player.level(), ShipFrame.ship(player), player.position(), way, HULL_TICKS));
-        Vec3 left = player.getDeltaMovement();
-        Vec3 kept = keptByHull(before, left, way, hull);
-        if (kept != left) {
-            player.setDeltaMovement(kept);
-            KEPT.put(player, new Asked(kept.subtract(left), player.tickCount));
-        }
-    }
-
-    /**
-     * {@code left}, what a contact left of a speed {@code before}, with the speed {@code hull} of the wall hit along {@code way} (into the wall) back
-     * in it, or the body's own if it was slower. Never more than it had, and as it was for a wall that stands or comes at it. Pure.
-     */
-    static Vec3 keptByHull(Vec3 before, Vec3 left, Vec3 way, double hull) {
-        double keeps = Math.min(before.dot(way), hull);
-        double now = left.dot(way);
-        return hull > 0.0 && keeps > now ? left.add(way.scale(keeps - now)) : left;
-    }
-
     /** How fast {@code speed} was going the way {@code hit} points: nothing if it was going the other way. */
     private static Vec3 along(Vec3 speed, Vec3 hit) {
         Vec3 way = hit.normalize();
@@ -352,9 +290,7 @@ public final class ThrusterFlight {
         Vec3 hit = shipNear ? along(wanted, lost) : lost;
         // A crash is the speed the body brought into the contact. This tick's thrust only pushes: held into a wall it would be a hit every
         // tick, a G-force load that builds and kills. A push on a ship still takes the thrust, which is what moves the ship.
-        // Nor is the speed its own ship's hull left it a tick ago one it brought in: pressed on that hull it would crash every tick.
-        Vec3 way = ownHullHit(player, wanted, moved.speed());
-        Vec3 crash = FlightPhysics.broughtIn(way == null ? carried : carried.subtract(keptLastTick(player)), hit);
+        Vec3 crash = FlightPhysics.broughtIn(carried, hit);
         if (crash.length() * FlightStats.TICKS_PER_SECOND > com.voidreclaimer.body.BodyCrash.reportedFrom() && !Tether.isRecalling(player)) {
             crashed.accept(crash);
         }
@@ -362,7 +298,6 @@ public final class ThrusterFlight {
         if (shipNear && lost.lengthSqr() > smallest * smallest && hit.lengthSqr() > 0.0 && !Tether.isRecalling(player)) {
             pushed.accept(hit);
         }
-        keepHullSpeed(player, moved.speed(), way);
         player.calculateEntityAnimation(true);
         calmWalkBob(player);
         OutsidePush.leaving(player, player.getDeltaMovement());
