@@ -127,8 +127,8 @@ public final class ColossusDockGameTests {
             BodyStats mechStats = Bodies.preview(mech, player.registryAccess()).stats();
             BodyStats bareStats = Bodies.preview(bare, player.registryAccess()).stats();
 
-            Links.Result key = com.voidreclaimer.network.SeparateBodyPayload.apply(player);
-            helper.assertTrue(key == Links.Result.DOCKED, "the separation key did not dock the Mech: " + key);
+            java.util.Optional<Links.Result> key = com.voidreclaimer.network.SeparateBodyPayload.apply(player);
+            helper.assertTrue(key.equals(java.util.Optional.of(Links.Result.DOCKED)), "the separation key did not dock the Mech: " + key);
             BodyData whole = Bodies.data(player);
             helper.assertTrue(frame.isRemoved() && isColossus(whole) && mech.equals(whole.docked()), "the key did not dock the Mech into its Colossus");
             BodyStats both = Bodies.stats(player);

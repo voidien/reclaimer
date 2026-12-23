@@ -113,28 +113,16 @@ public final class BodyPresetGameTests {
         }
     }
 
-    /** The five heavy pieces take their sockets, the Mech's pieces still do, and a Mech's own limbs stay on when it takes the heavy torso. */
+    /** The five heavy pieces take their sockets, and every piece of a Mech's but its torso fits a Colossus too, which keeps a Colossus repairable with a Mech's parts. */
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void aMechThatTakesAColossusTorsoKeepsItsLimbs(GameTestHelper helper) {
+    public static void aColossusTakesItsHeavyPiecesAndAMechsLimbs(GameTestHelper helper) {
         var access = helper.getLevel().registryAccess();
-        // The heavy pieces are tier 3: a Mech with its Mk II core must get a Mk III before it takes one.
-        BodyData mech = Bodies.preset(BuiltinBodies.MECH, true);
-        var core = mech.modules().keySet().stream().filter(m -> m.kind() == com.voidreclaimer.api.body.ModuleKind.CORE).findFirst().orElseThrow();
-        var lowCore = Bodies.preview(mech, access);
         var torso = new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.COLOSSUS_TORSO.get());
-        helper.assertTrue(BodyRules.canInstallSection(lowCore, "torso", torso) == BodyRules.Check.TIER_TOO_HIGH, "a Mk II core let a tier-3 torso on");
-        mech = mech.withModule(core, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK3.get()));
-        var view = Bodies.preview(mech, access);
-        helper.assertTrue(BodyRules.canInstallSection(view, "torso", torso) == BodyRules.Check.OK, "the Mech will not take a Colossus torso: " + BodyRules.canInstallSection(view, "torso", torso));
-        BodyRules.Change change = BodyRules.installSection(view, "torso", torso);
-        helper.assertTrue(change.returned().size() == 1 && change.returned().get(0).is(com.voidreclaimer.registry.ModItems.MECH_TORSO.get()),
-                "only the old torso should come off, not the limbs: " + change.returned());
-        var grown = Bodies.preview(change.body(), access);
-        helper.assertTrue(grown.chassis().sizeClass().equals(BuiltinBodies.COLOSSUS_SIZE), "it is still a " + grown.chassis().sizeClass());
-        for (String socket : BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH).sockets().stream().map(com.voidreclaimer.api.body.Socket::id).toList()) {
-            if (!socket.equals("torso")) {
-                helper.assertTrue(net.minecraft.world.item.ItemStack.isSameItemSameComponents(change.body().section(socket), mech.section(socket)), socket + " changed");
-            }
+        BodyData mech = Bodies.preset(BuiltinBodies.MECH, true);
+        for (String socket : mech.sections().keySet()) {
+            var worn = Bodies.preview(Bodies.preset(BuiltinBodies.COLOSSUS), access);
+            BodyRules.Check check = BodyRules.canInstallSection(worn, socket, mech.section(socket));
+            helper.assertTrue(check == (socket.equals("torso") ? BodyRules.Check.OTHER_FRAME : BodyRules.Check.OK), "a Mech's " + socket + " on a Colossus: " + check);
         }
         // Each heavy piece goes where it belongs, and the Colossus's own torso goes nowhere else.
         BodyData colossus = Bodies.preset(BuiltinBodies.COLOSSUS);
