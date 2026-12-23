@@ -34,7 +34,11 @@ public record HullGrade(String name, String title, MapColor color, float hardnes
     public static final HullGrade PALE = paint("pale_hull_plating", "Pale Hull Plate", MapColor.QUARTZ);
     public static final HullGrade DARK = paint("dark_hull_plating", "Dark Hull Plate", MapColor.COLOR_BLACK);
     public static final HullGrade HAZARD = paint("hazard_plating", "Hazard Plate", MapColor.COLOR_YELLOW);
-    public static final List<HullGrade> PAINTS = List.of(PLUM, CYAN, PALE, DARK, HAZARD);
+    /** Three looks of their own, not a tone of the Hull Plate: the ones the owner liked in the style test of 2026-12-22. */
+    public static final HullGrade STEEL = paint("steel_hull_plating", "Steel Hull Plate", MapColor.METAL);
+    public static final HullGrade FREIGHTER = paint("freighter_hull_plating", "Freighter Hull Plate", MapColor.TERRACOTTA_GREEN);
+    public static final HullGrade BRASS = paint("brass_hull_plating", "Brass Hull Plate", MapColor.TERRACOTTA_YELLOW);
+    public static final List<HullGrade> PAINTS = List.of(PLUM, CYAN, PALE, DARK, HAZARD, STEEL, FREIGHTER, BRASS);
 
     /** The grades and the paints: every set of plate blocks. */
     public static final List<HullGrade> EVERY = java.util.stream.Stream.concat(ALL.stream(), PAINTS.stream()).toList();
@@ -51,6 +55,9 @@ public record HullGrade(String name, String title, MapColor color, float hardnes
             case "pale_hull_plating" -> net.minecraft.world.item.DyeColor.WHITE;
             case "dark_hull_plating" -> net.minecraft.world.item.DyeColor.BLACK;
             case "hazard_plating" -> net.minecraft.world.item.DyeColor.YELLOW;
+            case "steel_hull_plating" -> net.minecraft.world.item.DyeColor.LIGHT_GRAY;
+            case "freighter_hull_plating" -> net.minecraft.world.item.DyeColor.GREEN;
+            case "brass_hull_plating" -> net.minecraft.world.item.DyeColor.ORANGE;
             default -> null;
         });
     }

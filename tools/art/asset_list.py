@@ -31,8 +31,10 @@ sys.path.insert(0, os.path.join('tools', 'art', 'faces'))
 from make_faces import FACES  # noqa: E402
 from make_icons import DUSTS, ICONS  # noqa: E402
 from plates.make_plates import drawn, icons  # noqa: E402
+from plates.looks import PAINTS  # noqa: E402
 CODE_ART = {'block/%s.png' % name for name in (*FACES, *drawn())} | {'item/%s.png' % name for name in (*ICONS, *icons())}
 CODE_ART |= {'gui/sprites/hud/%s.png' % name for name in DUSTS}
+CODE_ART |= {'block/%s_sheet.png' % name for name in PAINTS}
 # Drawn once by a script that was not kept, and good as they are.
 CODE_ART |= {'gui/sprites/kit/thin_panel.png', 'gui/sprites/icon/ai_core.png', 'holo/panel.png', 'holo/glow.png',
              'entity/body/running_lights.png', 'entity/body/running_lights_accent.png'}
@@ -364,7 +366,10 @@ block('cyan_hull_plating', 'block/cyan_hull_plating.png', 'the Hull Plate painte
 block('pale_hull_plating', 'block/pale_hull_plating.png', 'the Hull Plate painted warm white', tile='yes')
 block('dark_hull_plating', 'block/dark_hull_plating.png', 'the Hull Plate painted near-black', tile='yes')
 block('hazard_plating', 'block/hazard_plating.png', 'the Hull Plate painted in slanting yellow and black stripes', tile='yes')
-for _plate in PLATES:
+block('steel_hull_plating', 'block/steel_hull_plating.png', 'broad plain blue-grey steel with a crisp bevel and a bolt near each corner', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
+block('freighter_hull_plating', 'block/freighter_hull_plating.png', 'old olive paint chipped to primer and rust, dark seams, stained bolts', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
+block('brass_hull_plating', 'block/brass_hull_plating.png', 'warm bronze plate with dark seams and rows of bright brass rivets', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
+for _plate in (*PLATES, *PAINTS):
     add('Blocks', _plate + '_sheet', 'block/%s_sheet.png' % _plate, '64x64', 'yes', 'RD image',
         BLOCK + 'four by four blocks of the same plate, the seams inside each bigger panel painted over', 'Drawn over a hull by client/render/JoinedPlateModel.')
 block('viewport', 'block/viewport.png', 'steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty', tile='yes')

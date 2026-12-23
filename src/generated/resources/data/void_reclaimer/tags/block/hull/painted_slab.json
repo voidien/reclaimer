@@ -4,6 +4,9 @@
     "void_reclaimer:cyan_hull_plating_slab",
     "void_reclaimer:pale_hull_plating_slab",
     "void_reclaimer:dark_hull_plating_slab",
-    "void_reclaimer:hazard_plating_slab"
+    "void_reclaimer:hazard_plating_slab",
+    "void_reclaimer:steel_hull_plating_slab",
+    "void_reclaimer:freighter_hull_plating_slab",
+    "void_reclaimer:brass_hull_plating_slab"
   ]
 }

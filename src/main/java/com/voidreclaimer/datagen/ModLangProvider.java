@@ -3597,7 +3597,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
         add("replicator.void_reclaimer.description.hull_plating", "A plate to build a vessel or station from, lighter than stone. The Fabricator turns it into light alloy or armored plates. Eight to a batch.");
         add("replicator.void_reclaimer.description.viewport", "A steel-framed window for a hull, sturdier than glass. Four to a batch; six make sixteen thin panes.");
-        add("replicator.void_reclaimer.description.hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door. Eight to a batch. Eight plates around a dye paint them too, in plum, cyan, pale, dark or hazard.");
+        add("replicator.void_reclaimer.description.hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door. Eight to a batch. Eight plates around a dye paint them too: plum, cyan, pale, dark, hazard, steel, freighter or brass.");
         add("replicator.void_reclaimer.description.hull_frame", "A steel beam, the skeleton of a vessel: stronger than a plate and lighter. Place it along any axis. Four to a batch; three plates in a column make six.");
         add("replicator.void_reclaimer.description.hull_truss", "An open lattice of struts, for long reaches that must weigh little; you can see through it. Eight to a batch. Five frames make eight, or a Mechanical Saw cuts a frame into two.");
         add("replicator.void_reclaimer.description.hull_door", "A steel door two blocks tall, with a window. It opens by hand, by redstone, or from a computer. Six plates make three.");

@@ -14,6 +14,15 @@
     "void_reclaimer:dark_hull_plating_shaped",
     "void_reclaimer:hazard_plating",
     "void_reclaimer:hazard_plating_stairs",
-    "void_reclaimer:hazard_plating_shaped"
+    "void_reclaimer:hazard_plating_shaped",
+    "void_reclaimer:steel_hull_plating",
+    "void_reclaimer:steel_hull_plating_stairs",
+    "void_reclaimer:steel_hull_plating_shaped",
+    "void_reclaimer:freighter_hull_plating",
+    "void_reclaimer:freighter_hull_plating_stairs",
+    "void_reclaimer:freighter_hull_plating_shaped",
+    "void_reclaimer:brass_hull_plating",
+    "void_reclaimer:brass_hull_plating_stairs",
+    "void_reclaimer:brass_hull_plating_shaped"
   ]
 }
