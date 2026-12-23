@@ -15,28 +15,28 @@ import net.minecraft.world.level.block.state.BlockState;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 
-/** How a Lifter is drawn: its arms up with the block between its hands, or folded down behind the back. A model without these bones stays as made. */
+/** How a Lifter is drawn: its arms up with the block between its hands, or its empty hands resting on the Diver's shoulders. A model without these bones stays as made. */
 final class LifterLook {
     /** The bone the middle of the block is drawn at. */
     static final String LOAD = "load";
     /** The block's edge between the hands, in the model's own blocks: its hands stand nine pixels apart. */
     static final float LOAD_SIZE = 9f / 16f;
     /** Each bone's turn while it carries nothing, in the model file's degrees about x, y and z. */
-    static final Map<String, float[]> FOLDED = Map.of(
-            "arm_l", new float[] {8f, 0f, 121f}, "fore_l", new float[] {0f, 0f, 101f}, "hand_l", new float[] {0f, 0f, -47f},
-            "arm_r", new float[] {8f, 0f, -121f}, "fore_r", new float[] {0f, 0f, -101f}, "hand_r", new float[] {0f, 0f, 47f});
+    static final Map<String, float[]> RESTING = Map.of(
+            "arm_l", new float[] {23.6f, 0f, 58.8f}, "fore_l", new float[] {49.9f, 15.3f, 141.4f}, "hand_l", new float[] {-10.6f, 30f, 69.5f},
+            "arm_r", new float[] {23.6f, 0f, -58.8f}, "fore_r", new float[] {49.9f, -15.3f, -141.4f}, "hand_r", new float[] {-10.6f, -30f, -69.5f});
 
     private LifterLook() {}
 
     /** Whether {@code section} is a Lifter with nothing in its hands. */
-    static boolean folds(ItemStack section) {
+    static boolean rests(ItemStack section) {
         return section.has(ModDataComponents.LIFTER.get()) && Lifters.load(section) == null;
     }
 
-    /** Folds the arms of {@code model}; what is given back puts them as they were. */
-    static Runnable fold(BakedGeoModel model) {
+    /** Rests the hands of {@code model} on the shoulders; what is given back puts them as they were. */
+    static Runnable rest(BakedGeoModel model) {
         List<Runnable> back = new ArrayList<>();
-        FOLDED.forEach((name, turn) -> BoneIndex.bone(model, name).ifPresent(bone -> {
+        RESTING.forEach((name, turn) -> BoneIndex.bone(model, name).ifPresent(bone -> {
             float x = bone.getRotX();
             float y = bone.getRotY();
             float z = bone.getRotZ();

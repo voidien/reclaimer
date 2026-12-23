@@ -152,9 +152,9 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             }
             java.util.List<GeoBone> away = model == null ? java.util.List.of() : away(model, section);
             away.forEach(gone -> gone.setHidden(true));
-            boolean folds = model != null && LifterLook.folds(section);
-            Runnable unfold = folds ? LifterLook.fold(model) : () -> {};
-            shape = folds ? "folded" : away.isEmpty() ? "" : "without_" + away.getFirst().getName();
+            boolean rests = model != null && LifterLook.rests(section);
+            Runnable raise = rests ? LifterLook.rest(model) : () -> {};
+            shape = rests ? "resting" : away.isEmpty() ? "" : "without_" + away.getFirst().getName();
             WakerPose waker = wakerPose(section, partialTick);
             try {
                 drawPart("section", section, socket, BodyRenderer.isGhost(socket), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
@@ -166,7 +166,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             } finally {
                 shape = "";
                 sectionModel = "";
-                unfold.run();
+                raise.run();
                 atRest(waker);
                 away.forEach(gone -> gone.setHidden(false));
             }
