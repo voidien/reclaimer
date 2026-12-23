@@ -1661,6 +1661,65 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * Who gets up from a ship under way is given its speed only where they go by their own speed: a body with its thrusters off drifts on at it,
+     * one that vanilla moves (a walker on a deck over ruined Earth, here a creative body without thrusters) is left as it is, as Sable carries it
+     * at the deck's speed already, and the server's side of a flyer is left alone too.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void onlyABodyThatFliesOrDriftsGetsUpAtTheShipsSpeed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(98_500, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            var settings = com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS;
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            com.voidreclaimer.ship.HelmBlockEntity helm = null;
+            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                helm = space.getBlockEntity(p) instanceof com.voidreclaimer.ship.HelmBlockEntity found ? found : helm;
+            }
+            com.voidreclaimer.ship.HelmBlockEntity chair = helm;
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -10), new org.joml.Vector3d());
+            Vec3[] up = new Vec3[4];
+            boolean[] drifts = new boolean[2];
+            helper.startSequence().thenExecuteFor(25, () -> com.voidreclaimer.flight.ShipFrame.tick(player, true)).thenExecute(() -> {
+                player.setData(settings, player.getData(settings).withThrustersOff(true));
+                up[0] = getUp(player, true);
+                drifts[0] = com.voidreclaimer.space.hold.Drift.isDrifting(player);
+                com.voidreclaimer.space.hold.Drift.stop(player);
+                player.setData(settings, player.getData(settings).withThrustersOff(false));
+                chair.seat(player);
+                com.voidreclaimer.flight.ShipFrame.tick(player, true);
+                up[1] = getUp(player, false);
+                chair.seat(player);
+                com.voidreclaimer.flight.ShipFrame.tick(player, true);
+                player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                player.setData(settings, player.getData(settings).withCreativeThrusters(false));
+                up[2] = getUp(player, true);
+                drifts[1] = com.voidreclaimer.space.hold.Drift.isDrifting(player);
+                com.voidreclaimer.flight.ShipFrame.serverMoved(player, false, false, false);
+                up[3] = player.getDeltaMovement().scale(20.0);
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertTrue(up[0].z < -5.0 && drifts[0], "with its thrusters off a pilot gets up at " + up[0] + " b/s, drifting " + drifts[0]);
+                helper.assertTrue(up[1].lengthSqr() == 0.0, "the server gave a flyer the speed " + up[1] + ", which is its client's to hold");
+                helper.assertTrue(up[2].lengthSqr() == 0.0 && !drifts[1], "a body vanilla moves gets up at " + up[2] + " b/s on top of the deck's carry");
+                helper.assertTrue(up[3].lengthSqr() == 0.0, "a teleport gave a body vanilla moves " + up[3] + " b/s");
+                helper.succeed();
+            });
+        }));
+    }
+
+    /** Gets {@code player} up as vanilla does, at no speed, and gives the speed in blocks a second a tick of its frame leaves it. */
+    private static Vec3 getUp(ServerPlayer player, boolean own) {
+        player.stopRiding();
+        player.setDeltaMovement(Vec3.ZERO);
+        com.voidreclaimer.flight.ShipFrame.tick(player, own);
+        return player.getDeltaMovement().scale(20.0);
+    }
+
+    /**
      * A body keeping up with a ship goes at the ship's speed, and what it reports when it touches the hull is that speed. The server's hull has
      * moved on from where the client drew it, and finding none ahead must not make that a crash at the ship's whole speed.
      */
