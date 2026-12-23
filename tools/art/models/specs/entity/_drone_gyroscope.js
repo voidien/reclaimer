@@ -20,6 +20,7 @@ module.exports = tier => {
       m.bone("mount_storage", "yoke", v3([-15.3, Y + 1.3, 0]));
       m.bone("mount_lamps", "yoke", v3([0, Y - 11.7, -2]), [-90, 0, 0]);
       m.bone("mount_tool", "arm", v3([0, Y - 17.35, -2.2]));
+      m.bone("mount_tool_2", "arm", v3([1.85, Y - 13.9, 0]), [0, 0, -90]); // the claw's second tool lies on the arm's side
       src.cubes.forEach((c, id) => {
         if (c.tex || c.tier && c.tier !== tier || c.fit > 0) return;
         const e = (id * 7 % 11) * 0.011 + (APART[id] || 0), o = c.o.map(v => (v - e) * F), size = c.size.map(v => (v + 2 * e) * F), bone = src.bones[c.bone].name, mid = c.o[0] + c.size[0] / 2;
