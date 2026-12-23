@@ -386,6 +386,8 @@ block('relic_crossed_chart', 'block/relic_crossed_chart.png', 'a pale star chart
 block('wreck_nav_light', 'block/wreck_nav_light.png', 'a green nav lens in a scorched housing, blinking: two frames, dim and lit')
 block('wreck_emergency_light', 'block/wreck_emergency_light.png', 'a red emergency lens behind a cracked grille, glowing steady')
 block('wreck_sparks', 'block/wreck_sparks.png', 'a torn panel with burnt cables, a few bright yellow sparks')
+block('wreck_door', 'block/wreck_door.png', 'a sealed door from outside: scorched hull plate in two halves with a dark seam between them, a dead red lamp across the seam (a placeholder: relic_hull with the seam and lamp drawn on)', tile='no')
+block('wreck_door_inside', 'block/wreck_door_inside.png', 'the same door from inside: the seam, and a worn brass pull bar on each half (a placeholder: relic_hull with them drawn on)', tile='no')
 block('relic_locker', 'block/relic_locker.png', 'rust orange metal locker door with a heavy latch')
 block('relic_core', 'block/relic_core.png', 'dark housing with a faintly glowing cyan crystal core in the middle')
 block('monolith_stone', 'block/monolith_stone.png', 'smooth black stone with a faint vertical grain, plain, the body of a tall monolith')

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "down": "void_reclaimer:block/relic_casing",
+    "east": "void_reclaimer:block/relic_casing",
+    "north": "void_reclaimer:block/wreck_door",
+    "particle": "void_reclaimer:block/relic_casing",
+    "south": "void_reclaimer:block/wreck_door_inside",
+    "up": "void_reclaimer:block/relic_casing",
+    "west": "void_reclaimer:block/relic_casing"
+  }
+}

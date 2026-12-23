@@ -32,6 +32,7 @@ main aRenamedOtherModsBlockKeepsItsNameOverARestart
 main aSwitchedOffGeneratorOutlivesARestart
 main aDysonTierReachedOutlivesARestart
 main aWaitingDerelictOutlivesARestart
+main aWokenWreckOutlivesARestart
 main aBayCopyOutlivesARestart
 main aStationsDroneWorksOnAfterARestart
 main aBodyCarriedOffIsThereOnceAfterARestart

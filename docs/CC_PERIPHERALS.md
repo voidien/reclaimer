@@ -592,6 +592,13 @@ A plain block, found through the peripheral capability; a door answers from eith
 | `toggle()` | opens it if shut, shuts it if open; false if redstone holds it |
 | `isPowered()` | whether a redstone signal holds it open, which a script can't override |
 
+## Sealed Door (`WreckDoorPeripheral`)
+The door of a locked room in a wreck, a plain block found through the peripheral capability (`void_reclaimer:wreck_door`). A script reads it and can't open it: only waking the wreck does, or a hand from inside.
+
+| Function | Returns |
+|---|---|
+| `isOpen()` | whether it is open; once open it stays open |
+
 ## Sliding Hatch (`SlidingHatchPeripheral`, a `MovingDoorPeripheral`)
 A plain block, found through the peripheral capability. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
 

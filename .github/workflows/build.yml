@@ -283,6 +283,7 @@ jobs:
           - anOldDysonSaveLoadsAtItsCountsTierOverACrash
           - anOldAwayLedgerSaveMovesIntoOneLedgerOverACrash
           - aWaitingDerelictOutlivesARestart
+          - aWokenWreckOutlivesARestart
     steps:
       - uses: actions/checkout@v7
 
