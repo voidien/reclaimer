@@ -100,9 +100,9 @@ public record PlateFamily(Supplier<? extends Block> block, Supplier<? extends Bl
         return shape == PlateShape.STAIRS ? state.setValue(ShapedBlock.FACING, turn.facing()).setValue(ShapedBlock.HALF, turn.half()) : ShapedBlock.lay(state, shape, turn);
     }
 
-    /** {@code shape} as it goes in for a player who places it; stairs and slabs as any do, stairs joined to those beside them. */
+    /** {@code shape} (null for the whole plate) as it goes in for a player who places it; stairs and slabs as any do, stairs joined to those beside them. */
     @Nullable
-    public BlockState placed(BlockPlaceContext context, PlateShape shape) {
+    public BlockState placed(BlockPlaceContext context, @Nullable PlateShape shape) {
         Block as = blockOf(shape);
         return as instanceof ShapedBlock cut ? cut.placed(context, shape) : as.getStateForPlacement(context);
     }

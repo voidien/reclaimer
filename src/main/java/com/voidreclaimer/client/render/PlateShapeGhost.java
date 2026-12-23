@@ -32,8 +32,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
  * The outline of the shape a hull plate would go in as, where the player aims (hull-shape-wheel): with a shape picked on the wheel, a slope or a
- * corner shows which way round it will lie before the plate is spent. Nothing for whole blocks, whose place the game's own outline tells. A trim
- * in hand shows the strip a click would add.
+ * corner shows which way round it will lie before the plate is spent. A whole plate shows its cube: the game's own outline is black and marks the
+ * block aimed at, and on dark hull in space neither it nor the side of the block can be made out. A trim in hand shows the strip a click would add.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class PlateShapeGhost {
@@ -59,21 +59,20 @@ public final class PlateShapeGhost {
         FrameCost.end(FrameCost.PLATE_SHAPE_GHOST_STAGE, started);
     }
 
-    /** Where the plate in {@code mc}'s player's hand would go and as what; null when it would go nowhere or whole. */
+    /** Where the plate in {@code mc}'s player's hand would go and as what; null when it would go nowhere. */
     @Nullable
     private static Map.Entry<BlockPos, BlockState> next(Minecraft mc) {
-        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui || PlateShapeChoice.client() == null
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui
                 || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             return null;
         }
         PlateItem plate = PlateItem.held(mc.player);
-        PlateShape shape = plate == null ? null : plate.family().next(PlateShapeChoice.client());
-        if (shape == null || !mc.player.mayBuild()) {
+        if (plate == null || !mc.player.mayBuild()) {
             return null;
         }
         InteractionHand hand = mc.player.getMainHandItem().getItem() == plate ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         BlockPlaceContext context = new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit);
-        BlockState state = context.canPlace() ? plate.family().placed(context, shape) : null;
+        BlockState state = context.canPlace() ? plate.family().placed(context, plate.family().next(PlateShapeChoice.client())) : null;
         return state == null ? null : Map.entry(context.getClickedPos(), state);
     }
 
@@ -91,7 +90,7 @@ public final class PlateShapeGhost {
         BlockState state = next.getValue();
         PlateShape shape = ShapedBlock.shape(state);
         if (shape == null) {
-            // Stairs, a block of their own: as they join those beside them.
+            // The whole plate's cube, or stairs, a block of their own: as they join those beside them.
             outline(event, mc, pos, STRIPS.computeIfAbsent(state.getShape(mc.level, pos), PlateShapeGhost::edges), RED, GREEN, BLUE);
             return;
         }
