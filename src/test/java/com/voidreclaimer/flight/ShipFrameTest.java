@@ -249,6 +249,18 @@ class ShipFrameTest {
     }
 
     @Test
+    void onlyAPilotStillByTheirVesselLeavesWithItsSpeed() {
+        java.util.UUID ship = new java.util.UUID(1, 2);
+        assertTrue(ShipFrame.leftSeat(ship, false, false, false, ship), "got up beside the vessel");
+        assertFalse(ShipFrame.leftSeat(null, false, false, false, ship), "sat at no Helm");
+        assertFalse(ShipFrame.leftSeat(ship, true, false, false, ship), "still in a seat");
+        assertFalse(ShipFrame.leftSeat(ship, false, true, false, ship), "held in a frame, which has its speed");
+        assertFalse(ShipFrame.leftSeat(ship, false, false, true, ship), "a catch-up's carry gives the speed itself");
+        assertFalse(ShipFrame.leftSeat(ship, false, false, false, null), "moved out of the vessel's reach");
+        assertFalse(ShipFrame.leftSeat(ship, false, false, false, new java.util.UUID(3, 4)), "beside another vessel");
+    }
+
+    @Test
     void aTeleportIsInTheFrameByTheCoastsMiddleThenByTheVessel() {
         Vec3 middle = new Vec3(100.0, 64.0, 0.0);
         assertEquals(30.0, ShipFrame.frameOff(middle, Double.POSITIVE_INFINITY, new Vec3(130.0, 64.0, 0.0)), 1.0e-9,

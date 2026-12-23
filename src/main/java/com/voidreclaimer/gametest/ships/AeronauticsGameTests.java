@@ -1619,6 +1619,48 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * A pilot who gets up from a ship under way keeps its speed, dampener or none, and through the teleport vanilla sends with it: before, they
+     * stood still in the world and the hull ran into them (play run 21, 2026-12-23).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPilotGettingUpKeepsTheShipsSpeed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(99_400, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            ServerPlayer player = pilot(helper, space, pos, com.voidreclaimer.ship.PilotInput.NONE);
+            player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS, player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS).withDampener(false));
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -10), new org.joml.Vector3d());
+            Vec3[] up = new Vec3[3];
+            helper.startSequence().thenExecuteFor(25, () -> com.voidreclaimer.flight.ShipFrame.tick(player, true)).thenExecute(() -> {
+                player.stopRiding();
+                player.setDeltaMovement(Vec3.ZERO);
+                com.voidreclaimer.flight.ShipFrame.tick(player, true);
+                up[0] = player.getDeltaMovement().scale(20.0);
+                player.setDeltaMovement(Vec3.ZERO);
+                com.voidreclaimer.flight.ShipFrame.serverMoved(player, false, false, false);
+                up[1] = player.getDeltaMovement().scale(20.0);
+                up[2] = player.position().subtract(ship.logicalPose().transformPosition(new Vec3(ship.logicalPose().rotationPoint().x(),
+                        ship.logicalPose().rotationPoint().y(), ship.logicalPose().rotationPoint().z())));
+            }).thenExecuteFor(40, () -> {
+                com.voidreclaimer.flight.ShipFrame.tick(player, true);
+                com.voidreclaimer.flight.ThrusterFlight.travel(player);
+            }).thenExecute(() -> {
+                Vec3 off = player.position().subtract(ship.logicalPose().transformPosition(new Vec3(ship.logicalPose().rotationPoint().x(),
+                        ship.logicalPose().rotationPoint().y(), ship.logicalPose().rotationPoint().z())));
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertTrue(up[0].z < -5.0, "getting up from a ship at 10 b/s leaves the pilot at " + up[0] + " b/s");
+                helper.assertTrue(up[1].distanceTo(up[0]) < 0.01, "the teleport after it leaves the pilot at " + up[1] + " b/s, not " + up[0]);
+                helper.assertTrue(off.distanceTo(up[2]) < 1.5, "two seconds on the pilot is " + off + " from the ship's middle, not " + up[2]);
+                helper.succeed();
+            });
+        }));
+    }
+
+    /**
      * A body keeping up with a ship goes at the ship's speed, and what it reports when it touches the hull is that speed. The server's hull has
      * moved on from where the client drew it, and finding none ahead must not make that a crash at the ship's whole speed.
      */

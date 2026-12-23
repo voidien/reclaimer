@@ -96,6 +96,18 @@ public final class ShipFrame {
     @Nullable
     private UUID sableAtPick;
 
+    /** The vessel whose Helm the body sat at last tick, or null: a pilot who gets up leaves with its speed ({@link #leftSeat}). */
+    @Nullable
+    private UUID seatedOn;
+    /** Ticks a pilot who just got up still keeps the vessel's speed through a teleport ({@link #serverMoved}). */
+    private int upLeft;
+
+    /**
+     * For this many ticks after a pilot gets up, a teleport leaves them the vessel's speed: vanilla sends one with the news that the seat is
+     * empty, and one zeroes the speed.
+     */
+    static final int UP_TICKS = 20;
+
     /** The least a picked frame settles by, blocks a tick each tick, for a body whose brake is weak or none: it settles in the end. */
     static final double LEAST_EASE = 0.005;
 
@@ -136,7 +148,37 @@ public final class ShipFrame {
 
     /** Works out this tick's ship and speed. Public for tests, whose players do not tick by themselves. */
     public static void tick(Player player) {
+        tick(player, player.level().isClientSide());
+    }
+
+    /**
+     * As {@link #tick(Player)}. {@code own}: this side holds the body's speed (a player's client), so a pilot who got up since the last tick
+     * is given the vessel's speed where they stand. Vanilla sets a rider's speed to nothing each tick, so a pilot getting up from a ship under
+     * way stood still in the world and the hull ran into them and pushed them out; with the dampener off nothing ever brought them back.
+     * The server keeps no speed for a player, and one set there would lie stale until something read it.
+     */
+    public static void tick(Player player, boolean own) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        UUID seat = frame.seatedOn;
+        work(player, frame);
+        SubLevel at = player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat ? Aboard.heldOrSeated(player) : null;
+        frame.seatedOn = at == null ? null : at.getUniqueId();
+        frame.upLeft = nextCoast(frame.upLeft);
+        if (own && leftSeat(seat, player.isPassenger(), com.voidreclaimer.space.hold.Holds.isHeld(player), frame.carried != null, frame.ship)) {
+            player.setDeltaMovement(frame.speed);
+            frame.upLeft = UP_TICKS;
+        }
+    }
+
+    /**
+     * Whether a body that sat at the Helm of {@code seat} last tick got up and is still by that vessel, its frame now ({@code frame}): not one
+     * in another seat, held in a frame (which has its speed), carried by an orbit catch-up (which gives it), or moved out of reach. Pure.
+     */
+    static boolean leftSeat(@Nullable UUID seat, boolean riding, boolean held, boolean carried, @Nullable UUID frame) {
+        return seat != null && !riding && !held && !carried && seat.equals(frame);
+    }
+
+    private static void work(Player player, ShipFrame frame) {
         Level level = player.level();
         SubLevel aboard = aboard(player, frame);
         boolean steering = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting();
@@ -304,6 +346,8 @@ public final class ShipFrame {
      */
     public static void changedDimension(Player player) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        frame.seatedOn = null;
+        frame.upLeft = 0;
         // A coast outlives the carry after a steer, so it ends here too.
         if (frame.carried != null || settling(frame.coastLeft)) {
             if (frame.carried != null) {
@@ -388,10 +432,11 @@ public final class ShipFrame {
      * {@code flight.shipFrameRange} of the coast's middle while the frame coasts, of the vessel's box after ({@link #frameOff}). In the LAN look a teleport in the coast (vanilla's resend of
      * one the client had not answered yet, 20 ticks after the carry; a relief) left the guest at rest in the world, and the dampener took
      * 25 ticks to win the hull's speed back, by when the tide flung the guest off the deck (rejoin-drift-cause, the fourth cause).
+     * A pilot who just got up ({@link #UP_TICKS}) keeps it the same way.
      */
     public static void serverMoved(Player player, boolean relativeX, boolean relativeY, boolean relativeZ) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
-        if (frame.carried == null && !settling(frame.coastLeft)) {
+        if (frame.carried == null && !settling(frame.coastLeft) && !settling(frame.upLeft)) {
             return;
         }
         // Only a teleport that leaves the body in the frame keeps its speed: one away from it (an admin /tp, a debug scene's, chorus fruit)
