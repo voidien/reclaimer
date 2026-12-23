@@ -337,6 +337,33 @@ class AimControllerTest {
     }
 
     @Test
+    void aLongShipWithJetsAtItsCornersIsLeftNoSlowSpin() {
+        for (int length = 1; length <= 8; length++) {
+            List<ThrustAllocator.Thruster> jets = new java.util.ArrayList<>();
+            for (int side : new int[] {-1, 1}) {
+                for (int end : new int[] {-length, length}) {
+                    jets.add(jet(side, 0, end, 0, 1, 0));
+                    jets.add(jet(side, 0, end, 0, -1, 0));
+                }
+            }
+            Authority authority = Authority.of(jets, FRAME, new Matrix3d().scale(0.01));
+            for (int way : new int[] {-1, 1}) {
+                for (double share = 0.005; share < 1.0; share += 0.005) {
+                    Vector3d spin = new Vector3d(0, 0, way * share * authority.roll() / 20.0);
+                    Vector3d torque = Direct.DEFAULT.torque(FRAME, new Request(keys(""), 0, 0, AHEAD, spin, true, authority, Math.toRadians(30.0)));
+                    boolean opened = java.util.Arrays.stream(ThrustAllocator.throttles(jets, FRAME, new Vector3d(), torque)).anyMatch(t -> t > 0.0);
+                    assertTrue(opened || authority.restSpin(spin, FRAME).lengthSquared() > 0.0, "length " + length + ": nothing stops a roll of " + spin.z);
+                }
+            }
+        }
+    }
+
+    @Test
+    void aSteeredNoseRestsTheRollAlone() {
+        assertEquals(new Vector3d(0, 0, 0.004), STRONG.restRoll(new Vector3d(0.004, 0.004, -0.004), FRAME));
+    }
+
+    @Test
     void aSpinTheJetsCouldNotStopIsKept() {
         assertEquals(new Vector3d(), new Authority(0, 0, 0).restSpin(new Vector3d(0.001, 0.001, 0.001), FRAME), "a ship with no jets was stopped");
         Authority left = Authority.of(List.of(jet(3, 0, 0, 0, 1, 0), jet(-3, 0, 0, 0, -1, 0)), FRAME, new Matrix3d().scale(0.01));

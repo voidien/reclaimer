@@ -1362,8 +1362,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         AimController.Authority authority = AimController.Authority.of(model, frame, ship.getMassTracker().getInverseInertiaTensor(), gyroTurn);
         // The lock holding a ship still, nothing asked of the turn: what is too slow for the jets to answer is taken off here, as the
         // dampener's drift is in the tick above.
-        if (idle && facing == null && levelTo == null) {
-            Vector3d rest = authority.restSpin(spin, frame);
+        // While the look or a script's command steers the nose, only the roll is held still.
+        if (settings.rcsLock() && levelTo == null && !input.turns() && (idle || facing != null || settings.aimSteering())) {
+            Vector3d rest = idle && facing == null ? authority.restSpin(spin, frame) : authority.restRoll(spin, frame);
             RigidBodyHandle body = rest.lengthSquared() > 0.0 ? RigidBodyHandle.of(ship) : null;
             if (body != null && body.isValid()) {
                 spin = new Vector3d(spin).add(rest);
