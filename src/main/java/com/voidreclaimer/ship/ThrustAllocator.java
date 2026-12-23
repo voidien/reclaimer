@@ -41,7 +41,7 @@ public final class ThrustAllocator {
 
     /** Any component of a thruster's contribution below this (as a fraction of the best possible) is treated as none. */
     static final double DEAD_ZONE = 0.05;
-    /** A thruster with this share of the best lever for a turn, or more, counts for that turn in full; with less, in proportion. */
+    /** A thruster with this share of the best lever for a turn, or more, counts for that turn in full; with less, by the square ({@link #leverCount}). */
     static final double LEVER_SHARE = 0.5;
     /** The most {@link TurnHold#cut} goes to: a thruster that pushes along the drift by a ten-thousandth of its push or more is then shut for the turn. */
     static final double MOST_CUT = 1.0e4;
@@ -110,12 +110,24 @@ public final class ThrustAllocator {
             }
         }
         for (int i = 0; i < thrusters.size(); i++) {
-            // A thruster whose push passes close by the centre of mass turns the ship little and shoves it a lot: an engine a hair
+            // A thruster whose push passes close by the axis asked for turns the ship little and shoves it a lot: an engine a hair
             // off the centre line would answer a small turn with its whole force, for the dampener to fight. So a thruster counts
-            // for the turn in full only with at least LEVER_SHARE of the best lever that serves this turn, and for less below that.
-            out[i] = levers[i] > 0.0 && bestLever > 0.0 ? turns[i].dot(torque) * Math.min(1.0, levers[i] / (LEVER_SHARE * bestLever)) : 0.0;
+            // for the turn in full only with at least LEVER_SHARE of the best lever that serves this turn, and for much less below
+            // that. Its lever is counted about the axis asked for alone: one of a pair of engines side by side has a long lever, but
+            // for a yaw, and opened for a pitch by it.
+            out[i] = levers[i] > 0.0 && bestLever > 0.0 ? turns[i].dot(torque) * leverCount(levers[i] * Math.abs(turns[i].dot(asked)) / bestLever) : 0.0;
         }
         return out;
+    }
+
+    /**
+     * How much of a turn a thruster with {@code share} of the best lever takes (0 to 1): all from {@link #LEVER_SHARE} up, and under it by
+     * the square, not in proportion: the turn it gives for its push falls with its lever, and its shove does not. In proportion, main
+     * engines a quarter of a block off the middle opened a sixth at a full pitch, a push the whole ship felt for a turn nobody saw (L86).
+     */
+    static double leverCount(double share) {
+        double part = Math.min(1.0, share / LEVER_SHARE);
+        return part * part;
     }
 
     /** The throttles for {@code wantedForce} (cut to 1 when longer) with each thruster's part of a turn as {@link #turning} gave it, held back by {@code held}. */

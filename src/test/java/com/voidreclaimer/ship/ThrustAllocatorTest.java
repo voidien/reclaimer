@@ -551,9 +551,21 @@ class ThrustAllocatorTest {
 
     @Test
     void aThrusterWithHalfTheBestLeverCountsInFull() {
-        // Jets pushing down at 3 blocks and at 1.5 blocks ahead of the centre: both take the whole of a nose-down turn. One at 0.75 takes half.
+        // Jets pushing down at 3 blocks and at 1.5 blocks ahead of the centre: both take the whole of a nose-down turn. One at 0.75 takes a quarter.
         List<Thruster> jets = List.of(at(0, 0, -3, 0, -1, 0), at(0, 0, -1.5, 0, -1, 0), at(0, 0, -0.75, 0, -1, 0));
-        assertArrayEquals(new double[] {0.4, 0.4, 0.2}, ThrustAllocator.throttles(jets, FRAME, new Vector3d(), new Vector3d(-0.4, 0, 0)), EPS);
+        assertArrayEquals(new double[] {0.4, 0.4, 0.1}, ThrustAllocator.throttles(jets, FRAME, new Vector3d(), new Vector3d(-0.4, 0, 0)), EPS);
+    }
+
+    @Test
+    void aFullPitchLeavesMainEnginesNearTheMiddleShut() {
+        // L86: a pair of main engines a quarter of a block over the middle, jets three blocks out: they opened a sixth and shoved the ship ahead.
+        List<Thruster> ship = List.of(new Thruster(new Vector3d(1, 0.25, 3), new Vector3d(0, 0, -1), 1000), new Thruster(new Vector3d(-1, 0.25, 3), new Vector3d(0, 0, -1), 1000),
+                at(0, 0, -3, 0, -1, 0), at(0, 0, 3, 0, 1, 0));
+        assertArrayEquals(new double[] {0, 0, 1, 1}, ThrustAllocator.throttles(ship, FRAME, new Vector3d(), new Vector3d(-1, 0, 0)), EPS);
+        // With the forward key held they give the key's push, no less for the turn.
+        double[] forward = ThrustAllocator.throttles(ship, FRAME, new Vector3d(0, 0, -1), new Vector3d(-1, 0, 0));
+        assertEquals(1.0, forward[0], EPS);
+        assertEquals(1.0, forward[1], EPS);
     }
 
     @Test
