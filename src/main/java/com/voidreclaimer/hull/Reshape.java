@@ -1,5 +1,6 @@
 package com.voidreclaimer.hull;
 
+import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.body.MayBuild;
 import com.voidreclaimer.ship.motion.ClickRewind;
 import javax.annotation.Nullable;
@@ -24,9 +25,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * Gives a hull plate that is already placed another {@link PlateShape} (the owner's answer n1222b-q-pick of 2026-12-22: the same wheel
- * reshapes a placed plate); a wired plate, a lamp or a window too. It costs nothing and gives nothing back, for every shape is one plate. Its wear stays, and picking the shape it
+ * reshapes a placed plate); a wired plate, a lamp or a window too. It costs nothing and gives nothing back, for every shape is one plate, but for a crafted slab, half of one (n1223a-slab-cell).
+ * Its wear stays, and picking the shape it
  * has turns it to its next way round. The grade's stairs are one of its
- * shapes (made of a plate or more, so none is gained); a slab, half a plate, is a block of its own and is left alone.
+ * shapes (made of a plate or more, so none is gained). A plate made a slab becomes the crafted slab, and its other half comes back as a second one (the
+ * owner's answer of 2026-12-23); a placed crafted slab only turns, for half a plate makes nothing else, and two in one place are a whole plate.
  */
 public final class Reshape {
     private Reshape() {}
@@ -39,7 +42,7 @@ public final class Reshape {
     public static BlockState as(BlockState old, PlateFamily family, @Nullable PlateShape shape, Direction face, Direction look, Vec3 hit) {
         PlateShape was = family.shapeOf(old);
         if (shape == was) {
-            return shape == null ? old : PlateFamily.lay(old, shape, ShapedBlock.turn(old).next(shape));
+            return shape == null ? old : PlateFamily.lay(old, shape, PlateFamily.turn(old).next(shape));
         }
         BlockState now = family.blockOf(shape).defaultBlockState();
         for (Property<?> property : old.getProperties()) {
@@ -50,13 +53,33 @@ public final class Reshape {
         }
         PlateTurn turn = PlateTurn.placed(shape, face, look, hit);
         if (was != null && was.way() == shape.way()) {
-            turn = new PlateTurn(old.getValue(ShapedBlock.FACING), PlateTurn.hasOtherHalf(shape) ? old.getValue(ShapedBlock.HALF) : Half.BOTTOM);
+            turn = new PlateTurn(PlateFamily.turn(old).facing(), PlateTurn.hasOtherHalf(shape) ? PlateFamily.turn(old).half() : Half.BOTTOM);
         }
         return PlateFamily.lay(now, shape, turn);
     }
 
     private static <T extends Comparable<T>> BlockState copied(BlockState to, BlockState from, Property<T> property) {
         return to.trySetValue(property, from.getValue(property));
+    }
+
+    /** Whether {@code old} made {@code shape} is a whole plate cut in two, one half of it left over. */
+    public static boolean splits(BlockState old, PlateFamily family, @Nullable PlateShape shape) {
+        return family.half(shape) && family.shapeOf(old) != shape;
+    }
+
+    /**
+     * Why {@code old} can't become {@code shape}, whoever asks; null when it can. A crafted slab is half a plate, and a plate so worn that it would
+     * break into scraps is not cut into two slabs, the second of which would be new.
+     */
+    @Nullable
+    public static Component refusal(BlockState old, PlateFamily family, @Nullable PlateShape shape) {
+        if (!family.has(shape)) {
+            return Component.translatable("message.void_reclaimer.plate_shape.not_in", family.block().get().getName());
+        }
+        if (family.half(old) && !family.half(shape)) {
+            return Component.translatable("message.void_reclaimer.plate_shape.half");
+        }
+        return splits(old, family, shape) && BlockWearStage.of(old) > BlockWearStage.WORN ? Component.translatable("message.void_reclaimer.plate_shape.too_worn") : null;
     }
 
     /**
@@ -75,8 +98,9 @@ public final class Reshape {
         if (family == null) {
             return false;
         }
-        if (!family.has(shape)) {
-            player.displayClientMessage(Component.translatable("message.void_reclaimer.plate_shape.not_in", family.block().get().getName()), true);
+        Component refusal = refusal(old, family, shape);
+        if (refusal != null) {
+            player.displayClientMessage(refusal, true);
             return false;
         }
         BlockState now = as(old, family, shape, aim.getDirection(), Turns.look(player, aim), aim.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ()));
@@ -95,10 +119,13 @@ public final class Reshape {
         BlockEntity had = now.is(old.getBlock()) ? null : level.getBlockEntity(pos);
         CompoundTag held = had == null ? null : had.saveWithoutMetadata(level.registryAccess());
         Clearable.tryClear(had); // so that it drops nothing as it goes
-        level.setBlock(pos, now, Block.UPDATE_ALL);
+        boolean changed = level.setBlock(pos, now, Block.UPDATE_ALL);
         if (held != null && level.getBlockEntity(pos) instanceof BlockEntity has) {
             has.loadWithComponents(held, level.registryAccess());
             has.setChanged();
+        }
+        if (changed && splits(old, family, shape)) {
+            PlateSplit.giveOther(player, family);
         }
         SoundType sound = now.getSoundType(level, pos, player);
         level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1f) / 2f, sound.getPitch() * 0.8f);

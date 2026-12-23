@@ -43,6 +43,7 @@ public enum PlateShape implements StringRepresentable {
             (x, y, z) -> x + z >= 16 && y >= 6 && y <= 10),
     /** A wall a quarter of a block thick through the middle; laid on its side, a flat wing. */
     THIN_WALL(Way.UPRIGHT, box(6, 0, 0, 10, 16, 16), (x, y, z) -> x >= 6 && x <= 10),
+    /** Half a block. Of a plain plate the wheel makes the grade's crafted slab, half a plate ({@link PlateFamily#slab}); a shaped plate saved as one stays. */
     SLAB(Way.LEVEL, box(0, 0, 0, 16, 8, 16), (x, y, z) -> y <= 8),
     FLOOR_PANEL(Way.LEVEL, box(0, 0, 0, 16, 4, 16), (x, y, z) -> y <= 4),
     HALF_WALL(Way.AGAINST, box(0, 0, 8, 16, 16, 16), (x, y, z) -> z >= 8),

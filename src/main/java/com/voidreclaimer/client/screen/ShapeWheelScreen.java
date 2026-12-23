@@ -11,6 +11,7 @@ import com.voidreclaimer.hull.PlateFamily;
 import com.voidreclaimer.hull.PlateItem;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.PlateShapeChoice;
+import com.voidreclaimer.hull.Reshape;
 import com.voidreclaimer.hull.ShapedBlock;
 import com.voidreclaimer.network.PlateShapePayload;
 import java.util.List;
@@ -186,7 +187,8 @@ public final class ShapeWheelScreen extends Screen {
             BlockState at = mc.level.getBlockState(aim.getBlockPos());
             PlateFamily placed = PlateFamily.of(at);
             boolean same = placed.shapeOf(at) == shown;
-            Component says = !placed.has(shown) ? Component.translatable("message.void_reclaimer.plate_shape.not_in", placed.block().get().getName()) : Component.translatable(same ? shown == null ? "screen.void_reclaimer.shape_wheel.placed_whole" : "screen.void_reclaimer.shape_wheel.turn"
+            Component refusal = Reshape.refusal(at, placed, shown);
+            Component says = refusal != null ? refusal : Component.translatable(Reshape.splits(at, placed, shown) ? "screen.void_reclaimer.shape_wheel.split" : same ? shown == null ? "screen.void_reclaimer.shape_wheel.placed_whole" : "screen.void_reclaimer.shape_wheel.turn"
                     : "screen.void_reclaimer.shape_wheel.reshape");
             List<FormattedCharSequence> lines = font.split(says, INNER);
             for (int i = 0; i < lines.size(); i++) {
@@ -197,7 +199,7 @@ public final class ShapeWheelScreen extends Screen {
 
     /** The held plate in a shape (null for the whole block), {@code size} pixels, as an item's picture of a block is turned. */
     private void draw(GuiGraphics graphics, @Nullable PlateShape shape, int x, int y, int size) {
-        BlockState state = shape == null ? family.state(null) : family.state(shape).setValue(ShapedBlock.FACING, Direction.EAST);
+        BlockState state = shape == null ? family.state(null) : family.state(shape).trySetValue(ShapedBlock.FACING, Direction.EAST);
         PoseStack poses = graphics.pose();
         poses.pushPose();
         poses.translate(x, y, 100);
