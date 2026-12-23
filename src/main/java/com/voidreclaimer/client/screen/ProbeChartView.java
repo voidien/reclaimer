@@ -76,8 +76,7 @@ final class ProbeChartView {
         graphics.pose().pushPose();
         graphics.pose().translate(0.0f, 0.0f, ABOVE_SLOTS);
         graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), SHADE);
-        // The kit's frame round the chart: drawn first, so the chart covers the frame's inner band and only its rim and circuits show.
-        Kit.frame(graphics, left, top, size, size, Math.min(Kit.MARGIN, MARGIN - 2));
+        Kit.panel(graphics, left, top, size, size, Math.min(Kit.THIN_MARGIN, MARGIN - 2));
         graphics.fill(left, top, left + size, top + size, BACK);
         drawGrid(graphics);
         for (int step = 0; step < RING_STEPS; step++) {

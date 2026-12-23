@@ -39,7 +39,7 @@ class KitLookLintTest {
             at = source.indexOf("Button.builder(", at + 1);
         }
         for (String vanilla : new String[] {"new Button(", "new EditBox(", "Checkbox.builder(", "CycleButton.builder(", "CycleButton.onOffBuilder(",
-                "Kit.BUTTON,"}) {
+                "\"kit/button\"", "\"kit/panel\""}) {
             if (source.contains(vanilla)) {
                 found.add(vanilla);
             }
@@ -68,7 +68,8 @@ class KitLookLintTest {
         assertEquals(List.of("vanilla Button.builder"), offKit("add(Button.builder(label, b -> go()).bounds(0, 0, 20, 20).build());"));
         assertEquals(List.of("new EditBox("), offKit("box = new EditBox(font, 0, 0, 80, 16, label);"));
         assertEquals(List.of("Checkbox.builder("), offKit("Checkbox.builder(label, font).build();"));
-        assertEquals(List.of("Kit.BUTTON,"), offKit("graphics.blitSprite(Kit.BUTTON, x, y, w, h);"));
+        assertEquals(List.of("\"kit/button\""), offKit("graphics.blitSprite(VoidReclaimer.id(\"kit/button\"), x, y, w, h);"));
+        assertEquals(List.of("\"kit/panel\""), offKit("graphics.blitSprite(VoidReclaimer.id(\"kit/panel\"), x, y, w, h);"));
         assertTrue(offKit("add(Button.builder(label, b -> go())\n    .bounds(0, 0, 20, 20).build(KitButton::new));").isEmpty());
         assertTrue(offKit("add(new KitButton(Button.builder(label, b -> go()).bounds(0, 0, 20, 20)));").isEmpty());
         assertTrue(offKit("add(Button.builder(label, b -> {\n    go();\n}).bounds(0, 0, 20, 20).build(KitButton::new));").isEmpty());
