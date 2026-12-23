@@ -182,7 +182,7 @@ public final class BodyAnimatable implements GeoReplacedEntity {
     }
 
     /** A player on their energy; a host with nobody in it is asleep, unless it stands for a player who is only away. */
-    private static boolean lowPower(LivingEntity wearer) {
+    static boolean lowPower(LivingEntity wearer) {
         if (wearer instanceof BodyHost host) {
             return host.role().dormant();
         }
@@ -221,7 +221,7 @@ public final class BodyAnimatable implements GeoReplacedEntity {
     }
 
     /** The wearer's time ({@link WearerClock}): what the poses are held by and what GeckoLib runs the animations on. */
-    private int tick(Entity wearer) {
+    int tick(Entity wearer) {
         return clock.at(wearer, wearer.getId(), wearer.tickCount);
     }
 }
