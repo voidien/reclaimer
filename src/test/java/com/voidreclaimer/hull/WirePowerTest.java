@@ -1,5 +1,6 @@
 package com.voidreclaimer.hull;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -29,6 +30,34 @@ class WirePowerTest {
         assertEquals(RATE, WirePower.offer(2000, RATE));
         assertEquals(0, WirePower.offer(0, RATE));
         assertEquals(0, WirePower.offer(-5, RATE), "never a negative offer");
+    }
+
+    @Test
+    void neighboursGetEqualSharesOfWhatThereIs() {
+        assertArrayEquals(new int[] {100, 100, 100}, WirePower.shares(300, RATE, new int[] {1000, 1000, 1000}, 0), "too little for all: the same to each");
+        assertArrayEquals(new int[] {RATE, RATE}, WirePower.shares(2000, RATE, new int[] {1000, 1000}, 0), "at most the rate to each");
+        assertArrayEquals(new int[] {0, 0}, WirePower.shares(0, RATE, new int[] {1000, 1000}, 0), "nothing from an empty plate");
+        assertArrayEquals(new int[] {0, 0}, WirePower.shares(-5, RATE, new int[] {1000, 1000}, 1), "never a negative share");
+    }
+
+    @Test
+    void whatOneHasNoRoomForGoesToTheOthersEvenly() {
+        assertArrayEquals(new int[] {20, 140, 140}, WirePower.shares(300, RATE, new int[] {20, 1000, 1000}, 0), "a nearly full one takes its 20, the rest is halved");
+        assertArrayEquals(new int[] {0, 300, 0}, WirePower.shares(300, RATE, new int[] {0, 1000, 0}, 0), "the only one with room gets it all");
+        assertArrayEquals(new int[] {5, 7}, WirePower.shares(300, RATE, new int[] {5, 7}, 0), "nobody is given more than it wants");
+    }
+
+    @Test
+    void aTrickleReachesEveryoneInTurn() {
+        assertArrayEquals(new int[] {3, 2, 2}, WirePower.shares(7, RATE, new int[] {9, 9, 9}, 0), "the odd one goes to the first in turn");
+        int[] got = new int[3];
+        for (int turn = 0; turn < 3; turn++) {
+            int[] now = WirePower.shares(1, RATE, new int[] {9, 9, 9}, turn);
+            for (int i = 0; i < 3; i++) {
+                got[i] += now[i];
+            }
+        }
+        assertArrayEquals(new int[] {1, 1, 1}, got, "one unit a step reaches each of three in three steps");
     }
 
     @Test
