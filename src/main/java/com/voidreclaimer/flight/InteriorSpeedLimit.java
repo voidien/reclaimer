@@ -47,7 +47,7 @@ public final class InteriorSpeedLimit {
     }
 
     /** Whether {@code name} is a rock's: a drifting rock, a towed one or a broken-off piece, none of them a vessel or station. */
-    static boolean isRock(@Nullable String name) {
+    public static boolean isRock(@Nullable String name) {
         return DriftingRocks.NAME.equals(name) || AsteroidTugBlockEntity.ROCK_NAME.equals(name) || Fracture.PIECE_NAME.equals(name);
     }
 
