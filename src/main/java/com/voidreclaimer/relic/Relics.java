@@ -163,6 +163,11 @@ public final class Relics {
         return block.state().is(ModBlocks.WRECK_DOOR.get()) ? "locked room door" : null;
     }
 
+    /** {@link #build}, kept for the last few wrecks asked for. */
+    public static List<Placed> blocks(MinecraftServer server, RelicField.Spot spot, Entry entry) {
+        return BUILT.computeIfAbsent(spot.seed() ^ entry.design().hashCode(), key -> build(server, spot, entry));
+    }
+
     /** Every block of a wreck, the same every time for the same spot. */
     public static List<Placed> build(MinecraftServer server, RelicField.Spot spot, Entry entry) {
         RelicDesign design = entry.design();
@@ -320,7 +325,7 @@ public final class Relics {
         }
         Entry entry = designOf(spot, field.distance(spot.at()), designs(level.getLevel()));
         if (entry != null) {
-            write(level, entry, BUILT.computeIfAbsent(spot.seed() ^ entry.design().hashCode(), key -> build(level.getServer(), spot, entry)),
+            write(level, entry, blocks(level.getServer(), spot, entry),
                     at -> at.getX() >> 4 == pos.x && at.getZ() >> 4 == pos.z);
         }
     }

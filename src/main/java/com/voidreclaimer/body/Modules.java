@@ -42,6 +42,21 @@ public final class Modules {
         return player.getMainHandItem().isEmpty() && !com.voidreclaimer.body.lifter.Lifters.carrying(player) ? Parts.toolType(Bodies.activeTool(player)) : null;
     }
 
+    /** Which tool types do something of their own on a right-click: {@link ToolModuleType#use} is overridden. A drill's isn't. Found once a class. */
+    private static final ClassValue<Boolean> HAS_USE = new ClassValue<>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return java.util.Arrays.stream(type.getMethods()).anyMatch(method -> !method.isBridge() && method.getReturnType() == boolean.class
+                    && method.getParameterCount() >= 3 && method.getParameterTypes()[0] == ServerPlayer.class && method.getParameterTypes()[1] == ItemStack.class
+                    && method.getParameterTypes()[2] == boolean.class && method.getDeclaringClass() != ToolModuleType.class);
+        }
+    };
+
+    /** Whether {@code type} takes the use key with an empty hand for itself. */
+    public static boolean hasUse(ToolModuleType type) {
+        return HAS_USE.get(type.getClass());
+    }
+
     public static int naniteRange(Player player) {
         return Nanites.range(Bodies.activeTool(player));
     }

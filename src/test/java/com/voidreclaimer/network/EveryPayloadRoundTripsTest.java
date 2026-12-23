@@ -139,6 +139,7 @@ class EveryPayloadRoundTripsTest {
         s.put("DesignsSeenPayload", () -> new DesignsSeenPayload(List.of(RECIPE, VoidReclaimer.id("mechanical_drill"))));
         s.put("OpenInventoryPayload", OpenInventoryPayload::new);
         s.put("NaniteRangePayload", () -> new NaniteRangePayload(23));
+        s.put("WakerHoldPayload", () -> new WakerHoldPayload(true));
         s.put("TetherRecallPayload", () -> new TetherRecallPayload(true));
         s.put("CoreActionPayload", () -> new CoreActionPayload(AT, true, "Core by the drill"));
         s.put("RespawnChoicePayload", () -> new RespawnChoicePayload(Optional.of(CORE), Optional.of(SHELL)));
@@ -379,6 +380,7 @@ class EveryPayloadRoundTripsTest {
         s.put("ControlSettingAnswerPayload", () -> new ControlSettingAnswerPayload(SPACE, VoidReclaimer.id("gravity_generator/strength"), true,
                 Component.translatable("screen.void_reclaimer.gravity_generator.percent", 40)));
         s.put("NoticePayload", () -> new NoticePayload(Component.literal("Hull breach"), Component.literal("Two blocks gone"), true));
+        s.put("WreckWordsPayload", () -> new WreckWordsPayload(new com.voidreclaimer.relic.WreckWords(Component.literal("The Lots"), Component.literal("Forty seats."), true)));
         s.put("ObjectivesPayload", () -> new ObjectivesPayload(List.of(
                 new ObjectivesPayload.Entry(Component.literal("Gather dust"), Component.literal("Fly into a cloud"), 0.25f, Component.literal("3 of 12")),
                 new ObjectivesPayload.Entry(Component.literal("Build a drill"), Component.literal("Open the replicator"), 0.75f, Component.literal("")))));

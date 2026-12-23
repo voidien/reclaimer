@@ -203,6 +203,8 @@ item(G, 'lifter_pack', 'two jointed mechanical arms on a hinge block holding a w
      "Placeholder icon, the pack drawn small with a crate in its hands.")
 item(G, 'crew_pack', 'small rust and dark iron locker with brass doors and a cyan lamp, a short mast on it with a ring aerial (item icon of a body part)',
      'Placeholder icon, the model drawn small.')
+item(G, 'waker_pack', 'upright copper coil in a dark iron frame with a brass ring on top, a jointed iron boom beside it ending in a two-pronged contact with a cyan spark (item icon of a body part)',
+     "Placeholder icon, the model's coil and boom drawn small.")
 
 # ---------- items: raw materials and intermediates ----------
 G = 'Materials'

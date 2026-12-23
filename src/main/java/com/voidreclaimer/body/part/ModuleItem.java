@@ -71,7 +71,7 @@ public class ModuleItem extends Item {
                 .withStyle(ChatFormatting.GOLD)));
     }
 
-    static String fmt(float value) {
+    public static String fmt(float value) {
         return value == Math.rint(value) ? String.valueOf((int) value) : String.format(Locale.ROOT, "%.2f", value);
     }
 }

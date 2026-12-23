@@ -33,6 +33,7 @@ main aSwitchedOffGeneratorOutlivesARestart
 main aDysonTierReachedOutlivesARestart
 main aWaitingDerelictOutlivesARestart
 main aWokenWreckOutlivesARestart
+main aWokenWrecksLightsOutliveARestart
 main aBayCopyOutlivesARestart
 main aStationsDroneWorksOnAfterARestart
 main aBodyCarriedOffIsThereOnceAfterARestart
