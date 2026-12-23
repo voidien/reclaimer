@@ -7,6 +7,118 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-22: 107 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1221j-da-bay-no-helm-line) Decided alone: the Repair Bay tells a vessel with no Helm to break a frame block instead of to thrust.
+- (n1221j-da-blueprint-queue-once) Decided alone: the words Queue missing says when it queues less than is missing, or nothing.
+- `n1221i-da-cc-collect-tank-words` (decided alone): the wording of the two new refusals.
+- `n1221i-cc-collect-tank-partial` (question, built as recommended): a tank position given with only one or two of its numbers is an error, not ignored.
+- (n1221j-da-client-options-seed) Decided alone: the test client copies missing options, and the ship script asks for changed pictures to be looked at before they are accepted.
+- `n1221i-da-debug-tickets-words` (decided alone): the wording and order of the `debug tickets` lines.
+- (n1221j-da-discovery-list-now) Decided alone: `debug discovery list` says where each run is now beside where it was planned.
+- (n1221i-dust-pour-pipe) An open Create pipe end now pours dust into the world, a bucket (10 dust) at a time as one still pool of its kind, and drains it back; before, it let none out (your n1221c answer), which n1221h's "all eight, dust included" replaces.
+- (n1221i-dust-pour-still) A dust pool never spreads or falls, on Earth too: dust is a powder held where it was let out.
+- (n1221i-dust-pour-cc) A pool has no CC peripheral (a line under "Blocks with no peripheral"): a computer moves dust through a pump into a Dust Tank and reads it there.
+- (n1221i-dust-pour-name) The pool's block is named "Dust" (id `void_reclaimer:dust`, the fluid's own id).
+- (n1221i-dust-pour-hose) A Create hose pulley neither pours dust nor drains a dust pool; an open pipe end does both.
+- (n1221j-ferry-tank-gesture) A Dust Tank used first on a drone is a collector's tank, and a second tank turns the pair into a ferry. Default: as built, no new key or mode.
+- (n1221i-fluid-blocks-field) A Gravity Generator's upright field counts as gravity: our fluids poured inside one flow as on Earth; a field that is not upright (a sideways or point pull) is still zero-G for them, as for everything else that asks `ZeroGravity.isZeroG`.
+- (n1221i-fluid-blocks-flowing) In zero-G a flowing block of ours drains away (at its next fluid tick or a random tick) rather than staying: nothing feeds it there, and a still flowing block could never be taken back up by a bucket. Sources always stay.
+- (n1221i-fluid-blocks-pipe) Create's open pipe end now pours our fluids into the world as source blocks and drains them back, as it does water, where before it poured them into nothing; a pipe left open into space now leaves blocks there.
+- (n1221i-fluid-blocks-sounds) The buckets of our fluids play water's fill and empty sounds (they played none).
+- (n1221i-fluid-blocks-gases) On Earth the two gases (Oxygen, Hydrogen) flow down like water too, as the answer said for all seven; NeoForge does not turn a light fluid's flow upward.
+- `n1221i-fluid-touch-numbers` (question, built as recommended): coolant keeps 0.8 of the speed a tick and chills at half powder snow's pace; slurry keeps honey's 0.4.
+- `n1221i-fluid-nebulite-fire` (question, built as recommended): Nebulite Propellant beside fire or lava becomes fire, block by block; it does not explode.
+- (n1221i-gas-shimmer-alpha) A poured gas is drawn at alpha 0x60 of 255 (about 38%), each block lightened toward white by 0 to 35% by its position; liquids unchanged.
+- (n1221i-gas-shimmer-glints) The shimmer's movement is water's own moving texture under the tint plus faint glints (half-size dust motes of the gas's colour) near the player; a tint that changed with time would need every chunk with gas in it redrawn each few ticks, so it is not done.
+- (n1221i-gas-shimmer-tanks) Tanks, pipes and basins draw the gases as before, in their plain tint: only the world block is see-through.
+- (n1221k-q-portal-shells-drones) A parked shell or a Helper Drone aboard a ship stays behind when the ship crosses the Atmospheric Portal, and nobody is told. Left as it is (known issue `portal-leaves-shells-drones`) until the owner picks: take them along, or turn the ship back with a line.
+- `n1221i-da-entity-delay-knob` (decided alone): a new `--entity-delay N` knob for `tools/gametest.sh`, apart from `--chunk-delay`, so the weekly slow-chunks run keeps its meaning.
+- (n1221j-da-vrphoto-still) Decided alone: the look check holds bodies still with a new debug command, `/vrphoto still true|false`.
+- (n1221j-da-portal-joined-parts) The Atmospheric Portal turns back a ship that a swivel bearing, rope, spring or docking connector joins to another hull, rather than crossing without that hull. Default taken: turn it back.
+- (n1221j-da-portal-moving-parts) A vessel's moving parts are set down at rest when it crosses the Atmospheric Portal, rather than the crossing being refused until the pilot stops them. Default taken: set down.
+- `n1221i-replicator-any-ship` (question, built as recommended): any ship's tanks within range pay, not only the ship the body stands on, as a tank in the world pays whoever's it is.
+- `n1221i-station-drones-count` (already on the page): this changes "nearest first" to "kept before first, then nearest"; the row's text says so.
+- `n1221i-station-drones-count` (question, built as recommended): how a core counts its drones against `station.loadedChunks`: a tank drone and a miner 2 chunks each (its point's chunk and its own), a ferry with a Cored source 1, nearest first (ties by id); a drone that does not fit under the cap is not kept, and the cap is never exceeded.
+- (n1221j-storm-on-earth) The addon's storm still pushes a flying body on ruined Earth, blows gusts and plays its wind there, also with the Climate Shield up ("The storms are over"). Default taken: only the push on foot is gone.
+- (n1221j-da-tickets-drones) Decided alone: `debug tickets` says how many drones each Station Core keeps working and names the ones left out.
+- (n1222y-q-bay-let-go-reason) the event's reason for a press of the button. Built: `COMPUTER`, the same as `stop()`. Another: a reason of its own (`PLAYER`), which adds a value to the API's fixed set. Recommended: keep.
+- (n1222y-da-bay-no-helm-words) "No Helm: press Let go" in place of "No Helm: break a frame block" (breaking a frame block still frees it).
+- (n1222y-q-colossus-dock-core) A Mech needs a Core Mk III to ride in a Colossus, the rule every dock pair has. Default taken: the same rule, so the Mk II Mech is refused.
+- (n1222y-q-colossus-dock-mass) A basic Mech aboard a basic Colossus weighs 12.7 on a mass budget of 12, so the two fly about 5% over it, a little slower and thirstier, and a half turn takes about 4.7 s where the Colossus alone takes 3. Default taken: no number changed. The other choices: a budget of 13 or 14 for the Colossus, or less of a docked body's mass counted (in every pair).
+- (n1221q-da-core-relay-say-kept) The Station Core, Station Anchor and Link Relay use the Fabricator's line "N kept for a missing mod", in yellow, after their other station lines. Default taken: the same words, no new ones.
+- (n1222y-q-diver-walk-speed) The Diver walks and runs at a player's usual speeds, which on such short legs is a quick patter of about six steps a second. A size class pace of about 0.7 would make it a slow, heavy waddle. Built: the usual speeds. Recommended: 0.7, set when the Diver gets its size class, with the walk made again for it.
+- (n1222y-q-diver-paint-plates) Paint covers the barrel, the cuffs, the shins and the back of the helmet: about 20% of what is seen on the clean suit and 15% on the salvaged one, where rust shows through. Recommended: keep.
+- (n1222y-q-diver-socket-names) The Diver's sections are named suit, helmet, left and right arm, leg and tank, and pack. Saves will hold these names once it has a chassis. Recommended: keep.
+- (n1222y-q-diver-core-shows) With the helmet off, the lit core stays on its neck, so the body never looks dead. Recommended: keep.
+- (n1222y-q-diver-both-arms-work) A working tool moves both arms by turns, since either mitt may hold it, so with one tool the empty mitt moves too. Recommended: keep until a look in the game.
+- (n1222y-da-kit-coat-and-rig) The model kit can write a paint layer and a body's rig file from a spec. Recommended: keep.
+- (n1222y-q-dust-bucket-name) The bucket's name. Built: "Dust Bucket (Metallic)", "Dust Bucket (Comet Dust)". Choices: keep that (recommended: it reads right for every kind, a pack's too); or "Metallic Dust Bucket", which gives "Comet Dust Dust Bucket" unless that kind is renamed. It is in no shared `c:buckets/` tag, as the dust fluid is in none.
+- (n1222y-q-dust-bucket-icon) The icon. Built: the placeholder above. Choices: keep it until the next art batch, then a drawn two-layer icon (recommended); or keep it for good.
+- (n1222y-q-dust-bucket-dispenser) A dispenser and a pool of dust. Built: a dispenser with an iron bucket leaves the pool alone, and one with a Dust Bucket drops the item. Choices: keep that (recommended, a hose pulley already automates both); or teach the dispenser both.
+- (n1222y-da-dust-tank-click) Decided alone: a click with any fluid container on a Dust Tank ends at the tank, moved or not, as on a Spout.
+- (n1222y-da-first-vessel-page) Decided alone: the words of the "First vessel" page, its place before the Helm's page, and the Station Anchor named before the Physics Assembler.
+- (n1222y-da-helm-next-step) Decided alone: the Helm's goggles line for a Helm not on a vessel, and "join the hull with a Station Anchor" in its tooltip.
+- (n1222y-q-glue-in-space) No glue can be made in deep space, so the Physics Assembler joins nothing there but itself and one block. Default taken: nothing changed, the page says what glue is made of. Recommended: a Fabricator recipe for Super Glue from Carbon and Ice dust and iron.
+- (n1221q-da-fit-modules) The debug command that fits modules in turn can go through all of them, not only those with no model.
+- (n1222y-q-fluid-sideways) Which way does a pool flow in a wall's or a point's field? Built: down the world's down, as in normal gravity. Choices: keep that (recommended: vanilla's fluid flow, drawing and Create's pulleys all know only down); or keep still in a field that is not near upright, as before this change.
+- (n1222y-da-held-fluids) Decided alone: at most 4,096 held blocks a level are woken at once when a field comes on; any past that wake at a random tick, within a few minutes.
+- (n1222y-q-helm-buffer) A Helm holds 1,000 FE of its own for charging, 33 seconds of it, and keeps it in the save. Default taken: a small buffer, as every ship block has.
+- (n1222y-q-charge-sun) A Helm makes up what sunlight does not give, to its own rate, and does not add to it. Default taken: no adding.
+- (n1222y-da-charge-mark) Decided alone: while a block charges the body, a small "+" stands on the energy cell that fills next, and the Helm's goggles say "Charging its pilot" or "No power to charge a pilot".
+- (n1222y-q-helm-cc) The Helm's new computer functions are `getEnergy`, `getEnergyCapacity` and `getPilotCharge` (energy a second at its last look). Default taken: those three names.
+- (n1222y-da-hose-limits) Decided alone: dust is never bottomless for a hose pulley and is never swallowed by a big lake of it, whatever Create's config says, since either would make or lose dust.
+- (n1222y-q-knight-lean) The knight leans 8 degrees ahead and 10 to the side at speed (today's Mech 22 and 16), because the lean tips the feet into the ground on foot; the flying poses are tilted themselves.
+- (n1222y-q-knight-shield) It keeps the shield of the page on its left arm and leaves the lance out, for its hands hold tools.
+- (n1222y-q-knight-paint) Paint covers the cape's plates, the shoulders, the skirt and the shield; on Mk I copper patches and a tenth of the texels stay rusty.
+- (n1222y-q-knight-mounts) One back thruster sits between the pack's two nozzles, and both forearm tools stand on the front of the forearm (the page had a pair, and the right one on the outside).
+- (n1222y-q-light-ion-tier) The Light Ion Drive is tier 3, so a Mech needs a Core Mk III for it. Tier 2 would let it go on the Mech's own Mk II core. Recommended: keep tier 3.
+- (n1222y-q-light-ion-price) 45 Silicate became 46, and the dust is what it costs with no components, as the Ion Drive's is. Recommended: keep it.
+- (n1222y-q-light-ion-big) On a Frigate, Shuttle, Titan or Colossus the size's limit of 40 holds, so there this module gives the same top speed as the dearer Ion Drive for half the push. Recommended: leave it; the Ion Drive keeps twice the push.
+- (n1222y-q-light-ion-art) The new model and icon went in as made. Recommended: keep them.
+- (n1222y-q-mech-boots-reach) **The Mech's Mag Boots reach 3.125 blocks, down from 3.75.** The reach is the Drone's 1.25 times the body's size, so it shrank with the Mech. Taken: the rule as it is.
+- (n1222y-da-mech-boots-words) **The boots' config tooltip says "a Mech two and a half times as far"**, where it said three times.
+- (n1221q-da-model-kit) The kit and the specs live in the repo, so a model can be changed later from its source; only the exported files would have been the other way.
+- (n1221q-q-models-in) These nine block models went in as graded ready; tick any that should come out or change.
+- (n1221q-q-models-in) These models went in as graded ready; tick any that should come out or change.
+- (n1221q-q-models-in) These models went in as graded ready; tick any that should come out or change.
+- (n1221q-q-models-in) These models went in as graded ready; tick any that should come out or change.
+- (n1221q-q-models-in) These models went in as graded ready; tick any that should come out or change.
+- (n1221q-q-models-in) These models went in as graded ready; tick any that should come out or change.
+- (n1221q-q-models-in) These models went in as graded ready; tick any that should come out or change.
+- (n1222y-q-uplink-milestone) The Uplink Module fits a Mech but its recipe still opens at Starship. Default taken: the milestone is unchanged; the other choice is Expansion, beside the Uplink Seat.
+- (n1222y-da-unknown-size) A module of a size class that is not loaded is refused with its own words and warned of at start-up; one already fitted stays and works.
+- (n1222y-da-perf-bodies) The scene `perf_parked` became `perf_bodies`, with five Colossi and three Mechs standing, since nothing that stays in the mod parks. The other way is to drop the scene.
+- (n1222y-da-camcheck-colossus) The camera check's sweep runs as a Drone and a Colossus, and its case of a parked body let go is gone. The other way is to load the test pack in a test client, so it can still park a body.
+- (n1222y-da-colossus-exhibit) The showcase has a Colossus exhibit where the Frigate, Shuttle and Titan stood. The other way is to leave the place empty until the new bodies come.
+- (n1222y-q-trim-look) The trims on today's Mech use the models that were there: the Brass Trim is a loose frame of posts round the torso with a pale strip across the hips, and the crown is small, behind the sensors. Default taken: worn as they are until the knight's rig sets its own places; the other choice is new trim models now.
+- (n1222y-da-milestone-icons) The Starship advancement shows a Helm and Dyson tier 3 a Jump Drive.
+- (n1222y-da-trim-words) The trims say "Cosmetic, for a Mech."; a body that refuses one says "This body has nowhere to wear that. A Mech does." The Diver is added to both when it exists.
+- (n1222y-da-core-words) Core Mk III "Runs tier 3 parts, the Colossus's among them."; Core Mk IV "Runs tier 4 parts, such as Hull Plating Mk III. The core that stores the most energy." (it said "the Titan's. The best core.").
+- (n1222y-q-pad-order) With little power, the bodies on a pad are charged before its drones. Default taken: the body first, since a player is standing there waiting for it.
+- (n1222y-q-pad-parked) A parked Remote Shell left on a pad is charged at the same rate and price as a body in use. Default taken: yes.
+- (n1222y-da-pad-lines) Decided alone: the pad says "Charging the body on it" or "No power to charge the body on it", and its tooltip and Ponder scene name the body too.
+- (n1222y-q-pad-cc) The pad's new computer function is `getBodiesCharging`, the number of bodies it charged at its last look. Default taken: that name.
+- (n1222y-da-portal-frame-words) The Portal Frame's text gives the least ring and says "bigger for a vessel", with no example size. The other choice is an example ("a small ship needs about 12 by 6").
+- (n1222y-q-portal-ship-word) The message says "in a ship" where every other text calls a block ship a vessel (`ShipWordsTest`, `docs/design/ui.md`, "Names"). Default taken: the message exactly as asked, let through by name in that test. The other choice is "or in a vessel". Either way the line promises more than the rule gives: a vessel does not carry a Colossus down, it crosses and leaves the Colossus behind, so "in a ship" is true only after changing to a smaller body. A third choice is to end at "Go down in a smaller one."
+- (n1222y-da-portal-left-behind) A too-big body whose vessel crosses without it has a line of its own, in the chat, since the pane writes its own line on the action bar every tick the body is in it. The other choice is the action bar.
+- (n1222r-da-rd-looks-defaults) The RD tool now uses the trials' recipe for icons and machine blocks unless a row or `--image-tier` says otherwise, drops the shared style words from those prompts, and brings a block to 12 colours of the style guide's block palette. Undo: `--image-tier plus`, or change `docs/art/looks.json`.
+- (n1222r-da-rd-looks-skip) A prompt with a refused word is left out and named while the other rows go on, instead of stopping the whole run.
+- (n1222y-q-relay-design) The Relay is the dish mast, of four designs drawn: keep it, or take the phased panels, the hoop stack or the umbrella dish.
+- (n1222y-q-relay-tall) The mast is two blocks tall while the block is one, and always points up, so something built on top of a Relay stands in it: keep it, or a mast one block tall.
+- (n1222y-q-seat-wake-look) which way you look on waking from a seat. Built: the way the seat faces. Another: the way you looked when you left, as before, with only the sitter turned. Recommended: keep.
+- (n1222y-q-seat-get-facing) the computer call `getFacing()` on the seat (a side's name, in the vessel's own frame aboard one), named as the Station Camera's is. Recommended: keep.
+- (n1222y-q-shield-cell-energy) the body energy two cells take in a Fabricator. Built: 90, what the Replicator spends in its 60 seconds. Others: 200, as the Jump Drive takes; 60, as a Superconductor. Recommended: keep.
+- `n1221r-q-shulker-storage`: shulker boxes count as linked storage now (`#void_reclaimer:linked_storage` names `#minecraft:shulker_boxes`). The design doc has said so since the links were built, but the tag named a block tag that does not exist, so no box ever counted. Taken as a bug fix; the other way is to leave them out and correct the doc. A pack can leave them out with `#void_reclaimer:not_linked`.
+- (n1221r-q-label-cc) **What a computer may call on a Storage Label:** `getFilter`, `setFilter(item)`, `clearFilter`, `isOverflow` and `setOverflow(boolean)`. While a real Create filter is in the slot, `setFilter` and `clearFilter` return false instead of raising an error. Taken because scripts can test the answer without `pcall`.
+- (n1221r-q-label-saved) **What a Storage Label saves:** the filter as Create saves it, the overflow mark in the block state, and a filter that can't be read under `kept_filter`. Taken because assembly, docking and blueprints already carry a block's state.
+- (n1221r-q-label-art) **The two placeholder textures:** a dark steel plate with a cyan rim, and the same with a brass rim for overflow, drawn by hand to the look you described. Taken until real art replaces them.
+- `n1221r-q-own-side-first`: with a vessel docked, the station's own containers are gone through in every step before any of the vessel's, so iron goes into the station's empty chest rather than into the visitor's chest that already holds iron; and a Fabricator aboard the vessel fills the vessel's containers first. The answer said "the station's own containers first"; the other reading is own first only between two containers that both hold the item.
+- (n1221r-q-undock-mech-lag) A Mech undocked on a moving deck stands one tick of the deck's travel behind where it was left: 0.22 blocks at 4.5 blocks a second, 3 at 60, 10 at 200, with nothing checked between, and it probably shoves the Drone. Default taken: leave the lag, as a shell hopped out of has it. The other choice: stand it on the deck at once.
+- (n1221q-da-uplink-wake-wait) A body woken before its ship is loaded waits for it as long as a held body does (`SavedHold.WAIT_UNLOADED`, 600 ticks), and is left as it woke once it has moved 0.05 blocks, the wake's own line. Default taken: both numbers reused, none new.
+
 ## Moved 2026-12-21: 16 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
