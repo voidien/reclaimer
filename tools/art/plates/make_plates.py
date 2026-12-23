@@ -295,6 +295,21 @@ def trim_icon(ramp):
     return [[one(x, y) for x in range(16)] for y in range(16)]
 
 
+def drawn():
+    """The block textures with no take behind them: drawn here from nothing."""
+    out = {name: frame(RAMPS[ramp]) for name, ramp in FRAMES.items()}
+    out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
+    out.update(engine_housing=housing(), engine_housing_end=housing_end())
+    out.update(vent())
+    return out
+
+
+def icons():
+    out = {name: trim_icon(RAMPS[ramp]) for name, ramp in TRIMS.items()}
+    out['plate_carver'] = [[(0, 0, 0, 0) if c == '.' else RAMPS[INK[c][0]][INK[c][1]] + (255,) for c in row] for row in CARVER]
+    return out
+
+
 def pictures():
     out = {}
     for name, (of, ramp, lo, hi) in PLATES.items():
@@ -311,17 +326,13 @@ def pictures():
             for x in columns:
                 px[y][x] = part[y][x]
         out[name] = px
-    out.update({name: frame(RAMPS[ramp]) for name, ramp in FRAMES.items()})
-    out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
-    out.update(engine_housing=housing(), engine_housing_end=housing_end())
-    out.update(vent())
+    out.update(drawn())
     return out
 
 
 def main(args):
     pics = pictures()
-    items = {name: trim_icon(RAMPS[ramp]) for name, ramp in TRIMS.items()}
-    items['plate_carver'] = [[(0, 0, 0, 0) if c == '.' else RAMPS[INK[c][0]][INK[c][1]] + (255,) for c in row] for row in CARVER]
+    items = icons()
     if args[:1] == ['--sheets']:
         rows = []
         big = list(sheets().values())
