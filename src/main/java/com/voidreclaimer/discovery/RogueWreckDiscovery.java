@@ -150,11 +150,13 @@ public record RogueWreckDiscovery(double speed, double nearest, double farthest,
     }
 
     /**
-     * Builds {@code chosen} about {@code middle} from {@code seed} and lifts it into a body named {@code name} going at {@code velocity} blocks a second; null,
+     * Builds {@code design} about {@code middle} from {@code seed} and lifts it into a body named {@code name} going at {@code velocity} blocks a second; null,
      * with nothing written, while any of its blocks would land outside the level's height, in a chunk not loaded, or on a block not air.
      */
     @Nullable
-    static ServerSubLevel build(ServerLevel level, long seed, Relics.Entry chosen, BlockPos middle, Vec3 velocity, String name) {
+    static ServerSubLevel build(ServerLevel level, long seed, Relics.Entry design, BlockPos middle, Vec3 velocity, String name) {
+        // No locked room: a wreck that moves is no region's, so nothing could ever wake it (relic/WreckWake).
+        Relics.Entry chosen = new Relics.Entry(design.id(), design.design().withLockedRoom(java.util.Optional.empty()));
         RelicField.Spot spot = new RelicField.Spot(0, 0, middle, seed, Math.floorMod(seed, Rotation.values().length));
         List<Relics.Placed> blocks = Relics.build(level.getServer(), spot, chosen);
         List<BlockPos> solid = new ArrayList<>();

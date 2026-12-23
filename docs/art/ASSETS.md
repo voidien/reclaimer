@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
-| Blocks | 195 | 141 | 0 | 2 | 6 | 0 | 46 |
+| Blocks | 197 | 143 | 0 | 2 | 6 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -284,7 +284,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (195)
+### Blocks (197)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -380,6 +380,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | wreck_nav_light | `block/wreck_nav_light.png` | 16x16 | yes | placeholder | a green nav lens in a scorched housing, blinking: two frames, dim and lit |  |
 | wreck_emergency_light | `block/wreck_emergency_light.png` | 16x16 | yes | placeholder | a red emergency lens behind a cracked grille, glowing steady |  |
 | wreck_sparks | `block/wreck_sparks.png` | 16x16 | yes | placeholder | a torn panel with burnt cables, a few bright yellow sparks |  |
+| wreck_door | `block/wreck_door.png` | 16x16 | no | placeholder | a sealed door from outside: scorched hull plate in two halves with a dark seam between them, a dead red lamp across the seam (a placeholder: relic_hull with the seam and lamp drawn on) |  |
+| wreck_door_inside | `block/wreck_door_inside.png` | 16x16 | no | placeholder | the same door from inside: the seam, and a worn brass pull bar on each half (a placeholder: relic_hull with them drawn on) |  |
 | relic_locker | `block/relic_locker.png` | 16x16 | yes | placeholder | rust orange metal locker door with a heavy latch |  |
 | relic_core | `block/relic_core.png` | 16x16 | yes | placeholder | dark housing with a faintly glowing cyan crystal core in the middle |  |
 | monolith_stone | `block/monolith_stone.png` | 16x16 | yes | placeholder | smooth black stone with a faint vertical grain, plain, the body of a tall monolith |  |

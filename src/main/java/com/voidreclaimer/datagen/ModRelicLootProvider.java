@@ -59,6 +59,9 @@ public record ModRelicLootProvider(HolderLookup.Provider registries) implements 
                         .add(LootItem.lootTableItem(ModItems.SCHEMATIC.get()).apply(RollSchematic.of(Relics.SHIP, MEDIUM)))));
         output.accept(BuiltinRelics.SHIP_SHARDS, shards(Relics.SHIP));
         output.accept(BuiltinRelics.CACHE_LOOT, cache());
+        // A locked room's cache is a crawlspace cache's worth, no more: one roll of that very table, so the two stay the same.
+        output.accept(BuiltinRelics.LOCKED_ROOM_LOOT, LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
+                .add(net.minecraft.world.level.storage.loot.entries.NestedLootTable.lootTableReference(BuiltinRelics.CACHE_LOOT))));
         output.accept(BuiltinRelics.MIND_SHARDS, shards(Relics.MIND));
         output.accept(BuiltinRelics.SHIP_MEDIUM_PRIZE, prize(1f, 3f, Relics.SHIP, MEDIUM, SCHEMATIC_IN_MEDIUM, ArtifactRolls.MEDIUM, ARTIFACT_IN_MEDIUM));
         output.accept(BuiltinRelics.MIND_MEDIUM_PRIZE, prize(1f, 3f, Relics.MIND, MEDIUM, SCHEMATIC_IN_MEDIUM, ArtifactRolls.MEDIUM, ARTIFACT_IN_MEDIUM));

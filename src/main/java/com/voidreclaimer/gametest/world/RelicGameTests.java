@@ -83,7 +83,9 @@ public final class RelicGameTests {
                         core = true;
                     }
                     if (entity instanceof RandomizableContainerBlockEntity locker) {
-                        helper.assertTrue(entry.design().loot().equals(locker.getLootTable()) || entry.design().prize().equals(java.util.Optional.ofNullable(locker.getLootTable())),
+                        var loot = java.util.Optional.ofNullable(locker.getLootTable());
+                        helper.assertTrue(entry.design().loot().equals(locker.getLootTable()) || entry.design().prize().equals(loot)
+                                        || block.loot() != null && block.loot().equals(locker.getLootTable()),
                                 "a locker has " + locker.getLootTable());
                     }
                 }

@@ -48,7 +48,9 @@ public final class CrawlspaceGameTests {
     @GameTest(template = "empty")
     public static void aCrawlspaceLeavesTheRestOfTheWreckAsItWas(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
-        Relics.Entry ark = Relics.designs(server.registryAccess()).stream().filter(entry -> entry.id().equals(VoidReclaimer.id("ark"))).findFirst().orElseThrow();
+        Relics.Entry roomed = Relics.designs(server.registryAccess()).stream().filter(entry -> entry.id().equals(VoidReclaimer.id("ark"))).findFirst().orElseThrow();
+        // Without its locked room, which keeps out of the crawlspace's way and so lies elsewhere without one (LockedRoomGameTests).
+        Relics.Entry ark = new Relics.Entry(roomed.id(), roomed.design().withLockedRoom(java.util.Optional.empty()));
         Relics.Entry none = new Relics.Entry(ark.id(), ark.design().withCrawlspace(java.util.Optional.empty()));
         for (long seed = 1; seed <= 5; seed++) {
             RelicField.Spot spot = new RelicField.Spot(0, 0, new BlockPos(500, 200, 500), seed * 104_729L, (int) seed);
@@ -64,21 +66,28 @@ public final class CrawlspaceGameTests {
         helper.succeed();
     }
 
-    /** {@code relic build} names where a wreck's cache and heavy parts stand (relic-build-says-where): the one cache, every heavy part, nothing else. */
+    /**
+     * {@code relic build} names where a wreck's caches, its locked room's door and its heavy parts stand (relic-build-says-where): the one
+     * cache of each kind, the door's lower block, every heavy part, nothing else.
+     */
     @GameTest(template = "empty")
-    public static void aBuiltWrecksLandmarksAreItsCacheAndHeavyParts(GameTestHelper helper) {
+    public static void aBuiltWrecksLandmarksAreItsCachesDoorAndHeavyParts(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         Relics.Entry ark = Relics.designs(server.registryAccess()).stream().filter(entry -> entry.id().equals(VoidReclaimer.id("ark"))).findFirst().orElseThrow();
         List<Relics.Placed> placed = List.of();
-        for (long seed = 424_242L; seed < 424_262L && placed.stream().noneMatch(block -> BuiltinRelics.CACHE_LOOT.equals(block.loot())); seed++) {
+        for (long seed = 424_242L; seed < 424_262L && placed.stream().filter(block -> block.loot() != null).count() < 2; seed++) {
             placed = Relics.build(server, new RelicField.Spot(0, 0, new BlockPos(215_200, 300, 6_000), seed, 0), ark);
         }
         List<Relics.Placed> marks = Relics.landmarks(ark, placed);
         long caches = marks.stream().filter(block -> BuiltinRelics.CACHE_LOOT.equals(block.loot())).count();
+        List<String> names = marks.stream().map(block -> Relics.landmarkName(ark, block)).filter(java.util.Objects::nonNull).sorted().toList();
         long heavy = placed.stream().filter(block -> block.state().is(ModBlocks.HEAVY_SALVAGE)).count();
         helper.assertTrue(caches == 1, "the landmarks hold " + caches + " caches");
         helper.assertTrue(heavy > 0, "the ark has no heavy part");
-        helper.assertTrue(marks.size() == heavy + 1, marks.size() + " landmarks for 1 cache and " + heavy + " heavy parts");
+        helper.assertTrue(names.equals(List.of("crawlspace cache", "locked room cache", "locked room door")), "the landmarks are named " + names);
+        BlockPos door = marks.stream().filter(block -> "locked room door".equals(Relics.landmarkName(ark, block))).findFirst().orElseThrow().at();
+        helper.assertTrue(placed.stream().anyMatch(block -> block.at().equals(door.above()) && block.state().is(ModBlocks.WRECK_DOOR.get())), "the door named is not its lower block");
+        helper.assertTrue(marks.size() == heavy + 3, marks.size() + " landmarks for 2 caches, a door and " + heavy + " heavy parts");
         helper.succeed();
     }
 
