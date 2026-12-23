@@ -36,7 +36,7 @@ public final class Milestones {
 
     /**
      * Expansion reached, and one item made from each nebula chain (Coolant Frame Plate, Carbon Composite Plate, High-Efficiency
-     * Solar Cell, Micro-Alloy Sheet). Unlocks the Ship sections.
+     * Solar Cell, Micro-Alloy Sheet). Unlocks the Colossus's pieces.
      */
     public static final ResourceKey<Milestone> STARSHIP = key("starship");
     /** How much of one kind Expansion asks for: the owner's answer of 2026-11-02, "gather 200 of one kind in total". */

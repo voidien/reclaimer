@@ -137,13 +137,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
         output.accept(VoidReclaimer.id("replicator/monolith_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.MONOLITH_STONE.get(), 16)), DustCost.of(30, 20, 10, 20), 15 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.EARTHFALL, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
-        shell(output, ShellPrices.CHEAP, DustCost.of(30, 30, 20, 20), 60, DustCost.of(60, 60, 40, 40), 120, DustCost.of(200, 200, 100, 100), 300,
+        shell(output, ShellPrices.CHEAP, DustCost.of(30, 30, 20, 20), 60, DustCost.of(60, 60, 40, 40), 120,
                 DustCost.of(110, 85, 40, 55), 180);
-        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(160, 110, 30, 50), 180, DustCost.of(715, 525, 285, 435), 585,
+        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(160, 110, 30, 50), 180,
                 DustCost.of(335, 250, 115, 170), 360);
-        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(215, 150, 40, 70), 240, DustCost.of(960, 710, 380, 585), 780,
+        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(215, 150, 40, 70), 240,
                 DustCost.of(445, 330, 150, 225), 480);
-        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(265, 185, 50, 85), 300, DustCost.of(1190, 875, 475, 730), 975,
+        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(265, 185, 50, 85), 300,
                 DustCost.of(560, 415, 190, 285), 600);
         machineRecipe(output, "holo_projector", ModItems.HOLO_PROJECTOR.get(), DustCost.of(30, 40, 10, 20), Take.none().circuits(2), "holoProjector", Milestones.DIVERSIFIED);
         replicator(output, "portal_igniter", ModItems.PORTAL_IGNITER.get(), 1, DustCost.of(12, 10, 8, 12), 15,
@@ -270,7 +270,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "storage_label", ModItems.STORAGE_LABEL.get(), 4, DustCost.of(4, 4, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_DUST);
         replicator(output, "charging_pad", ModItems.CHARGING_PAD.get(), 1, DustCost.of(15, 10, 5, 15), Take.none().circuits(1), 30, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         // The Launch Complex's controller; placeholder price. The old three Mass Driver blocks have no recipe any more.
-        // At Starship (the owner's answer of 2026-11-02): it launches the Dyson Sphere, which belongs to the Ship's part of the game.
+        // At Starship (the owner's answer of 2026-11-02): it launches the Dyson Sphere, which belongs to that part of the game.
         machineRecipe(output, "launch_controller", ModItems.LAUNCH_CONTROLLER.get(), DustCost.of(90, 65, 20, 70), Take.none().circuits(2).cells(1), "massDriver", Milestones.STARSHIP);
         // Encased Fan freezing: a Water Bucket carried through powder snow becomes Packed Ice (the bucket comes back empty).
         output.accept(VoidReclaimer.id("freezing/water_bucket"), new com.voidreclaimer.machine.FreezingRecipe(
@@ -405,22 +405,7 @@ public final class ModRecipeProvider extends RecipeProvider {
                 new ItemStack(ModItems.MECH_HEAD.get())), DustCost.of(48, 36, 12, 24),
                 Take.none().motors(1).circuits(1).plates(2), 150, parts, Milestones.EXPANSION);
 
-        // Ship sections (tier 3), unlocked by the Starship milestone. Placeholder prices: a whole Ship costs several times a Mech.
         ResourceKey<Milestone> starship = Milestones.STARSHIP;
-        replicator(output, "ship_keel", ModItems.SHIP_KEEL.get(), 1, DustCost.of(120, 90, 60, 80), Take.none().plates(8).cells(1), 240, parts, starship);
-        replicator(output, "ship_bow", ModItems.SHIP_BOW.get(), 1, DustCost.of(24, 18, 12, 16), Take.none().plates(2).circuits(1), 60, parts, starship);
-        replicator(output, "ship_bridge", ModItems.SHIP_BRIDGE.get(), 1, DustCost.of(30, 22, 14, 20), Take.none().circuits(2), 70, parts, starship);
-        replicator(output, "ship_hull_segment", ModItems.SHIP_HULL_SEGMENT.get(), 1, DustCost.of(20, 16, 10, 14), Take.none().plates(4), 50, parts, starship);
-        replicator(output, "ship_hull_segment_mk2", ModItems.SHIP_HULL_SEGMENT_MK2.get(), 1, DustCost.of(50, 40, 25, 35), Take.none().plates(6).cells(1), 120, parts, starship);
-        replicator(output, "ship_wing", ModItems.SHIP_WING.get(), 1, DustCost.of(18, 14, 8, 12), Take.none().plates(3), 45, parts, starship);
-        replicator(output, "ship_engine_nacelle", ModItems.SHIP_ENGINE_NACELLE.get(), 1, DustCost.of(30, 20, 10, 24), Take.none().motors(1).plates(2), 70, parts, starship);
-        replicator(output, "ship_engine_nacelle_mk2", ModItems.SHIP_ENGINE_NACELLE_MK2.get(), 1, DustCost.of(70, 50, 30, 60), Take.none().motors(2).cells(1), 140, parts, starship);
-        replicator(output, "ship_hardpoint", ModItems.SHIP_HARDPOINT.get(), 1, DustCost.of(12, 8, 6, 10), Take.none().plates(2), 40, parts, starship);
-        replicator(output, "ship_cargo_bay", ModItems.SHIP_CARGO_BAY.get(), 1, DustCost.of(24, 20, 10, 14), Take.none().plates(2).circuits(1), 60, parts, starship);
-        replicator(output, "ship_sensor_mast", ModItems.SHIP_SENSOR_MAST.get(), 1, DustCost.of(14, 10, 8, 12), Take.none().circuits(1), 40, parts, starship);
-        replicator(output, "ship_rcs_cluster", ModItems.SHIP_RCS_CLUSTER.get(), 1, DustCost.of(14, 10, 8, 12), Take.none().motors(1), 40, parts, starship);
-        replicator(output, "ship_dorsal_spine", ModItems.SHIP_DORSAL_SPINE.get(), 1, DustCost.of(28, 22, 12, 18), Take.none().plates(6), 60, parts, starship);
-        replicator(output, "ship_ventral_fin", ModItems.SHIP_VENTRAL_FIN.get(), 1, DustCost.of(16, 12, 8, 10), Take.none().plates(3), 45, parts, starship);
         // Core Mk III opens the tier 3 sections, Mk IV the tier 4 modules.
         replicator(output, "core_mk3", ModItems.CORE_MK3.get(), 1, DustCost.of(120, 90, 50, 70), Take.none().superconductors(1).circuits(1).plates(2), 180, parts, starship);
         alloyed(output, "core_mk4", ModItems.CORE_MK4.get(), 2, DustCost.of(400, 300, 200, 250), 360, parts);
@@ -430,7 +415,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), Take.none().cells(2).circuits(2), 240, parts, Milestones.DYSON_TIER_2);
         alloyed(output, "solar_core_mk4", ModItems.SOLAR_CORE_MK4.get(), 3, DustCost.of(600, 450, 300, 380), 420, parts);
 
-        // Colossus pieces (tier 3), opened at the Starship milestone beside the Frigate (the Colossus Calls page, 2026-11-19).
+        // Colossus pieces (tier 3), opened at the Starship milestone (the Colossus Calls page, 2026-11-19).
         // The kit's price and takes are the Calls'; the pieces' own are placeholders that add up to a little more than the kit.
         replicator(output, "colossus_torso", ModItems.COLOSSUS_TORSO.get(), 1, DustCost.of(70, 55, 32, 48), Take.none().plates(6).cells(1), 180, parts, starship);
         replicator(output, "colossus_pelvis", ModItems.COLOSSUS_PELVIS.get(), 1, DustCost.of(40, 30, 18, 26), Take.none().plates(4), 90, parts, starship);
@@ -441,22 +426,18 @@ public final class ModRecipeProvider extends RecipeProvider {
                 new ItemStack(ModItems.COLOSSUS_HEAD.get())), DustCost.of(130, 100, 60, 90),
                 Take.none().plates(10).cells(1).circuits(2), 270, parts, starship);
 
-        kit(output, "ship_core_kit", List.of(new ItemStack(ModItems.SHIP_KEEL.get()), new ItemStack(ModItems.SHIP_BRIDGE.get()),
-                new ItemStack(ModItems.SHIP_BOW.get())), DustCost.of(150, 114, 74, 102),
-                Take.none().plates(10).cells(1).circuits(3), 300, parts, starship);
     }
 
     /** The milestone that opens the parts of the last tier: Mk IV cores, the Mk III plating and compressor. */
     private static final ResourceKey<Milestone> LAST_TIER_UNLOCK = Milestones.DYSON_TIER_3;
 
     /** The shells at one setting of {@code link.shellPrices}: the config keeps exactly one set of these. */
-    private static void shell(RecipeOutput output, ShellPrices prices, DustCost drone, int droneSeconds, DustCost mech, int mechSeconds, DustCost ship, int shipSeconds,
+    private static void shell(RecipeOutput output, ShellPrices prices, DustCost drone, int droneSeconds, DustCost mech, int mechSeconds,
                               DustCost colossus, int colossusSeconds) {
         String setting = prices.name().toLowerCase(java.util.Locale.ROOT);
         RecipeOutput only = output.withConditions(new ConfigChoiceCondition("shellPrices", setting));
         replicator(only, "drone_shell_" + setting, ModItems.DRONE_SHELL.get(), 1, drone, droneSeconds, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         replicator(only, "mech_shell_" + setting, ModItems.MECH_SHELL.get(), 1, mech, mechSeconds, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
-        replicator(only, "ship_shell_" + setting, ModItems.SHIP_SHELL.get(), 1, ship, shipSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
         // Dust only: its parts' dust-only prices added up (the heavy pieces' plates, cells and circuits paid in dust).
         replicator(only, "colossus_shell_" + setting, ModItems.COLOSSUS_SHELL.get(), 1, colossus, colossusSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
     }
@@ -705,7 +686,7 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.QUARTZ, 1)),
                 DustCost.of(2, 8, 0, 0), 8f, 100);
         // The later tiers (the owner's answers of 2026-11-05: late ones open by tier). A power cell is built from the tier before it, from
-        // Expansion, when the Mech and the Mk II parts open; a superconductor from power cells and circuits, at Starship, the Ship's tier.
+        // Expansion, when the Mech and the Mk II parts open; a superconductor from power cells and circuits, at Starship.
         // Placeholder prices and gates: each recipe keeps its own milestone, whatever its kind's tier.
         fabricating(output, "power_cell", new ItemStack(ModMaterials.POWER_CELL.get()),
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 2),

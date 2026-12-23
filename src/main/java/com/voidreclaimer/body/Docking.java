@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
  * What works in a body with a smaller one docked in it as its core (the Modular Body page, rows {@code n1119k-body-core} and
  * {@code n1119k-body-adds}): the docked body's core runs the frame, and the frame's own core stays fitted but idle, so the frame left
  * parked is still a shell; the docked body adds its core, sensors and utility modules (its energy store is its core's), and the
- * frame keeps its thrusters, tools and storage. A Drone in a Mech in a Frigate: the Drone's core runs all three. Pure: the body's
+ * frame keeps its thrusters, tools and storage. A Drone in a Mech in a Colossus: the Drone's core runs all three. Pure: the body's
  * stats ({@link Bodies#compute}) and every "is one fitted" question ({@link BodyData#hasInstalled}) go through {@link #working}.
  */
 public final class Docking {

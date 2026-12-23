@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 class BodyLookTest {
     /** The rigs there are, in place of the loaded files: ours, and one of an addon's. */
     private static final java.util.Set<ResourceLocation> THERE = java.util.Set.of(VoidReclaimer.id("drone"), VoidReclaimer.id("mech"),
-            VoidReclaimer.id("ship"), VoidReclaimer.id("colossus"), other("tripod"));
+            VoidReclaimer.id("freighter"), VoidReclaimer.id("colossus"), other("tripod"));
 
     private static ResourceLocation other(String path) {
         return ResourceLocation.fromNamespaceAndPath("addon", path);
@@ -25,7 +25,7 @@ class BodyLookTest {
     @Test
     void aChassisUsesTheRigOfItsOwnId() {
         assertEquals(VoidReclaimer.id("mech"), BodyLook.rig(VoidReclaimer.id("mech"), THERE::contains));
-        assertEquals(VoidReclaimer.id("ship"), BodyLook.rig(VoidReclaimer.id("ship"), THERE::contains));
+        assertEquals(VoidReclaimer.id("freighter"), BodyLook.rig(VoidReclaimer.id("freighter"), THERE::contains));
         assertEquals(other("tripod"), BodyLook.rig(other("tripod"), THERE::contains), "an addon's chassis has its own rig");
     }
 
@@ -48,7 +48,7 @@ class BodyLookTest {
     @Test
     void onlyTheMechAndTheColossusStayUpright() {
         assertTrue(BodyLook.pitches(VoidReclaimer.id("drone")));
-        assertTrue(BodyLook.pitches(VoidReclaimer.id("ship")));
+        assertTrue(BodyLook.pitches(VoidReclaimer.id("freighter")));
         assertFalse(BodyLook.pitches(VoidReclaimer.id("mech")));
         assertFalse(BodyLook.pitches(VoidReclaimer.id("colossus")));
         assertTrue(BodyLook.pitches(other("mech")), "an addon's composed rig of that name is its own");
@@ -116,7 +116,7 @@ class BodyLookTest {
     @Test
     void animationNamesMatchTheArtFiles() {
         assertEquals("animation.void_reclaimer.mech.low_power", BodyLook.animationName(VoidReclaimer.id("mech"), BodyLook.Pose.LOW_POWER.animation()));
-        assertEquals("animation.void_reclaimer.ship.thrust", BodyLook.animationName(VoidReclaimer.id("ship"), BodyLook.Pose.THRUST.animation()));
+        assertEquals("animation.void_reclaimer.freighter.thrust", BodyLook.animationName(VoidReclaimer.id("freighter"), BodyLook.Pose.THRUST.animation()));
     }
 
     @Test
@@ -202,7 +202,7 @@ class BodyLookTest {
         // Vanilla multiplies the distance by the body scale after this: result * scale is what the camera really gets.
         assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 0.4f, 1.2f), "a Drone keeps vanilla's distance");
         assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 1f, 1.1f), "so does a Mech");
-        assertEquals(BodyRenderEvents.CAMERA_FIT * 2.4f, BodyRenderEvents.cameraDistance(4f, 3f, 2.4f), 1e-4f, "a ship: by its own size");
+        assertEquals(BodyRenderEvents.CAMERA_FIT * 2.4f, BodyRenderEvents.cameraDistance(4f, 3f, 2.4f), 1e-4f, "a freighter: by its own size");
         float ship = BodyRenderEvents.cameraDistance(4f, 3f, 2.4f) * 3f;
         float leviathan = BodyRenderEvents.cameraDistance(4f, 8f, 4.8f) * 8f;
         assertEquals(leviathan / ship, (4.8f * 8f) / (2.4f * 3f), 1e-4f, "each stands back in step with its real size, so each fills the same share of the screen");

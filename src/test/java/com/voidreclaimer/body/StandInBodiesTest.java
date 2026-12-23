@@ -4,13 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.voidreclaimer.api.body.Chassis;
 import com.voidreclaimer.api.body.ModuleKind;
-import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.api.body.Socket;
 import java.util.List;
 import java.util.stream.Collectors;
-import net.minecraft.resources.ResourceKey;
 import org.junit.jupiter.api.Test;
 
 /** The test pack's big flying bodies as unit tests read them ({@link TestBigBodies}). */
@@ -35,25 +32,5 @@ class StandInBodiesTest {
         assertFalse(TestBigBodies.LEVIATHAN.chassis.trim());
         assertFalse(TestBigBodies.SKIFF.size.staysInOrbit(), "the skiff is the one that goes through the portal");
         assertTrue(TestBigBodies.FREIGHTER.size.staysInOrbit() && TestBigBodies.LEVIATHAN.size.staysInOrbit());
-    }
-
-    /** The freighter has the boxes, joints and size of the body it was copied from, so a test's measured heights and speeds hold. Goes with that body. */
-    @Test
-    void theFreighterHasTheShapeOfTheBodyItWasCopiedFrom() {
-        sameShape(TestBigBodies.FREIGHTER, BuiltinBodies.SHIP);
-    }
-
-    private static void sameShape(TestBigBodies body, ResourceKey<Chassis> key) {
-        Chassis old = BuiltinBodies.CHASSIS.get(key);
-        SizeClass size = BuiltinBodies.SIZE_CLASSES.get(old.sizeClass());
-        assertEquals(size, body.size, key.location().toString());
-        assertEquals(old.cockpit(), body.chassis.cockpit(), key.location().toString());
-        assertEquals(old.docks(), body.chassis.docks(), key.location().toString());
-        assertEquals(old.sockets().stream().map(StandInBodiesTest::shape).toList(), body.chassis.sockets().stream().map(StandInBodiesTest::shape).toList());
-    }
-
-    /** A socket but for what it accepts. */
-    private static Socket shape(Socket socket) {
-        return new Socket(socket.id(), List.of(), socket.required(), socket.parent(), socket.pivot(), socket.area(), socket.mirror(), socket.boxes());
     }
 }
