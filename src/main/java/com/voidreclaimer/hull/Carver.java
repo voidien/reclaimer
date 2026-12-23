@@ -110,6 +110,32 @@ public final class Carver {
         return open(player, hit, pos) && !level.isOutsideBuildHeight(pos) ? fresh(pos, at, brush, hit, player) : null;
     }
 
+    /**
+     * What stamping {@code pattern} at {@code hit} changes: of the plain block clicked everything the pattern leaves empty, or, {@code filling},
+     * all its pieces in an empty place against that face. It stands to the player as the copied one did. Null where it can't.
+     */
+    @Nullable
+    public static Places stamp(Player player, BlockHitResult hit, CarvePattern pattern, boolean filling) {
+        Level level = player.level();
+        BlockPos pos = hit.getBlockPos();
+        if (filling && !open(player, hit, pos)) {
+            pos = pos.relative(hit.getDirection());
+        }
+        boolean fits = filling ? open(player, hit, pos) && !level.isOutsideBuildHeight(pos) : cuttable(level, pos, level.getBlockState(pos));
+        BitSet places = new BitSet(Carving.PIECES);
+        for (int piece = 0; piece < Carving.PIECES; piece++) {
+            places.set(piece, pattern.carving().at(piece) != null == filling);
+        }
+        return !fits || places.isEmpty() ? null : new Places(pos, pattern.facing(Turns.look(player, hit)), pattern.carving().thin(), null, places);
+    }
+
+    /** The carved block at {@code hit}, remembered as {@code player} sees it; null for any other block. */
+    @Nullable
+    static CarvePattern copy(Player player, BlockHitResult hit) {
+        return player.level().getBlockEntity(hit.getBlockPos()) instanceof CarvedBlockEntity carved && carved.carving() != null
+                ? new CarvePattern(carved.carving(), player.level().getBlockState(hit.getBlockPos()).getValue(CarvedBlock.FACING), Turns.look(player, hit)) : null;
+    }
+
     /** The point clicked, {@code out} along the face from it, as a point of the block at {@code pos}. */
     private static Vec3 within(BlockHitResult hit, BlockPos pos, double out) {
         return hit.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ()).add(Vec3.atLowerCornerOf(hit.getDirection().getNormal()).scale(out));
@@ -172,23 +198,23 @@ public final class Carver {
         return set(level, player, from, had.with(from.places()::get, null)) ? pieces : null;
     }
 
-    /** Fills {@code to}'s places with pieces of {@code with}, as it stands in the world. Returns whether they went in. */
-    static boolean fill(ServerLevel level, ServerPlayer player, Places to, BlockState with) {
-        Map<ResourceLocation, Integer> pieces = Map.of(BuiltInRegistries.BLOCK.getKey(with.getBlock()), to.places().cardinality());
+    /** Makes {@code to}'s block {@code now}, with those of its pieces that lie in {@code to}'s places new. Returns whether they went in. */
+    static boolean fill(ServerLevel level, ServerPlayer player, Places to, Carving now) {
         BlockState stood = level.getBlockState(to.pos());
-        if (NeoForge.EVENT_BUS.post(new CarveEvent(level, to.pos(), player, pieces, true)).isCanceled() || !still(level, to, stood)) {
+        if (NeoForge.EVENT_BUS.post(new CarveEvent(level, to.pos(), player, count(now, to.places()), true)).isCanceled() || !still(level, to, stood)) {
             return false;
         }
-        return set(level, player, to, filled(to, with));
+        return set(level, player, to, now);
     }
 
-    private static Carving filled(Places to, BlockState with) {
+    /** {@code to}'s block with pieces of {@code with}, as it stands in the world, in its places. */
+    static Carving filled(Places to, BlockState with) {
         return (to.had() != null ? to.had() : Carving.empty(to.thin())).with(to.places()::get, look(with).rotate(Turns.back(to.facing())));
     }
 
-    /** Whether nothing stands where the block would grow, filled so. */
-    static boolean room(Level level, Places to, BlockState with) {
-        return level.isUnobstructed(state(to.facing(), filled(to, with)), to.pos(), CollisionContext.empty());
+    /** Whether nothing stands where the block would grow, become {@code now}. */
+    static boolean room(Level level, Places to, Carving now) {
+        return level.isUnobstructed(state(to.facing(), now), to.pos(), CollisionContext.empty());
     }
 
     /** What a block of {@code carving} is in the world: the plain block once it is whole. */

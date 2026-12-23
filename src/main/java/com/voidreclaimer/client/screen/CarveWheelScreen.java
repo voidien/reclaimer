@@ -8,6 +8,7 @@ import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.hull.CarveBrush;
+import com.voidreclaimer.hull.CarvePattern;
 import com.voidreclaimer.hull.Carving;
 import com.voidreclaimer.hull.PlateCarverItem;
 import com.voidreclaimer.network.CarveBrushPayload;
@@ -29,7 +30,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Plate Carver's wheel, on the shape wheel's key: hold it with the carver in hand, point at how much a click shall cut and release (or
- * click). Each is shown as the pieces it takes out of a block. Doesn't pause the game.
+ * click). Each is shown as the pieces it takes out of a block; the last two copy a carved block and stamp the copy. Doesn't pause the game.
  */
 public final class CarveWheelScreen extends Screen {
     static final int RADIUS = 70;
@@ -40,6 +41,8 @@ public final class CarveWheelScreen extends Screen {
     private final boolean untilRelease;
     /** The pieces each brush takes, as an item to draw. */
     private final Map<CarveBrush, ItemStack> pictures = new EnumMap<>(CarveBrush.class);
+    /** The remembered block {@link #pictures} shows for the stamp. */
+    private CarvePattern copied;
     private int hovered = -1;
 
     public CarveWheelScreen(boolean untilRelease) {
@@ -50,6 +53,9 @@ public final class CarveWheelScreen extends Screen {
         // Round the piece at the top, nearest the eye.
         int nearest = grid.index(Carving.WIDE - 1, Carving.DEEP - 1, 0);
         for (CarveBrush brush : BRUSHES) {
+            if (brush == CarveBrush.COPY || brush == CarveBrush.STAMP) {
+                continue;
+            }
             ItemStack picture = new ItemStack(ModItems.CARVED_BLOCK.get());
             picture.set(ModDataComponents.CARVING.get(), grid.with(brush.round(grid, nearest, brush == CarveBrush.LAYER ? Direction.Axis.Y : Direction.Axis.Z, Direction.Axis.X)::get, plate));
             pictures.put(brush, picture);
@@ -118,11 +124,36 @@ public final class CarveWheelScreen extends Screen {
             int y = cy + (int) Math.round(Math.sin(a) * RADIUS);
             Kit.thin(graphics, x - CELL / 2, y - CELL / 2, x + CELL / 2, y + CELL / 2, ModuleWheelScreen.cellLook(BRUSHES[i] == chosen, i == hovered),
                     ClientConfig.SCREEN_OPACITY.get());
-            draw(graphics, pictures.get(BRUSHES[i]), x, y, 26);
+            if (BRUSHES[i] == CarveBrush.COPY) {
+                copyMark(graphics, x, y, i == hovered ? Kit.ACCENT : Kit.TEXT);
+            } else {
+                draw(graphics, BRUSHES[i] == CarveBrush.STAMP ? copied(held) : pictures.get(BRUSHES[i]), x, y, 26);
+            }
         }
         CarveBrush shown = hovered >= 0 ? BRUSHES[hovered] : chosen;
         Component name = Component.translatable(shown.nameKey());
         Kit.label(graphics, font, name, cx - font.width(name) / 2, cy - font.lineHeight / 2, hovered >= 0 ? Kit.ACCENT : Kit.TEXT);
+    }
+
+    /** Two sheets, one over the other. */
+    private static void copyMark(GuiGraphics graphics, int x, int y, int colour) {
+        graphics.renderOutline(x - 7, y - 8, 11, 13, colour);
+        graphics.fill(x - 3, y - 4, x + 8, y + 9, colour);
+    }
+
+    /** The block the carver remembers, turned as it stood to the player who copied it; no item for none. */
+    private ItemStack copied(ItemStack carver) {
+        CarvePattern pattern = carver.get(ModDataComponents.CARVE_PATTERN.get());
+        if (pattern == null) {
+            return ItemStack.EMPTY;
+        }
+        if (pattern != copied) {
+            copied = pattern;
+            ItemStack picture = new ItemStack(ModItems.CARVED_BLOCK.get());
+            picture.set(ModDataComponents.CARVING.get(), pattern.carving());
+            pictures.put(CarveBrush.STAMP, picture);
+        }
+        return pictures.get(CarveBrush.STAMP);
     }
 
     /** The pieces of {@code picture}, {@code size} pixels to a block, seen as an item's picture of a block is. */

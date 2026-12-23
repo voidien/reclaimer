@@ -3526,7 +3526,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.PLATE_CARVER.get(), "Plate Carver");
         add("tooltip.void_reclaimer.plate_carver", "Click a full block to cut pieces out of it; 128 make a block");
         add("tooltip.void_reclaimer.plate_carver.fill", "Sneak and click to fill pieces in: the block in your other hand, or the last one used");
-        add("tooltip.void_reclaimer.plate_carver.brush", "Cuts %1$s (hold %2$s to change)");
+        add("tooltip.void_reclaimer.plate_carver.brush", "Set to %1$s (hold %2$s to change)");
         add("tooltip.void_reclaimer.plate_carver.pieces", "%1$s: %2$s of %3$s pieces");
         add("tooltip.void_reclaimer.plate_carver.more", "and %s more kinds");
         add("message.void_reclaimer.plate_carver.not_this", "%s can't be cut");
@@ -3534,13 +3534,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.plate_carver.no_block", "Hold a block in your other hand to fill with");
         add("message.void_reclaimer.plate_carver.short", "Not enough %2$s: this takes %1$s of its pieces, and you have %3$s");
         add("message.void_reclaimer.plate_carver.in_the_way", "Something is in the way");
+        add("message.void_reclaimer.plate_carver.copied", "Copied: click a block to cut it alike, sneak and click to build another");
+        add("message.void_reclaimer.plate_carver.copy_first", "Copy a carved block first");
+        add("carve_brush.void_reclaimer.copy", "copy a carved block");
+        add("carve_brush.void_reclaimer.stamp", "stamp the copy");
         add("carve_brush.void_reclaimer.piece", "one piece");
         add("carve_brush.void_reclaimer.quarter", "a small cube");
         add("carve_brush.void_reclaimer.half", "a half cube");
         add("carve_brush.void_reclaimer.row", "a row across");
         add("carve_brush.void_reclaimer.column", "a row up and down");
         add("carve_brush.void_reclaimer.layer", "a whole layer");
-        add("screen.void_reclaimer.carve_wheel", "How much to cut");
+        add("screen.void_reclaimer.carve_wheel", "Plate Carver");
         add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window or Plate Carver)");
         add("screen.void_reclaimer.shape_wheel", "Plate shapes");
         add("screen.void_reclaimer.shape_wheel.reshape", "Right-click: reshape what I aim at");
