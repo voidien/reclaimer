@@ -284,6 +284,7 @@ jobs:
           - anOldAwayLedgerSaveMovesIntoOneLedgerOverACrash
           - aWaitingDerelictOutlivesARestart
           - aWokenWreckOutlivesARestart
+          - aWokenWrecksLightsOutliveARestart
     steps:
       - uses: actions/checkout@v7
 

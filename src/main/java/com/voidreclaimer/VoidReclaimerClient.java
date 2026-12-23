@@ -114,6 +114,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.GhostsPayload.clientHandler = com.voidreclaimer.client.render.WearGhostRenderer::onGhosts;
         com.voidreclaimer.network.BlueprintFilePayload.Data.clientHandler = com.voidreclaimer.client.render.BlueprintHolograms::onData;
         com.voidreclaimer.network.NoticePayload.clientHandler = com.voidreclaimer.client.screen.NoticeToast::onNotice;
+        com.voidreclaimer.network.WreckWordsPayload.clientHandler = com.voidreclaimer.client.input.ClientWakerController::onWords;
         com.voidreclaimer.network.ObjectivesPayload.clientHandler = com.voidreclaimer.client.screen.ClientObjectives::set;
         com.voidreclaimer.network.HintPayload.clientHandler = com.voidreclaimer.client.hud.HintCardLayer::onHint;
         com.voidreclaimer.network.DebugAttractorPayload.clientHandler = com.voidreclaimer.client.render.DebugBlackHole::onAttractor;

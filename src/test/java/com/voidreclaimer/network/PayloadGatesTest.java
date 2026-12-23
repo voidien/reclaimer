@@ -52,6 +52,7 @@ class PayloadGatesTest {
             Map.entry("DesignsSeenPayload", "the codec caps the list at NewDesigns.MAX_SEEN; only marks the player's own designs seen"),
             Map.entry("OpenInventoryPayload", "opens the player's own body inventory menu, nothing else"),
             Map.entry("NaniteRangePayload", "sets the player's own active tool's range, clamped by NaniteTargeting.clampRange"),
+            Map.entry("WakerHoldPayload", "one held flag on the player; Wakers asks for the pack, the hands, the energy, the wreck and its distance itself, once a tick, and a press gets one answer"),
             Map.entry("TetherRecallPayload", "one held flag on the player's own tether"),
             Map.entry("CoreActionPayload", "BackupCores checks reach (canInteractWithBlock) and ownership; a charge costs dust and stops at MAX_CHARGES"),
             Map.entry("RespawnChoicePayload", "picks among the player's own listed Backup Cores and shells, checked there"),

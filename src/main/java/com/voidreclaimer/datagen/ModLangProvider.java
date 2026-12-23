@@ -3316,6 +3316,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.uplink.range", "Links to a shell or drone up to %s blocks away");
         runner();
         lifter();
+        add(ModItems.WAKER_PACK.get(), "Waker");
+        waker();
         add(ModItems.MECH_TORSO.get(), "Mech Torso");
         add(ModItems.MECH_PELVIS.get(), "Mech Pelvis");
         add(ModItems.MECH_HEAD.get(), "Mech Head");
@@ -3611,6 +3613,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.diver_suit", "The core of a Diver body, a spare for one you have. It holds the power core, and every other piece attaches to it. To get a Diver, make its Remote Shell.");
         add("replicator.void_reclaimer.description.diver_tank", "A Diver's back tank. It carries a storage and a thruster module.");
         add("replicator.void_reclaimer.description.crew_pack", "A pack for a Diver's back: press the Uplink key to run a shell or drone within 64 blocks from where the Diver stands. No Relay carries it further. Its lamp is lit while one is in reach.");
+        add("replicator.void_reclaimer.description.waker_pack", "A pack for a Diver's back. Hold the use key with empty hands beside a wreck and it wakes: its lights come on, a sealed door opens and it tells one line of its story. A rogue wreck stays dark.");
         add("replicator.void_reclaimer.description.runner_pack", "A pack for a Diver's back: a small bot that flies salvage home to your storage and brings back what you run short of.");
         add("replicator.void_reclaimer.description.lifter_pack", "A pack for a Diver's back: two arms that lift a chest, a barrel or a machine with everything in it. Sneak-use to lift, use to set down.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone, a spare for one you have. Every other Drone part attaches to it, and it holds your core and storage.");
@@ -3811,6 +3814,18 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("jump_drive", "Charges on Forge Energy for a jump to a place you have been; the drives on one vessel pool their charge. Right-click lists the places. Deep space only.");
         blockLine("matter_extractor", "The heart of a 3 x 3 x 3 casing of frame blocks, in the middle of its near face: sneak-use to form it. Runs on Forge Energy.");
         blockLine("quantum_receiver", "A rotation source fed by the Dyson Sphere: the more Shell Truss Modules are launched, the more power, up to full output when the shell is complete.");
+    }
+
+    /** The Waker's words: how far the charge is, and one line for each reason it does nothing. */
+    private void waker() {
+        add("message.void_reclaimer.waker.charging", "Waking the wreck: %s%%");
+        add("message.void_reclaimer.waker.woken", "The wreck is awake.");
+        add("message.void_reclaimer.waker.no_wreck", "No wreck it can wake within %s blocks.");
+        add("message.void_reclaimer.waker.awake", "This wreck is awake already.");
+        add("message.void_reclaimer.waker.no_power", "Not enough energy to wake it.");
+        add("message.void_reclaimer.waker.too_far", "The wreck is more than %s blocks away.");
+        add("message.void_reclaimer.waker.hand_full", "It works with empty hands.");
+        add("tooltip.void_reclaimer.waker", "Wakes a wreck within %s blocks: %s energy over %s s");
     }
 
     /** The Runner, the Diver's first pack: its screen, its item, and what it says when its bot can't fly. */
