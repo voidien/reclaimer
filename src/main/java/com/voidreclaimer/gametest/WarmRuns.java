@@ -119,6 +119,7 @@ public final class WarmRuns {
             "com.voidreclaimer.ship.CrashTripwire",
             "com.voidreclaimer.ship.DockingAutopilots",
             "com.voidreclaimer.ship.HelmSeats",
+            "com.voidreclaimer.ship.SeatBack",
             "com.voidreclaimer.ship.MagClamps",
             "com.voidreclaimer.ship.ShipCrash",
             "com.voidreclaimer.ship.jump.Jumps",

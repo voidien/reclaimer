@@ -131,8 +131,9 @@ public final class HeldLoginGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_create_seat")
     public static void aPlayerInACreateSeatThatFlewOnSitsInItAgainAtLogin(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(333_000, 230, 21_000);
+        BlockPos pos = new BlockPos(336_000, 230, 21_000);
         BlockPos[] seat = new BlockPos[1];
+        String[] pulledBack = new String[1];
         away(helper, pos, (level, top) -> level.setBlock(top, com.simibubi.create.AllBlocks.SEATS.get(net.minecraft.world.item.DyeColor.WHITE).getDefaultState(), 3), (space, deck) -> {
             for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(space, deck.ship())) {
                 if (space.getBlockState(block).getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock) {
@@ -154,7 +155,16 @@ public final class HeldLoginGameTests {
                     && cushion.blockPosition().equals(seat[0]), "the rider is not in their seat: " + facts);
             helper.assertTrue(back.position().distanceTo(spot) < 1.5 && !com.voidreclaimer.ship.SeatBack.waiting(back.getUUID()),
                     "the rider is not at their seat where it flew to: " + facts);
-        }, null, TestPlayers::clientTick);
+            helper.assertTrue(back.getLastSectionPos().chunk().equals(new ChunkPos(back.blockPosition())), "the rider's chunks did not go to the seat with them: "
+                    + back.getLastSectionPos().chunk() + ", " + facts);
+            helper.assertTrue(pulledBack[0] == null, "the client's late accept of its login's place moved the server's rider off the seat: " + pulledBack[0]);
+        }, null, back -> {
+            Vec3 at = back.position();
+            TestPlayers.clientTick(back);
+            if (pulledBack[0] == null && back.position().distanceTo(at) > 2.0) {
+                pulledBack[0] = String.format(Locale.ROOT, "from %s to %s", at, back.position());
+            }
+        });
     }
 
     /**

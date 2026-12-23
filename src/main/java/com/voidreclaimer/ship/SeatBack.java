@@ -1,12 +1,14 @@
 package com.voidreclaimer.ship;
 
+import com.simibubi.create.AllEntityTypes;
 import com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
-import com.simibubi.create.content.contraptions.actors.seat.SeatEntity;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.CrewAway;
+import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.space.hold.LoginLoad;
 import com.voidreclaimer.space.hold.SavedHold;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -22,6 +24,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -52,18 +55,23 @@ public final class SeatBack {
         final BlockPos seat;
         @Nullable
         final UUID vessel;
-        /** The tick the player was first seen in the game, or -1 before; where they were then; the chunk held loaded for them, or null. */
+        /** Where their save has them, beside the vessel in the world. */
+        final Vec3 from;
+        /** The tick the player was first seen in the game, or -1 before; the chunk held loaded for them, or null. */
         int since = -1;
-        Vec3 from = Vec3.ZERO;
         @Nullable
         ChunkPos loading;
 
-        Wait(ResourceKey<Level> level, BlockPos seat, @Nullable UUID vessel) {
+        Wait(ResourceKey<Level> level, BlockPos seat, @Nullable UUID vessel, Vec3 from) {
             this.level = level;
             this.seat = seat;
             this.vessel = vessel;
+            this.from = from;
         }
     }
+
+    /** Blocks from their saved place a seat with no line in the crew ledger may be ({@link #theirs}): a ship at speed, a second or two on. */
+    private static final double NEAR = 32.0;
 
     private static final Map<UUID, Wait> WAITING = new HashMap<>();
 
@@ -91,13 +99,14 @@ public final class SeatBack {
             return saved;
         }
         BlockPos seat = BlockPos.containing(at.getDouble(0), at.getDouble(1), at.getDouble(2));
-        if (!Ships.inPlots(level, seat) || !(EntityType.create(vehicle, level).orElse(null) instanceof SeatEntity)) {
+        if (!Ships.inPlots(level, seat) || EntityType.by(vehicle).filter(type -> type == AllEntityTypes.SEAT.get()).isEmpty()) {
             return saved;
         }
         Optional<CrewAway.Aboard> line = CrewAway.of(player.server, player.getUUID());
         // One a black hole took the vessel of is taken with it (CrewAway), not seated.
         if (line.flatMap(CrewAway.Aboard::lost).isEmpty()) {
-            WAITING.put(player.getUUID(), new Wait(level.dimension(), seat, line.map(CrewAway.Aboard::vessel).orElse(null)));
+            WAITING.put(player.getUUID(), new Wait(level.dimension(), seat, line.map(CrewAway.Aboard::vessel).orElse(null),
+                    player.position()));
         }
         CompoundTag without = saved.copy();
         without.remove("RootVehicle");
@@ -126,7 +135,10 @@ public final class SeatBack {
         }
         if (wait.since < 0) {
             wait.since = now;
-            wait.from = player.position();
+            // Moved at the login already, by another mod's say or a command: that place stands. Later a catch-up may carry them (ShipCatchUp).
+            if (movedOff(player, wait)) {
+                return "was moved as they came back";
+            }
         }
         var ship = wait.vessel == null ? Ships.shipAt(level, wait.seat) : Holds.ship(level, wait.vessel);
         if (ship != null) {
@@ -138,14 +150,21 @@ public final class SeatBack {
                     || SeatBlock.isSeatOccupied(level, wait.seat)) {
                 return "the vessel is here, but their seat is gone or taken";
             }
+            Vec3 at = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(wait.seat));
+            if (!theirs(wait.vessel != null, ModDimensions.isDeepSpace(level), at.distanceTo(wait.from))) {
+                return "another vessel has their seat's place now";
+            }
             SeatBlock.sitDown(level, wait.seat, player);
-            return player.isPassenger() ? "back in their seat aboard " + ship.getUniqueId() : "the seat did not take them";
+            if (!player.isPassenger()) {
+                return "the seat did not take them";
+            }
+            tellPlace(level, player);
+            return "back in their seat aboard " + ship.getUniqueId();
         }
         if (wait.vessel != null && Holds.gone(level, wait.vessel)) {
             return stop(level, wait, player, "their vessel is gone");
         }
-        if (player.level() != level || !player.isAlive() || player.isPassenger()
-                || player.position().distanceToSqr(wait.from) > Holds.MOST_MOVE * Holds.MOST_MOVE) {
+        if (player.level() != level || !player.isAlive() || player.isPassenger() || movedOff(player, wait)) {
             return stop(level, wait, player, "went on from where they came back");
         }
         if (now - wait.since >= SavedHold.WAIT_UNLOADED) {
@@ -158,6 +177,31 @@ public final class SeatBack {
             LoginLoad.hold(level, wait.loading, player.getUUID());
         }
         return null;
+    }
+
+    private static boolean movedOff(ServerPlayer player, Wait wait) {
+        return player.position().distanceToSqr(wait.from) > Holds.MOST_MOVE * Holds.MOST_MOVE;
+    }
+
+    /**
+     * Whether the vessel found at the seat's place is the one they sat on, pure. The crew ledger names it ({@code named}); it writes a line for
+     * every logout aboard in deep space and ends it when the vessel goes for good, so one without a line there is theirs only where they left
+     * it (a crash wrote no line), {@code apart} blocks or less from their saved place: Sable gives a removed vessel's plot to the next one.
+     * Elsewhere no line is written, and the plot alone says it, as it did before.
+     */
+    static boolean theirs(boolean named, boolean deepSpace, double apart) {
+        return named || !deepSpace || apart <= NEAR;
+    }
+
+    /**
+     * The player's chunks go to the seat at once, and their client is told the place, as a held body's are ({@code Holds.tellResumedPlace}):
+     * their client accepts the login's place only a second or so later, which would put them back there, and sends no move from a place it has
+     * no chunk for, so the vessel would unload again once the login's ticket lapsed.
+     */
+    private static void tellPlace(ServerLevel level, ServerPlayer player) {
+        level.getChunkSource().move(player);
+        player.connection.teleport(player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(),
+                EnumSet.of(RelativeMovement.Y_ROT, RelativeMovement.X_ROT));
     }
 
     /** Lets go of the wait's ticket at once (one whose player left lapses by itself) and gives {@code why} back. */
