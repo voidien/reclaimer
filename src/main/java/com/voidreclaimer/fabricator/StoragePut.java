@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
@@ -40,6 +41,16 @@ final class StoragePut {
     /** One step of the order: the rule it is told by, and which containers it goes to. */
     private record Step(Rule rule, Predicate<Shelf> takes) {}
 
+    /** What came of a container for one item: asked and took it, had no room, would not have it, was not needed, or is not for it. */
+    enum Answer { TAKES, FULL, WILL_NOT, SPARE, NEVER }
+
+    /**
+     * One container as {@link #look} finds it.
+     *
+     * @param rule the step it is asked at, or null for {@link Answer#NEVER}
+     */
+    record Look(StoredContainer container, StorageLabels labels, boolean acrossClamp, @Nullable Rule rule, Answer answer) {}
+
     private static final List<Step> ANY = List.of(new Step(Rule.ANY, shelf -> true));
 
     private final Level level;
@@ -53,6 +64,9 @@ final class StoragePut {
     /** Of the last stack offered: whether a container for it had no room left. */
     private boolean full;
     private StorageRefusal why = StorageRefusal.NONE;
+    /** Each container asked so far and what it answered, by its place, while {@link #look} asks; null otherwise. */
+    @Nullable
+    private Map<BlockPos, Answer> asked;
 
     StoragePut(Level level, BlockPos pos) {
         this.level = level;
@@ -102,6 +116,37 @@ final class StoragePut {
     }
 
     /**
+     * Every container in the order {@code one}, a single item, is offered to them, then those it is never offered to; {@link #why} says why
+     * none takes it. It asks as {@link #insert} does and moves nothing, for {@code fabricator sort} to print.
+     */
+    List<Look> look(ItemStack one) {
+        Map<BlockPos, Answer> answers = new HashMap<>();
+        asked = answers;
+        insert(one, true);
+        asked = null;
+        List<Look> looks = new ArrayList<>();
+        Set<BlockPos> listed = new HashSet<>();
+        List<Step> steps = steps(one);
+        for (List<Shelf> side : List.of(own, acrossClamp)) {
+            // The order with nothing ever taken: every container that is for the item, each at the step it is asked at.
+            StorageOrder.place(side, steps.stream().map(Step::takes).toList(), one, (step, shelf, offered) -> {
+                BlockPos at = shelf.container().at();
+                listed.add(at);
+                looks.add(new Look(shelf.container(), shelf.labels(), side == acrossClamp, steps.get(step).rule(), answers.getOrDefault(at, Answer.SPARE)));
+                return offered;
+            }, ItemStack::isEmpty);
+        }
+        for (List<Shelf> side : List.of(own, acrossClamp)) {
+            for (Shelf shelf : side) {
+                if (!listed.contains(shelf.container().at())) {
+                    looks.add(new Look(shelf.container(), shelf.labels(), side == acrossClamp, null, Answer.NEVER));
+                }
+            }
+        }
+        return looks;
+    }
+
+    /**
      * {@link #insert}, but any container with room takes what the order has no place for: for items that came out of the storage, which must
      * not be refused by it. The own side is gone through to its last free slot before the other side is asked for anything.
      */
@@ -127,6 +172,9 @@ final class StoragePut {
             in.shrink(left.getCount());
             // One that took none of it with a slot free is not full: it will not have the item (a shulker box in a shulker box).
             full |= !left.isEmpty() && (!in.isEmpty() || !hasFreeSlot(shelf.container().handler()));
+            if (asked != null) {
+                asked.put(shelf.container().at(), !in.isEmpty() ? Answer.TAKES : hasFreeSlot(shelf.container().handler()) ? Answer.WILL_NOT : Answer.FULL);
+            }
             if (!simulate && !in.isEmpty()) {
                 held.computeIfPresent(shelf.container().at(), (at, items) -> {
                     items.add(in.getItem());
