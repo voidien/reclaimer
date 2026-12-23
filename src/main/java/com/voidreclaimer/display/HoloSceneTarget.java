@@ -14,6 +14,7 @@ import com.voidreclaimer.marks.ar.ArShape;
 import com.voidreclaimer.marks.ar.ArTables;
 import com.voidreclaimer.marks.ar.WorldDisplay;
 import com.voidreclaimer.marks.display.Displays;
+import com.voidreclaimer.marks.display.LayerHolder;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +37,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * has the projector on a side, and is never saved ({@link HoloScene}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
-public final class HoloSceneTarget implements DisplayTarget {
+public final class HoloSceneTarget implements DisplayTarget, LayerHolder {
     /**
      * The kinds the projector draws: the 3D renderer's ({@code ar-render}), without the mesh, block and item it does not draw yet, and a
      * camera {@code feed} from its own vessel only ({@link HoloFeeds}; {@code holo-feed-own-vessel}).
@@ -190,6 +191,12 @@ public final class HoloSceneTarget implements DisplayTarget {
             }
             return change.apply(projector);
         };
+    }
+
+    @Override
+    public boolean holds(DisplayComputer computer, String name, String layer) {
+        HoloProjectorBlockEntity projector = projectors(computer.server(), computer.id()).get(name);
+        return projector == null || projector.scene().hasLayer(computer.id(), computer.boot(), layer);
     }
 
     @Override

@@ -11,6 +11,7 @@ import com.voidreclaimer.marks.ProgramRate;
 import com.voidreclaimer.marks.ar.ArLimits;
 import com.voidreclaimer.marks.ar.ArScene;
 import com.voidreclaimer.marks.display.Displays;
+import com.voidreclaimer.marks.display.LayerHolder;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,7 +36,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * stops or reboots or no longer has a screen of it on a side, when the joined screen joins or is cut, and is never saved.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
-public final class ScreenDisplay implements DisplayTarget {
+public final class ScreenDisplay implements DisplayTarget, LayerHolder {
     private static final DisplayCapabilities CAPABILITIES = new DisplayCapabilities(2, ScreenObjects.KINDS, List.of(ScreenObjects.FRAME),
             List.of(ScreenObjects.PIXELS, ScreenObjects.SHARE), List.of(), true);
     private static final ProgramRate RATE = new ProgramRate();
@@ -149,6 +150,13 @@ public final class ScreenDisplay implements DisplayTarget {
 
     private static Edit edit(DisplayComputer computer, String name, boolean counted, Function<VideoScreenBlockEntity, String> change) {
         return edit(computers, computer, name, counted, change);
+    }
+
+    @Override
+    public boolean holds(DisplayComputer computer, String name, String layer) {
+        VideoScreenBlockEntity screen = screens(computers, computer.server(), computer.id()).get(name);
+        VideoScreenBlockEntity origin = screen == null ? null : ScreenJoin.origin(screen);
+        return origin == null || origin.scene().hasLayer(computer.id(), computer.boot(), layer);
     }
 
     @Override
