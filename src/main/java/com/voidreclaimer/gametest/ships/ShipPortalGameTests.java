@@ -1259,15 +1259,17 @@ public final class ShipPortalGameTests {
             int x = ship.getX(), y = ship.getY(), z = ship.getZ();
             command(server, space, ship, "fill " + x + " " + y + " " + (z - 1) + " " + x + " " + y + " " + (z + 1) + " minecraft:stone");
             command(server, space, ship, "setblock " + x + " " + (y + 1) + " " + z + " void_reclaimer:docking_clamp");
-            CompoundTag docked = new CompoundTag();
-            docked.putLongArray("docked", new long[] {ship.north().asLong()});
-            space.getBlockEntity(ship.above()).loadWithComponents(docked, space.registryAccess());
             command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
             helper.runAfterDelay(2, () -> {
                 AeronauticsGameTests.nameShip(server, space, ship);
                 String name = "vr_test_" + ship.getX();
                 ServerSubLevel body = StationGameTests.shipNamed(space, name);
                 helper.assertTrue(body != null, "no ship");
+                // The visitor's block is one of the ship's own by now: a clamp forgets any that is not (clamp-holds-on).
+                BlockPos clamp = blockOf(space, body, ModBlocks.DOCKING_CLAMP.get());
+                CompoundTag docked = new CompoundTag();
+                docked.putLongArray("docked", new long[] {clamp.below().north().asLong()});
+                space.getBlockEntity(clamp).loadWithComponents(docked, space.registryAccess());
                 RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
                 helper.runAfterDelay(CROSS_TICKS, () -> {
                     ServerSubLevel left = StationGameTests.shipNamed(space, name);

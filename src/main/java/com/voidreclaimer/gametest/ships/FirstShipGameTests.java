@@ -52,16 +52,16 @@ public final class FirstShipGameTests {
     private static final int BLOCKS = 120;
     /** Its outside lights: two lamps in the nose, the front one a slope, and one over each engine, two strips a side by the nose, three along each wing tip. */
     private static final int LIGHTS = 14;
-    /** How long its empty stores fill in the sun before it flies: 20 seconds. */
-    private static final int SUN_TICKS = 400;
+    /** How long its empty stores fill in the sun before it flies: 26 seconds. Its side thrusters fill as fast as its engines (wired-plate-shares). */
+    private static final int SUN_TICKS = 520;
     /** The least it turns after two seconds of the keys, in degrees a second, about each of its three axes. */
     private static final double TURNED = 5.0;
     /** What {@link #lights} says once all of them shine. */
     private static final String ALL_LIT = LIGHTS + " of " + LIGHTS + " lit, 3 red, 3 lime";
-    /** The least it flies north in 80 ticks from rest, in blocks. */
-    private static final double FLOWN = 8.0;
-    /** The most ticks more a flight waits for them: a wired plate fills one light's store before it serves the next, so a badly wired one shines late or never. */
-    private static final int LIGHT_TICKS = 160;
+    /** The least it flies north in 80 ticks from rest, in blocks: more than half its engines' push would take it. They run dry on the way. */
+    private static final double FLOWN = 6.0;
+    /** The most ticks more a flight waits for them. */
+    private static final int LIGHT_TICKS = 80;
     /** Where the Helm and the Anchor stand in the schematic, whose nose points north. */
     private static final BlockPos HELM = new BlockPos(5, 1, 5);
     private static final BlockPos ANCHOR = new BlockPos(5, 1, 9);
