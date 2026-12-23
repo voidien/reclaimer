@@ -2,6 +2,7 @@
 """Tests for ci_due.py on a throwaway repository: python3 tools/test_ci_due.py"""
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -483,6 +484,29 @@ class Due(unittest.TestCase):
         self.commit("a method between")
         line, _ = self.run_tool()
         self.assertIn("may touch saved data (Chamber.java: CompoundTag", line)
+
+    def test_a_big_change_starts_git_a_few_times_not_once_a_line(self):
+        # A model's file with no save word, and a sync method with many: the first must not be read at all, the second once a side.
+        self.chamber("class Chamber {\n    int n;\n}\n")
+        self.write("src/main/resources/assets/void_reclaimer/geo/big.geo.json", "".join(f'"cube_{i}": {i},\n' for i in range(400)))
+        puts = "".join(f"        CompoundTag t{i} = new CompoundTag();\n" for i in range(400))
+        self.write(JAVA + "machine/Chamber.java", "class Chamber {\n    int n;\n\n    public CompoundTag getUpdateTag(HolderLookup.Provider r) {\n" + puts + "        return t0;\n    }\n}\n")
+        self.commit("a model and a long sync method")
+        real = shutil.which("git")
+        with tempfile.TemporaryDirectory() as shim:
+            log = pathlib.Path(shim) / "starts"
+            wrapper = pathlib.Path(shim) / "git"
+            wrapper.write_text(f'#!/bin/sh\necho "$*" >> "{log}"\nexec "{real}" "$@"\n')
+            wrapper.chmod(0o755)
+            path, os.environ["PATH"] = os.environ["PATH"], shim + os.pathsep + os.environ["PATH"]
+            try:
+                line, _ = self.run_tool()
+            finally:
+                os.environ["PATH"] = path
+            starts = log.read_text().splitlines()
+        self.assertIn("not due: 4 of 10 game-code merges", line)
+        self.assertLess(len(starts), 80, f"{len(starts)} git starts for one branch")
+        self.assertEqual([], [s for s in starts if s.startswith("show ") and "big.geo.json" in s])
 
 
 if __name__ == "__main__":
