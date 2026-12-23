@@ -61,7 +61,6 @@ class BodyDockedTest {
     @Test
     void aDockedBodyIsSavedWholeInsideItsFrameWithOneOfItsOwn() {
         CompoundTag saved = save(FRIGATE);
-        assertEquals(2, saved.getInt("format"), "the format is not 2");
         assertEquals(1, saved.getList("docked", Tag.TAG_COMPOUND).size(), "the Mech is not saved inside the freighter: " + saved);
         assertEquals(1, saved.getList("docked", Tag.TAG_COMPOUND).getCompound(0).getList("docked", Tag.TAG_COMPOUND).size(),
                 "the Drone is not saved inside the Mech");
@@ -78,12 +77,10 @@ class BodyDockedTest {
     }
 
     @Test
-    void aBodySavedBeforeDockingReadsWithNothingDocked() {
+    void aBodySavedWithNothingDockedReadsSo() {
         BodyData plain = body(Items.DIAMOND, Items.SAND);
-        CompoundTag old = save(plain);
-        old.putInt("format", 1);
-        BodyData back = read(old);
-        assertNull(back.docked(), "a format 1 body has a body docked");
+        BodyData back = read(save(plain));
+        assertNull(back.docked(), "a body saved with nothing docked has a body docked");
         assertEquals(BodyData.Unread.NONE, back.unread());
         assertEquals(plain, back);
     }

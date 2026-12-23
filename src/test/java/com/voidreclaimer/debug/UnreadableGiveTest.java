@@ -43,7 +43,7 @@ class UnreadableGiveTest {
     @Test
     void theBlueprintLineNamesOnlyTheGoneParts() {
         Map<String, ResourceLocation> sections = new LinkedHashMap<>();
-        sections.put("torso", ResourceLocation.parse("void_reclaimer:mech_frame"));
+        sections.put("torso", ResourceLocation.parse("void_reclaimer:mech_torso"));
         sections.put("left_arm", UnreadableGive.GONE_SECTION);
         Map<BodyData.Mount, ResourceLocation> modules = new LinkedHashMap<>();
         modules.put(new BodyData.Mount("torso", ModuleKind.SENSOR, 0), UnreadableGive.GONE_SENSOR);
