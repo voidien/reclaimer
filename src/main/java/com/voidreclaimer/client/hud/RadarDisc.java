@@ -57,7 +57,7 @@ public final class RadarDisc {
     /** A blip on the disc, against its middle, x right and y down: where it stands on the plane, its stalk's length (up over 0), and whether it is out of range. */
     record Blip(int x, int y, int up, boolean far) {}
 
-    private record Drawn(Blip blip, MarkerShape shape, int colour) {}
+    private record Drawn(Blip blip, MarkerShape shape, int colour, int outline) {}
 
     /** The piece this tick, or null with no Mk II, no contact, or hidden. */
     @Nullable
@@ -67,7 +67,8 @@ public final class RadarDisc {
         }
         Vec3 eyes = player.getEyePosition();
         OWN.see(eyes);
-        List<ContactLayer.Seen> seen = ContactLayer.nearest(ContactLayer.seen(mc, player, eyes), eyes, MOST);
+        List<ContactLayer.Seen> all = ContactLayer.seen(mc, player, eyes);
+        List<ContactLayer.Seen> seen = ContactTarget.withTarget(ContactLayer.nearest(all, eyes, MOST), ContactTarget.in(all));
         if (seen.isEmpty()) {
             return null;
         }
@@ -85,7 +86,8 @@ public final class RadarDisc {
         for (ContactLayer.Seen one : seen) {
             Vec3 way = one.at().subtract(eyes);
             Blip blip = blip(-dot(way, left), dot(way, camera.getUpVector()), dot(way, camera.getLookVector()), reach);
-            out.add(new Drawn(blip, one.kind().shape, colour(one.seconds(), blip.far())));
+            out.add(new Drawn(blip, one.kind().shape, colour(one.seconds(), blip.far()),
+                    ContactTarget.is(one.id()) ? ContactLayer.TARGET_OUTLINE : MarkerShape.OUTLINE));
         }
         // The farthest up the disc first, so a nearer blip lies over a farther one.
         out.sort(Comparator.comparingInt(one -> one.blip().y()));
@@ -108,7 +110,7 @@ public final class RadarDisc {
             if (blip.up() != 0) {
                 graphics.fill(cx + blip.x(), Math.min(foot, head), cx + blip.x() + 1, Math.max(foot, head) + 1, one.colour() & 0xFFFFFF | 0x90000000);
             }
-            one.shape().drawOutlined(graphics, cx + blip.x(), head, one.colour(), MarkerShape.OUTLINE);
+            one.shape().drawOutlined(graphics, cx + blip.x(), head, one.colour(), one.outline());
         }
         graphics.drawCenteredString(font, label, cx, cy + HALF_HEIGHT + STALK + MarkerShape.HALF + 2, Kit.DIM);
     }

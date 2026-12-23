@@ -1147,6 +1147,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.contact.vessel", "Vessel");
         add("hud.void_reclaimer.contact.rock", "Rock");
         add("hud.void_reclaimer.contact.body", "Body");
+        add("hud.void_reclaimer.target.cue", "%s, %s");
+        add("hud.void_reclaimer.target.match_in", "match speed in %s s");
+        add("hud.void_reclaimer.target.match_now", "match speed now");
+        add("hud.void_reclaimer.target.matched", "speed matched");
+        add("hud.void_reclaimer.target.lead", "there in %s s");
+        add("message.void_reclaimer.target.set", "Target: %s");
+        add("message.void_reclaimer.target.let_go", "Target let go");
+        add("message.void_reclaimer.target.lost", "Target lost");
+        add("message.void_reclaimer.target.none", "Look at a contact to make it your target");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
         add("commands.void_reclaimer.holo.pin_out_of_reach", "Pin a block other than the projector, within the readout range.");
@@ -3135,6 +3144,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.layer.radar", "Radar disc (HUD Link Mk II)");
         add("hud.void_reclaimer.radar.range", "%s b");
         add("hud.void_reclaimer.layer.contacts", "Contacts (HUD Link Mk II)");
+        add("hud.void_reclaimer.layer.lead", "Lead marker (HUD Link Mk II)");
         add("hud.void_reclaimer.layer.drift", "Drift marks (HUD Link Mk II)");
         add("hud.void_reclaimer.drift_seconds", "%s s");
         add("hud.void_reclaimer.layer.docking", "Docking guide");
@@ -3248,6 +3258,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("black_hole_kind.void_reclaimer.large", "Large");
         add("key.void_reclaimer.relic_scan", "Relic Scanner: Ping");
         add("key.void_reclaimer.toggle_black_hole_marks", "Black Hole Marks (show or hide)");
+        add("key.void_reclaimer.contact_target", "Target Contact (HUD Link Mk II)");
         add("key.void_reclaimer.toggle_balance_view", "Balance View (show or hide)");
         add("hud.void_reclaimer.relic_scanner", "%s %s b");
         add("hud.void_reclaimer.relic_scanner.small", "Small wreck");

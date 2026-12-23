@@ -18,7 +18,7 @@ public final class HudPieces {
     static final List<String> OURS = List.of(
             "bottom_left", "dust_meter", "toggle_icons",
             "right_of_hotbar", "radar", "pilot", "held_down",
-            "flight", "falling", "prograde", "drift", "docking", "planetary_grid",
+            "flight", "falling", "prograde", "drift", "lead", "docking", "planetary_grid",
             "top_centre", "pinned_objective", "hint", "signal_bars", "signal_mapper", "swarm_status",
             "rock_markers", "wreck_finder", "black_hole_marks", "discovery_marks", "gravimeter", "relic_scanner", "ore_prospector", "death_marker", "way_home",
             "station_markers", "contacts", "pinned_blocks", "dust_sensor", "orbit_burn", "program_panels",

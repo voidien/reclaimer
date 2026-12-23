@@ -42,7 +42,7 @@ interface MarkSource {
     /**
      * Whether the layer's marks stand apart from the frame's other marks: each moved along its row off those drawn before it, taking its
      * spot, and handed to the label placer. False for a mark drawn exactly where it points, over whatever is there, as the prograde mark
-     * is; such a mark has no label. Both are kept out of the HUD's pieces.
+     * is; its label, if it has one, goes to the placer all the same. Both are kept out of the HUD's pieces.
      */
     default boolean apart() {
         return true;

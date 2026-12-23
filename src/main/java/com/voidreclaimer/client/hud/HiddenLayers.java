@@ -96,7 +96,7 @@ public final class HiddenLayers {
     static final Set<ResourceLocation> MARKS = Set.of(VoidReclaimer.id("rock_markers"), VoidReclaimer.id("wreck_finder"),
             VoidReclaimer.id("black_hole_marks"), VoidReclaimer.id("discovery_marks"), VoidReclaimer.id("gravimeter"), VoidReclaimer.id("relic_scanner"),
             VoidReclaimer.id("ore_prospector"), VoidReclaimer.id("death_marker"), VoidReclaimer.id("way_home"),
-            VoidReclaimer.id("station_markers"), ContactLayer.ID, PinnedBlockSource.ID, DebugMarkers.ID, VoidReclaimer.id("dust_sensor"),
+            VoidReclaimer.id("station_markers"), ContactLayer.ID, TargetLeadLayer.ID, PinnedBlockSource.ID, DebugMarkers.ID, VoidReclaimer.id("dust_sensor"),
             OrbitBurnLayer.ID);
 
     /**

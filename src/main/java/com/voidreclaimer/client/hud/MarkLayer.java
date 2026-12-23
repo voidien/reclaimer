@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * registered under the layer's own id, and shown only while its source says so ({@link MarkSource#shown}). Its marks are found once a tick ({@link PerTick}); each frame they are projected with the camera as
  * it turns (as the source has them look this frame, {@link MarkSource#frame}), kept out of the HUD's pieces, drawn as their shape (in a ring
  * of its outline colour, for a mark that has one; dimmed at the screen's edge, for a mark that dims) and their labels handed to
- * {@link MarkLabels}, which places all the layers' labels together, unless the source's marks stand where they point ({@link MarkSource#apart}). Drawn through {@link GuiGraphics} only.
+ * {@link MarkLabels}, which places all the layers' labels together, but for an unlabelled mark that stands where it points ({@link MarkSource#apart}). Drawn through {@link GuiGraphics} only.
  */
 final class MarkLayer {
     /** How far from the screen's sides and top, and from its bottom, a mark off the screen is pinned. */
@@ -53,7 +53,7 @@ final class MarkLayer {
             } else {
                 mark.shape().draw(graphics, point.x(), point.y(), colour);
             }
-            if (apart) {
+            if (apart || mark.label() != null) {
                 MarkLabels.add(point.x(), point.y(), mark.label(), mark.labelWidth(), mark.colour());
             }
         }
