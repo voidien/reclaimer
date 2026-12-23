@@ -258,8 +258,9 @@ class BodyLookTest {
     /** The body left in an Uplink Seat has its feet on the seat's block: only one with a seated move is drawn down in it. */
     @Test
     void onlyABodyThatCanSitIsDrawnDownInAnUplinkSeat() {
-        assertEquals(1.0, BodyLook.seatDrop(true, true));
-        assertEquals(0.0, BodyLook.seatDrop(true, false), "a Drone stays on the seat, not in it");
-        assertEquals(0.0, BodyLook.seatDrop(false, true), "a Helm's rider is down in the chair already");
+        assertEquals(1.0, BodyLook.seatDrop(true, true, 1.0), "a Mech sits from the floor of the seat's block");
+        assertEquals(0.808, BodyLook.seatDrop(true, true, 0.68), 1e-9, "a Diver as high as a Helm's chair holds it");
+        assertEquals(0.0, BodyLook.seatDrop(true, false, 0.5), "a Drone stays on the seat, not in it");
+        assertEquals(0.0, BodyLook.seatDrop(false, true, 0.68), "a Helm's rider is down in the chair already");
     }
 }
