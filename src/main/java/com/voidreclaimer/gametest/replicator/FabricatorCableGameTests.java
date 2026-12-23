@@ -13,8 +13,12 @@ import com.voidreclaimer.fabricator.StoredContainer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.WaitSpots;
+import com.voidreclaimer.mixin.DistanceManagerAccessor;
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -28,6 +32,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -36,6 +41,8 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -71,9 +78,10 @@ public class FabricatorCableGameTests {
     /**
      * A double chest with its other half in a chunk that is not loaded, and a part of a vault with its controller there, are left out and
      * load nothing; the chest counts, whole, once the chunk is there. The forced chunk's tickets load two chunks round it, so the third is
-     * not loaded.
+     * not loaded. Both are set down first and the look is taken once the chunk beyond is away again (half-chest-loader): on GitHub it was
+     * there twice right after the chest was filled, which is no word on what the look itself loads.
      */
-    @GameTest(template = "empty", timeoutTicks = 200)
+    @GameTest(template = "empty", timeoutTicks = 800)
     public static void aContainerThatReachesIntoAnUnloadedChunkIsLeftOut(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         BlockPos forced = new BlockPos(1_801_000, 80, 0);
@@ -82,40 +90,84 @@ public class FabricatorCableGameTests {
             BlockPos half = new BlockPos(((forced.getX() >> 4) + 3) * 16 - 1, 80, 8);
             BlockPos beyond = half.east();
             space.getChunk(half);
-            helper.assertTrue(LoadedNow.loaded(space, half) && !LoadedNow.loaded(space, beyond), "the test needs its chest at the edge of what is loaded: "
-                    + LoadedNow.loaded(space, half) + ", " + LoadedNow.loaded(space, beyond));
             // No word to the neighbours: a chest's own placing would read the chunk beyond.
             BlockState left = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH).setValue(ChestBlock.TYPE, ChestType.LEFT);
             helper.assertTrue(ChestBlock.getConnectedDirection(left) == Direction.EAST, "the test's half looks for its other half " + ChestBlock.getConnectedDirection(left));
             space.setBlock(half, left, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             ((Container) space.getBlockEntity(half)).setItem(0, new ItemStack(Items.DIAMOND, 5));
-            int chests = StorageLinks.containers(space, half.west()).size();
-            boolean chestLoaded = LoadedNow.loaded(space, beyond);
-
             // Four blocks in from the edge: a full block set down beside the chunk beyond has that chunk read by its placing alone.
             BlockPos vault = half.offset(-4, 3, 0);
             space.setBlock(vault, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "item_vault")).defaultBlockState(),
                     Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_MOVE_BY_PISTON); // as moved: a vault placed looks for others beside it
-            boolean loadedByThePlacing = LoadedNow.loaded(space, beyond);
             ((IMultiBlockEntityContainer) space.getBlockEntity(vault)).setController(beyond.above(3));
-            boolean loadedByTheController = LoadedNow.loaded(space, beyond);
-            int vaults = StorageLinks.containers(space, vault.west()).size();
-            boolean vaultLoaded = LoadedNow.loaded(space, beyond);
-            space.setBlock(vault, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 
-            space.getChunk(beyond);
-            space.setBlock(beyond, left.setValue(ChestBlock.TYPE, ChestType.RIGHT), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            List<StoredContainer> whole = StorageLinks.containers(space, half.west());
-            int slots = whole.isEmpty() ? 0 : whole.get(0).handler().getSlots();
-            space.setBlock(beyond, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            space.setBlock(half, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            helper.assertTrue(chests == 0 && !chestLoaded, "half a double chest: " + chests + " containers, its other half's chunk loaded " + chestLoaded);
-            helper.assertTrue(!loadedByThePlacing && !loadedByTheController, "the test's own work loaded the chunk beyond: placing the vault " + loadedByThePlacing
-                    + ", naming its controller " + loadedByTheController);
-            helper.assertTrue(vaults == 0 && !vaultLoaded, "a vault's part: " + vaults + " containers, its controller's chunk loaded " + vaultLoaded);
-            helper.assertTrue(whole.size() == 1 && slots == 54, "with all of it loaded: " + whole.size() + " containers, " + slots + " slots");
-            helper.succeed();
+            whenAway(helper, space, beyond, 0, () -> {
+                Look chest = Look.at(space, half.west(), beyond);
+                Look part = Look.at(space, vault.west(), beyond);
+                space.setBlock(vault, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+
+                space.getChunk(beyond);
+                space.setBlock(beyond, left.setValue(ChestBlock.TYPE, ChestType.RIGHT), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                List<StoredContainer> whole = StorageLinks.containers(space, half.west());
+                int slots = whole.isEmpty() ? 0 : whole.get(0).handler().getSlots();
+                space.setBlock(beyond, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                space.setBlock(half, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                helper.assertTrue(chest.leftOut(), "half a double chest: " + chest);
+                helper.assertTrue(part.leftOut(), "a vault's part: " + part);
+                helper.assertTrue(whole.size() == 1 && slots == 54, "with all of it loaded: " + whole.size() + " containers, " + slots + " slots");
+                helper.succeed();
+            });
         });
+    }
+
+    /**
+     * Runs {@code then} once the chunk at {@code pos} is neither loaded nor on its way (a chunk with a ticket that still loads is one a
+     * block read waits for); after 500 ticks the test fails, naming the tickets that hold it.
+     */
+    private static void whenAway(GameTestHelper helper, ServerLevel level, BlockPos pos, int waited, Runnable then) {
+        if (!LoadedNow.loaded(level, pos) && !level.hasChunk(pos.getX() >> 4, pos.getZ() >> 4)) {
+            then.run();
+            return;
+        }
+        helper.assertTrue(waited < 500, "the chunk that must stay unloaded is held: " + tickets(level, pos));
+        helper.runAfterDelay(1, () -> whenAway(helper, level, pos, waited + 1, then));
+    }
+
+    /** The tickets on the chunk at {@code pos} itself, as text. */
+    private static String tickets(ServerLevel level, BlockPos pos) {
+        var held = ((DistanceManagerAccessor) level.getChunkSource().chunkMap.getDistanceManager()).void_reclaimer$tickets().get(ChunkPos.asLong(pos));
+        return held == null ? "no ticket of its own" : held.toString();
+    }
+
+    /** One look for containers from a spot: how many, whether the chunk beyond was there before and after, and what loaded it if anything did. */
+    private record Look(int containers, boolean before, boolean after, String loader) {
+        static Look at(ServerLevel level, BlockPos from, BlockPos beyond) {
+            ChunkPos far = new ChunkPos(beyond);
+            List<String> loads = new ArrayList<>();
+            Consumer<ChunkEvent.Load> watch = event -> {
+                if (event.getLevel() == level && event.getChunk().getPos().equals(far)) {
+                    loads.add(StackWalker.getInstance().walk(frames -> frames.map(StackWalker.StackFrame::toString)
+                            .filter(frame -> !frame.startsWith("java.")).limit(40).collect(Collectors.joining(" < "))));
+                }
+            };
+            boolean before = LoadedNow.loaded(level, beyond);
+            NeoForge.EVENT_BUS.addListener(ChunkEvent.Load.class, watch);
+            try {
+                int containers = StorageLinks.containers(level, from).size();
+                return new Look(containers, before, LoadedNow.loaded(level, beyond), loads.isEmpty() ? "nothing" : String.join(" | ", loads));
+            } finally {
+                NeoForge.EVENT_BUS.unregister(watch);
+            }
+        }
+
+        boolean leftOut() {
+            return containers == 0 && !before && !after;
+        }
+
+        @Override
+        public String toString() {
+            return containers + " containers, the chunk beyond loaded before the look " + before + ", after it " + after + ", loaded by " + loader;
+        }
     }
 
     /**
