@@ -67,4 +67,25 @@ class HeavyPartsTest {
         List<RelicShape.Cell> slab = List.of(new RelicShape.Cell(BlockPos.ZERO, RelicShape.HULL), new RelicShape.Cell(new BlockPos(0, 2, 0), RelicShape.HULL));
         assertEquals(List.of(new BlockPos(0, 1, 0)), HeavyParts.spots(slab, 3, RandomSource.create(1)));
     }
+
+    /** A part drawn at the crawlspace's cache goes elsewhere, and a wreck whose parts never met it keeps every one where it was. */
+    @Test
+    void aPartNeverTakesTheCachesSpotAndTheOthersStayWhereTheyWere() {
+        List<RelicShape.Cell> cells = hull(11);
+        BlockPos cache = HeavyParts.spots(cells, 3, RandomSource.create(5)).get(1);
+        int met = 0;
+        for (long seed = 0; seed < 400; seed++) {
+            List<BlockPos> before = HeavyParts.spots(cells, 3, RandomSource.create(seed));
+            List<BlockPos> now = HeavyParts.spots(cells, 3, RandomSource.create(seed), Set.of(), cache);
+            assertEquals(3, new HashSet<>(now).size(), "a part is missing with seed " + seed);
+            assertTrue(!now.contains(cache), "a part on the cache with seed " + seed);
+            if (before.contains(cache)) {
+                met++;
+                assertEquals(before.subList(0, before.indexOf(cache)), now.subList(0, before.indexOf(cache)), "the parts before it moved with seed " + seed);
+            } else {
+                assertEquals(before, now, "a wreck that never met its cache changed with seed " + seed);
+            }
+        }
+        assertTrue(met > 0, "no seed drew the cache's spot, so this proves nothing");
+    }
 }

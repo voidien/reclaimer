@@ -31,6 +31,7 @@ public record WreckLayout(List<RelicShape.Cell> cells, @Nullable Crawlspace.Cut 
         Crawlspace.Cut crawl = crawlspace ? Crawlspace.cut(damaged, RandomSource.create(seed + Crawlspace.SEED)) : null;
         List<RelicShape.Cell> cells = crawl == null ? damaged : crawl.cells();
         // Heavy parts last, from the same random after everything else drew from it, so a design without them is built as before.
-        return new WreckLayout(cells, crawl, HeavyParts.spots(cells, heavyParts, random, crawl == null ? Set.of() : Set.copyOf(crawl.path())));
+        return new WreckLayout(cells, crawl, HeavyParts.spots(cells, heavyParts, random, crawl == null ? Set.of() : Set.copyOf(crawl.path()),
+                crawl == null ? null : crawl.cache()));
     }
 }

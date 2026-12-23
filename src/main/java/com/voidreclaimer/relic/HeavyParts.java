@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Where a built wreck's heavy parts stand (IDEA-008, {@code RelicDesign.heavyParts}): on its floor, inside it. Pure: the same cells and the
@@ -24,11 +25,14 @@ public final class HeavyParts {
      * {@value #ROOF_REACH} blocks (so inside the hull, not on its back), and no two the same. Fewer when the wreck has fewer such spots.
      */
     public static List<BlockPos> spots(List<RelicShape.Cell> cells, int count, RandomSource random) {
-        return spots(cells, count, random, Set.of());
+        return spots(cells, count, random, Set.of(), null);
     }
 
-    /** As above, never at a spot of {@code clear} (a crawlspace a part would block). */
-    public static List<BlockPos> spots(List<RelicShape.Cell> cells, int count, RandomSource random, Set<BlockPos> clear) {
+    /**
+     * As above, never at a spot of {@code clear} (a crawlspace a part would block) nor at {@code cache} (that crawlspace's locker, or null).
+     * The cache's spot is passed over only when it is drawn, so every wreck whose parts never met its cache has them where it always had.
+     */
+    public static List<BlockPos> spots(List<RelicShape.Cell> cells, int count, RandomSource random, Set<BlockPos> clear, @Nullable BlockPos cache) {
         if (count <= 0) {
             return List.of();
         }
@@ -47,7 +51,10 @@ public final class HeavyParts {
         List<BlockPos> open = new ArrayList<>(floor);
         List<BlockPos> picked = new ArrayList<>(Math.min(count, open.size()));
         while (picked.size() < count && !open.isEmpty()) {
-            picked.add(open.remove(random.nextInt(open.size())));
+            BlockPos spot = open.remove(random.nextInt(open.size()));
+            if (!spot.equals(cache)) {
+                picked.add(spot);
+            }
         }
         return picked;
     }
