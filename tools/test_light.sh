@@ -12,6 +12,9 @@ export VR_LIGHT_LOCK=$tmp/light.lock
 # verify, it inherits VR_HEAVY_HELD=1 and the machine's heavy lock is held in this checkout: it reads a heavy lock of its own.
 unset VR_LIGHT_LANE VR_HEAVY_HELD
 export VR_HEAVY_LOCK=$tmp/heavy.lock VR_LIGHT_POLL=0.2
+mem() { echo "MemAvailable: $(($1 * 1048576)) kB" > "$tmp/meminfo.new"; mv "$tmp/meminfo.new" "$tmp/meminfo"; }
+mem 16
+export VR_HEAVY_MEMINFO=$tmp/meminfo
 # A stand-in for the wrapper: it notes its arguments and how long it ran.
 cat > "$tmp/gradlew" <<'G'
 #!/usr/bin/env bash
@@ -124,5 +127,23 @@ SECONDS=0
 VR_HEAVY_HELD=1 "$light" "$tmp/gradlew" compileJava
 check "a light job inside the heavy job runs at once" 0 "$SECONDS"
 wait
+
+# Little memory beside a heavy job in another checkout, in either slot: the light job waits until there is enough (light-memory-gate).
+for slot in "$heavy" "$heavy.2"; do
+    : > "$tmp/calls"
+    mem 2
+    ( cd "$tmp" && exec flock "$slot" sleep 2.5 ) &
+    ( sleep 1.2; echo memory-back >> "$tmp/calls"; mem 16 ) &
+    sleep 0.3
+    said=$("$light" "$tmp/gradlew" compileJava 2>&1 >/dev/null)
+    check "a light job waits for memory beside ${slot##*/}" "memory-back,start compileJava,end compileJava" "$(paste -sd, "$tmp/calls")"
+    check "it says it waits for memory" 1 "$(grep -c 'waiting for memory: 2048 MB' <<< "$said")"
+    wait
+done
+# With no heavy job it goes at once, however little there is.
+mem 1
+SECONDS=0
+timeout 5 "$light" "$tmp/gradlew" compileJava 2>/dev/null
+check "little memory and no heavy job: it runs at once" "0 yes" "$? $([ "$SECONDS" -lt 3 ] && echo yes)"
 [ "$fails" -eq 0 ] && echo "all light.sh tests passed"
 exit "$fails"
