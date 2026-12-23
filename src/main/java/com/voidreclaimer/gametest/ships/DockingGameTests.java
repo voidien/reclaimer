@@ -260,6 +260,37 @@ public final class DockingGameTests {
         });
     }
 
+    private static final BlockPos UNREAD = new BlockPos(400_200, 300, 0);
+
+    /**
+     * What the frame carried comes with the dock: a stack it can read whole among the items that wait, and one it can't (a gone mod's
+     * component) kept as saved beside them, never read stripped of that part or lost (extensibility rule 9).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDockKeepsWhatTheFrameCarriedThatItCantRead(GameTestHelper helper) {
+        TestAreas.inEntityTickingArea(helper, UNREAD, 3, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, UNREAD.getX() + 0.5, UNREAD.getY(), UNREAD.getZ() + 0.5);
+            Bodies.store(player, droneMk3());
+            BodyHost mech = frame(player, player.position().add(2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
+            ListTag carried = new ListTag();
+            carried.add(slotted(player, new ItemStack(Items.EMERALD, 2), 0));
+            CompoundTag gold = slotted(player, new ItemStack(Items.GOLD_INGOT), 1);
+            CompoundTag components = new CompoundTag();
+            components.putInt("gone_mod:affix", 1);
+            gold.put("components", components);
+            carried.add(gold);
+            mech.setItems(carried);
+            helper.assertTrue(Docks.dock(player, mech) == Links.Result.DOCKED, "it did not dock");
+            BodyData body = Bodies.data(player);
+            helper.assertTrue(waiting(body, Items.EMERALD) == 2 && waiting(body, Items.GOLD_INGOT) == 0, "the items that wait are " + body.pending());
+            helper.assertTrue(body.unread().pending().size() == 1 && body.unread().pending().get(0) instanceof CompoundTag kept
+                            && kept.getString("id").equals("minecraft:gold_ingot") && kept.getCompound("components").contains("gone_mod:affix") && !kept.contains("Slot"),
+                    "what it can't read wasn't kept whole, as saved: " + body.unread().pending());
+            TestPlayers.remove(player);
+            helper.succeed();
+        });
+    }
+
     private static final BlockPos REFUSALS = new BlockPos(398_400, 300, 0);
 
     /**
@@ -380,8 +411,8 @@ public final class DockingGameTests {
     private static final BlockPos KEY = new BlockPos(399_600, 300, 0);
 
     /**
-     * The separation key (modular body PR 3): with no frame in reach, or only one that is too far or does not take a Drone, it is the
-     * separation key as before; near two Mechs it docks into the nearer, says no to one going too fast, and undocks again.
+     * The separation key (modular body PR 3): with no frame in reach, or only one that is too far or does not take a Drone, it does
+     * nothing; near two Mechs it docks into the nearer, says no to one going too fast, and undocks again.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theSeparationKeyDocksIntoTheNearestFrameAndUndocks(GameTestHelper helper) {
@@ -389,16 +420,16 @@ public final class DockingGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, KEY.getX() + 0.5, KEY.getY(), KEY.getZ() + 0.5);
             ServerLevel level = player.serverLevel();
             Bodies.store(player, droneMk3());
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF, "the key did something with no frame near");
+            helper.assertTrue(SeparateBodyPayload.apply(player).isEmpty(), "the key did something with no frame near");
             BodyHost far = frame(player, player.position().add(12.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             BodyHost small = frame(player, player.position().add(-2.0, 0.0, 0.0), Bodies.preset(BuiltinBodies.DRONE));
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.NO_HALF && !far.isRemoved() && !small.isRemoved(),
+            helper.assertTrue(SeparateBodyPayload.apply(player).isEmpty() && !far.isRemoved() && !small.isRemoved(),
                     "the key docked into a Mech 12 blocks off or into a Drone");
             BodyHost mech = frame(player, player.position().add(2.4, 0.0, 0.0), Bodies.preset(BuiltinBodies.MECH));
             BodyHost nearer = frame(player, player.position().add(0.0, 0.0, 2.0), Bodies.preset(BuiltinBodies.MECH));
             UUID id = nearer.getUUID();
             nearer.xo = nearer.getX() - 0.5;
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.SPEEDS_DIFFER, "the key docked into a Mech going 10 blocks a second");
+            helper.assertTrue(SeparateBodyPayload.apply(player).filter(Links.Result.SPEEDS_DIFFER::equals).isPresent(), "the key docked into a Mech going 10 blocks a second");
             // link dockgate reads the key's frame and the dock's own gate (n1120f-dock-readout).
             List<String> why = com.voidreclaimer.debug.DockGateReadout.lines(player);
             helper.assertTrue(why.get(1).equals("  frame " + id.toString().substring(0, 8) + ", the one the key picks")
@@ -406,10 +437,10 @@ public final class DockingGameTests {
             nearer.setOldPosAndRot();
             why = com.voidreclaimer.debug.DockGateReadout.lines(player);
             helper.assertTrue(why.get(why.size() - 1).equals("  the gate: would dock (an addon may still say no)"), "link dockgate read " + why);
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.DOCKED, "the key did not dock");
+            helper.assertTrue(SeparateBodyPayload.apply(player).filter(Links.Result.DOCKED::equals).isPresent(), "the key did not dock");
             helper.assertTrue(nearer.isRemoved() && !mech.isRemoved() && Links.state(player).docks().size() == 1
                     && Links.state(player).docks().get(0).frame().equals(id), "the key did not dock into the nearer Mech");
-            helper.assertTrue(SeparateBodyPayload.apply(player) == Links.Result.UNDOCKED && level.getEntity(id) instanceof BodyHost
+            helper.assertTrue(SeparateBodyPayload.apply(player).filter(Links.Result.UNDOCKED::equals).isPresent() && level.getEntity(id) instanceof BodyHost
                     && Bodies.data(player).docked() == null, "the key did not undock");
             if (level.getEntity(id) instanceof BodyHost back) {
                 back.discard();

@@ -33,7 +33,7 @@ Nowhere on paper since the Solar Tracker (2026-11-08): `docs/reachability.md` re
 | 6b | Dyson tier 2 (locked) | 51 satellites launched | Portal frame and igniter, Cargo Railgun and catcher, Solar Core Mk III, Matter Extractor (black holes Phase 6; placeholder price with 4 Void Alloy, row `n1130a-bh6-price`) |
 | 7a | Earthfall (locked) | Step onto ruined Earth | Aeronautics, Offroad wheels, airship kit, Monolith |
 | 7a | The first truss | Dyson tier 2, and one truss module launched (the owner's answer of 2026-11-24, Running page row `n1123o-receiver-card`: a milestone with a log and an objective, in place of the hint card) | Nothing; its log names the Quantum Receiver, which gives rotation from the first truss |
-| 7b | Dyson tier 3 (locked) | 50 trusses launched, counted only once Dyson tier 2 is reached; trusses launched earlier count from then on, and a tier once reached is kept (the owner, 2026-12-06) | Titan, Core Mk IV, Jump Drive (Fabricator) |
+| 7b | Dyson tier 3 (locked) | 50 trusses launched, counted only once Dyson tier 2 is reached; trusses launched earlier count from then on, and a tier once reached is kept (the owner, 2026-12-06) | Core Mk IV, Jump Drive (Fabricator) |
 | 7c | First Green (locked) | The first sector of ruined Earth healed | Bio Engine |
 | 7d | Standing (locked) | A Data Monolith rises on healed ground | A log, nothing else |
 | 7e | A Hundred Sails, Upkeep, Full Swarm | 100, 250 and 500 Dyson Swarm satellites launched ever, worn-out ones included, each after the one before and the first after Dyson tier 2 (the owner, 2026-12-06, rows `n1206f-swarm-log-*`; `swarm-logs`, 2026-12-08; orders 56, 62 and 104 until the owner's answer of 2026-12-21, row `n1220d-objective-order`, moved the first two after Standing: 67, 68 and 104) | Nothing; three logs in the owner's words |
@@ -47,10 +47,10 @@ Create recipes have no milestone of their own: having the machines is the gate.
 ## Gates that aren't recipes
 | Gate | Rule |
 |---|---|
-| Core tier | A section or module can't be above the core's tier. Mech parts are 2, the Colossus's 3; Hull Plating Mk III and Dust Compressor Mk III are 4 (Ship and Shuttle parts are 3 and Titan parts 4, until they go) |
-| Body size | Mining Laser, Thruster Mk II, Light Ion Drive, Runaway Thruster, Deflector and Uplink Module need a Mech or bigger. Ion Drive and Gyro Stabiliser need a Colossus (by rank, so the Frigate, Shuttle and Titan still take them until they go; `module-sizes`, 2026-12-22) |
+| Core tier | A section or module can't be above the core's tier. Mech parts are 2, the Colossus's 3; Hull Plating Mk III and Dust Compressor Mk III are 4 (Ship and Shuttle parts are 3, until they go) |
+| Body size | Mining Laser, Thruster Mk II, Light Ion Drive, Runaway Thruster, Deflector and Uplink Module need a Mech or bigger. Ion Drive and Gyro Stabiliser need a Colossus (by rank, so the Frigate and Shuttle still take them until they go; `module-sizes`, 2026-12-22) |
 | Dust capacity | Dust is paid when a job starts, so a body can only buy what it can hold: 200 plus its pods and Compressors |
-| Portal | A frame is 3 to 32 blocks across inside. Ship, Titan and Colossus stay in orbit |
+| Portal | A frame is 3 to 32 blocks across inside. Ship and Colossus stay in orbit |
 | Spire | On Earth, in a sector not yet healed |
 | Monolith | On healed ground, one to a sector |
 | Pylons | Corner sectors, once 16 sectors are healed and a Monolith is raised |

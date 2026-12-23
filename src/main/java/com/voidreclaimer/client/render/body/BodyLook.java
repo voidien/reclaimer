@@ -40,11 +40,9 @@ public final class BodyLook {
         return there.test(chassis) ? chassis : there.test(ours) ? ours : DEFAULT_RIG;
     }
 
-    /** The rig for a body on {@code chassis}, whose core section is {@code core}: a part of a bigger body is drawn with that body's rig. */
-    public static ResourceLocation rig(Chassis chassis, @Nullable SectionStats core, Predicate<ResourceLocation> there) {
-        ResourceLocation id = chassis.halfOf().map(whole -> whole.indexOf(':') < 0 ? VoidReclaimer.id(whole) : ResourceLocation.tryParse(whole))
-                .orElseGet(() -> core == null ? null : core.chassis().map(ResourceKey::location).orElse(null));
-        return rig(id, there);
+    /** The rig for a body whose core section is {@code core}: the one of the chassis it names. */
+    public static ResourceLocation rig(@Nullable SectionStats core, Predicate<ResourceLocation> there) {
+        return rig(core == null ? null : core.chassis().map(ResourceKey::location).orElse(null), there);
     }
 
     /** Whether the rig turns with the look pitch (flyers nose up and down; the upright Mech and Colossus only turn). */

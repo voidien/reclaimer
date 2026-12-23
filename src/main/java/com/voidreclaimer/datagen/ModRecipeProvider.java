@@ -145,11 +145,6 @@ public final class ModRecipeProvider extends RecipeProvider {
                 DustCost.of(445, 330, 150, 225), 480);
         shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(265, 185, 50, 85), 300, DustCost.of(1190, 875, 475, 730), 975, DustCost.of(615, 460, 250, 350), 490,
                 DustCost.of(560, 415, 190, 285), 600);
-        titanShell(output, ShellPrices.CHEAP, DustCost.of(560, 410, 270, 360), 700);
-        titanShell(output, ShellPrices.REDUCED, DustCost.of(1050, 770, 505, 675), 1050);
-        titanShell(output, ShellPrices.PARTS, DustCost.of(1400, 1030, 670, 900), 1400);
-        // The fee is at the most a body can hold already, so this setting costs time instead.
-        titanShell(output, ShellPrices.PREMIUM, DustCost.of(1400, 1030, 670, 900), 1750);
         machineRecipe(output, "holo_projector", ModItems.HOLO_PROJECTOR.get(), DustCost.of(30, 40, 10, 20), Take.none().circuits(2), "holoProjector", Milestones.DIVERSIFIED);
         replicator(output, "portal_igniter", ModItems.PORTAL_IGNITER.get(), 1, DustCost.of(12, 10, 8, 12), 15,
                 ReplicatorCategories.TOOLS, Milestones.DYSON_TIER_2);
@@ -426,7 +421,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "ship_rcs_cluster", ModItems.SHIP_RCS_CLUSTER.get(), 1, DustCost.of(14, 10, 8, 12), Take.none().motors(1), 40, parts, starship);
         replicator(output, "ship_dorsal_spine", ModItems.SHIP_DORSAL_SPINE.get(), 1, DustCost.of(28, 22, 12, 18), Take.none().plates(6), 60, parts, starship);
         replicator(output, "ship_ventral_fin", ModItems.SHIP_VENTRAL_FIN.get(), 1, DustCost.of(16, 12, 8, 10), Take.none().plates(3), 45, parts, starship);
-        // Core Mk III opens the Ship's tier 3 sections, Mk IV the Titan's tier 4.
+        // Core Mk III opens the tier 3 sections, Mk IV the tier 4 modules.
         replicator(output, "core_mk3", ModItems.CORE_MK3.get(), 1, DustCost.of(120, 90, 50, 70), Take.none().superconductors(1).circuits(1).plates(2), 180, parts, starship);
         alloyed(output, "core_mk4", ModItems.CORE_MK4.get(), 2, DustCost.of(400, 300, 200, 250), 360, parts);
         replicator(output, "solar_core_mk1", ModItems.SOLAR_CORE_MK1.get(), 1, DustCost.of(25, 15, 5, 10), Take.none().circuits(1), 60, parts, Milestones.DIVERSIFIED);
@@ -459,39 +454,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                 new ItemStack(ModItems.COLOSSUS_HEAD.get())), DustCost.of(130, 100, 60, 90),
                 Take.none().plates(10).cells(1).circuits(2), 270, parts, starship);
 
-        // Titan sections: about ten times the Ship's, since the Titan is over 60 blocks long. Placeholder prices.
-        alloyed(output, "titan_saucer", ModItems.TITAN_SAUCER.get(), 8, DustCost.of(1200, 900, 600, 800), 900, parts);
-        alloyed(output, "titan_neck", ModItems.TITAN_NECK.get(), 2, DustCost.of(280, 200, 140, 180), 300, parts);
-        alloyed(output, "titan_bridge", ModItems.TITAN_BRIDGE.get(), 3, DustCost.of(360, 260, 180, 240), 360, parts);
-        alloyed(output, "titan_sensor_array", ModItems.TITAN_SENSOR_ARRAY.get(), 2, DustCost.of(200, 150, 100, 140), 240, parts);
-        alloyed(output, "titan_deflector", ModItems.TITAN_DEFLECTOR.get(), 2, DustCost.of(260, 190, 130, 180), 300, parts);
-        alloyed(output, "titan_bay_door", ModItems.TITAN_BAY_DOOR.get(), 2, DustCost.of(340, 250, 170, 230), 360, parts);
-        alloyed(output, "titan_pylon", ModItems.TITAN_PYLON.get(), 1, DustCost.of(220, 160, 110, 150), 240, parts);
-        alloyed(output, "titan_nacelle", ModItems.TITAN_NACELLE.get(), 2, DustCost.of(300, 220, 150, 200), 300, parts);
-        output.accept(VoidReclaimer.id("replicator/titan_core_kit"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.TITAN_SAUCER.get()), new ItemStack(ModItems.TITAN_NECK.get()),
-                new ItemStack(ModItems.TITAN_BRIDGE.get())), DustCost.of(1650, 1220, 830, 1100), 1500 * 20, parts, LAST_TIER_UNLOCK,
-                Optional.of(Component.translatable("recipe.void_reclaimer.titan_core_kit")), Optional.empty(), voidAlloy(13)), null);
         kit(output, "ship_core_kit", List.of(new ItemStack(ModItems.SHIP_KEEL.get()), new ItemStack(ModItems.SHIP_BRIDGE.get()),
                 new ItemStack(ModItems.SHIP_BOW.get())), DustCost.of(150, 114, 74, 102),
                 Take.none().plates(10).cells(1).circuits(3), 300, parts, starship);
     }
 
-    /** The milestone that opens the parts of the last tier: Mk IV cores, the Mk III plating and compressor, and the Titan's pieces while there is a Titan. */
+    /** The milestone that opens the parts of the last tier: Mk IV cores, the Mk III plating and compressor. */
     private static final ResourceKey<Milestone> LAST_TIER_UNLOCK = Milestones.DYSON_TIER_3;
-
-    /** A multi-output recipe, titled {@code recipe.void_reclaimer.<name>}. */
-    /**
-     * The Titan shell at one setting of {@code link.shellPrices}. Its parts cost 4,172 metallic and no body holds more than 1,400, so it
-     * takes the Core Kit's three sections as items, and the rest as a fee a body can hold. It unfolds with a core on each of its two core
-     * mounts, the saucer's and the neck's (the owner's answer, 2026-11-12), so it takes the second core as an item too: a Core Mk IV, or any core in {@code #void_reclaimer:tier4_cores}.
-     */
-    private static void titanShell(RecipeOutput output, ShellPrices prices, DustCost fee, int seconds) {
-        String setting = prices.name().toLowerCase(java.util.Locale.ROOT);
-        ReplicatorRecipe recipe = new ReplicatorRecipe(List.of(new ItemStack(ModItems.TITAN_SHELL.get())), fee, seconds * 20, ReplicatorCategories.TOOLS, LAST_TIER_UNLOCK,
-                Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModItems.TITAN_SAUCER.get(), 1), SizedIngredient.of(ModItems.TITAN_NECK.get(), 1),
-                SizedIngredient.of(ModItems.TITAN_BRIDGE.get(), 1), SizedIngredient.of(ModTags.TIER4_CORES, 1)));
-        output.withConditions(new ConfigChoiceCondition("shellPrices", setting)).accept(VoidReclaimer.id("replicator/titan_shell_" + setting), recipe, null);
-    }
 
     /** The shells at one setting of {@code link.shellPrices}: the config keeps exactly one set of these. */
     private static void shell(RecipeOutput output, ShellPrices prices, DustCost drone, int droneSeconds, DustCost mech, int mechSeconds, DustCost ship, int shipSeconds,
@@ -521,6 +490,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         return List.of(SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), count));
     }
 
+    /** A multi-output recipe, titled {@code recipe.void_reclaimer.<name>}. */
     private static void kit(RecipeOutput output, String name, List<ItemStack> results, DustCost cost, int seconds,
                             ResourceKey<ReplicatorCategory> category, ResourceKey<Milestone> milestone) {
         ReplicatorRecipe recipe = new ReplicatorRecipe(results, cost, seconds * 20, category, milestone,

@@ -280,7 +280,7 @@ public final class CamCheckMath {
                 Vec3 right = f.cross(u);
                 Vec3 carried = f.scale(lastOffset.dot(lastForward)).add(u.scale(lastOffset.dot(lastUp))).add(right.scale(lastOffset.dot(lastRight)));
                 // Past what the eyes may swing round the feet at the ease's rate in the frame: a held body let go eases them from the frame's
-                // up to the world's (client/camera/EyeSettle), a Titan's two dozen blocks over a second, which is not a jump.
+                // up to the world's (client/camera/EyeSettle), a leviathan's two dozen blocks over a second, which is not a jump.
                 double eased = Math.max(lastOffset.length(), eyeHeight) * Math.toRadians(easeRate * Math.min(seconds, 0.1));
                 double moved = Math.max(0.0, offset.subtract(carried).length() - eased);
                 if (moved > moveMax) {

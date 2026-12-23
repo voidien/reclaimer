@@ -26,7 +26,6 @@ class StandInBodiesTest {
             assertEquals(BodyBoxes.Kind.BOXES, BodyBoxes.kind(body.chassis), who);
             assertTrue(body.size.parksAboard(), who);
             assertTrue(body.chassis.cockpit().isPresent(), who);
-            assertTrue(body.chassis.halfOf().isEmpty(), who + " is a part of another body");
             assertEquals(body.chassis.sockets().stream().map(Socket::id).collect(Collectors.toSet()), body.sections.keySet(), who);
             assertEquals(1, body.sections.values().stream().mapToInt(section -> section.mounts(ModuleKind.CORE)).sum(), who + "'s cores");
             assertTrue(body.sections.get(body.chassis.coreSocket()).isCore(), who);
@@ -42,7 +41,7 @@ class StandInBodiesTest {
     /** Each has the boxes, joints and size of the body it was copied from, so a test's measured heights and speeds hold. Goes with those bodies. */
     @Test
     void eachHasTheShapeOfTheBodyItWasCopiedFrom() {
-        Map.of(TestBigBodies.SKIFF, BuiltinBodies.SHUTTLE, TestBigBodies.FREIGHTER, BuiltinBodies.SHIP, TestBigBodies.LEVIATHAN, BuiltinBodies.TITAN)
+        Map.of(TestBigBodies.SKIFF, BuiltinBodies.SHUTTLE, TestBigBodies.FREIGHTER, BuiltinBodies.SHIP)
                 .forEach(StandInBodiesTest::sameShape);
     }
 

@@ -85,7 +85,6 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
         tag(ModTags.USED_UP_ON_LANDING).add(ModItems.SURVEY_PROBE.get());
         tag(ModTags.BLACK_HOLE_SURVEYS).add(ModItems.SURVEY_PROBE.get());
         tag(ModTags.LAUNCHER_COILS).add(ModItems.LAUNCHER_COIL.get());
-        tag(ModTags.TIER4_CORES).add(ModItems.CORE_MK4.get(), ModItems.SOLAR_CORE_MK4.get());
         tag(ModTags.DATA_SHARDS).add(ModItems.DATA_SHARD.get());
         tag(ModTags.SHIELD_CELLS).add(ModItems.SHIELD_CELL.get());
         // TFMG's Coal Coke burns too, as long as a piece of Carbon Flakes (the owner, 2026-12-07, IDEA-006: a second route).

@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-227 rows, with the 16 envelope colours as one and shells at the default price. 104 open in survival today.
+217 rows, with the 16 envelope colours as one and shells at the default price. 104 open in survival today.
 
 ## Replicator
 
@@ -339,16 +339,6 @@ Raise the Dyson Sphere to sky tier 3
 | `dust_compressor_mk3` | Dust Compressor Mk III | parts | 320 / 320 / 200 / 200 | 300 s |  |  | 4 |  |
 | `hull_plating_mk3` | Hull Plating Mk III | parts | 300 / 160 / 80 / 60 | 300 s |  |  | 4 |  |
 | `solar_core_mk4` | Solar Core Mk IV | parts | 600 / 450 / 300 / 380 | 420 s | 3 Void Alloy |  | 4 |  |
-| `titan_bay_door` | Titan Bay Door | parts | 340 / 250 / 170 / 230 | 360 s | 2 Void Alloy |  | 4 |  |
-| `titan_bridge` | Titan Bridge | parts | 360 / 260 / 180 / 240 | 360 s | 3 Void Alloy |  | 4 |  |
-| `titan_core_kit` | Titan Core Kit x3 | parts | 1650 / 1220 / 830 / 1100 | 1500 s | 13 Void Alloy |  | 4 |  |
-| `titan_deflector` | Titan Deflector | parts | 260 / 190 / 130 / 180 | 300 s | 2 Void Alloy |  | 4 |  |
-| `titan_nacelle` | Titan Nacelle | parts | 300 / 220 / 150 / 200 | 300 s | 2 Void Alloy |  | 4 |  |
-| `titan_neck` | Titan Neck | parts | 280 / 200 / 140 / 180 | 300 s | 2 Void Alloy |  | 4 |  |
-| `titan_pylon` | Titan Pylon | parts | 220 / 160 / 110 / 150 | 240 s | 1 Void Alloy |  | 4 |  |
-| `titan_saucer` | Titan Saucer | parts | 1200 / 900 / 600 / 800 | 900 s | 8 Void Alloy |  | 4 |  |
-| `titan_sensor_array` | Titan Sensor Array | parts | 200 / 150 / 100 / 140 | 240 s | 2 Void Alloy |  | 4 |  |
-| `titan_shell_parts` | Remote Shell: Titan | tools | 1400 / 1030 / 670 / 900 | 1400 s | 1 Titan Saucer, 1 Titan Neck, 1 Titan Bridge, 1 #void_reclaimer:tier4_cores |  |  |  |
 
 ### First Green (locked in survival)
 

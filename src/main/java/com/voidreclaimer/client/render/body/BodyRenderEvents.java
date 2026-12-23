@@ -62,8 +62,8 @@ public final class BodyRenderEvents {
     /**
      * Bodies much bigger than a player need the third-person camera further back to see them whole, by how big their model really is.
      * The event's distance is the unscaled 4 blocks and vanilla multiplies the result by the body's scale afterwards, so this works in
-     * the model's own size: {@code radius} is {@link BodyBounds#radius}. The Ship ends up about 20 blocks away, the Shuttle about 30
-     * and the Titan about 115. Bodies up to the Mech's size keep vanilla's distance.
+     * the model's own size: {@code radius} is {@link BodyBounds#radius}. A body 18 blocks long ends up about 20 blocks away and one of
+     * 61 about 115. Bodies up to the Mech's size keep vanilla's distance.
      */
     public static float cameraDistance(float distance, float scale, float radius) {
         return scale <= 1.5f || radius <= 0f ? distance : CAMERA_FIT * radius;

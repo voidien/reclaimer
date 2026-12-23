@@ -91,13 +91,6 @@
     "void_reclaimer:colossus_pelvis",
     "void_reclaimer:colossus_head",
     "void_reclaimer:colossus_hand",
-    "void_reclaimer:colossus_back_frame",
-    "void_reclaimer:titan_neck",
-    "void_reclaimer:titan_bridge",
-    "void_reclaimer:titan_sensor_array",
-    "void_reclaimer:titan_deflector",
-    "void_reclaimer:titan_bay_door",
-    "void_reclaimer:titan_pylon",
-    "void_reclaimer:titan_nacelle"
+    "void_reclaimer:colossus_back_frame"
   ]
 }

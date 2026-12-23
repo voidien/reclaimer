@@ -77,7 +77,7 @@ abstract class LivingEntityTravelMixin {
 
     /**
      * Vanilla zeroes any axis of a speed under 0.003 a tick, before travel. A heavy body gains less than that in a tick, so under thrusters
-     * it could never start from rest, and a whole Titan could not start on the weaker axis of a slant.
+     * it could never start from rest, and a body of 60 blocks could not start on the weaker axis of a slant.
      */
     @ModifyConstant(method = "aiStep", constant = @Constant(doubleValue = 0.003))
     private double void_reclaimer$keepASlowStart(double slowest) {

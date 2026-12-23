@@ -42,7 +42,7 @@ class SetDownSweepTest {
         Random random = new Random(1201L);
         List<Box> blocks = deck(-6, 0, -6, 12);
         for (int run = 0; run < 400; run++) {
-            // One to five boxes, each with its middle in the deck, some long and turned: a Titan's saucer, a Frigate's wing.
+            // One to five boxes, each with its middle in the deck, some long and turned: a round hull's half, a wing.
             List<Box> body = new ArrayList<>();
             int count = 1 + random.nextInt(5);
             for (int at = 0; at < count; at++) {

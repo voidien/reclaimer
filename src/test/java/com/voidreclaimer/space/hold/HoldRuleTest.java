@@ -223,7 +223,7 @@ class HoldRuleTest {
         assertEquals(3.75, HoldRule.bootsDraw(1.25, 3.0, 0.35, 16.0), 1e-12, "a Mech, three times a Drone");
         assertEquals(1.25, HoldRule.bootsDraw(1.25, 0.5, 0.35, 16.0), 1e-12, "a body smaller than a Drone reaches as one");
         assertEquals(0.35, HoldRule.bootsDraw(0.0, 3.0, 0.35, 16.0), 1e-12, "with no pull-in the old reach stays");
-        assertEquals(16.0, HoldRule.bootsDraw(1.25, 40.0, 0.35, 16.0), 1e-12, "a Titan's is capped");
+        assertEquals(16.0, HoldRule.bootsDraw(1.25, 40.0, 0.35, 16.0), 1e-12, "a leviathan's is capped");
     }
 
     @Test

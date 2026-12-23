@@ -199,11 +199,8 @@ public final class Bodies {
         return new BodyData(chassis.coreSocket(), sections, modules, 0, Cosmetics.DEFAULT, List.of());
     }
 
-    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Ship, Shuttle and Colossus: Mk III, Titan: Mk IV). */
+    /** The core module a preset carries: one the chassis' sections can be installed under (Mech: Mk II, Ship, Shuttle and Colossus: Mk III). */
     private static net.minecraft.world.item.Item presetCore(ResourceKey<Chassis> chassis, boolean full) {
-        if (chassis.equals(BuiltinBodies.TITAN)) {
-            return ModItems.CORE_MK4.get();
-        }
         if (chassis.equals(BuiltinBodies.SHIP) || chassis.equals(BuiltinBodies.SHUTTLE) || chassis.equals(BuiltinBodies.COLOSSUS)) {
             return ModItems.CORE_MK3.get();
         }
@@ -333,33 +330,16 @@ public final class Bodies {
                 return chassis;
             }
         }
-        return halfOn(access, body.coreSocket()).orElse(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE));
+        return BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE);
     }
 
     /**
-     * The chassis {@code body}'s core section names, if it names one: what a frame's {@code docks} list is read against (the modular body). A
-     * half of a bigger body names none.
+     * The chassis {@code body}'s core section names, if it names one: what a frame's {@code docks} list is read against (the modular
+     * body).
      */
     public static java.util.Optional<ResourceKey<Chassis>> chassisKey(BodyData body) {
         SectionStats core = Parts.section(body.core());
         return core == null ? java.util.Optional.empty() : core.chassis();
-    }
-
-    /** The part that can fly apart from {@code body}, if a body of its kind has one. */
-    public static java.util.Optional<Chassis> half(RegistryAccess access, BodyData body) {
-        com.voidreclaimer.api.body.SectionStats core = Parts.section(body.section(body.coreSocket()));
-        if (core == null || core.chassis().isEmpty()) {
-            return java.util.Optional.empty();
-        }
-        String whole = core.chassis().get().location().getPath();
-        return access.registry(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).stream().flatMap(net.minecraft.core.Registry::stream)
-                .filter(chassis -> chassis.halfOf().filter(whole::equals).isPresent()).findFirst();
-    }
-
-    /** The part of a bigger body whose core socket is {@code socket}: a part has no core section to say what it is. */
-    private static java.util.Optional<Chassis> halfOn(RegistryAccess access, String socket) {
-        return access.registry(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).stream().flatMap(net.minecraft.core.Registry::stream)
-                .filter(chassis -> chassis.halfOf().isPresent() && chassis.coreSocket().equals(socket)).findFirst();
     }
 
     static Function<ResourceKey<SizeClass>, SizeClass> sizes(RegistryAccess access) {

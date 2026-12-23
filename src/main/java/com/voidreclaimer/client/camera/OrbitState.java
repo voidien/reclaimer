@@ -35,7 +35,7 @@ public final class OrbitState {
     /**
      * True while the camera is away from its default place at any point of this tick (so the body camera code can skip all work otherwise):
      * the last tick's angles too, so the ease back's last tick, from its last small offset to none, is still drawn between them and the
-     * camera doesn't snap home at the tick's start (camcheck sweep, 2026-12-13: 0.05° at once, 0.1 b at a Titan's 100-block orbit).
+     * camera doesn't snap home at the tick's start (camcheck sweep, 2026-12-13: 0.05° at once, 0.1 b at a 100-block orbit).
      */
     public boolean offset() {
         return Math.abs(yaw) > 1.0E-3f || Math.abs(pitch) > 1.0E-3f || Math.abs(oldYaw) > 1.0E-3f || Math.abs(oldPitch) > 1.0E-3f;

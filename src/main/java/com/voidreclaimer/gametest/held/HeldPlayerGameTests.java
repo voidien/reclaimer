@@ -3144,92 +3144,67 @@ public final class HeldPlayerGameTests {
     }
 
     /**
-     * Held bodies 6.2, the Titan's halves (item 12 of {@code docs/design/hit-boxes.md}, the first rules to try): a parked Titan that
-     * comes apart and goes back together on its deck. Its drive half leaves as a shell where it stood and, being of the Titan's size
-     * class, is parked there; the saucer, whose lowest box is 9.5 blocks over its feet, is the player's and is let go. With a block
-     * where the whole's top would stand, they stay apart; with it gone, the whole takes the parked half's place and stays parked, its
-     * neck on the deck (the owner's answer n1117f-titan-join-place).
+     * A Mech docks into a skiff parked on a deck ({@code Holds.parkSpotFor}, the first rules to try of item 12 of {@code
+     * docs/design/hit-boxes.md}): with a block where the skiff's top stands there is no place for the two and the dock is refused, the skiff
+     * left as it is; with the block gone they take the skiff's place, parked, its lowest box on the deck.
      */
-    @GameTest(template = "empty", timeoutTicks = 500, batch = "held_big_titan_split")
-    public static void aParkedTitanComesApartAndJoinsAgainOnItsDeck(GameTestHelper helper) {
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "held_big_dock_room")
+    public static void aDockIntoAParkedSkiffNeedsRoomForTheTwo(GameTestHelper helper) {
         BlockPos pos = new BlockPos(338_000, 230, 4_200);
         ServerLevel space = space(helper);
         Config.HOLD_BODIES.set(true);
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
-            HeldDecks.Deck deck = HeldDecks.build(space, pos, 30, new Quaterniond(),
-                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(7, 0, -2), 56));
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 14, new Quaterniond(),
+                    (level, top) -> HeldDecks.generatorOn(level, top, new BlockPos(0, 0, -10), 24));
             helper.runAfterDelay(5, () -> {
                 ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 1.0, 0.0));
                 var toggle = new com.voidreclaimer.network.ToggleFlightSettingPayload(com.voidreclaimer.network.ToggleFlightSettingPayload.Setting.THRUSTERS);
-                Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN, true));
-                player.setYRot(0f);
-                player.setYHeadRot(0f);
+                Bodies.store(player, Bodies.preset(BuiltinBodies.MECH, true).withModule(
+                        new com.voidreclaimer.body.BodyData.Mount("torso", com.voidreclaimer.api.body.ModuleKind.CORE, 0),
+                        new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.CORE_MK3.get())));
                 com.voidreclaimer.network.ToggleFlightSettingPayload.toggle(player, toggle);
-                Holds.decide(player);
-                boolean parked = Holds.of(player) != null && Holds.of(player).big();
-                var generator = HeldDecks.generatorAboard(space, deck);
-                java.util.function.IntConsumer step = at -> {
-                    if (generator != null && at % 40 == 0) {
-                        generator.energy().receiveEnergy(generator.energyCapacity(), false);
-                    }
+                var skiff = com.voidreclaimer.link.BodyHost.spawn(space, player.position(), com.voidreclaimer.link.HostRole.SHELL,
+                        TestBodies.of(helper, TestBodies.SKIFF, true), player.getUUID());
+                skiff.setOldPosAndRot();
+                Holds.decide(skiff);
+                Hold parked = Holds.of(skiff);
+                boolean skiffParked = parked != null && parked.big();
+                Vec3 top = parked == null ? null : topBox(skiff, parked);
+                BlockPos inTheWay = top == null ? null : BlockPos.containing(deck.world(top));
+                if (inTheWay != null) {
+                    space.setBlock(inTheWay, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
+                }
+                var blocked = com.voidreclaimer.link.Docks.dock(player, skiff);
+                boolean stayed = !skiff.isRemoved();
+                if (inTheWay != null) {
+                    space.setBlock(inTheWay, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                }
+                var docked = com.voidreclaimer.link.Docks.dock(player, skiff);
+                tick(helper, 0, 30, at -> {
                     if (Holds.isHeld(player)) {
                         Holds.decide(player);
                         Holds.travel(player);
                     }
-                };
-                String[] facts = new String[3];
-                double[] driveFeet = {Double.NaN};
-                tick(helper, 0, 30, step, () -> {
-                    facts[0] = String.format(Locale.ROOT, "parked %s, its feet %.4f over the deck", parked, deck.above(player));
-                    var apart = com.voidreclaimer.link.Links.separate(player);
-                    var known = com.voidreclaimer.link.Links.state(player).shells();
-                    var half = known.isEmpty() ? null : space.getEntity(known.get(known.size() - 1).shell());
-                    tick(helper, 0, 60, step, () -> {
-                        Hold saucer = Holds.of(player);
-                        Hold drive = half == null ? null : Holds.of(half);
-                        driveFeet[0] = half == null ? Double.NaN : deck.above(half);
-                        facts[1] = String.format(Locale.ROOT, "apart %s; the saucer held %s (big %s), its feet %.4f and lowest box %.4f over the deck; the drive "
-                                + "half %s, held %s (big %s), its feet %.4f over the deck", apart, saucer != null, saucer != null && saucer.big(), deck.above(player),
-                                saucer == null ? Double.NaN : lowest(player, saucer) - deck.top().y, half == null ? "missing" : "there", drive != null,
-                                drive != null && drive.big(), half == null ? Double.NaN : deck.above(half));
-                        // A block where the whole's top box would stand, parked in the half's place: the join is refused.
-                        BlockPos inTheWay = drive == null ? null : BlockPos.containing(deck.world(topOfWhole(player, drive)));
-                        if (inTheWay != null) {
-                            space.setBlock(inTheWay, net.minecraft.world.level.block.Blocks.GLASS.defaultBlockState(), 3);
-                        }
-                        var blocked = com.voidreclaimer.link.Links.separate(player);
-                        boolean halfStayed = half != null && !half.isRemoved();
-                        if (inTheWay != null) {
-                            space.setBlock(inTheWay, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                        }
-                        var together = com.voidreclaimer.link.Links.separate(player);
-                        tick(helper, 0, 30, step, () -> {
-                            try {
-                                Hold whole = Holds.of(player);
-                                double lowest = whole == null ? Double.NaN : lowest(player, whole) - deck.top().y;
-                                facts[2] = String.format(Locale.ROOT, "with a block in the way %s (the half stayed %s); together %s; held %s (big %s), its feet "
-                                        + "%.4f and lowest box %.4f over the deck, the half gone %s", blocked, halfStayed, together, whole != null,
-                                        whole != null && whole.big(), deck.above(player), lowest, half == null || half.isRemoved());
-                                String all = String.join("; then ", facts);
-                                VoidReclaimer.LOGGER.info("HOLD Titan split: {}", all);
-                                helper.assertTrue(parked, "the Titan was not parked: " + all);
-                                helper.assertTrue(apart == com.voidreclaimer.link.Links.Result.SEPARATED && half != null, "it did not come apart: " + all);
-                                helper.assertTrue(facts[1].contains("half there, held true (big true)") && Math.abs(driveFeet[0]) <= 0.01,
-                                        "the drive half was not parked where the Titan stood: " + all);
-                                helper.assertTrue(blocked == com.voidreclaimer.link.Links.Result.NO_ROOM && halfStayed,
-                                        "a join with no room for the whole was not refused: " + all);
-                                helper.assertTrue(together == com.voidreclaimer.link.Links.Result.REJOINED && half.isRemoved(), "it did not join again: " + all);
-                                helper.assertTrue(whole != null && whole.big() && Math.abs(lowest) <= 0.01 && Math.abs(deck.above(player)) <= 0.01,
-                                        "the whole did not stay parked in the half's place, its neck on the deck: " + all);
-                                helper.succeed();
-                            } finally {
-                                Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
-                                Holds.release(player);
-                                TestPlayers.remove(player);
-                                deck.remove(space);
-                            }
-                        });
-                    });
+                }, () -> {
+                    try {
+                        Hold two = Holds.of(player);
+                        double lowest = two == null ? Double.NaN : lowest(player, two) - deck.top().y;
+                        String facts = String.format(Locale.ROOT, "the skiff parked %s, a block at %s; with it %s (the skiff stayed %s); without %s; held %s (big %s), "
+                                + "lowest box %.4f over the deck", skiffParked, inTheWay, blocked, stayed, docked, two != null, two != null && two.big(), lowest);
+                        VoidReclaimer.LOGGER.info("HOLD dock room: {}", facts);
+                        helper.assertTrue(skiffParked, "the skiff was not parked: " + facts);
+                        helper.assertTrue(blocked == com.voidreclaimer.link.Links.Result.NO_ROOM && stayed, "a dock with no room for the two was not refused: " + facts);
+                        helper.assertTrue(docked == com.voidreclaimer.link.Links.Result.DOCKED && skiff.isRemoved(), "they did not dock with the block gone: " + facts);
+                        helper.assertTrue(two != null && two.big() && Math.abs(lowest) <= 0.01, "the two did not take the skiff's place, parked on the deck: " + facts);
+                        helper.succeed();
+                    } finally {
+                        Config.HOLD_BODIES.set(Config.HOLD_BODIES.getDefault());
+                        Holds.release(player);
+                        skiff.discard();
+                        player.setData(com.voidreclaimer.registry.ModAttachments.LINK, com.voidreclaimer.link.LinkState.NONE);
+                        TestPlayers.remove(player);
+                        deck.remove(space);
+                    }
                 });
             });
         });
@@ -3364,14 +3339,13 @@ public final class HeldPlayerGameTests {
         });
     }
 
-    /** The lowest point of a parked big body's hit boxes, along its deck's up, in the ship's coordinates. */
-    /** The middle of the highest hit box of {@code player}'s whole body, a Titan, stood parked where {@code half} is, in the frame's coordinates. */
-    private static Vec3 topOfWhole(ServerPlayer player, Hold half) {
-        com.voidreclaimer.body.BodyView view = Bodies.preview(Bodies.preset(BuiltinBodies.TITAN, true), player.registryAccess());
+    /** The middle of the highest hit box of {@code host}'s body, parked by {@code hold}, in the frame's coordinates. */
+    private static Vec3 topBox(com.voidreclaimer.link.BodyHost host, Hold hold) {
+        com.voidreclaimer.body.BodyView view = Bodies.view(host);
         Vec3 top = null;
         double highest = -Double.MAX_VALUE;
         for (com.voidreclaimer.body.BodyBoxes.Box box : com.voidreclaimer.space.hold.BigBoxes.stand(view.chassis(),
-                socket -> !view.data().section(socket).isEmpty(), FrameLook.basis(Direction.UP), half.feet, half.yaw, view.stats().scale())) {
+                socket -> !view.data().section(socket).isEmpty(), FrameLook.basis(Direction.UP), hold.feet, hold.yaw, view.stats().scale())) {
             Vec3 middle = Vec3.ZERO;
             double up = -Double.MAX_VALUE;
             List<Vec3> corners = com.voidreclaimer.body.BodyBoxes.corners(box);
@@ -3387,6 +3361,7 @@ public final class HeldPlayerGameTests {
         return top;
     }
 
+    /** The lowest point of a parked big body's hit boxes, along its deck's up, in the ship's coordinates. */
     private static double lowest(ServerPlayer player, Hold hold) {
         com.voidreclaimer.body.BodyView view = Bodies.view(player);
         double lowest = Double.MAX_VALUE;

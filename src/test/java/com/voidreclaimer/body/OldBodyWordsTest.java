@@ -14,12 +14,12 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** The Frigate, the Shuttle and the Titan are leaving the game (old-bodies-unpointed): only their own entries still name them or show their parts. */
+/** The Titan has left the game, and the Frigate and the Shuttle are leaving it: only their own entries still name those two, and nothing names the Titan. */
 class OldBodyWordsTest {
     private static final Path RESOURCES = root().resolve("src/generated/resources");
     private static final Pattern OLD_BODY = Pattern.compile("\\b(Frigate|Shuttle|Titan)s?\\b");
     /** The entries that go with the bodies: their pieces, kits, shells, sockets, chassis and size classes. */
-    private static final Pattern OWN = Pattern.compile("[._](ship_[a-z0-9_]+|(shuttle|titan)(_[a-z0-9_]+)?|bow|bridge)(\\.tooltip)?$|\\.(chassis|size)\\.ship$");
+    private static final Pattern OWN = Pattern.compile("[._](ship_[a-z0-9_]+|shuttle(_[a-z0-9_]+)?|bow|bridge)(\\.tooltip)?$|\\.(chassis|size)\\.ship$");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
