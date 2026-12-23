@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
@@ -45,6 +46,19 @@ public final class HelmPowerGameTests {
         List<Component> lines = new ArrayList<>();
         helm.addMachineLines(lines);
         return lines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents text && text.getKey().equals("goggles.void_reclaimer.helm." + key));
+    }
+
+    /** An empty Helm set to charge for free, or to charge no one, does not say it has no power to charge with. The config is put back in the same tick. */
+    private static void saysNothingOfPowerItDoesNotNeed(GameTestHelper helper, HelmBlockEntity helm) {
+        for (ModConfigSpec.DoubleValue setting : List.of(Config.HELM_CHARGE_FE, Config.HELM_CHARGE)) {
+            double was = setting.get();
+            try {
+                setting.set(0.0);
+                helper.assertTrue(!says(helm, "no_power"), "with " + String.join(".", setting.getPath()) + " at 0 an empty Helm says it has no power to charge with");
+            } finally {
+                setting.set(was);
+            }
+        }
     }
 
     /**
@@ -75,6 +89,7 @@ public final class HelmPowerGameTests {
                 pilot.setData(ModAttachments.ENERGY, new EnergyData(START, 100f, false));
                 helper.assertTrue(helm.seat(pilot), "the pilot could not sit at the Helm");
                 helper.assertTrue(says(helm, "no_power"), "a Helm with no power does not say so");
+                saysNothingOfPowerItDoesNotNeed(helper, helm);
                 int[] given = {0};
                 float[] left = {0f};
                 helper.startSequence()
