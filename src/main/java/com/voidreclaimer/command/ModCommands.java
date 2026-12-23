@@ -95,6 +95,7 @@ public final class ModCommands {
         source.sendSuccess(() -> state.link().map(link -> Component.translatable("commands.void_reclaimer.link.status.linked",
                 link.shell().toString(), link.epoch(), link.from().dimension().location().toString(), link.from().position().toString()))
                 .orElse(Component.translatable("commands.void_reclaimer.link.status.home")), false);
+        com.voidreclaimer.debug.LinkReachReadout.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         com.voidreclaimer.debug.UplinkRideReadout.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         com.voidreclaimer.debug.SeatLinkReadout.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return state.linked() ? 1 : 0;
