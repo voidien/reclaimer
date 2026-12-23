@@ -10,7 +10,7 @@ A station is built the same way around a Station Core: sneak-use the core and ev
 
 Reaching Starship gives you a plan for a small first vessel: a Create schematic named First Ship. It is only the plan, so you still make every block; place it like any schematic, and let the Blueprint Printer or a Nanite Swarm print it.
 
-A jump takes the whole vessel and every hull joined to it, by a rope, a spring, a swivel bearing, a docking connector or a sticker, with whoever and whatever is aboard. A vessel tied to something that can't come along won't jump, and you are told why.
+A jump takes the whole vessel and every hull joined to it, by a rope, a spring, a swivel bearing, a docking connector or a sticker, with whoever and whatever is aboard. Its price goes by the way and by the mass of every hull that goes, so a small tug pays in full for the heavy barge docked to it. A vessel tied to something that can't come along won't jump, and you are told why.
 
 To see around a vessel, put Hull Cameras on its hull: each looks out from the face you place it on and has a number of its own. Use a Feed Card on a camera to link the card, then on a Video Screen to show that camera there; the card keeps its camera, so one card sets up many screens. Screens side by side join into one picture, up to 8 wide and 6 high. With CC: Tweaked, a computer beside a screen can draw text, bars and lines over its picture, for everyone to see. At the Helm, the Step Through Cameras key steps through the vessel's cameras in full view, and with a HUD Link Mk II the card pins a panel of a feed on any wall, seen only by you. Cameras need no power. Hold W over any of the three for its Ponder scene.
 

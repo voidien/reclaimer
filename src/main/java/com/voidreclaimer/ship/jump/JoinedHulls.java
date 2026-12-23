@@ -203,6 +203,15 @@ public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> rop
         return hull != null && ids.contains(hull.getUniqueId());
     }
 
+    /** The mass of every hull together, what a jump of them pays for; infinite while Sable has not weighed one. */
+    public double mass() {
+        double mass = 0.0;
+        for (ServerSubLevel hull : hulls) {
+            mass += hull.getMassTracker() == null ? Double.POSITIVE_INFINITY : hull.getMassTracker().getMass();
+        }
+        return mass;
+    }
+
     /** The box round every hull and every rope between them: the room a landing needs. */
     public AABB box() {
         AABB box = null;

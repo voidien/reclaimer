@@ -1515,7 +1515,7 @@ public final class Config {
         BUILDER.comment("Jump Drive: how far a vessel jumps and what a jump costs.").push("jump");
         JUMP_LEAST_RANGE = BUILDER.comment("Blocks any jump may go, whatever the Dyson tier. Above it, a jump reaches as far as a Relay does at the Dyson tier reached.")
                 .defineInRange("leastRange", 1_000.0, 0.0, 100_000_000.0);
-        JUMP_FE_PER_MASS_BLOCK = BUILDER.comment("Forge Energy a jump costs for each unit of the vessel's mass carried one block: a 100-mass shuttle's 10,000 blocks is 1,000,000 at 1.")
+        JUMP_FE_PER_MASS_BLOCK = BUILDER.comment("Forge Energy a jump costs for each unit of mass carried one block, the vessel's and that of every hull joined to it: 10,000 blocks for a mass of 100 is 1,000,000 at 1.")
                 .defineInRange("fePerMassBlock", 1.0, 0.0, 1_000_000.0);
         JUMP_CHARGE_RATE = BUILDER.comment("Forge Energy a tick one Jump Drive takes at most. The drives on one vessel charge together.")
                 .defineInRange("chargeRate", 200L, 1L, 1_000_000_000L);

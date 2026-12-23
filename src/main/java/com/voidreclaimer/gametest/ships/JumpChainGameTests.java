@@ -14,6 +14,8 @@ import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.JoinedHulls;
 import com.voidreclaimer.ship.jump.JumpDriveBlockEntity;
+import com.voidreclaimer.ship.jump.JumpList;
+import com.voidreclaimer.ship.jump.JumpMath;
 import com.voidreclaimer.ship.jump.JumpRefusal;
 import com.voidreclaimer.ship.jump.Jumps;
 import dev.ryanhcode.sable.api.SubLevelHelper;
@@ -77,6 +79,8 @@ public final class JumpChainGameTests {
     private static final BlockPos LATE = new BlockPos(1_713_000, 230, 0);
     private static final BlockPos CAUGHT = new BlockPos(1_714_000, 230, 0);
     private static final BlockPos HELD = new BlockPos(1_692_000, 230, 0);
+
+    private static final BlockPos PRICE = new BlockPos(1_785_000, 230, 0);
 
     private JumpChainGameTests() {}
 
@@ -626,6 +630,51 @@ public final class JumpChainGameTests {
         })));
     }
 
+    /**
+     * A jump's price counts every hull that goes (the owner's answer to {@code n1222z-q-jump-chain-price}): the look the jump list and a
+     * computer read, the rules' own fact and the price asked of either hull are one number, by the mass of both; a drive that holds
+     * the vessel's own price and no more is refused, and one that holds the whole is let through.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = BATCH)
+    public static void aJumpsPriceCountsEveryHullThatGoes(GameTestHelper helper) {
+        ServerLevel space = JumpGoGameTests.space(helper);
+        TestAreas.inEntityTickingArea(helper, space, PRICE, 3, () -> {
+            HeldDecks.Deck deck = roped(helper, space, PRICE);
+            helper.runAfterDelay(5, () -> {
+                ServerSubLevel ship = deck.ship();
+                List<ServerSubLevel> hulls = hulls(ship);
+                helper.assertTrue(hulls.size() == 2, "the test needs two joined hulls, but the chain holds " + hulls.size());
+                ServerSubLevel other = hulls.get(0) == ship ? hulls.get(1) : hulls.get(0);
+                Vec3 target = middle(ship).add(0, 0, WAY);
+                double own = ship.getMassTracker().getMass();
+                double joined = other.getMassTracker().getMass();
+                long whole = JumpMath.fromConfig().cost(own + joined, WAY);
+                long alone = JumpMath.fromConfig().cost(own, WAY);
+                Jumps.Look look = Jumps.lookAt(space, ship);
+                long row = JumpList.rows(List.of(new JumpList.Place("Far", JumpList.MARK, space.dimension(), target)), look).get(0).cost();
+                long fact = Jumps.facts(space, ship, space.dimension(), target, false).cost();
+                long asked = Jumps.cost(space, ship, WAY);
+                JumpDriveBlockEntity drive = JumpGoGameTests.driveOn(space, deck);
+                JumpGoGameTests.charge(space, drive, alone);
+                JumpRefusal tooLittle = Jumps.start(space, ship, space.dimension(), target, "Far", null);
+                JumpGoGameTests.charge(space, drive, whole + 1);
+                JumpRefusal enough = Jumps.lookAt(space, ship).refusal(space.dimension(), target);
+                find(space, ship, RopeStrandHolderBlockEntity.class).getBehavior().destroyRope(null, middle(ship), false);
+                long letGo = Jumps.cost(space, ship, WAY);
+                Jumps.cancel(space.getServer(), ship.getUniqueId());
+                remove(space, hulls);
+                String seen = "masses " + own + " and " + joined + ", the price of both " + whole + ", of the vessel " + alone + "; the list says " + row
+                        + ", the rules " + fact + ", asked " + asked + ", let go " + letGo;
+                helper.assertTrue(joined > 1.0 && whole > alone, "the test needs a joined hull of some mass: " + seen);
+                helper.assertTrue(Math.abs(row - whole) <= 1 && Math.abs(fact - whole) <= 1 && asked == whole, "the price does not count every hull that goes: " + seen);
+                helper.assertTrue(letGo == alone, "a vessel that let the other go does not pay its own price: " + seen);
+                helper.assertTrue(tooLittle == JumpRefusal.NOT_CHARGED, "a drive that holds the vessel's own price jumps both: " + tooLittle + ", " + seen);
+                helper.assertTrue(enough == null, "a drive that holds the whole price is refused: " + enough + ", " + seen);
+                helper.succeed();
+            });
+        });
+    }
+
     private static boolean tied(ServerLevel space, ServerSubLevel ship) {
         return Jumps.facts(space, ship, space.dimension(), middle(ship), false).tied();
     }
@@ -684,6 +733,7 @@ public final class JumpChainGameTests {
                 ItemEntity item = JumpGoGameTests.loose(space, new ItemEntity(space, 0, 0, 0, new ItemStack(Items.DIAMOND)), above);
                 item.setNeverPickUp();
                 Vec3 target = middle(ship).add(0, 0, WAY);
+                double both = ship.getMassTracker().getMass() + other.getMassTracker().getMass();
                 JumpRefusal refused = Jumps.start(space, ship, space.dimension(), target, "Far", null);
                 helper.assertTrue(refused == null, "the jump did not spool: " + refused);
                 Vec3[] last = new Vec3[4];
@@ -712,6 +762,9 @@ public final class JumpChainGameTests {
                         remove(space, hulls);
                         helper.assertTrue(heard.size() == 1 && heard.get(0).endsWith("riders 1"), "the jump, or what it carried, was not heard: " + heard + ", " + seen[0]);
                         helper.assertTrue(paid > 0 && heard.get(0).startsWith("paid " + paid + " "), "the drive gave " + paid + " FE, not the price told once: " + heard);
+                        // The hulls drift a few blocks while they spool, off a way of 600.
+                        double price = JumpMath.fromConfig().cost(both, WAY);
+                        helper.assertTrue(Math.abs(paid - price) < price * 0.02, "the drive gave " + paid + " FE, not the price of both hulls' mass, " + price);
                         helper.assertTrue(whole, "the joined hull did not keep its place to the vessel: " + seen[0]);
                         helper.assertTrue(asFast, "the hulls did not keep their speeds: " + seen[0]);
                         helper.assertTrue(stillWhole && stillJoined, "the hulls came apart after the jump: " + seen[0]);

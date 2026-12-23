@@ -320,7 +320,7 @@ public final class BaseSceneGameTests {
                             still == null ? "nothing" : still.ship.equals(id) ? "the vessel" : still.ship, still == null ? null : still.up, local, floor);
                     VoidReclaimer.LOGGER.info("BASEJUMP: {}", seen);
                     helper.assertTrue(!vessel.isRemoved() && now.distanceTo(target) < 4.0, "the Base Vessel did not arrive at the mark: " + seen);
-                    helper.assertTrue(after.stored() < before.stored() && before.stored() - after.stored() >= Jumps.cost(vessel, JUMP) / 2,
+                    helper.assertTrue(after.stored() < before.stored() && before.stored() - after.stored() >= Jumps.cost(space, vessel, JUMP) / 2,
                             "the Jump Drive did not pay for the jump: " + seen);
                     helper.assertTrue(pilot.getVehicle() instanceof HelmSeat && Math.abs(pilot.position().distanceTo(pilotBefore) - now.distanceTo(from)) < 2.0,
                             "the pilot was not carried seated at the Helm: " + seen);

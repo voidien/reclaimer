@@ -552,7 +552,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.too_long", "Jump refused: this vessel, with what is joined to it, reaches too far to land in one piece");
         add("message.void_reclaimer.jump.in_pull", "Jump refused: this vessel is inside a black hole's pull");
         add("message.void_reclaimer.jump.target_in_pull", "Jump refused: that place is inside a black hole's pull");
-        add("message.void_reclaimer.jump.not_charged", "Jump refused: the drives aboard hold too little charge");
+        add("message.void_reclaimer.jump.not_charged", "Jump refused: the drives aboard hold too little charge to move this vessel and what is joined to it");
         add("message.void_reclaimer.jump.no_clear_spot", "Jump refused: no clear spot near that place");
         add("message.void_reclaimer.jump.far_end_not_loaded", "Jump refused: the far end did not load in time");
         add("message.void_reclaimer.jump.cancelled", "Jump cancelled");
