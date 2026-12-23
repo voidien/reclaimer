@@ -5,6 +5,7 @@ import com.voidreclaimer.control.BlockFinder;
 import com.voidreclaimer.control.BlockIdentity;
 import com.voidreclaimer.control.BlockNames;
 import com.voidreclaimer.control.LoadedNow;
+import com.voidreclaimer.control.SetDowns;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
@@ -146,7 +147,8 @@ public final class FarScreenPlaces {
     }
 
     /**
-     * {@code row} as its machine is now, or null when a loaded chunk shows it gone. A row with an id is looked for first
+     * {@code row} as its machine is now, or null when a loaded chunk shows it gone. A row whose ship was set down since it was last read is
+     * first put where that left its machine ({@link SetDowns#landed}), and stays there if that chunk is not loaded now. A row with an id is looked for first
      * ({@link BlockFinder}: at its place, else round its last world point, in the world or in a loaded ship; loaded chunks only), so it
      * follows a machine a ship took up or set down, its place, ship and last world point rewritten. Not found, the row is read at its
      * place as before ids: an unloaded chunk keeps it as it is; a loaded one with no far screens machine there, or another ship in its
@@ -154,7 +156,8 @@ public final class FarScreenPlaces {
      * always did). A removed ship's lingering plot is read for its kind only, never given an id or asked for a name.
      */
     @Nullable
-    private static FarScreens.Row resolved(ServerLevel level, FarScreens.Row row) {
+    private static FarScreens.Row resolved(ServerLevel level, FarScreens.Row saved) {
+        FarScreens.Row row = landed(level, saved);
         BlockPos pos = row.place().pos();
         // The search reads loaded chunks only: with neither the place's chunk nor the last world point's loaded it could find nothing,
         // and a list of far rows is mostly such rows, read once a second ({@link #onPlayerTick}) and on every write from afar.
@@ -179,6 +182,13 @@ public final class FarScreenPlaces {
             return new FarScreens.Row(row.place(), kind, Optional.ofNullable(ship).or(row::ship), row.id(), row.name(), row.lastWorld());
         }
         return seen(level, blockEntity, pos, Ships.worldCentre(level, pos));
+    }
+
+    /** The row at the place its machine was set down at since it was last read; the very row given when it was not. */
+    private static FarScreens.Row landed(ServerLevel level, FarScreens.Row row) {
+        BlockPos now = row.id().map(id -> SetDowns.landed(level, id, row.place().pos())).orElse(null);
+        return now == null ? row : new FarScreens.Row(GlobalPos.of(level.dimension(), now), row.kind(), Optional.ofNullable(Ships.idAt(level, now)),
+                row.id(), row.name(), Ships.inPlots(level, now) ? row.lastWorld() : Optional.empty());
     }
 
     /**

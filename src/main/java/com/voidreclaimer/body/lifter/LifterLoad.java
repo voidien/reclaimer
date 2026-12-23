@@ -76,7 +76,7 @@ public record LifterLoad(CompoundTag saved) {
         return state != null ? state.getBlock().getName() : net.minecraft.network.chat.Component.literal(saved.getCompound(STATE).getString("Name"));
     }
 
-    /** What the block entity saved, a copy; empty on a client, and in a pack a creative client has handled. */
+    /** What the block entity saved, a copy; empty on a client ({@link LifterHand} gives it back to a pack a creative client moves). */
     Optional<CompoundTag> block() {
         return saved.contains(BLOCK, Tag.TAG_COMPOUND) ? Optional.of(saved.getCompound(BLOCK).copy()) : Optional.empty();
     }

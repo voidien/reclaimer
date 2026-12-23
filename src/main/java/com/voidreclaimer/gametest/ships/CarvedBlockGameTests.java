@@ -249,6 +249,31 @@ public class CarvedBlockGameTests {
             broken.getCompound("carving").putByteArray("pieces", new byte[] {1, 2, 3});
             carved.loadWithComponents(broken, registries);
             helper.assertTrue(carved.carving() == null && broken.equals(carved.saveWithoutMetadata(registries)), "a carving it can't read is saved as " + carved.saveWithoutMetadata(registries));
+            // Broken and put down again it has them as they were saved; read again, as when its mod is back, they are pieces.
+            drops = Block.getDrops(level.getBlockState(pos), level, pos, carved);
+            helper.assertTrue(drops.size() == 1 && !drops.get(0).has(ModDataComponents.CARVING.get()), "with pieces it can't read it drops " + drops);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 3);
+            var up = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos), Direction.UP, pos.below(), false);
+            var down = new net.minecraft.world.item.context.BlockPlaceContext(level, null, net.minecraft.world.InteractionHand.MAIN_HAND, drops.get(0).copy(), up);
+            ((net.minecraft.world.item.BlockItem) drops.get(0).getItem()).place(down);
+            helper.assertTrue(level.getBlockEntity(pos) instanceof CarvedBlockEntity back && back.carving() == null
+                    && broken.get("carving").equals(back.saveWithoutMetadata(registries).get("carving")), "put down again it is " + level.getBlockState(pos)
+                    + (level.getBlockEntity(pos) == null ? "" : level.getBlockEntity(pos).saveWithoutMetadata(registries)));
+            ItemStack mended = drops.get(0).copy();
+            CompoundTag healed = new CompoundTag();
+            var list = new net.minecraft.nbt.ListTag();
+            list.add(saved.getCompound("carving").copy());
+            healed.put("carving", list);
+            mended.set(ModDataComponents.KEPT_UNREAD.get(), net.minecraft.world.item.component.CustomData.of(healed));
+            carved = at(level, pos);
+            carved.applyComponentsFromItemStack(mended);
+            helper.assertTrue(carved.carving() == null, "a block that keeps pieces it can't read took others from an item");
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            ((net.minecraft.world.item.BlockItem) mended.getItem()).place(new net.minecraft.world.item.context.BlockPlaceContext(level, null, net.minecraft.world.InteractionHand.MAIN_HAND, mended, up));
+            carved = at(level, pos);
+            helper.assertTrue(carved.carving() != null && carved.carving().count() == 33, "pieces that can be read again are " + carved.carving());
+            level.setBlock(pos.below(), Blocks.AIR.defaultBlockState(), 3);
             CompoundTag none = saved.copy();
             none.getCompound("carving").putByteArray("pieces", new byte[Carving.PIECES]);
             carved.loadWithComponents(none, registries);

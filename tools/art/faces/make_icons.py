@@ -863,15 +863,70 @@ def landing(name):
     return f
 
 
+@icon('thruster_mk1')
+def thruster1(name):
+    f = Icon(name)
+    f.plate((4, 1, 11, 2), 'iron', 3, by=.6)
+    f.bar((5, 3, 10, 5), 'andesite', 3, 'y')
+    f.bar((4, 6, 11, 6), 'iron', 2.4, 'y')
+    bell(f, ((7, 5), (8, 5), (9, 4), (10, 4), (11, 3)), 'copper', 3)
+    f.bar((12, 2, 12, 5), 'copper', 3)
+    f.rusty(6)
+    for x in range(5, 11):
+        f.put(x, 12, 'cyan', 4.6 - abs(x - 7.5) * .5)
+    f.outline()
+    f.glow(7.5, 12, 4, 'cyan', .35, 4)
+    return f
+
+
+@icon('thruster_mk2')
+def thruster2(name):
+    f = Icon(name)
+    f.plate((4, 1, 11, 3), 'andesite', 3.2, by=.7)
+    f.bar((5, 4, 10, 4), 'copper', 3.4, 'y')
+    bell(f, ((5, 4), (6, 4), (7, 3), (8, 3), (9, 2), (10, 2)), 'brass', 3)
+    f.bar((1, 11, 14, 11), 'iron', 2.6, 'y')
+    for x in (2, 13):
+        f.bar((x, 2, x, 6), 'copper', 3)
+    for x in range(3, 13):
+        f.put(x, 12, 'cyan', 5 - abs(x - 7.5) * .5)
+    for x in range(5, 11):
+        f.put(x, 13, 'cyan', 3.6 - abs(x - 7.5) * .5)
+    f.outline()
+    f.glow(7.5, 12, 6, 'cyan', .4, 4)
+    return f
+
+
+@icon('cogwheel_crown')
+def crown(name):
+    f = Icon(name)
+    for x in (2, 13):  # the cogs at its sides, seen edge on
+        f.bar((x, 4, x, 9), 'brass', 2.6, 'y')
+    for x in (4, 11):
+        f.bar((x, 5, x, 9), 'brass', 3.2, 'y')
+        f.put(x, 4, 'copper', 3.8)
+    f.disc(7.5, 6.5, 2.9, 'brass', 3.4, 1.2)
+    for x, y in ((7, 3), (8, 3), (5, 4), (10, 4)):
+        f.put(x, y, 'brass', 4)
+    f.bar((2, 10, 13, 12), 'brass', 3, 'y')
+    f.bar((3, 13, 12, 13), 'iron', 2.4, 'y')
+    for x, y in ((7, 6), (8, 6), (7, 7), (8, 7)):
+        f.put(x, y, 'cyan', 4.8 if x == 7 and y == 6 else 4)
+    return f.outline()
+
+
 @icon('running_lights')
 def lights(name):
     f = Icon(name)
-    f.plate((1, 6, 14, 10), 'brass', 2.8, by=.9)
-    for cx, on in ((3, False), (7.5, True), (12, False)):
-        f.disc(cx, 7.5, 1.6 if not on else 2.2, 'glass' if not on else 'cyan', 2 if not on else 4.4, -.6)
-        f.put(round(cx - 1), 7, 'sky', 4.6)
+    f.plate((1, 6, 14, 11), 'iron', 2.8, by=.7)
+    f.bar((2, 7, 13, 10), 'brass', 3, 'y')
+    for x in (1, 14):
+        f.bar((x, 7, x, 10), 'copper', 3.2, 'y')
+    for x0, x1, y in ((3, 4, 7), (6, 9, 6), (11, 12, 7)):
+        f.fill((x0, y, x1, y + 3 if x1 - x0 > 1 else y + 2), 'cyan', 4.2, .2)
+        f.put(x0, y, 'sky', 5)
     f.outline()
-    f.glow(7.5, 7.5, 6, 'cyan', .45, 5)
+    f.glow(7.5, 8, 6, 'cyan', .4, 5)
     return f
 
 

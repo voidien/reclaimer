@@ -98,6 +98,7 @@ public final class WarmRuns {
             "com.voidreclaimer.debug.TickCost",
             "com.voidreclaimer.debug.SyncCount",
             "com.voidreclaimer.debug.showcase.ShowcaseBuilder",
+            "com.voidreclaimer.control.SetDowns",
             "com.voidreclaimer.dust.DustSpills",
             "com.voidreclaimer.link.BodyUplink",
             "com.voidreclaimer.link.GoneBodies",

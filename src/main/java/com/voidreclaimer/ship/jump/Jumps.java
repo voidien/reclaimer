@@ -177,7 +177,7 @@ public final class Jumps {
         if (refusal != null) {
             JumpAsk.Pending asked = ASKED.get(pilot.getUUID());
             boolean puts = asked != null && (refusal == JumpRefusal.TIED || refusal == JumpRefusal.STATION);
-            pilot.displayClientMessage(puts ? question(pilot.serverLevel(), asked) : refused(refusal), true);
+            pilot.displayClientMessage(puts ? question(pilot.serverLevel(), asked) : refused(pilot.serverLevel(), ship, refusal), true);
         }
         return refusal;
     }
@@ -859,16 +859,23 @@ public final class Jumps {
     /** Ends {@code spool} without a jump, for {@code why}: the pilot is told, and {@link ShipJumpEvent.Stopped} is posted. */
     private static void stop(MinecraftServer server, Spool spool, JumpRefusal why) {
         SPOOLS.remove(spool.ship());
-        tell(server, spool, refused(why));
         ServerLevel level = server.getLevel(spool.level());
+        ServerSubLevel ship = level != null && SubLevelContainer.getContainer(level).getSubLevel(spool.ship()) instanceof ServerSubLevel found ? found : null;
+        tell(server, spool, refused(level, ship, why));
         if (level != null) {
             ServerPlayer pilot = spool.pilot() == null ? null : server.getPlayerList().getPlayer(spool.pilot());
             ShipEvents.ask(new ShipJumpEvent.Stopped(level, spool.ship(), pilot, spool.from(), spool.target(), spool.place(), why.key()), "the spool stops");
         }
     }
 
-    private static Component refused(JumpRefusal refusal) {
-        return Component.translatable("message.void_reclaimer.jump." + refusal.key());
+    /**
+     * {@code refusal} as a pilot reads it. A joint that ties {@code ship} is named by its block aboard: on a big ship it would be looked for
+     * otherwise. One that can't be broken from here is named first, as choosing the place again does not help with it.
+     */
+    public static Component refused(@Nullable ServerLevel level, @Nullable ServerSubLevel ship, JumpRefusal refusal) {
+        BlockPos joint = refusal == JumpRefusal.TIED && level != null && ship != null && !ship.isRemoved() ? JoinedHulls.of(level, ship).tiedAt() : null;
+        return joint == null ? Component.translatable("message.void_reclaimer.jump." + refusal.key())
+                : Component.translatable("message.void_reclaimer.jump.tied_by", level.getBlockState(joint).getBlock().getName());
     }
 
     private static void tell(MinecraftServer server, Spool spool, Component message) {

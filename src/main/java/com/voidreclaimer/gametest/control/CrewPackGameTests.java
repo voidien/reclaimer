@@ -12,6 +12,7 @@ import com.voidreclaimer.debug.ShipSpeed;
 import com.voidreclaimer.gametest.GameTestPack;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.WaitSpots;
@@ -331,6 +332,9 @@ public final class CrewPackGameTests {
                     .thenWaitUntil(() -> helper.assertTrue(player.getData(ModAttachments.LINK_LOSING) == 0, "the count went on in reach"))
                     .thenExecuteAfter(Config.LINK_SIGNAL_GRACE.get() * 20 + 20, () -> {
                         helper.assertTrue(scene.linked(), "the link dropped after the signal came back");
+                        List<String> status = TestCommands.run(player.server, "void_reclaimer link status " + player.getScoreboardName());
+                        helper.assertTrue(status.stream().anyMatch(line -> line.contains("carries 64 blocks") && line.contains("no further") && line.contains("40.0 blocks off, signal")),
+                                "link status does not say how far the pack carries: " + status);
                         player.teleportTo(out.x, out.y, out.z);
                     })
                     .thenWaitUntil(() -> helper.assertTrue(!scene.linked(), "the link outlived its signal"))
@@ -485,6 +489,9 @@ public final class CrewPackGameTests {
                     .thenWaitUntil(() -> helper.assertTrue(scene.linked(), "the seat did not reach 66 blocks for a Diver with a pack"))
                     .thenExecute(() -> {
                         helper.assertTrue(scene.link().reach().isEmpty(), "the seat's link carries only " + scene.link().reach());
+                        List<String> status = TestCommands.run(player.server, "void_reclaimer link status " + player.getScoreboardName());
+                        helper.assertTrue(status.stream().anyMatch(line -> line.contains("over lit Relays")) && status.stream().noneMatch(line -> line.contains("no further")),
+                                "link status reads a seat's link as a pack's: " + status);
                         helper.assertTrue(Links.wake(player) == Links.Result.WOKEN, "it did not wake");
                         scene.level().removeBlock(at, false);
                         scene.finish();

@@ -95,6 +95,7 @@ public final class ModCommands {
         source.sendSuccess(() -> state.link().map(link -> Component.translatable("commands.void_reclaimer.link.status.linked",
                 link.shell().toString(), link.epoch(), link.from().dimension().location().toString(), link.from().position().toString()))
                 .orElse(Component.translatable("commands.void_reclaimer.link.status.home")), false);
+        com.voidreclaimer.debug.LinkReachReadout.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         com.voidreclaimer.debug.UplinkRideReadout.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         com.voidreclaimer.debug.SeatLinkReadout.lines(player).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return state.linked() ? 1 : 0;
@@ -1724,6 +1725,7 @@ public final class ModCommands {
                                         .executes(ctx -> speedCheck(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(com.voidreclaimer.debug.PlaytestRecorder.node())
                         .then(com.voidreclaimer.debug.VesselReadout.node())
+                        .then(com.voidreclaimer.debug.LookAt.node())
                         .then(com.voidreclaimer.debug.ShipRemoveAsEdge.node())
                         .then(Commands.literal("gforce")
                                 .executes(ctx -> gforce(ctx.getSource(), ctx.getSource().getEntityOrException()))
@@ -1910,6 +1912,11 @@ public final class ModCommands {
                                         .executes(ctx -> portalCrew(ctx.getSource(), 1))
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, com.voidreclaimer.earth.PortalCrewRecord.KEPT))
                                                 .executes(ctx -> portalCrew(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count")))))
+                                .then(Commands.literal("loads").executes(ctx -> {
+                                    var entries = com.voidreclaimer.earth.PortalLoads.entries(ctx.getSource().getServer());
+                                    com.voidreclaimer.debug.PortalLoadsReadout.lines(entries).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return entries.size();
+                                }))
                                 .then(Commands.literal("settlehold")
                                         .executes(ctx -> settleHold(ctx.getSource(), -1))
                                         .then(Commands.argument("ticks", IntegerArgumentType.integer(0, com.voidreclaimer.earth.SettleHold.MOST))
@@ -2728,6 +2735,13 @@ public final class ModCommands {
                                             var result = com.voidreclaimer.network.SeparateBodyPayload.apply(EntityArgument.getPlayer(ctx, "player"));
                                             ctx.getSource().sendSuccess(() -> Component.literal("Dock key: " + result.map(Enum::toString).orElse("nothing to dock into")), false);
                                             return 1;
+                                        })))
+                        .then(Commands.literal("fitted")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> {
+                                            var lines = com.voidreclaimer.debug.FittedReadout.lines(EntityArgument.getPlayer(ctx, "player"));
+                                            lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                            return lines.size();
                                         })))
                         .then(Commands.literal("fit")
                                 .then(Commands.argument("player", EntityArgument.player())

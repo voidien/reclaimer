@@ -10,6 +10,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
 import com.voidreclaimer.client.hud.HudGate;
+import com.voidreclaimer.client.render.holo.HoloTransform;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.shipcam.WallPins;
 import com.voidreclaimer.debug.FrameCost;
@@ -575,11 +576,12 @@ public final class ArRenderer {
     /**
      * Draws {@code layer}'s shapes where {@code pose} puts the layer's own space, into a block entity renderer's {@code out}: a Holo
      * Projector's scene ({@code display-holo}), with the same meshes, shades and text as the world's. {@code textScale} is how many blocks one
-     * block of the layer is drawn, for text, which turns to face the viewer ({@code camera}) wherever it stands.
+     * block of the layer is drawn, for text, which turns to face the viewer ({@code camera}) wherever it stands. Only the shapes of
+     * {@code pass} are drawn: a scene draws each pass over all its layers before the next ({@link ScenePass}).
      */
-    public static void drawLayer(ArGroup layer, Matrix4f pose, double textScale, Quaternionfc camera, Font font, MultiBufferSource out) {
+    public static void drawLayer(ArGroup layer, int pass, Matrix4f pose, double textScale, Quaternionfc camera, Font font, MultiBufferSource out) {
         for (ArShape shape : layer.shapes().values()) {
-            if (shape.alpha() <= 0f) {
+            if (shape.alpha() <= 0f || ScenePass.of(shape) != pass) {
                 continue;
             }
             if (shape.form() instanceof ArShape.Text text) {
@@ -587,9 +589,8 @@ public final class ArRenderer {
                 if (plain.isEmpty()) {
                     continue;
                 }
-                pose.transformPosition((float) text.x(), (float) text.y(), (float) text.z(), CORNER);
-                float scale = (float) (text.size() * textScale / LINE);
-                DRAW.translation(CORNER).rotate(camera).scale(scale, -scale, scale);
+                HoloTransform.facingText(DRAW, pose, (float) text.x(), (float) text.y(), (float) text.z(), camera,
+                        (float) (text.size() * textScale / LINE));
                 int argb = Math.max(4, Math.round(shape.alpha() * 255)) << 24 | shape.colour();
                 font.drawInBatch(plain, -font.width(plain) / 2f, -LINE / 2f, argb, false, DRAW, out,
                         shape.through() ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
