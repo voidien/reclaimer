@@ -2,8 +2,11 @@ package com.voidreclaimer.client.render.holo;
 
 import com.mojang.math.Axis;
 import net.minecraft.core.Direction;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
+import org.joml.Vector3f;
 
 /** The turn and size of a hologram (pure). */
 public final class HoloTransform {
@@ -21,6 +24,14 @@ public final class HoloTransform {
      */
     public static Quaternionf billboard(Quaternionfc parent, Quaternionfc camera) {
         return new Quaternionf(parent).conjugate().mul(camera);
+    }
+
+    /**
+     * Sets {@code out} to draw text centred at a point of {@code pose}'s space, facing the camera. Only the point comes from {@code pose}: on
+     * a ship the ship's turn is on it (Sable puts it on the pose stack), and the text must not take that turn or it would lean.
+     */
+    public static void facingText(Matrix4f out, Matrix4fc pose, float x, float y, float z, Quaternionfc camera, float scale) {
+        out.translation(pose.transformPosition(x, y, z, new Vector3f())).rotate(camera).scale(scale, -scale, scale);
     }
 
     /** The local turn of a picture fixed to the block: its front looks along {@code facing}. */

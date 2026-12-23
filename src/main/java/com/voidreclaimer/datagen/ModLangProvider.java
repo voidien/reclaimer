@@ -1147,6 +1147,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.contact.vessel", "Vessel");
         add("hud.void_reclaimer.contact.rock", "Rock");
         add("hud.void_reclaimer.contact.body", "Body");
+        add("hud.void_reclaimer.target.cue", "%s, %s");
+        add("hud.void_reclaimer.target.match_in", "match speed in %s s");
+        add("hud.void_reclaimer.target.match_now", "match speed now");
+        add("hud.void_reclaimer.target.matched", "speed matched");
+        add("hud.void_reclaimer.target.lead", "there in %s s");
+        add("message.void_reclaimer.target.set", "Target: %s");
+        add("message.void_reclaimer.target.let_go", "Target let go");
+        add("message.void_reclaimer.target.lost", "Target lost");
+        add("message.void_reclaimer.target.none", "Look at a contact to make it your target");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
         add("commands.void_reclaimer.holo.pin_out_of_reach", "Pin a block other than the projector, within the readout range.");
@@ -3135,6 +3144,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.layer.radar", "Radar disc (HUD Link Mk II)");
         add("hud.void_reclaimer.radar.range", "%s b");
         add("hud.void_reclaimer.layer.contacts", "Contacts (HUD Link Mk II)");
+        add("hud.void_reclaimer.layer.lead", "Lead marker (HUD Link Mk II)");
         add("hud.void_reclaimer.layer.drift", "Drift marks (HUD Link Mk II)");
         add("hud.void_reclaimer.drift_seconds", "%s s");
         add("hud.void_reclaimer.layer.docking", "Docking guide");
@@ -3248,6 +3258,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("black_hole_kind.void_reclaimer.large", "Large");
         add("key.void_reclaimer.relic_scan", "Relic Scanner: Ping");
         add("key.void_reclaimer.toggle_black_hole_marks", "Black Hole Marks (show or hide)");
+        add("key.void_reclaimer.contact_target", "Target Contact (HUD Link Mk II)");
         add("key.void_reclaimer.toggle_balance_view", "Balance View (show or hide)");
         add("hud.void_reclaimer.relic_scanner", "%s %s b");
         add("hud.void_reclaimer.relic_scanner.small", "Small wreck");
@@ -3590,6 +3601,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.shape_wheel.placed_whole", "What I aim at is a full block");
         add("tooltip.void_reclaimer.plate_shapes", "Hold %s to pick its shape. Any shape takes one.");
         add("tooltip.void_reclaimer.plate_stairs", "Stairs break into stairs; the wheel makes placed ones plates again.");
+        add("tooltip.void_reclaimer.plate_slab", "A slab takes half a plate; the other half comes back as a slab.");
+        add("screen.void_reclaimer.shape_wheel.split", "Right-click: cut to a slab, get the other back");
+        add("message.void_reclaimer.plate_shape.half", "A slab is half a plate: it can only turn");
+        add("message.void_reclaimer.plate_shape.too_worn", "Too damaged to cut in two: mend it first");
+        add("message.void_reclaimer.wrench_in_flight", "Moving too fast to pick that up: hover first");
         add("message.void_reclaimer.plate_shape.in_the_way", "Something is in the way of that shape");
         add("message.void_reclaimer.plate_shape.not_in", "%s: not made in that shape");
         add("key.void_reclaimer.jump_list", "Jump List (at a Helm)");
@@ -3800,7 +3816,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 40 health and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");
-        add("replicator.void_reclaimer.description.vessel_sensor", "A block for computers that runs on Forge Energy, a little for each scan. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the vessels around it: each one's name, where it is, how fast it goes, how big it is and how heavy, nearest first. A vessel it is built into is left out.");
+        add("replicator.void_reclaimer.description.vessel_sensor", "A block for computers that runs on Forge Energy, a little for each scan. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the vessels around it: each one's name, where it is, how fast it goes, how big it is and how heavy, nearest first. A vessel it is built into is left out. Aboard a vessel it also widens what a rider's HUD Link Mk II marks to its own reach, for one scan a second. It sees only vessels the game has loaded: far off, that is mostly stations and vessels something keeps loaded.");
         add("replicator.void_reclaimer.description.tether_anchor", "A block you can clip onto. It keeps you from drifting far away; holding %s recalls you to it.");
         add("replicator.void_reclaimer.description.sky_sensor", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can read the dust cloud around it, the space weather coming or here, and how far the Dyson Sphere has grown, and can wait for the weather to change.");
         add("replicator.void_reclaimer.description.survey_scanner", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the ore around it: every ore and rich rock block in reach through any rock, nearest first. Unlike the Ore Prospector, which marks the nearest block of each ore, it lists them all.");
@@ -3881,7 +3897,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station. Right-click opens its chest.");
         blockLine("survey_scanner", "For computers, no power needed. A CC: Tweaked program beside it can list every ore in reach through any rock, nearest first.");
         blockLine("terraforming_spire", "The heart of a Spire tower. Build its 5 x 5 base and four corner pillars 9 tall, then sneak-use it to restore a sector of ruined Earth.");
-        blockLine("vessel_sensor", "For computers, a little Forge Energy per scan. A CC: Tweaked program beside it can list the vessels around it, nearest first.");
+        blockLine("vessel_sensor", "For computers, a little Forge Energy per scan. A CC: Tweaked program beside it can list the vessels around it. Aboard one, it widens a HUD Link Mk II's contacts.");
         blockLine("wired_conduit", "A thin conduit that carries Forge Energy as a wired hull plate does, bending and branching to every plate, lamp, Relay or battery it touches.");
         blockLine("wired_hull_plate", "A hull plate with a wire in it. Forge Energy put into one runs on through the plates it touches, so one cable lights a whole hull.");
         blockLine("tether_anchor", "A block you can clip onto. It keeps you from drifting far away; hold your recall key to be pulled back to it.");

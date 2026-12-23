@@ -34,8 +34,8 @@ import software.bernie.geckolib.cache.object.BakedGeoModel;
 /**
  * The owner's Build it on {@code n1210p-idea-body-gpu-plan}, on unless the dev switch {@code /vrclient bodygpu} turns it off: a body
  * part's model is written once into a mesh kept on the graphics card, and each frame only draws it at the part's pose, where the frame's
- * buffer had every cube's vertices written anew. A part's model never moves within itself (only the rig's bones are animated), so one
- * mesh draws the whole part. The mesh is written white, in the part's own coordinates, by the same {@code reRender} that draws it today;
+ * buffer had every cube's vertices written anew. A part's model never moves within itself (only the rig's bones are animated, and a
+ * module with an idle animation is drawn in pieces, {@link ModuleIdle}), so one mesh draws the whole part. The mesh is written white, in the part's own coordinates, by the same {@code reRender} that draws it today;
  * the wear tint and the accent colour (the Running Lights' blink too) go in as the shader's colour, and the frame's two light directions
  * are turned into the part's coordinates for each draw ({@link BodyGpuMath#lightInPart}), so it is lit as the frame's buffer lit it. A
  * mesh is kept for each light and overlay a part was drawn with, and let go once it has gone unused for a while.
@@ -78,6 +78,11 @@ public final class BodyGpuParts {
     /** Whether a part drawn now should be queued here: the switch is on and the level is being drawn. */
     static boolean active() {
         return on && inLevel;
+    }
+
+    /** Whether the level's entities are being drawn now, with the switch on or off; false for a body on a screen. */
+    static boolean inLevel() {
+        return inLevel;
     }
 
     /** Turns the switch on or off; off lets every mesh go. */
@@ -136,7 +141,7 @@ public final class BodyGpuParts {
             // A frame whose entities never came (none of them drawn here) leaves nothing queued for the next.
             BASE.clear();
             ACCENT.clear();
-            inLevel = on;
+            inLevel = true;
             frameCount++;
             return;
         }

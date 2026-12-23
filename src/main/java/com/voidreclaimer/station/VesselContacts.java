@@ -18,7 +18,8 @@ import org.joml.Vector3d;
 
 /**
  * The vessels a Vessel Sensor sees, with no CC class: what its peripheral lists ({@code compat/cc/VesselSensorPeripheral}), what a listening
- * sensor checks ({@code compat/cc/VesselSensorWatch}), and what a Holo Projector can draw without CC installed.
+ * sensor checks ({@code compat/cc/VesselSensorWatch}), and, without CC installed, what a Holo Projector can draw and what a sensor aboard adds to a
+ * HUD Link Mk II's contacts ({@link SensorContacts}).
  */
 public final class VesselContacts {
     /**

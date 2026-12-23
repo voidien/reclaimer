@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /** The Mk II's contacts (docs/design/ui.md, "HUD Link Mk II: navigation"): how fast one closes, when it hits, its colour and which are marked. */
 class ContactTest {
     private static ContactLayer.Seen seen(double off, double across, ContactLayer.Kind kind, double seconds) {
-        return new ContactLayer.Seen(new Vec3(off, 0, 0), across, kind, Vec3.ZERO, 0, seconds);
+        return new ContactLayer.Seen(java.util.UUID.randomUUID(), new Vec3(off, 0, 0), across, kind, Vec3.ZERO, 0, seconds);
     }
 
     @Test
@@ -87,9 +87,10 @@ class ContactTest {
 
     @Test
     void dustShortensTheRangeDownToThirtyTwoBlocks() {
-        assertEquals(256, ContactLayer.sight(0), 1e-9, "clear space");
-        assertEquals(128, ContactLayer.sight(0.5), 1e-9, "half as thick, half as far");
-        assertEquals(32, ContactLayer.sight(0.95), 1e-9, "never under 32");
-        assertEquals(32, ContactLayer.sight(1), 1e-9);
+        assertEquals(256, ContactLayer.sight(0, 256), 1e-9, "clear space");
+        assertEquals(128, ContactLayer.sight(0.5, 256), 1e-9, "half as thick, half as far");
+        assertEquals(32, ContactLayer.sight(0.95, 256), 1e-9, "never under 32");
+        assertEquals(32, ContactLayer.sight(1, 256), 1e-9);
+        assertEquals(256, ContactLayer.sight(0.5, 512), 1e-9, "with a Vessel Sensor aboard the same share of its reach");
     }
 }

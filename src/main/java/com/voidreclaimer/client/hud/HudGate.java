@@ -34,7 +34,7 @@ public final class HudGate {
             "wreck_finder", "gravimeter", "relic_scanner", "ore_prospector", "dust_sensor", "g_force_edge", "link_static", "boot", "top_centre",
             "minecraft:player_health", "minecraft:food_level");
     /** Pieces that wait for the Link, whole. */
-    static final Set<ResourceLocation> WAITS = ids("toggle_icons", "pilot", "held_down", "flight", "prograde", "drift", "docking", "planetary_grid",
+    static final Set<ResourceLocation> WAITS = ids("toggle_icons", "pilot", "held_down", "flight", "prograde", "drift", "lead", "docking", "planetary_grid",
             "pinned_objective", "signal_bars", "black_hole_marks", "discovery_marks", "death_marker", "way_home", "station_markers", "contacts", "radar", "pinned_blocks", "orbit_burn", "program_panels",
             "minecraft:experience_bar");
     /** Clusters some of whose lines wait ({@link #LINES}). */

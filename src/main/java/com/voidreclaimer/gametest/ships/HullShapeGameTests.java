@@ -77,6 +77,9 @@ public class HullShapeGameTests {
                     helper.assertTrue(level.getBlockState(at).is(set.block().get()) && player.getMainHandItem().getCount() == 39,
                             set.grade().name() + " with no shape picked: " + level.getBlockState(at) + ", " + player.getMainHandItem());
                     for (PlateShape shape : PlateShape.CUT) {
+                        if (shape == PlateShape.SLAB) {
+                            continue; // Half a plate: PlateSlabGameTests.
+                        }
                         level.removeBlock(at, false);
                         PlateShapeChoice.set(player, shape);
                         int before = player.getMainHandItem().getCount();
@@ -309,6 +312,9 @@ public class HullShapeGameTests {
                     float hardness = level.getBlockState(at).getDestroySpeed(level, at);
                     player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(whole, 40));
                     for (PlateShape shape : PlateShape.CUT) {
+                        if (family.half(shape)) {
+                            continue; // The crafted slab, half a plate: PlateSlabGameTests.
+                        }
                         level.removeBlock(at, false);
                         PlateShapeChoice.set(player, shape);
                         int before = player.getMainHandItem().getCount();

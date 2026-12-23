@@ -84,10 +84,12 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
             // Any other shape is one plate: its item is the plate's.
             wearing(set.shaped().get(), 0.25f);
         });
-        // A Carved Block's item carries its pieces (hull/CarvedBlockEntity).
-        add(ModBlocks.CARVED_BLOCK.get(), block -> LootTable.lootTable().withPool(applyExplosionCondition(block, LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
+        // A Carved Block's item carries its pieces (hull/CarvedBlockEntity), those it can't read too.
+        add(ModBlocks.CARVED_BLOCK.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
                 .add(LootItem.lootTableItem(block).apply(keepingName(block, CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
-                        .include(com.voidreclaimer.registry.ModDataComponents.CARVING.get())))))));
+                        .include(com.voidreclaimer.registry.ModDataComponents.CARVING.get()).include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()))))
+                .when(net.minecraft.world.level.storage.loot.predicates.ExplosionCondition.survivesExplosion()
+                        .or(com.voidreclaimer.registry.KeepsUnreadCondition.keepsUnread()))));
         // A Cover Frame is one plate of its grade; its cover drops as it goes (hull/CoverFrame).
         ModBlocks.COVER_FRAMES.values().forEach(set -> {
             wearingCarryingUnread(set.block().get(), 0.25f);

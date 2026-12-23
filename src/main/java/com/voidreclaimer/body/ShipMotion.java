@@ -86,6 +86,14 @@ public final class ShipMotion {
     }
 
     /**
+     * How far the part of {@code ship} at {@code at}, a place in the world, went a tick on average over the last {@link #LONG_TICKS}, or as many as this
+     * side has seen: what a body's own average over a second is set against ({@code flight/WrenchInFlight}).
+     */
+    public static Vec3 secondAt(Level level, SubLevelAccess ship, Vec3 at) {
+        return of(level).perTick(ship, level.getGameTime(), ship.logicalPose().transformPositionInverse(at), LONG_TICKS);
+    }
+
+    /**
      * How far the part of {@code ship} at {@code at}, a place in the world, goes in a tick, as of now: {@link #steadyPerTick}, which a
      * ship speeding up does not leave behind.
      */

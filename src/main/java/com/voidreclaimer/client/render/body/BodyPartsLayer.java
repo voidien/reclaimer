@@ -91,7 +91,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             if (!module.isEmpty()) {
                 poseStack.pushPose();
                 moveToPivot(poseStack, bone);
-                drawPart("module", module, mount.socket(), BodyRenderer.isGhost(mount), frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
+                drawModule(module, mount.socket(), BodyRenderer.isGhost(mount), frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
                 poseStack.popPose();
             }
         }
@@ -119,7 +119,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             java.util.List<GeoBone> hidden = shapes == null ? java.util.List.of() : BodyLook.hideOtherShapes(shapes.topLevelBones(), place.part().get());
             shape = hidden.isEmpty() ? "" : place.part().get();
             try {
-                drawPart("module", module, entry.mount().socket(), BodyRenderer.isGhost(entry.mount()), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+                drawModule(module, entry.mount().socket(), BodyRenderer.isGhost(entry.mount()), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
             } finally {
                 shape = "";
                 hidden.forEach(other -> other.setHidden(false));
@@ -279,7 +279,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             }
             poseStack.pushPose();
             moveToPivot(poseStack, mountBone.get());
-            drawPart("module", module, socket, BodyRenderer.isGhost(mount), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+            drawModule(module, socket, BodyRenderer.isGhost(mount), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
             poseStack.popPose();
         }
     }
@@ -344,6 +344,42 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
 
     private static BakedGeoModel model(String folder, ItemStack stack) {
         return GeckoLibCache.getBakedModels().get(VoidReclaimer.id("geo/" + folder + "/" + drawnAs(folder, stack) + ".geo.json"));
+    }
+
+    /**
+     * Draws one module: as {@link #drawPart} does while it stands still, and while the modules of this body move ({@link BodyRenderer#moduleTicks})
+     * its still part and then each piece its idle animation moves, at its place now ({@link ModuleIdle}).
+     */
+    private void drawModule(ItemStack module, String paintSocket, boolean ghost, BodyRenderer.Frame frame, PoseStack poseStack, MultiBufferSource bufferSource,
+                            BodyAnimatable animatable, float partialTick, int light, int overlay) {
+        double ticks = BodyRenderer.moduleTicks();
+        BakedGeoModel model = ticks < 0.0 ? null : model("module", module);
+        ModuleIdle idle = model == null ? null : ModuleIdle.of(model, path(module));
+        if (idle == null || !idle.pose(model, ticks)) {
+            drawPart("module", module, paintSocket, ghost, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+            return;
+        }
+        String outer = shape;
+        try {
+            shape = outer + ModuleIdle.STILL;
+            try (ModuleIdle.Hidden ignored = idle.still()) {
+                drawPart("module", module, paintSocket, ghost, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+            }
+            for (ModuleIdle.Piece piece : idle.pieces()) {
+                if (!piece.seen()) {
+                    continue;
+                }
+                shape = outer + piece.name();
+                poseStack.pushPose();
+                poseStack.mulPose(piece.pose());
+                try (ModuleIdle.Hidden ignored = piece.alone()) {
+                    drawPart("module", module, paintSocket, ghost, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+                }
+                poseStack.popPose();
+            }
+        } finally {
+            shape = outer;
+        }
     }
 
     /**
