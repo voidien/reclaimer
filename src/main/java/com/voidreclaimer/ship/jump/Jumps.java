@@ -9,6 +9,7 @@ import com.voidreclaimer.blackhole.BlackHolePull;
 import com.voidreclaimer.blackhole.BlackHoleShips;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.dyson.DysonSphereData;
+import com.voidreclaimer.earth.ShipPortalTravel;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.link.SignalMath;
 import com.voidreclaimer.network.AddSpeedPayload;
@@ -491,11 +492,15 @@ public final class Jumps {
         return carried;
     }
 
-    /** The loose things a jump of {@code chain} takes: those inside or against any of its hulls ({@link #riders}), each once. */
+    /**
+     * The loose things a jump of {@code chain} takes: those inside or against any of its hulls ({@link #riders}), and a drone
+     * as far off as it hovers over the chest it works on ({@link ShipPortalTravel#dronesAboard}), each once.
+     */
     private static List<Entity> looseRound(ServerLevel level, JoinedHulls chain) {
         Set<Entity> out = new LinkedHashSet<>();
         for (ServerSubLevel hull : chain.hulls()) {
             out.addAll(looseIn(level, hull, riders(box(hull.boundingBox())), entity -> true));
+            out.addAll(ShipPortalTravel.dronesAboard(level, hull, box(hull.boundingBox())));
         }
         return List.copyOf(out);
     }
