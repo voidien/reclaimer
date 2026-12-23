@@ -59,9 +59,17 @@ public interface AimController {
      * {@code minus} the other way. A ship that lost jets, or was built with none on one side, has less of one or none. {@code stops} is
      * whether a spin is stopped with no key held: not where that would cost the ship more than it mends ({@link Authority#mends}).
      */
-    record Ways(double plus, double minus, boolean stops) {
+    record Ways(double plus, double minus, boolean stops, double restPlus, double restMinus) {
+        /** The share of a turn under which it is given outright, where every jet turns the ship squarely about the axis: twice what opens them. */
+        private static final double SQUARE = 2.0 * ThrustAllocator.DEAD_ZONE;
+
         Ways(double plus, double minus) {
-            this(plus, minus, true);
+            this(plus, minus, true, SQUARE, SQUARE);
+        }
+
+        /** The slowest change of spin of this sign, in a tick, that is left to the jets: a slower one may open none of them. */
+        double least(double change) {
+            return (change >= 0.0 ? restPlus * plus : restMinus * minus) * TICK_SECONDS;
         }
 
         /** The weaker way round: that is what has to stop a turn, whichever way it goes, so a turn asked for goes by it. */
@@ -127,13 +135,55 @@ public interface AimController {
                     about(frame.forward(), thrusters, frame, inverseInertia, freeTurn));
         }
 
+        /**
+         * What to take off {@code spin} outright (ship frame, radians per second) while a turn is held still: each axis turning so slowly
+         * that stopping it asks the readiest jet for less than twice {@link ThrustAllocator#DEAD_ZONE} of its throttle. Under the dead zone
+         * they stay shut, and the ship turned on for good, up to two degrees a second on a long one whose jets sit at its corners. Never more
+         * than the jets could give in a tick, so a ship whose jets can't stop it (none that way, or dry) keeps its spin.
+         */
+        public Vector3d restSpin(Vector3dc spin, ThrustAllocator.Frame frame) {
+            Vector3d change = new Vector3d();
+            rest(change, frame.right(), spin, aboutRight);
+            rest(change, frame.up(), spin, aboutUp);
+            rest(change, frame.forward(), spin, aboutForward);
+            return change;
+        }
+
+        /** {@link #restSpin} of the roll alone, for a ship whose nose is being steered. */
+        public Vector3d restRoll(Vector3dc spin, ThrustAllocator.Frame frame) {
+            Vector3d change = new Vector3d();
+            rest(change, frame.forward(), spin, aboutForward);
+            return change;
+        }
+
+        private static void rest(Vector3d change, Vector3dc axis, Vector3dc spin, Ways ways) {
+            double rate = spin.dot(axis);
+            if (rate != 0.0 && ways.stops() && Math.abs(rate) <= ways.least(-rate)) {
+                change.fma(-rate, axis);
+            }
+        }
+
         private static Ways about(Vector3dc axis, List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia, double freeTurn) {
             double perTorque = inverseInertia.transform(new Vector3d(axis)).dot(axis);
             Vector3d back = new Vector3d(axis).negate();
             double plus = torqueAbout(axis, thrusters, frame) * perTorque + freeTurn;
             double minus = torqueAbout(back, thrusters, frame) * perTorque + freeTurn;
             boolean oneWay = plus > 0.0 != minus > 0.0;
-            return new Ways(plus, minus, !oneWay || mends(plus > 0.0 ? axis : back, thrusters, frame, inverseInertia));
+            return new Ways(plus, minus, !oneWay || mends(plus > 0.0 ? axis : back, thrusters, frame, inverseInertia),
+                    restShare(axis, thrusters, frame), restShare(back, thrusters, frame));
+        }
+
+        /**
+         * The share of a turn along {@code way} under which it is given outright: twice what opens the readiest jet. A jet at a long hull's
+         * corner turns it mostly end over end, so a roll asks it for a small part of its throttle, and it opens late.
+         */
+        private static double restShare(Vector3dc way, List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame) {
+            double readiest = 0.0;
+            double[] asked = ThrustAllocator.turning(thrusters, frame, way);
+            for (int i = 0; i < asked.length; i++) {
+                readiest = Math.max(readiest, thrusters.get(i).maxForce() > 0.0 ? asked[i] : 0.0);
+            }
+            return readiest > 0.0 ? Math.min(1.0, Ways.SQUARE / readiest) : Ways.SQUARE;
         }
 
         /**
