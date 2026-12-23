@@ -2087,6 +2087,7 @@
   "message.void_reclaimer.jump.station": "Jump refused: a station would go along",
   "message.void_reclaimer.jump.target_in_pull": "Jump refused: that place is inside a black hole's pull",
   "message.void_reclaimer.jump.tied": "Jump refused: a bearing, rope, spring, connector or sticker ties this vessel to something that can't come along",
+  "message.void_reclaimer.jump.tied_by": "Jump refused: the %s aboard ties this vessel to something that can't come along",
   "message.void_reclaimer.jump.too_far": "Jump refused: that place is out of range at your Dyson tier",
   "message.void_reclaimer.jump.too_long": "Jump refused: this vessel, with what is joined to it, reaches too far to land in one piece",
   "message.void_reclaimer.jump.unknown_place": "Jump refused: you know no place by that name",

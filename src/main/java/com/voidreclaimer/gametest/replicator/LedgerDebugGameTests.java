@@ -7,6 +7,7 @@ import com.voidreclaimer.core.BackupCores;
 import com.voidreclaimer.core.CoresGone;
 import com.voidreclaimer.debug.LedgerDebug;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.nanite.Nanites;
 import com.voidreclaimer.network.NoticePayload;
@@ -100,6 +101,13 @@ public final class LedgerDebugGameTests {
             } finally {
                 TestPlayers.remove(other);
             }
+
+            // Away, what the world writes for them can be read, here by id (this server keeps no names); only their login empties it.
+            AnchorMissed.write(server, other.getUUID(), LedgerDebug.madeUp(other.level().dimension()).get(0));
+            List<String> away = TestCommands.run(who[0].createCommandSourceStack().withPermission(Commands.LEVEL_GAMEMASTERS), "void_reclaimer debug ledger away " + other.getStringUUID());
+            int kept = AnchorMissed.take(server, other.getUUID()).size();
+            helper.assertTrue(kept == 1 && away.size() > 2 && away.get(0).contains(", who is away (written") && away.get(2).contains("Debug Anchor A: ran out"),
+                    "debug ledger of a player who is away, whose ledger holds " + kept + ": " + away);
 
             run(who[0], " anchor_missed");
             TestPlayers.Recorder login = relog(helper, who);
