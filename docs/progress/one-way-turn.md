@@ -9,3 +9,4 @@
 - In that model, 2,000 ships of today's scene shape with four jets lost at random: still spinning after 30 s, 416 before and 292 now; drifting faster than 1 b/s, 137 before and 83 now; 10 ended spinning clearly faster than before and 143 slower.
 - No saves, networking or numbers changed.
 - Tests: `AimControllerTest` (7 new), `AeronauticsGameTests.theRcsLockStopsARollWithTheJetsForOneWayRoundGone`.
+- Client look: a scene ship with two roll jets taken off, so it rolls right only. `debug helm` says so; the roll-left key does nothing; the roll-right key, held, brought it to 90 degrees a second and no further, and it rolled on at that after the key was let go, having no jet to stop it. A spin the left jets do stop was not seen in a client, only in the GameTest.
