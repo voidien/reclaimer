@@ -1151,7 +1151,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.target.match_now", "match speed now");
         add("hud.void_reclaimer.target.matched", "speed matched");
         add("hud.void_reclaimer.target.lead", "there in %s s");
-        add("message.void_reclaimer.target.set", "Target: %s");
+        add("message.void_reclaimer.target.set", "Target: %s. %s again to label it");
+        add("screen.void_reclaimer.target_label", "Label this contact");
+        add("screen.void_reclaimer.target_label.keys", "Enter: keep it. Empty: no label");
         add("message.void_reclaimer.target.let_go", "Target let go");
         add("message.void_reclaimer.target.lost", "Target lost");
         add("message.void_reclaimer.target.none", "Look at a contact to make it your target");
