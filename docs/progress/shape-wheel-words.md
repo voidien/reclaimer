@@ -4,3 +4,4 @@
 - Client only. Row `n1223e-da-shape-wheel-words`.
 - Tests: `ShapeWheelScreenTest.noWordIsLeftAloneOnTheLastLine`.
 - Seen to fail: 1 of 1 fault.
+- Client look: the wheel held by its real key over a hull at GUI scales 2 and 3, with a shape pointed at and with none: the lines are even, each on its plate, and "Let go: place it like this" shows only while a shape is pointed at.
