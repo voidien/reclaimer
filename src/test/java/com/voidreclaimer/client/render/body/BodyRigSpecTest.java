@@ -40,8 +40,6 @@ class BodyRigSpecTest {
             "mech", BuiltinBodies.MECH, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE,
             "diver", BuiltinBodies.DIVER, "diver_mk2", BuiltinBodies.DIVER, "colossus", BuiltinBodies.COLOSSUS, "knight_mk2", BuiltinBodies.MECH);
     private static final java.util.List<String> DIVERS = java.util.List.of("diver", "diver_mk2");
-    /** The socket the Diver's rigs name that its chassis is still to get: the hatch on its back. The packs' PR adds it there and empties this. */
-    static final Set<String> SOCKETS_TO_COME = Set.of("pack");
 
     /** Every rig the game has a file for. */
     private static java.util.List<String> everyRig() {
@@ -80,9 +78,6 @@ class BodyRigSpecTest {
             Set<String> sockets = new HashSet<>();
             for (Socket socket : BuiltinBodies.CHASSIS.get(entry.getValue()).sockets()) {
                 sockets.add(socket.id());
-            }
-            if (entry.getValue().equals(BuiltinBodies.DIVER)) {
-                SOCKETS_TO_COME.forEach(socket -> assertTrue(sockets.add(socket), "the Diver's chassis has its " + socket + ": take it off SOCKETS_TO_COME"));
             }
             everySocketIsOneOf(entry.getKey(), sockets);
         }
