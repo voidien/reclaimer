@@ -212,4 +212,21 @@ class PlateShapeTest {
         assertEquals("slope corner inner_corner low_slope high_slope upright_slope fin wing thin_wall slab floor_panel half_wall panel half_beam half_cube post round_pillar",
                 String.join(" ", PlateShape.CUT.stream().map(PlateShape::getSerializedName).toList()));
     }
+
+    /** What the aimed block's outline follows ({@code client/render/PlateShapeGhost}): a slope's nine edges, two of them one line from top to bottom, whichever way it lies. */
+    @Test
+    void aSlopesEdgesAreNineAndItsSlantIsOneLine() {
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            for (Half half : Half.values()) {
+                float[] edges = PlateShape.edges(PlateShape.SLOPE.sides(facing, half));
+                assertEquals(9 * 6, edges.length, facing + " " + half);
+                int slanted = 0;
+                for (int i = 0; i < edges.length; i += 6) {
+                    float along = Math.abs(edges[i] - edges[i + 3]) + Math.abs(edges[i + 2] - edges[i + 5]);
+                    slanted += Math.abs(edges[i + 1] - edges[i + 4]) > 0.99f && along > 0.99f ? 1 : 0;
+                }
+                assertEquals(2, slanted, facing + " " + half);
+            }
+        }
+    }
 }
