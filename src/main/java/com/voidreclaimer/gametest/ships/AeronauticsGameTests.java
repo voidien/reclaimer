@@ -1672,7 +1672,7 @@ public final class AeronauticsGameTests {
             nameShip(server, space, pos);
             var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
             BlockPos seat = null;
-            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+            for (BlockPos p : com.voidreclaimer.station.StationAssembly.blocksOf(space, ship)) {
                 if (space.getBlockState(p).getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock) {
                     seat = p.immutable();
                 }
