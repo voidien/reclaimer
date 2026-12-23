@@ -175,7 +175,7 @@ public final class BuiltinBodies {
             mech.add(socket(side + "_shin", side + "_thigh", 0, -6, 0, "legs", SHIN));
             mech.add(socket(side + "_foot", side + "_shin", 0, -6, 0, "legs", FOOT));
         }
-        map.put(MECH, new Chassis(MECH_SIZE, "torso", List.copyOf(mech)).withWalks(true).withoutTrim().withDocks(List.of(DRONE)));
+        map.put(MECH, new Chassis(MECH_SIZE, "torso", List.copyOf(mech)).withWalks(true).withDocks(List.of(DRONE)));
 
         // The Mech's tree, the same ids and joints, so a Mech that takes a Colossus torso keeps every limb: a socket takes its heavy piece or the Mech's.
         // A Mech rides in it as its core, as a Drone does in the Mech, and gets out when the Colossus is lost (colossus-takes-mech).

@@ -3216,8 +3216,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("light_pattern.void_reclaimer.double_flash", "Double flash");
         add("light_pattern.void_reclaimer.beacon", "Beacon");
         add("light_pattern.void_reclaimer.steady", "Steady");
-        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Frigate.");
-        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Frigate.");
+        add("item.void_reclaimer.brass_trim.tooltip", "Cosmetic, for a Mech.");
+        add("item.void_reclaimer.cogwheel_crown.tooltip", "Cosmetic, for a Mech.");
         add("tooltip.void_reclaimer.module", "%s module · Tier %s · Mass %s");
         add("tooltip.void_reclaimer.block_mass", "Mass: %s kg");
         add("tooltip.void_reclaimer.module.core", "Energy %s · solar ×%s");
@@ -3445,7 +3445,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.tier_too_high", "The core can't run a part of that tier. Swap in a stronger core module first.");
         add("message.void_reclaimer.body.old_issue", "That part came with an old body. It no longer fits this one.");
         add("message.void_reclaimer.body.not_main_body", "That part came with my main body. It fits only there: not in a shell, nor a frame with a body docked in it.");
-        add("message.void_reclaimer.body.no_trim", "This body is one solid shape, with nowhere to show that. Only a Frigate wears it.");
+        add("message.void_reclaimer.body.no_trim", "This body has nowhere to wear that. A Mech does.");
         add("message.void_reclaimer.body.repeated", "A sensor like that is already fitted.");
         add("message.void_reclaimer.body.too_small", "That module needs a bigger body.");
         add("message.void_reclaimer.body.unknown_size", "That module needs a body of a size this world does not have.");
@@ -3600,11 +3600,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later to rebuild that body from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
         add("replicator.void_reclaimer.description.running_lights", "Sets a body's accent lights blinking, for looks only. Goes in a cosmetic mount. Use it in the hand to change the pattern.");
-        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass plating for a Frigate's cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.brass_trim", "Cosmetic brass edging for a Mech's torso. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.carbon_flakes", "Turns 8 carbon dust into 4 Carbon Flakes, a raw material for the Carbon chain in Create machines.");
         add("replicator.void_reclaimer.description.cloud_collector", "A tool-mount module that also gathers raw items while you fly through a dust cloud. Uses a little energy.");
         add("replicator.void_reclaimer.description.cloud_siphon", "A Create machine. Turned by a shaft inside a dense dust cloud, it condenses the cloud into raw items.");
-        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Frigate's cosmetic mount. It changes how your body looks, not how it flies.");
+        add("replicator.void_reclaimer.description.cogwheel_crown", "Cosmetic cogwheel crown for a Mech's head. Goes in its cosmetic mount. It changes how your body looks, not how it flies.");
         add("replicator.void_reclaimer.description.colossus_back_frame", "A Colossus back frame with two storage mounts and a thruster mount.");
         add("replicator.void_reclaimer.description.colossus_core_kit", "The three main Colossus pieces: torso, pelvis and head, cheaper as a set.");
         add("replicator.void_reclaimer.description.colossus_hand", "A Colossus hand with two tool mounts.");
@@ -3613,8 +3613,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.colossus_torso", "The core of a Colossus body. It holds your power core and storage; every other piece attaches to it.");
         add("replicator.void_reclaimer.description.core_mk1", "Your power core: stores energy and charges from sunlight. Every body needs one.");
         add("replicator.void_reclaimer.description.core_mk2", "Runs tier 2 parts, the Mech's among them. A larger core with more energy and faster solar charging.");
-        add("replicator.void_reclaimer.description.core_mk3", "Runs tier 3 parts: the Frigate's, the Shuttle's and the Colossus's. A core with far more energy.");
-        add("replicator.void_reclaimer.description.core_mk4", "Runs tier 4 parts, the Titan's. The best core.");
+        add("replicator.void_reclaimer.description.core_mk3", "Runs tier 3 parts, the Colossus's among them. A core with far more energy.");
+        add("replicator.void_reclaimer.description.core_mk4", "Runs tier 4 parts, such as Hull Plating Mk III. The core that stores the most energy.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");
         add("replicator.void_reclaimer.description.dust_sensor", "Shows the dust cloud you are in and sends pulses that help you find clouds. Install it in a sensor slot.");

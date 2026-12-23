@@ -18,7 +18,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 
 - **Order of work (revised after the brainstorm, same day):** (1) housekeeping; (2) playtest from the checklist and fix what comes back, plus the raw-item collector part and a first balance pass; (3) first person with a cockpit camera (5b-2a); (4) an **Act III vertical slice** before stations, to prove the riskiest part early: the `ruined_earth` dimension and Atmospheric Portal, the **full three-era sky**, and one Terraforming Spire pulse that rewrites biomes and resends chunks; (5) the launch complex; (6) stations stage 1, then helper drones in job order (ferry, mine, collect, carry); (7) the rest of Act III (weather, Data Monolith and villagers, restoration and the victory state); (8) the 3D assembly view (5b-2b); (9) 7b Aeronautics ships; (10) polish (goggle tooltips, Ponder, JEI freezing category, sounds) alongside whichever step has room. Every step is split into small PRs. The order may change when a step shows it needs to.
 - **Create Aeronautics and Sable stay required** (the owner wants them); 7b must make real use of them, so it is planned, not dropped.
-- **Titan unlock:** Dyson tier 3 (`TITAN_UNLOCK` stays `Milestones.DYSON_TIER_3`). Decided; no longer open.
+- **Titan unlock:** Dyson tier 3 (`LAST_TIER_UNLOCK` in `ModRecipeProvider`, `TITAN_UNLOCK` until 2026-12-22, which also opens the Mk IV cores and the Mk III plating and compressor). Decided; no longer open.
 - **First person:** big ships (Ship, Shuttle, Titan) get a cockpit camera and no hand. The Drone and Mech hide the vanilla hand too once their first-person pieces exist.
 - **Body light (done):** `BodyLight.atLeast` lifts the light the body rig is drawn with to client config `body.minLight` (default 8 of 15, 0 = world light only), so the dark art textures read in deep space. Parts and modules already drew at full brightness.
 - **Stations come in stages:** (1) a hub/dock for the Ship, (2) factory bonuses from the multiblock controllers, (3) a respawn and landing base. Each stage is its own phase of work.
@@ -112,7 +112,7 @@ Settled decisions, moved here from `CLAUDE.md`. Keep them current in the same PR
 - **Ore veins:** all three kinds: rich rock, real ores and a rare new material.
 - **Old Mass Driver ideas:** all four, in this order unless the owner says otherwise: derelict relics, probe launcher, cargo railgun, asteroid tug.
 - **Dampener:** relative to a moving ship, so a pilot who leaves their seat in flight can fly round the outside and back in.
-- **Docking:** a pilot stays seated. **Brass Trim and the Cogwheel Crown:** refused on the Drone, Mech, Shuttle and Titan. **Signal Mapper:** a key hides it. **RCS energy:** stays as it is, with a warning before it runs dry.
+- **Docking:** a pilot stays seated. **Brass Trim and the Cogwheel Crown:** worn by the Mech, and by the Diver once there is one (the owner's answer of 2026-12-22, `old-bodies-unpointed`; until then only the Frigate); refused on the Drone and the Colossus. **Signal Mapper:** a key hides it. **RCS energy:** stays as it is, with a warning before it runs dry.
 
 ## Owner's answers on the next phases (2026-11-02; https://claude.ai/artifact/XEnhjGF173t3opsa5u3SBL)
 

@@ -63,7 +63,7 @@ class BodyRigSpecTest {
         return chassis;
     }
     private static final java.util.regex.Pattern MOUNT_NAME =
-            java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9]$");
+            java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9](?:/[a-z_]+:[a-z0-9_]+)?$");
 
     private static BodyRigSpec spec(String rig) throws IOException {
         return BodyRigSpec.CODEC.parse(JsonOps.INSTANCE, json("body_rigs/" + rig + ".json")).getOrThrow();
@@ -296,6 +296,41 @@ class BodyRigSpecTest {
         assertEquals(0f, bare.x() + bare.y() + bare.z() + bare.yaw());
         assertEquals(0f, BodyRigSpec.Mount.CODEC.parse(JsonOps.INSTANCE,
                 JsonParser.parseString("{\"bone\":\"head\",\"offset\":[1,2]}")).getOrThrow().x(), "a bad offset falls back to zero");
+    }
+
+    /** A trim is drawn only where the rig gives it a place of its own; a module with no such place sits where the mount says. */
+    @Test
+    void aModuleTakesItsOwnPlaceAndATrimHasNoOther() throws IOException {
+        BodyRigSpec mech = spec("mech");
+        ResourceLocation crown = ResourceLocation.parse("void_reclaimer:cogwheel_crown");
+        ResourceLocation trim = ResourceLocation.parse("void_reclaimer:brass_trim");
+        ResourceLocation lamps = ResourceLocation.parse("void_reclaimer:running_lights");
+        for (String mount : new String[] {"mount_cosmetic_1", "pelvis__mount_cosmetic_1"}) {
+            assertEquals("head", mech.place(mount, crown, true).bone());
+            assertEquals("brass_trim_mech", mech.place(mount, trim, true).part().orElseThrow());
+        }
+        assertEquals("chest", mech.place("mount_cosmetic_1", lamps, false).bone());
+        assertTrue(mech.place("mount_cosmetic_1", lamps, false).part().isEmpty());
+        assertNull(mech.place("mount_cosmetic_1", ResourceLocation.parse("a:pack_trim"), true), "a trim with no place of its own is not drawn at the lamps'");
+        assertNull(spec("drone").place("mount_cosmetic_1", crown, true));
+    }
+
+    /** The Brass Trim has a shape for each body: the Mech's is the one left showing, and the others come back for the next body. */
+    @Test
+    void onlyTheNamedShapeShows() {
+        var top = bone(null, "brass_trim");
+        var drone = bone(top, "brass_trim_drone");
+        var mech = bone(top, "brass_trim_mech");
+        top.getChildBones().addAll(java.util.List.of(drone, mech));
+        var hidden = BodyLook.hideOtherShapes(java.util.List.of(top), "brass_trim_mech");
+        assertEquals(java.util.List.of(drone), hidden);
+        assertTrue(drone.isHidden() && !mech.isHidden() && !top.isHidden());
+        hidden.forEach(other -> other.setHidden(false));
+        assertTrue(BodyLook.hideOtherShapes(java.util.List.of(top), "no_such_shape").isEmpty() && !drone.isHidden() && !mech.isHidden(), "a shape the model lacks hid the whole model");
+    }
+
+    private static software.bernie.geckolib.cache.object.GeoBone bone(software.bernie.geckolib.cache.object.GeoBone parent, String name) {
+        return new software.bernie.geckolib.cache.object.GeoBone(parent, name, false, null, false, null);
     }
 
     @Test

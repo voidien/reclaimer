@@ -54,33 +54,109 @@ public final class UtilityModuleGameTests {
         return stack;
     }
 
-    /** A body drawn as one whole model has nowhere to show trim, and says so. A freighter does, and trim comes off a body that changes to one that can't show it. */
+    /**
+     * A Mech wears trim on every cosmetic mount it has; a Drone, a Colossus and the pack's bodies whose chassis say no refuse it, and it comes off a body that
+     * changes to one that refuses it. The refusal's line and the trims' own name the Mech, so they are only true while this is.
+     */
     @GameTest(template = "empty")
     public static void onlyABodyThatShowsTrimWearsIt(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 193_000.5, 300, 8.5);
         ItemStack[] trims = {new ItemStack(ModItems.BRASS_TRIM.get()), new ItemStack(ModItems.COGWHEEL_CROWN.get())};
-        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, TestBodies.SKIFF, TestBodies.LEVIATHAN)) {
+        for (var key : List.of(BuiltinBodies.DRONE, BuiltinBodies.COLOSSUS, TestBodies.SKIFF, TestBodies.LEVIATHAN, BuiltinBodies.MECH)) {
             TestBodies.wear(helper, player, key);
             BodyView view = Bodies.view(player);
-            BodyData.Mount mount = view.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).findFirst().orElse(null);
-            helper.assertTrue(mount != null, key.location() + " has no cosmetic mount to refuse at");
-            for (ItemStack trim : trims) {
-                var check = BodyRules.canInstallModule(view, mount, trim);
-                helper.assertTrue(check == BodyRules.Check.NO_TRIM, key.location() + " answered " + check + " to " + trim);
+            List<BodyData.Mount> mounts = view.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).toList();
+            helper.assertTrue(!mounts.isEmpty(), key.location() + " has no cosmetic mount to try");
+            BodyRules.Check expected = key.equals(BuiltinBodies.MECH) ? BodyRules.Check.OK : BodyRules.Check.NO_TRIM;
+            for (BodyData.Mount mount : mounts) {
+                for (ItemStack trim : trims) {
+                    var check = BodyRules.canInstallModule(view, mount, trim);
+                    helper.assertTrue(check == expected, key.location() + " answered " + check + " to " + trim + " on " + mount);
+                }
             }
         }
-        TestBodies.wear(helper, player, TestBodies.FREIGHTER);
-        BodyView freighter = Bodies.view(player);
-        BodyData.Mount mount = freighter.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).findFirst().orElse(null);
-        helper.assertTrue(mount != null, "a freighter has no cosmetic mount");
-        for (ItemStack trim : trims) {
-            var check = BodyRules.canInstallModule(freighter, mount, trim);
-            helper.assertTrue(check == BodyRules.Check.OK, "a freighter answered " + check + " to " + trim);
-        }
-        var change = BodyRules.normalize(freighter.data().withModule(mount, trims[0]), freighter.chassis().withoutTrim());
+        BodyView mech = Bodies.view(player);
+        BodyData.Mount mount = mech.mounts().stream().filter(found -> found.kind() == ModuleKind.COSMETIC).findFirst().orElseThrow();
+        var change = BodyRules.normalize(mech.data().withModule(mount, trims[0]), mech.chassis().withoutTrim());
         helper.assertTrue(change.returned().stream().anyMatch(stack -> stack.is(ModItems.BRASS_TRIM.get())), "trim stayed on a body that can't show it");
         TestPlayers.remove(player);
         helper.succeed();
+    }
+
+    /**
+     * A body that takes trim shows it: where a built-in body is drawn as one whole model ({@code body_rigs/<rig>.json}), its rig gives each trim
+     * module a place on each cosmetic mount, and names the shape to draw of a model that has several. Without one the trim would be worn unseen.
+     */
+    @GameTest(template = "empty")
+    public static void everyTrimAWholeModelBodyTakesHasAPlaceOnIt(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 193_000.5, 300, 24.5);
+        int places = 0;
+        for (var key : BuiltinBodies.CHASSIS.keySet()) {
+            var rig = asset("body_rigs/" + key.location().getPath() + ".json");
+            if (rig == null || !BuiltinBodies.CHASSIS.get(key).trim()) {
+                continue;
+            }
+            Bodies.store(player, Bodies.preset(key));
+            for (BodyData.Mount mount : Bodies.view(player).mounts()) {
+                if (mount.kind() != ModuleKind.COSMETIC) {
+                    continue;
+                }
+                boolean core = mount.socket().equals(Bodies.view(player).data().coreSocket());
+                String name = (core ? "" : mount.socket() + "__") + "mount_cosmetic_" + (mount.index() + 1);
+                for (var trim : net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(com.voidreclaimer.registry.ModTags.TRIM_MODULES)) {
+                    var id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(trim.value());
+                    if (!id.getNamespace().equals(VoidReclaimer.MOD_ID)) {
+                        continue;
+                    }
+                    var place = rig.getAsJsonObject("mounts").getAsJsonObject(name + "/" + id);
+                    helper.assertTrue(place != null, key.location() + " wears " + id + " on " + name + " and its rig has no place for it");
+                    long shapes = shapes(id.getPath()).stream().filter(shape -> shape.matches(id.getPath() + "_(drone|mech|ship|diver)")).count();
+                    helper.assertTrue(shapes == 0 || place.has("part") && shapes(id.getPath()).contains(place.get("part").getAsString()),
+                            id + " has " + shapes + " shapes and " + key.location() + "'s rig names none of them");
+                    places++;
+                }
+            }
+        }
+        helper.assertTrue(places >= 2, "only " + places + " places read: no whole-model body takes trim?");
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /** A body no Uplink fits is told by {@code scene orbit aboard wake} which body to take, and the Uplink fits that one. */
+    @GameTest(template = "empty")
+    public static void theWakeSceneNamesABodyAnUplinkFits(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 193_000.5, 300, 40.5);
+        Bodies.store(player, Bodies.preset(BuiltinBodies.DRONE));
+        String told = com.voidreclaimer.debug.OrbitWake.uplink(player);
+        var named = java.util.regex.Pattern.compile("body preset @s ([a-z]+),").matcher(String.valueOf(told));
+        helper.assertTrue(named.find(), "a Drone was told no body to take: " + told);
+        helper.assertTrue(named.group(1).equals("mech"), "the hint names " + named.group(1) + ", not the smallest body that takes an Uplink");
+        Bodies.store(player, Bodies.preset(ResourceKey.create(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS, VoidReclaimer.id(named.group(1)))));
+        String then = com.voidreclaimer.debug.OrbitWake.uplink(player);
+        helper.assertTrue(then != null && then.startsWith("Fitted an Uplink module"), "the body the hint names was told: " + then);
+        TestPlayers.remove(player);
+        helper.succeed();
+    }
+
+    /** The bones of a module's model that sit right under its top one. */
+    private static List<String> shapes(String module) {
+        List<String> names = new java.util.ArrayList<>();
+        for (var bone : asset("geo/module/" + module + ".geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+            if (bone.getAsJsonObject().has("parent")) {
+                names.add(bone.getAsJsonObject().get("name").getAsString());
+            }
+        }
+        return names;
+    }
+
+    /** One of our asset files, read off the classpath as the GameTest server loads no assets; null when there is none. */
+    @javax.annotation.Nullable
+    private static com.google.gson.JsonObject asset(String path) {
+        try (var in = UtilityModuleGameTests.class.getResourceAsStream("/assets/void_reclaimer/" + path)) {
+            return in == null ? null : com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** In flight, through the real step: drift off the nose goes faster, the side keys push harder, the nose gets little, and wear fades it. */

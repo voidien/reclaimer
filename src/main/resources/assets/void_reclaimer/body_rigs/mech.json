@@ -61,6 +61,10 @@
   },
   "mounts": {
     "mount_cosmetic_1": {"bone": "chest", "offset": [0, 4.0, 3.4], "yaw": 0},
+    "mount_cosmetic_1/void_reclaimer:brass_trim": {"bone": "chest", "offset": [0, -6.17, 0], "scale": 1.08, "part": "brass_trim_mech"},
+    "mount_cosmetic_1/void_reclaimer:cogwheel_crown": {"bone": "head", "offset": [0, 3.12, -1.9], "scale": 0.6},
+    "pelvis__mount_cosmetic_1/void_reclaimer:brass_trim": {"bone": "chest", "offset": [0, -6.17, 0], "scale": 1.08, "part": "brass_trim_mech"},
+    "pelvis__mount_cosmetic_1/void_reclaimer:cogwheel_crown": {"bone": "head", "offset": [0, 3.12, -1.9], "scale": 0.6},
     "mount_core_1": {
       "bone": "chest",
       "offset": [
