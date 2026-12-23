@@ -558,14 +558,43 @@ class ThrustAllocatorTest {
 
     @Test
     void aFullPitchLeavesMainEnginesNearTheMiddleShut() {
-        // L86: a pair of main engines a quarter of a block over the middle, jets three blocks out: they opened a sixth and shoved the ship ahead.
+        // A pair of main engines a quarter of a block over the middle, jets three blocks out: they opened a sixth and shoved the ship ahead.
         List<Thruster> ship = List.of(new Thruster(new Vector3d(1, 0.25, 3), new Vector3d(0, 0, -1), 1000), new Thruster(new Vector3d(-1, 0.25, 3), new Vector3d(0, 0, -1), 1000),
                 at(0, 0, -3, 0, -1, 0), at(0, 0, 3, 0, 1, 0));
         assertArrayEquals(new double[] {0, 0, 1, 1}, ThrustAllocator.throttles(ship, FRAME, new Vector3d(), new Vector3d(-1, 0, 0)), EPS);
-        // With the forward key held they give the key's push, no less for the turn.
-        double[] forward = ThrustAllocator.throttles(ship, FRAME, new Vector3d(0, 0, -1), new Vector3d(-1, 0, 0));
-        assertEquals(1.0, forward[0], EPS);
-        assertEquals(1.0, forward[1], EPS);
+    }
+
+    /** The torque of {@code open} throttles about the ship's middle, in the ship frame. */
+    private static Vector3d torque(List<Thruster> ship, double[] open) {
+        Vector3d sum = new Vector3d();
+        for (int i = 0; i < open.length; i++) {
+            Thruster t = ship.get(i);
+            sum.add(new Vector3d(t.at()).cross(new Vector3d(t.push())).mul(open[i] * t.maxForce()));
+        }
+        return sum;
+    }
+
+    @Test
+    void enginesOffTheMiddleAreHeldBackSoTheJetsKeepTheShipStraight() {
+        // Two engines of 400 half a block over the middle pull the nose down by 400; the pitch jets, four blocks out, give 320. With the forward
+        // key held and the lock asking for all the nose-up there is, the engines have to give way for the ship to hold.
+        List<Thruster> ship = List.of(new Thruster(new Vector3d(1, 0.5, 3), new Vector3d(0, 0, -1), 400), new Thruster(new Vector3d(-1, 0.5, 3), new Vector3d(0, 0, -1), 400),
+                new Thruster(new Vector3d(0, 0, -4), new Vector3d(0, 1, 0), 40), new Thruster(new Vector3d(0, 0, 4), new Vector3d(0, -1, 0), 40),
+                new Thruster(new Vector3d(0, 0, -4), new Vector3d(0, -1, 0), 40), new Thruster(new Vector3d(0, 0, 4), new Vector3d(0, 1, 0), 40));
+        double[] open = ThrustAllocator.throttles(ship, FRAME, new Vector3d(0, 0, -1), new Vector3d(1, 0, 0));
+        assertArrayEquals(new double[] {0.75, 0.75, 1, 1, 0, 0}, open, EPS);
+        assertTrue(torque(ship, open).x > 0, "the nose goes down: " + torque(ship, open));
+    }
+
+    @Test
+    void twoTurnsAskedAtOnceEachGetTheirJets() {
+        // Pitch jets ten blocks out and roll jets one block off the middle: the pitch's long lever is no measure for the roll.
+        List<Thruster> ship = List.of(at(0, 0, -10, 0, 1, 0), at(0, 0, 10, 0, -1, 0), at(-1, 0, 0, 0, 1, 0), at(1, 0, 0, 0, -1, 0));
+        double part = Math.sqrt(0.5);
+        assertArrayEquals(new double[] {part, part, part, part}, ThrustAllocator.throttles(ship, FRAME, new Vector3d(), new Vector3d(1, 0, -1)), EPS);
+        // A ship that yaws only by its engines keeps its yaw while it pitches.
+        List<Thruster> engines = List.of(at(0, 0, -8, 0, 1, 0), at(0, 0, 8, 0, -1, 0), at(1, 0, 3, 0, 0, -1), at(-1, 0, 3, 0, 0, -1));
+        assertArrayEquals(new double[] {part, part, part, 0}, ThrustAllocator.throttles(engines, FRAME, new Vector3d(), new Vector3d(1, 1, 0)), EPS);
     }
 
     @Test
