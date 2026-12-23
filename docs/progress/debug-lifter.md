@@ -1,0 +1,8 @@
+## 2026-12-22: `debug lifter` says what a Lifter carries (`debug-lifter`, the owner's "Build it" on n1222z-idea-debug-lifter)
+- `/void_reclaimer debug lifter [player]`, read only (`body/lifter/LifterReadout`): every Lifter pack on the body and in the inventory, with the block it carries, its state, the stacks in it and its id.
+- While a move is in doubt (a crash cut it off): the place the block may stand in as well, what stands there now and whether it is the very block, asked of the check that settles the move (`Lifters.stands`), so which copy goes. A place whose chunk or vessel is not loaded is said to be not known: the command loads nothing and settles nothing.
+- A move in doubt is settled within a second of the player coming back, so the command shows one only while its vessel is not loaded, or the disk did not answer. The saved place is one cell, which is where the block was lifted from or was being set down: the save does not say which.
+- Tests: `LifterGameTests.theLifterReadoutTellsWhatIsCarriedAndWhatStandsThere`: empty, carrying, a move cut off with the very block there, another block there and a chunk not loaded (still not loaded after), no Lifter, one in the inventory; the pack is the same after each.
+- Seen to fail: `tools/fault.py`, 4 of 4 caught: the very block and another swapped, a chunk loaded to look, a move in doubt read the wrong way round, the inventory cut short. All 16 `LifterGameTests` pass.
+- Not tested: the lines for a gone dimension, a gone or unloaded vessel, and a block set down that is not yet on the disk.
+- Not seen in a client: the command prints to the chat only.

@@ -9,6 +9,7 @@ import com.voidreclaimer.body.Modules;
 import com.voidreclaimer.body.lifter.LiftCheck;
 import com.voidreclaimer.body.lifter.LifterLoad;
 import com.voidreclaimer.body.lifter.Lifters;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
@@ -427,6 +428,57 @@ public final class LifterGameTests {
         rig.helper.assertTrue(now == null || !now.saved().contains("at"), "still in doubt: " + now);
         TestPlayers.remove(back);
         return new int[] {LifterRig.diamonds(now), rig.stored(at)};
+    }
+
+    /**
+     * {@code debug lifter} names what is carried and, for a move cut in two, the cell and whether the very block stands there. It is asked
+     * before the player ticks, so the move is still in doubt, and leaves it so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theLifterReadoutTellsWhatIsCarriedAndWhatStandsThere(GameTestHelper helper) {
+        LifterRig.at(helper, spot(15), rig -> {
+            says(rig, "socket pack: carries nothing");
+            rig.lift();
+            LifterLoad load = rig.load();
+            says(rig, "socket pack: carries Chest", "facing=west", "in it: 2,", "no move is in doubt");
+            rig.click(rig.home.east(3), false);
+            BlockPos down = BlockPos.betweenClosedStream(rig.home.offset(1, -1, -1), rig.home.offset(4, 1, 1)).map(BlockPos::immutable).filter(pos -> rig.stored(pos) > 0).findFirst().orElseThrow();
+            inDoubt(rig, load, down);
+            says(rig, "may stand at " + down.toShortString() + " in void_reclaimer:deep_space", "there now: Chest, the very block");
+            inDoubt(rig, load, rig.home.east(3));
+            says(rig, "there now: Stone, not this block");
+            BlockPos far = rig.home.east(3000);
+            inDoubt(rig, load, far);
+            says(rig, "its chunk is not loaded");
+            helper.assertTrue(!rig.level.isLoaded(far), "the readout loaded a chunk");
+            // One in the inventory is told of too, and a body with none says so.
+            ItemStack pack = Bodies.data(rig.player).section(LifterRig.BACK).copy();
+            Bodies.store(rig.player, Bodies.preset(BuiltinBodies.DIVER));
+            says(rig, "No Lifter on the body or in the inventory");
+            rig.player.getInventory().setItem(5, pack);
+            says(rig, "In inventory slot 5: carries Chest");
+            rig.player.getInventory().clearContent();
+            rig.done();
+        });
+    }
+
+    /** Puts {@code load} back in the pack with {@code at} as the cell its block may stand in, as a crash leaves it. */
+    private static void inDoubt(LifterRig rig, LifterLoad load, BlockPos at) {
+        CompoundTag saved = load.saved().copy();
+        saved.put("at", GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, GlobalPos.of(rig.level.dimension(), at)).getOrThrow());
+        ItemStack pack = new ItemStack(ModItems.LIFTER_PACK.get());
+        pack.set(ModDataComponents.LIFTER_LOAD.get(), new LifterLoad(saved));
+        Bodies.store(rig.player, Bodies.data(rig.player).withSection(LifterRig.BACK, pack));
+    }
+
+    /** Runs the command as the player: it says every one of {@code parts}, and changes neither the body nor the inventory. */
+    private static void says(LifterRig rig, String... parts) {
+        LifterLoad before = rig.load();
+        String said = String.join("\n", TestCommands.run(rig.player.createCommandSourceStack().withPermission(2), "void_reclaimer debug lifter"));
+        for (String part : parts) {
+            rig.helper.assertTrue(said.contains(part), "'" + part + "' is not in: " + said);
+        }
+        rig.helper.assertTrue(java.util.Objects.equals(before, rig.load()), "the readout changed the pack: " + before + " to " + rig.load());
     }
 
     /** A log-out and a log-in with a chest on the back change nothing. */
