@@ -23,6 +23,7 @@ import com.voidreclaimer.fabricator.StorageLinks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.network.FabricatorStorageActionPayload;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
@@ -33,6 +34,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
@@ -363,6 +365,40 @@ public final class StorageLabelSortingGameTests {
                 clear(level, pos);
                 helper.succeed();
             });
+        });
+    }
+
+    /**
+     * A label whose filter can't be read (a gone mod's item, a filter or a plain item with a gone mod's data) takes nothing, marked as an
+     * overflow or not, and is no blank one either: its empty chest is not taken for an unlabelled one, nor the storage for one without
+     * labels. A filter set by hand works again.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLabelThatCantReadItsFilterTakesNothing(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_693_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            fabricator(level, pos);
+            Container barrel = put(level, pos.north(), Blocks.BARREL, new ItemStack(Items.STICK));
+            Container chest = put(level, pos.east(), Blocks.CHEST);
+            for (CompoundTag gone : List.of(KeptItemsGameTests.gone("gone_mod:part"), KeptItemsGameTests.goneComponent("create:filter"), KeptItemsGameTests.goneComponent("minecraft:iron_ingot"))) {
+                for (boolean overflow : new boolean[] {true, false}) {
+                    StorageLabelBlockEntity label = label(level, pos.east().above(), Direction.UP, ItemStack.EMPTY, overflow);
+                    CompoundTag saved = label.saveWithoutMetadata(level.registryAccess());
+                    saved.put("Filter", gone.copy());
+                    label.loadWithComponents(saved, level.registryAccess());
+                    int gold = left(level, pos, Items.GOLD_INGOT, 3), sticks = left(level, pos, Items.STICK, 3);
+                    helper.assertTrue(label.filterUnread() && label.filter().isEmpty() && gold == 3 && sticks == 0 && chest.isEmpty() && held(barrel, Items.GOLD_INGOT) == 0,
+                            "overflow " + overflow + ", its filter " + gone + ": unread " + label.filterUnread() + ", left " + gold + " of 3 gold and " + sticks + " of 3 sticks, chest "
+                                    + held(chest, Items.GOLD_INGOT) + " gold, barrel " + held(barrel, Items.GOLD_INGOT));
+                    label.setPlain(new ItemStack(Items.GOLD_INGOT));
+                    helper.assertTrue(!label.filterUnread() && left(level, pos, Items.GOLD_INGOT, 3) == 0 && held(chest, Items.GOLD_INGOT) == 3, "set to gold it takes "
+                            + held(chest, Items.GOLD_INGOT) + " of 3 gold");
+                    chest.clearContent();
+                }
+            }
+            clear(level, pos);
+            helper.succeed();
         });
     }
 
