@@ -47,7 +47,9 @@ public final class BodyRules {
          */
         DOCKED,
         /** The module's {@code min_size} names a size class that is not loaded (a gone pack or addon): how big it needs cannot be told, so it fits no body. */
-        UNKNOWN_SIZE
+        UNKNOWN_SIZE,
+        /** The section in the socket is a Lifter that carries a block ({@code body.lifter}): it is set down before the pack comes off. */
+        CARRYING
     }
 
     /** The body after a change, and the items that left it. */
@@ -111,14 +113,18 @@ public final class BodyRules {
         if (section.tier() > installTier(view)) {
             return Check.TIER_TOO_HIGH;
         }
-        return Check.OK;
+        return carries(view, socketId) ? Check.CARRYING : Check.OK;
     }
 
     public static Check canRemoveSection(BodyView view, String socketId) {
         if (socketId.equals(view.chassis().coreSocket()) || IssuedParts.droneBody(view.data().section(socketId))) {
             return Check.REQUIRED;
         }
-        return view.data().section(socketId).isEmpty() ? Check.EMPTY : Check.OK;
+        return view.data().section(socketId).isEmpty() ? Check.EMPTY : carries(view, socketId) ? Check.CARRYING : Check.OK;
+    }
+
+    private static boolean carries(BodyView view, String socketId) {
+        return view.data().section(socketId).has(com.voidreclaimer.registry.ModDataComponents.LIFTER_LOAD.get());
     }
 
     /**

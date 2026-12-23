@@ -168,6 +168,16 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.SNEAK_USE).add(ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
                 ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(),
                 ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.MATTER_EXTRACTOR.get());
+        // What a Lifter carries whole (the owner's answer of 2026-12-22): chests, barrels and our one-block machines. The Dust Tank and the
+        // Blueprint Printer answer the same sneaking click themselves, so they are not in it.
+        tag(ModBlocks.LIFTER_CAN_CARRY).add(net.minecraft.world.level.block.Blocks.CHEST, net.minecraft.world.level.block.Blocks.TRAPPED_CHEST,
+                        net.minecraft.world.level.block.Blocks.BARREL, ModBlocks.FABRICATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.ELECTROLYZER.get(),
+                        ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(), ModBlocks.HEATER.get(), ModBlocks.STEAM_TURBINE.get())
+                .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));
+        // What is found by its place, or is a vessel's or a station's own: never carried, whatever a pack adds above.
+        tag(ModBlocks.LIFTER_NEVER_CARRIES).add(ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
+                ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.DATA_MONOLITH.get(), ModBlocks.DOCKING_CLAMP.get(),
+                ModBlocks.BACKUP_CORE.get(), ModBlocks.JUMP_DRIVE.get());
         // The launch complex's ring: our frame blocks, and Create's sturdier casings when Create is there.
         tag(ModBlocks.LAUNCH_FRAME).add(ModBlocks.SCAFFOLD.get(), ModBlocks.PORTAL_FRAME.get())
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "industrial_iron_block"))

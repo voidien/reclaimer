@@ -226,6 +226,12 @@ jobs:
           - aRunnersPutOutlivesACrash
           - aRunnersTakeOutlivesACrash
           - aSavedTripBackOutlivesACrash
+          - aLiftOutlivesACrash
+          - aSavedLiftOutlivesACrash
+          - aLiftCutInTwoNeverHappened
+          - aSetDownOutlivesACrash
+          - aSavedSetDownOutlivesACrash
+          - aSetDownCutInTwoNeverHappened
           - aSalvagedWreckIsNotDoubledByACrash
           - aFabricatorJobSurvivesACrashLikeAChest
           - aFabricatorsOrdersAndPatternsOutliveACrash
@@ -362,6 +368,12 @@ jobs:
 
       - name: A stack a Runner put away aboard a station is not lost by a crash
         run: tools/restart-test.sh aero aRunnersPutAboardOutlivesACrash
+
+      - name: A chest a Lifter took from a station is in one place after a crash
+        run: tools/restart-test.sh aero aLiftFromAVesselOutlivesACrash
+
+      - name: A chest a Lifter set down aboard a station is in one place after a crash
+        run: tools/restart-test.sh aero aSetDownAboardOutlivesACrash
 
       - name: A ship saved under a script comes back held
         run: tools/restart-test.sh aero aShipSavedUnderAScriptIsHeld

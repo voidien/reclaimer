@@ -605,6 +605,10 @@ public final class ModBlocks {
      * active tool takes it, and in flight the thrust-down key stands for the sneak (the owner's answer of 2026-11-26, n1126b-sneak-use-in-flight).
      */
     public static final TagKey<Block> SNEAK_USE = BlockTags.create(VoidReclaimer.id("sneak_use"));
+    /** Blocks a Lifter ({@code body/lifter}) lifts whole with what they hold: chests, barrels, one-block machines. Only a block entity can be. */
+    public static final TagKey<Block> LIFTER_CAN_CARRY = BlockTags.create(VoidReclaimer.id("lifter_can_carry"));
+    /** Blocks a Lifter never lifts, whatever else lists them: a vessel's Helm, a station's core, anything the game finds by its place. */
+    public static final TagKey<Block> LIFTER_NEVER_CARRIES = BlockTags.create(VoidReclaimer.id("lifter_never_carries"));
     /** Blocks that may form the launch complex's ring. */
     public static final TagKey<Block> LAUNCH_FRAME = BlockTags.create(VoidReclaimer.id("launch_frame"));
     /** The launch complex: the controller in the middle of the pad's near edge, and the invisible blocks that fill the pad while it is assembled. */

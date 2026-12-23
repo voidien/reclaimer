@@ -37,9 +37,9 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 public final class Modules {
     private Modules() {}
 
-    /** The active tool module's type when the hand is free to use it, or null. */
+    /** The active tool module's type when the hand is free to use it, or null; a body that carries a block uses none. */
     public static ToolModuleType activeType(Player player) {
-        return player.getMainHandItem().isEmpty() ? Parts.toolType(Bodies.activeTool(player)) : null;
+        return player.getMainHandItem().isEmpty() && !com.voidreclaimer.body.lifter.Lifters.carrying(player) ? Parts.toolType(Bodies.activeTool(player)) : null;
     }
 
     public static int naniteRange(Player player) {
@@ -114,7 +114,7 @@ public final class Modules {
      * Whether the server takes the client's {@code aim}: only a block aboard a ship, which the server's look may miss, that is solid and that the
      * player reaches now or reached a moment ago ({@link ClickRewind}). A block in the world stays where the server's own look sees it.
      */
-    static boolean takesAim(ServerPlayer player, BlockHitResult aim) {
+    public static boolean takesAim(ServerPlayer player, BlockHitResult aim) {
         BlockPos pos = aim.getBlockPos();
         return aim.getType() == HitResult.Type.BLOCK && player.level() instanceof ServerLevel level && level.isLoaded(pos)
                 && Ships.shipAt(level, pos) != null && !level.getBlockState(pos).isAir()

@@ -1,26 +1,18 @@
 package com.voidreclaimer.body.runner;
 
-import com.mojang.logging.LogUtils;
 import com.voidreclaimer.fabricator.StoredContainer;
 import com.voidreclaimer.link.Links;
-import com.voidreclaimer.mixin.ChunkMapSaveInvoker;
-import com.voidreclaimer.mixin.ChunkStorageAccessor;
+import com.voidreclaimer.link.WorldWrites;
 import com.voidreclaimer.ship.Ships;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
 import javax.annotation.Nullable;
-import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.items.IItemHandler;
-import org.slf4j.Logger;
 
 /**
  * Puts both ends of a hand-over between a body and a storage on the disk, the new holder first. A chunk is written within ten seconds of a
@@ -32,10 +24,6 @@ import org.slf4j.Logger;
  * crash before it puts both back to the last one, as it does for a stack moved by hand.
  */
 final class HandOver {
-    private static final Logger LOGGER = LogUtils.getLogger();
-    /** The longest the server waits for the chunk thread, in milliseconds: past it, the write still comes, and the player's waits for the next save. */
-    private static final long WAIT_MS = 250;
-
     private final List<StoredContainer> containers;
     private final ItemStack item;
     private final long[] before;
@@ -97,30 +85,6 @@ final class HandOver {
                 container.cells().forEach(cell -> chunks.add(new ChunkPos(cell)));
             }
         }
-        ServerChunkCache source = level.getChunkSource();
-        for (ChunkPos pos : chunks) {
-            LevelChunk chunk = source.getChunkNow(pos.x, pos.z);
-            if (chunk == null) {
-                return false;
-            }
-            // It has changed, whether or not its container said so: a save that then does nothing has failed.
-            chunk.setUnsaved(true);
-            if (!((ChunkMapSaveInvoker) source.chunkMap).void_reclaimer$save(chunk)) {
-                return false;
-            }
-        }
-        return chunks.isEmpty() || waitForWrites(source);
-    }
-
-    private static boolean waitForWrites(ServerChunkCache source) {
-        try {
-            ((ChunkStorageAccessor) source.chunkMap).void_reclaimer$worker().synchronize(false).get(WAIT_MS, TimeUnit.MILLISECONDS);
-            return true;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        } catch (ExecutionException | TimeoutException e) {
-            LOGGER.warn("A Runner's hand-over was not on the disk after {} ms: {}", WAIT_MS, e.toString());
-        }
-        return false;
+        return WorldWrites.chunks(level, chunks);
     }
 }
