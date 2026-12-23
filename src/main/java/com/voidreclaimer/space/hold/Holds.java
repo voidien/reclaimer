@@ -1354,11 +1354,17 @@ public final class Holds {
                 new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, like.ship, like.up)).isCanceled()) {
             return false;
         }
+        Riding riding = riding(parked);
         // The parked one's speed over the deck, not the one it brings: put here at rest in the world, it would take a moving deck's own
         // speed backwards and slide across it (known issue L76, a frame put back on a moving deck). A player's is its client's claim, up
         // to MOST_MOVE: no faster than the two could have docked at.
         Vec3 speed = like.velocity.length() > most ? like.velocity.normalize().scale(most) : like.velocity;
-        Hold taken = hold(entity, like.ship, pose, like.up, like.pull, like.exactUp, true, like.yaw, speed);
+        // In the world's frame its speed there is the deck's too, which its client is told; the server has it ride the deck as the parked one did.
+        Hold taken = hold(entity, like.ship, pose, like.up, like.pull, like.exactUp, true, like.yaw,
+                riding == null ? speed : speed.add(com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), riding.deck(), spot)));
+        if (riding != null) {
+            DeckRide.goOn(taken, riding.deck().getUniqueId(), riding.then(), speed);
+        }
         if (!(entity instanceof net.minecraft.world.entity.player.Player)) {
             // It brings in what the parked one brought (Hold.broughtAs). A player's own client tells its own.
             taken.broughtAs(like);
@@ -1379,11 +1385,54 @@ public final class Holds {
      * its spot first, so it stands at rest on a deck that moves. Server only; a body held already is left as it is.
      */
     public static boolean standOn(Entity entity, SubLevel ship, Direction up) {
+        return standOn(entity, ship.getUniqueId(), up, ship, up);
+    }
+
+    /**
+     * The deck a body held in the world's frame rides ({@link #rideDeck}).
+     *
+     * @param up   its hold's up, in the world
+     * @param then the deck's pose when the body stood where it is now, or null for one that only flies over the deck
+     */
+    public record Riding(SubLevel deck, Direction up, @Nullable Pose3dc then) {}
+
+    /** The deck {@code entity} rides held in the world's frame, or null when it rides none: read before its hold ends. */
+    @Nullable
+    public static Riding riding(Entity entity) {
+        Hold hold = of(entity);
+        SubLevel deck = hold == null || !DeckRide.riding(hold, isWorld(hold.ship)) ? null : ship(entity.level(), hold.deck);
+        return deck == null ? null : new Riding(deck, hold.up, new dev.ryanhcode.sable.companion.math.Pose3d(hold.deckPose));
+    }
+
+    /**
+     * Holds {@code entity}, put where a body stood that rode a deck held in the world's frame, in that frame as {@link #standOn(Entity,
+     * SubLevel, Direction)} holds one in a ship's, and has it ride on as that body did ({@link DeckRide#goOn}). A caller gives it the
+     * deck's speed at its spot first: its client is told that speed, lands on its own copy of the deck and rides that; one over the deck
+     * ({@link Riding#then} null) falls onto it going with it. Where nothing holds it there it is set down clear of the deck. True when it is
+     * held. Server only; a body held already is left as it is.
+     */
+    public static boolean rideOn(Entity entity, Riding riding) {
+        if (entity.level().isClientSide() || isHeld(entity)) {
+            return isHeld(entity);
+        }
+        // The deck's own face nearest that up: the way out of it, should nothing hold the body.
+        Vec3 up = riding.deck().logicalPose().transformNormalInverse(HoldRule.axis(riding.up()));
+        if (!standOn(entity, WORLD, riding.up(), riding.deck(), Direction.getNearest(up.x, up.y, up.z))) {
+            return false;
+        }
+        Hold taken = of(entity);
+        if (riding.then() != null && isWorld(taken.ship) && taken.up == riding.up()) {
+            DeckRide.goOn(taken, riding.deck().getUniqueId(), riding.then(), Vec3.ZERO);
+        }
+        return true;
+    }
+
+    /** {@link #standOn(Entity, SubLevel, Direction)} in the frame {@code id}, set down clear of {@code under}'s blocks along its face {@code clear} where nothing holds it. */
+    private static boolean standOn(Entity entity, UUID id, Direction up, SubLevel under, Direction clear) {
         Level level = entity.level();
         if (level.isClientSide() || isHeld(entity)) {
             return isHeld(entity);
         }
-        UUID id = ship.getUniqueId();
         Pose3dc pose = pose(level, id);
         if (pose == null) {
             return false;
@@ -1402,7 +1451,7 @@ public final class Holds {
         }
         if (Double.isNaN(lift) || net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
                 new com.voidreclaimer.api.event.BodyHoldEvent.Enter(entity, id, up)).isCanceled()) {
-            setDownClear(entity, pose, up);
+            setDownClear(entity, under.logicalPose(), clear);
             return false;
         }
         if (lift > 0.0) {
@@ -1420,7 +1469,7 @@ public final class Holds {
             entity.setPos(entity.getX(), entity.getY(), entity.getZ());
             return true;
         }
-        setDownClear(entity, pose, up);
+        setDownClear(entity, under.logicalPose(), clear);
         return false;
     }
 

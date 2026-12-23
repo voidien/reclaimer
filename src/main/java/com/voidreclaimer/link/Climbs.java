@@ -10,10 +10,12 @@ import com.voidreclaimer.body.BodyTurning;
 import com.voidreclaimer.body.IssuedParts;
 import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.ship.motion.ShipHistory;
 import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.UUID;
@@ -121,12 +123,25 @@ public final class Climbs {
      * for a player who flies over the deck too, and is held by nothing until they leave. Where there is none, the one that holds it now.
      */
     @Nullable
-    private static Links.HeldOn leftOn(ServerPlayer player) {
+    private static Links.HeldOn leftOn(ServerPlayer player, BodyHost shell) {
         HoldRule.Frame frame = Holds.frameIfLeft(player);
         if (frame == null) {
             return Links.HeldOn.of(player);
         }
-        return Holds.isWorld(frame.ship()) ? null : new Links.HeldOn(frame.ship(), frame.up());
+        if (!Holds.isWorld(frame.ship())) {
+            return new Links.HeldOn(frame.ship(), frame.up(), null);
+        }
+        if (Holds.isHeld(player)) {
+            return Links.HeldOn.of(player);
+        }
+        // One who flies over a deck in a field of the world's rides none yet: its body goes on with the ship flight has it on, or, for one
+        // who has not touched the deck (as onMovingShip), the one the parked body rides.
+        SubLevel over = Aboard.shipOf(player);
+        Holds.Riding beside = Holds.riding(shell);
+        if (over == null && beside != null) {
+            over = beside.deck();
+        }
+        return over == null ? null : new Links.HeldOn(frame.ship(), frame.up(), new Holds.Riding(over, frame.up(), null));
     }
 
     private static boolean holdsOne(BodyData body) {
@@ -152,7 +167,7 @@ public final class Climbs {
         LinkState.Place stood = Links.place(player);
         BodyHeading heading = BodyTurning.of(player);
         LinkState.Place at = Links.inWorld(level, new LinkState.Place(stood.dimension(), Links.standsAt(player), heading.yaw(), heading.pitch()));
-        Links.HeldOn leftOn = leftOn(player);
+        Links.HeldOn leftOn = leftOn(player, shell);
         Links.HeldOn enteredOn = Links.HeldOn.of(shell);
 
         BodySnapshot own = BodySnapshot.take(player);

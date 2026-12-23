@@ -1669,12 +1669,26 @@ public final class Links {
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
     }
 
-    /** The ship and face a body taken over was held on, read before it leaves the world; null for one held by no ship. */
-    record HeldOn(UUID ship, net.minecraft.core.Direction up) {
+    /**
+     * The ship and face a body taken over was held on, read before it leaves the world; null for one held by no ship. One held in the
+     * world's frame ({@code Holds.WORLD}) that rides a ship's deck has that ride in {@code riding}, null for a ship's frame: it goes on with
+     * the deck, held in the world's frame still (known issue {@code shell-takeover-on-deck-2}).
+     */
+    record HeldOn(UUID ship, net.minecraft.core.Direction up, @Nullable com.voidreclaimer.space.hold.Holds.Riding riding) {
         @Nullable
         static HeldOn of(Entity body) {
             com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(body);
-            return hold == null || com.voidreclaimer.space.hold.Holds.isWorld(hold.ship) ? null : new HeldOn(hold.ship, hold.up);
+            if (hold == null) {
+                return null;
+            }
+            com.voidreclaimer.space.hold.Holds.Riding riding = com.voidreclaimer.space.hold.Holds.riding(body);
+            return riding == null && com.voidreclaimer.space.hold.Holds.isWorld(hold.ship) ? null : new HeldOn(hold.ship, hold.up, riding);
+        }
+
+        /** The ship the body goes with, where it is in {@code level}: the one that held it, or the deck it rode. */
+        @Nullable
+        dev.ryanhcode.sable.sublevel.SubLevel in(net.minecraft.world.level.Level level) {
+            return com.voidreclaimer.space.hold.Holds.ship(level, riding == null ? ship : riding.deck().getUniqueId());
         }
     }
 
@@ -1697,9 +1711,13 @@ public final class Links {
         if (heldOn == null) {
             return;
         }
-        dev.ryanhcode.sable.sublevel.SubLevel ship = com.voidreclaimer.space.hold.Holds.ship(body.level(), heldOn.ship());
+        dev.ryanhcode.sable.sublevel.SubLevel ship = heldOn.in(body.level());
         if (ship != null) {
             body.setDeltaMovement(com.voidreclaimer.body.ShipMotion.speedAt(body.level(), ship, body.position()));
+            if (heldOn.riding() != null) {
+                // In the world's frame it rides the deck only once it stands on it: held so at once, not a tick of a rising deck's travel into it.
+                holdAsItWas(body, heldOn, ship);
+            }
         }
     }
 
@@ -1722,12 +1740,20 @@ public final class Links {
      */
     static void standAsItWas(BodyHost host, @Nullable HeldOn on) {
         movesWithItsShip(host, on);
-        dev.ryanhcode.sable.sublevel.SubLevel ship = on == null ? null : com.voidreclaimer.space.hold.Holds.ship(host.level(), on.ship());
-        if (ship == null) {
-            return;
+        dev.ryanhcode.sable.sublevel.SubLevel ship = on == null || on.riding() != null ? null : on.in(host.level());
+        if (ship != null) {
+            holdAsItWas(host, on, ship);
         }
+    }
+
+    /** Holds {@code host}, which goes with {@code ship} already, as {@code on} has it; a hold listener that throws leaves it free. */
+    private static void holdAsItWas(BodyHost host, HeldOn on, dev.ryanhcode.sable.sublevel.SubLevel ship) {
         try {
-            com.voidreclaimer.space.hold.Holds.standOn(host, ship, on.up());
+            if (on.riding() != null) {
+                com.voidreclaimer.space.hold.Holds.rideOn(host, on.riding());
+            } else {
+                com.voidreclaimer.space.hold.Holds.standOn(host, ship, on.up());
+            }
         } catch (RuntimeException e) {
             LOGGER.error("A hold listener threw as the body {} was left standing on the ship {}", host.getUUID(), on.ship(), e);
         }
@@ -1737,12 +1763,16 @@ public final class Links {
         if (heldOn == null) {
             return;
         }
-        dev.ryanhcode.sable.sublevel.SubLevel ship = com.voidreclaimer.space.hold.Holds.ship(player.serverLevel(), heldOn.ship());
+        dev.ryanhcode.sable.sublevel.SubLevel ship = heldOn.in(player.serverLevel());
         if (ship == null) {
             return;
         }
         try {
-            BodyUplink.standOn(player, ship, heldOn.up(), player.position());
+            if (heldOn.riding() != null) {
+                BodyUplink.rideOn(player, heldOn.riding(), player.position());
+            } else {
+                BodyUplink.standOn(player, ship, heldOn.up(), player.position());
+            }
         } catch (RuntimeException e) {
             LOGGER.error("A hold listener threw as {} was stood on the ship {} that held the body it took over", player.getUUID(), heldOn.ship(), e);
         }

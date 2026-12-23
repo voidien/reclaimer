@@ -1,0 +1,11 @@
+## 2026-12-23: a body riding a deck in the world's frame rides on when taken over or left (`takeover-world-deck`)
+- A body on a moving deck can be held by a field on the world's blocks instead of the ship's own, and then rides the deck held in the world's frame (`held-rides-deck`). Taken over (a link, a hop, a climb, a dock) or left there (a wake, a hop, a climb, an undock), it was put down at rest in the world and slid along the deck: 0.80 blocks for a player and 0.55 for a body left, on a deck going 5 blocks a second, and more on a faster one.
+- It rides on from where it stood now, held in the world's frame at once (`Holds.rideOn`, `DeckRide.goOn`). Its own client is told the deck's speed there. Where nothing holds it, or an addon refuses the hold, it goes on at the deck's speed. No saved data and no payload changed.
+- A climb by one who flies over such a deck: the body left goes on with the ship flight has the player on, else with the deck the parked body rides, and falls onto it.
+- For addons: such a takeover posts `BodyHoldEvent.Enter` with the world's id in the move's own tick, where the hold rule posted it a tick later.
+- Closes the known issue `shell-takeover-on-deck-2`.
+- Tests: `WorldHeldTakeoverGameTests`, five on a deck that drifts and rises (a link and a wake, a climb, a climb by a flyer, a dock and an undock of a skiff, a refused hold). On the code before, the link, climb and dock tests failed by the slide above.
+- Seen to fail: 11 of 11 faults (the four that shared a run with a wider fault were run again alone).
+- Not seen in a client: a real player moves itself by its own copy of the deck, which is a few ticks behind the server's. The word it is sent is tested; how it settles on a fast deck is not.
+- Left: a body in the air over the deck as it is taken over (a hop's few ticks) rides no deck yet and is still put down at rest.
+- Known issues: none new.
