@@ -3,10 +3,13 @@ package com.voidreclaimer.gametest.ships;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.HudLinks;
+import com.voidreclaimer.gametest.GameTestFilter;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.PlotTicks;
+import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.VesselReloads;
 import com.voidreclaimer.network.SensorContactsPayload;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
@@ -20,6 +23,7 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.SwivelBearingBlockEntity;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,6 +34,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
@@ -46,6 +51,7 @@ import org.joml.Quaterniond;
 public final class SensorContactsGameTests {
     private static final BlockPos SHARED = new BlockPos(1_810_000, 230, 6_100);
     private static final BlockPos DRAINED = new BlockPos(1_811_000, 230, 6_100);
+    private static final BlockPos AWAY = new BlockPos(1_823_000, 230, 6_100);
     private static final BlockPos JOINED = new BlockPos(1_819_000, 230, 6_100);
     /** Out of every client's reach, inside the sensor's. */
     private static final int FAR = 420;
@@ -177,6 +183,82 @@ public final class SensorContactsGameTests {
     }
 
     /**
+     * The far deck is put away with its chunks: the wearer is still sent it, marked last seen, standing where it was, as wide as it was,
+     * and nothing is loaded for it. Loaded again it is sent as one that is there; removed for good, it is sent no more.
+     */
+    @GameTest(template = "empty", timeoutTicks = 2400, batch = "sensor_contacts_away")
+    public static void aVesselPutAwayIsSentAsLastSeenWhereItWas(GameTestHelper helper) {
+        ServerLevel space = space(helper);
+        withDecks(helper, space, AWAY, (carrier, far) -> {
+            ServerPlayer wearer = aboard(helper, space, carrier, 0, true);
+            TestPlayers.Recorder sent = TestPlayers.record(wearer, SensorContactsPayload.TYPE);
+            VesselSensorBlockEntity sensor = sensor(helper, space, carrier, -2);
+            UUID id = far.ship().getUniqueId();
+            ChunkPos middle = new ChunkPos(AWAY.east(FAR));
+            List<ChunkPos> chunks = ChunkPos.rangeClosed(middle, 1).toList();
+            helper.startSequence()
+                    .thenWaitUntil(() -> PlotTicks.assertTicks(helper, space, "the sensor", sensor.getBlockPos()))
+                    .thenExecute(() -> charge(sensor))
+                    .thenWaitUntil(() -> helper.assertTrue(told(sent, id) != null && !told(sent, id).lastSeen(), "the loaded far deck is not sent as one that is there: " + told(sent, id)))
+                    .thenExecute(() -> chunks.forEach(chunk -> {
+                        GameTestFilter.keepSaving(chunk.toLong());
+                        space.setChunkForced(chunk.x, chunk.z, false);
+                    }))
+                    .thenWaitUntil(() -> {
+                        charge(sensor);
+                        helper.assertTrue(VesselReloads.loaded(space, id) == null && RestartTests.unloaded(space, middle), "the far deck is still loaded: " + RestartTests.heldBy(space, middle));
+                    })
+                    .thenExecute(sent::clear)
+                    .thenIdle(2 * SensorContacts.EVERY_TICKS + 5)
+                    .thenExecute(() -> {
+                        SensorContactsPayload.Far away = told(sent, id);
+                        VoidReclaimer.LOGGER.info("SENSORCONTACTS away {}", away);
+                        helper.assertTrue(away != null && away.lastSeen(), "the deck that was put away is not sent as last seen: " + away);
+                        helper.assertTrue(away.at().distanceTo(Vec3.atCenterOf(AWAY.east(FAR))) < 3 && Math.abs(away.across() - 3) < 1.5 && !away.rock() && away.velocity().equals(Vec3.ZERO),
+                                "not where it was, as it was, at rest: " + away);
+                        helper.assertTrue(VesselReloads.loaded(space, id) == null && RestartTests.unloaded(space, middle), "the sensor loaded what it saw");
+                        chunks.forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, true));
+                    })
+                    .thenWaitUntil(() -> {
+                        charge(sensor);
+                        helper.assertTrue(VesselReloads.loaded(space, id) != null, "the far deck has not come back");
+                    })
+                    .thenExecute(sent::clear)
+                    .thenIdle(2 * SensorContacts.EVERY_TICKS + 5)
+                    .thenExecute(() -> {
+                        helper.assertTrue(told(sent, id) != null && !told(sent, id).lastSeen(), "the deck that came back is not sent as one that is there: " + told(sent, id));
+                        helper.assertTrue(sent.lastSent(SensorContactsPayload.class).far().stream().filter(seen -> seen.id().equals(id)).count() == 1, "it is sent twice");
+                        far.remove(space);
+                        HeldDecks.removeShipsNear(space, AWAY.east(FAR), 12.0);
+                    })
+                    .thenIdle(SensorContacts.EVERY_TICKS + 5)
+                    .thenExecute(sent::clear)
+                    .thenIdle(2 * SensorContacts.EVERY_TICKS + 5)
+                    .thenExecute(() -> {
+                        helper.assertTrue(sent.count(SensorContactsPayload.class) >= 1 && told(sent, id) == null, "a deck removed for good is still sent: " + told(sent, id));
+                        TestPlayers.remove(wearer);
+                        carrier.remove(space);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** What the last scan {@code sent} says of the vessel {@code id}, or null. */
+    private static SensorContactsPayload.Far told(TestPlayers.Recorder sent, UUID id) {
+        SensorContactsPayload last = sent.lastSent(SensorContactsPayload.class);
+        return last == null ? null : last.far().stream().filter(seen -> seen.id().equals(id)).findFirst().orElse(null);
+    }
+
+    /** Loads the far deck's chunks, so a deck a failed test left put away is there to remove, and lets go of them. */
+    @AfterBatch(batch = "sensor_contacts_away")
+    public static void afterAway(ServerLevel level) {
+        ServerLevel space = space(level);
+        ChunkPos.rangeClosed(new ChunkPos(AWAY.east(FAR)), 1).forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, true));
+        afterContacts(level);
+        ChunkPos.rangeClosed(new ChunkPos(AWAY.east(FAR)), 1).forEach(chunk -> space.setChunkForced(chunk.x, chunk.z, false));
+    }
+
+    /**
      * A wearer on a deck and one on the hull its swivel bearing turns, the only sensor on the deck: both are sent the far deck, and it is
      * one vessel's one scan a second.
      */
@@ -237,7 +319,7 @@ public final class SensorContactsGameTests {
     @AfterBatch(batch = "sensor_contacts")
     public static void afterContacts(ServerLevel level) {
         ServerLevel space = space(level);
-        for (BlockPos pos : List.of(SHARED, SHARED.south(NEAR), SHARED.east(FAR), DRAINED, DRAINED.east(FAR), JOINED, JOINED.east(FAR))) {
+        for (BlockPos pos : List.of(SHARED, SHARED.south(NEAR), SHARED.east(FAR), DRAINED, DRAINED.east(FAR), AWAY, AWAY.east(FAR), JOINED, JOINED.east(FAR))) {
             HeldDecks.removeShipsNear(space, pos, 12.0);
         }
     }

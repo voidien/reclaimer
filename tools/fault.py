@@ -69,7 +69,8 @@ caught fault's prints both faults' lines whole under them, so no rerun with `--f
 
 `--group` as a first argument (beside `--no-baseline` and `--full`, not `--warm`) puts several "main" or several "aero" faults into one
 server run, since most of a run is the server's start: at most GROUP_FAULTS faults that each name their tests one by one (no class, no "*"),
-no test twice, and every old text still there once after the others went in. A fault counts as caught only when a test IT names failed,
+no test twice, and no source file twice: two faults in one file can break each other's tests, so that one counts as caught for the wrong
+reason (n1223d-idea-fault-group). A fault counts as caught only when a test IT names failed,
 and that line is printed under its number. Those whose tests passed share the next run, as what hid one was often a fault that run did
 catch; when a run catches none, or did not compile or crashed, each runs alone at once as in a chain. Two faults in at once can still
 break each other's tests, so READ each line: it has to be what its own fault would cause, and one that is not is run alone by hand.
@@ -242,35 +243,26 @@ def tests_of(target):
     return names if names and all(re.fullmatch(r"[a-z]\w*", name) for name in names) else None
 
 
-def fits(edits):
-    """Whether these edits go in one after the other: one fault's new text may hold another's old text a second time."""
-    texts = {}
-    for path, old, new in edits:
-        text = texts.get(path, path.read_text() if path.is_file() else "")
-        if text.count(old) != 1:
-            return False
-        texts[path] = text.replace(old, new, 1)
-    return True
-
-
 def groups(faults):
     """The faults, by their place in the list, as lists that can share a run: `--group`. One that can share with none is a list alone."""
     made = []
     for number, (target, edits) in enumerate(faults):
         tests = tests_of(target)
+        files = {path.resolve() for path, _, _ in edits}
         for group in made:
             if tests is None or group["suite"] != target[0] or len(group["faults"]) >= GROUP_FAULTS:
                 continue
             if set(tests) & group["tests"] or len(tests) + len(group["tests"]) > GROUP_TESTS:
                 continue
-            if not fits([edit for member in group["faults"] for edit in faults[member][1]] + edits):
+            if files & group["files"]:
                 continue
             break
         else:
-            group = {"suite": target[0] if tests else None, "faults": [], "tests": set()}
+            group = {"suite": target[0] if tests else None, "faults": [], "tests": set(), "files": set()}
             made.append(group)
         group["faults"].append(number)
         group["tests"] |= set(tests or [])
+        group["files"] |= files
     return [group["faults"] for group in made]
 
 

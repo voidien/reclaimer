@@ -380,6 +380,11 @@ public class PlateCarverGameTests {
                 CarveBrushPayload.take(player, new CarveBrushPayload(CarveBrush.PIECE));
                 player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.of(false, false, false, false, false, true));
                 helper.assertTrue(click(player, pos, Direction.WEST, false).consumesAction() && at(level, pos.west()) != null && at(level, pos.west()).count() == 1, "thrust down held, it made " + level.getBlockState(pos.west()));
+                // Shift pressed over the block is the sneak alone, by the carver's place in the tag: the same fill, and no push.
+                helper.assertTrue(carver.is(com.voidreclaimer.registry.ModTags.SNEAK_USE_ITEMS), "the Plate Carver is not in the item tag #void_reclaimer:sneak_use");
+                player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE.withSneakOnly());
+                level.removeBlock(pos.west(), false);
+                helper.assertTrue(click(player, pos, Direction.WEST, false).consumesAction() && at(level, pos.west()) != null && at(level, pos.west()).count() == 1, "the sneak alone held, it made " + level.getBlockState(pos.west()));
                 player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
 
                 // In creative it costs nothing and gives nothing.

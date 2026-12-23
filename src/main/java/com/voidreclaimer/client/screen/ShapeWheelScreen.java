@@ -16,6 +16,7 @@ import com.voidreclaimer.hull.ShapedBlock;
 import com.voidreclaimer.network.PlateShapePayload;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntUnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -182,6 +183,11 @@ public final class ShapeWheelScreen extends Screen {
         Component name = nameOf(shown);
         Kit.label(graphics, font, name, cx - font.width(name) / 2, cy - 46, hovered >= 0 ? Kit.ACCENT : Kit.TEXT);
         draw(graphics, shown, cx, cy - 6, 40);
+        int y = cy + 24;
+        // A wheel used on a placed plate picks nothing when its key is let go.
+        if (hovered >= 0 && untilRelease && !reshaped) {
+            y = words(graphics, Component.translatable("screen.void_reclaimer.shape_wheel.let_go"), cx, y);
+        }
         BlockHitResult aim = aimed(mc);
         if (aim != null) {
             BlockState at = mc.level.getBlockState(aim.getBlockPos());
@@ -190,11 +196,33 @@ public final class ShapeWheelScreen extends Screen {
             Component refusal = Reshape.refusal(at, placed, shown);
             Component says = refusal != null ? refusal : Component.translatable(Reshape.splits(at, placed, shown) ? "screen.void_reclaimer.shape_wheel.split" : same ? shown == null ? "screen.void_reclaimer.shape_wheel.placed_whole" : "screen.void_reclaimer.shape_wheel.turn"
                     : "screen.void_reclaimer.shape_wheel.reshape");
-            List<FormattedCharSequence> lines = font.split(says, INNER);
-            for (int i = 0; i < lines.size(); i++) {
-                graphics.drawString(font, lines.get(i), cx - font.width(lines.get(i)) / 2, cy + 24 + i * (font.lineHeight + 1), Kit.TEXT);
+            words(graphics, says, cx, y);
+        }
+    }
+
+    /** {@code text} in the middle of the wheel from {@code y} down, in lines about as long as each other, each on a dark plate; the next free y. */
+    private int words(GuiGraphics graphics, Component text, int cx, int y) {
+        for (FormattedCharSequence line : font.split(text, evenWidth(INNER, wide -> font.split(text, wide).size()))) {
+            Kit.label(graphics, font, line, cx - font.width(line) / 2, y, Kit.TEXT);
+            y += font.lineHeight + 2;
+        }
+        return y + 2;
+    }
+
+    /** The least width that breaks a text into no more lines than {@code most} does ({@code lines}: how many it takes at a width), so no word is left alone on the last. */
+    static int evenWidth(int most, IntUnaryOperator lines) {
+        int least = lines.applyAsInt(most);
+        int low = 1;
+        int high = most;
+        while (low < high) {
+            int middle = (low + high) / 2;
+            if (lines.applyAsInt(middle) <= least) {
+                high = middle;
+            } else {
+                low = middle + 1;
             }
         }
+        return high;
     }
 
     /** The held plate in a shape (null for the whole block), {@code size} pixels, as an item's picture of a block is turned. */

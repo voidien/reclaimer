@@ -211,6 +211,12 @@ public final class Kit {
         graphics.drawString(font, text, x, y, color, false);
     }
 
+    /** {@link #label(GuiGraphics, Font, Component, int, int, int)} for one line of a text broken into several. */
+    public static void label(GuiGraphics graphics, Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int color) {
+        graphics.fill(x - 2, y - 2, x + font.width(text) + 2, y + 9, 0xC0000000 | (OUTLINE & 0xFFFFFF));
+        graphics.drawString(font, text, x, y, color, false);
+    }
+
     /** A sprite with transparent edges, with blending on for it alone. */
     static void sprite(GuiGraphics graphics, ResourceLocation sprite, int x, int y, int width, int height) {
         RenderSystem.enableBlend();

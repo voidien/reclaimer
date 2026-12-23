@@ -99,8 +99,16 @@ public final class ContactLayer implements MarkSource {
         }
     }
 
-    /** A thing seen this tick: the vessel's or entity's id, where its middle is, how far across it is, its step a tick against the eyes, how fast it closes and when it hits. */
-    record Seen(UUID id, Vec3 at, double across, Kind kind, Vec3 step, double closing, double seconds) {
+    /**
+     * A thing seen this tick: the vessel's or entity's id, where its middle is, how far across it is, its step a tick against the eyes, how fast
+     * it closes and when it hits, and whether it is put away, so that a Vessel Sensor only knows where it was last seen.
+     */
+    record Seen(UUID id, Vec3 at, double across, Kind kind, Vec3 step, double closing, double seconds, boolean lastSeen) {
+        /** A thing that is there now. */
+        Seen(UUID id, Vec3 at, double across, Kind kind, Vec3 step, double closing, double seconds) {
+            this(id, at, across, kind, step, closing, seconds, false);
+        }
+
         /** How it moves against the eyes, in blocks a second. */
         Vec3 against() {
             return step.scale(FlightStats.TICKS_PER_SECOND);
@@ -228,7 +236,7 @@ public final class ContactLayer implements MarkSource {
                 here.add(far.id());
                 Vec3 velocity = far.velocity().subtract(this.eyes.velocity());
                 seen.add(new Seen(far.id(), at, far.across(), far.rock() ? Kind.ROCK : Kind.VESSEL, velocity.scale(1 / 20.0),
-                        Contact.closing(offset, velocity), Contact.seconds(offset, velocity, far.across() / 2 + player.getBbWidth() / 2)));
+                        Contact.closing(offset, velocity), Contact.seconds(offset, velocity, far.across() / 2 + player.getBbWidth() / 2), far.lastSeen()));
             }
         }
         known = here;
@@ -264,7 +272,7 @@ public final class ContactLayer implements MarkSource {
                 .limit(most).toList();
     }
 
-    /** "Vessel 120 b", with "closing 4.2" or "opening 4.2" while the distance changes. */
+    /** "Vessel 120 b", with "closing 4.2" or "opening 4.2" while the distance changes; "Vessel, last seen 400 b" for one put away. */
     static Component label(Seen one, Vec3 eyes) {
         return label(one, eyes, ContactTarget.labelOf(one.id()));
     }
@@ -272,6 +280,9 @@ public final class ContactLayer implements MarkSource {
     /** {@link #label(Seen, Vec3)} with the player's {@code own} label in the place of "Vessel", when not null. */
     static Component label(Seen one, Vec3 eyes, @Nullable String own) {
         Component what = own != null ? Component.literal(own) : Component.translatable("hud.void_reclaimer.contact." + one.kind().word);
+        if (one.lastSeen()) {
+            what = Component.translatable("hud.void_reclaimer.contact.last_seen", what);
+        }
         long distance = Math.round(one.at().distanceTo(eyes));
         if (Math.abs(one.closing()) < Contact.STILL) {
             return Component.translatable("hud.void_reclaimer.contact", what, distance);
