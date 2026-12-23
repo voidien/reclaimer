@@ -35,6 +35,25 @@ class ShiftThrustTest {
     }
 
     @Test
+    void shiftPressedOverABlockWithASneakingItemIsTheSneakUntilLetGo() {
+        ShiftThrust state = ShiftThrust.IDLE.next(true, false, true);
+        assertTrue(state.sneak() && !state.down(), "pressed over the block: " + state);
+        state = state.next(true, false, false);
+        assertTrue(state.sneak() && !state.down(), "the aim slipped off the block: " + state);
+        state = state.next(false, false, true);
+        assertEquals(ShiftThrust.IDLE, state);
+        assertTrue(state.next(true, false, false).down(), "pressed again, aimed away, it thrusts");
+    }
+
+    @Test
+    void aDescentThatPassesABlockStaysADescent() {
+        ShiftThrust state = ShiftThrust.IDLE.next(true, false, false).next(true, false, true);
+        assertTrue(state.down() && !state.sneak(), "a descent past a block: " + state);
+        ShiftThrust chord = ShiftThrust.IDLE.next(true, true, true);
+        assertFalse(chord.sneak() || chord.down(), "Shift+K over a block is the key's: " + chord);
+    }
+
+    @Test
     void shiftIsNeverThrustWhileTheKeyIsDown() {
         assertEquals(List.of(false, false, false), run("kkk"), "Shift and K together: no nudge at all");
         assertFalse(run("s".repeat(40) + "k").get(40), "even in the middle of a long descent");

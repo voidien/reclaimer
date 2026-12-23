@@ -52,7 +52,8 @@ public final class ModTags {
     public static final TagKey<net.minecraft.world.level.block.Block> FILLED_BY_CLICK = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("filled_by_click"));
     /**
      * Items whose sneaking use on a block is the item's own, not the block's: in flight, where Shift is the down thruster, a use with one
-     * while thrust-down is held skips the block's use as a sneaking use does ({@code flight/FlightSneakUse}). The Helper Drone.
+     * while thrust-down is held skips the block's use as a sneaking use does ({@code flight/FlightSneakUse}), and Shift
+     * pressed while aiming at a block with one does not thrust ({@code client/input/ShiftThrust}). The Helper Drone and the Plate Carver.
      */
     public static final TagKey<Item> SNEAK_USE_ITEMS = ItemTags.create(VoidReclaimer.id("sneak_use"));
     /** Items a click never puts into a block of {@link #FED_BY_CLICK}, because the block has a use for them in the hand: wrenches and the sponge. */
