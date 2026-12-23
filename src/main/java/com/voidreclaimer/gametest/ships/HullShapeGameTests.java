@@ -50,6 +50,13 @@ public class HullShapeGameTests {
                 PlateFamily.of(ModBlocks.COVER_FRAMES.get("cover_frame")));
     }
 
+    /** What {@code client/render/PlateShapeGhost} outlines for the plate in {@code player}'s hand, aimed at the top of the block at {@code on}. */
+    private static BlockState outlined(ServerPlayer player, BlockPos on, @javax.annotation.Nullable PlateShape picked) {
+        PlateFamily family = com.voidreclaimer.hull.PlateItem.held(player).family();
+        return family.placed(new net.minecraft.world.item.context.BlockPlaceContext(player, InteractionHand.MAIN_HAND, player.getMainHandItem(),
+                new BlockHitResult(new Vec3(on.getX() + 0.5, on.getY() + 1.0, on.getZ() + 0.5), Direction.UP, on, false)), family.next(picked));
+    }
+
     /** A player's click with the stack in hand on the top of the block at {@code on}, as the game takes it. */
     private static void clickTop(ServerLevel level, ServerPlayer player, BlockPos on) {
         player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND,
@@ -58,7 +65,7 @@ public class HullShapeGameTests {
 
     /**
      * With no shape picked a plate goes in whole; with one picked it goes in as that shape, for one plate, in every grade and paint; a
-     * picked shape broken, whole or worn, gives back the one plate. The player who leaves comes back with whole blocks.
+     * picked shape broken, whole or worn, gives back the one plate. What the outline asks for beforehand is what goes in. The player who leaves comes back with whole blocks.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void onePlateGoesInAsTheShapePickedAndComesBack(GameTestHelper helper) {
@@ -73,7 +80,9 @@ public class HullShapeGameTests {
                     level.removeBlock(at, false);
                     player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(set.block().get(), 40));
                     PlateShapeChoice.set(player, null);
+                    BlockState shown = outlined(player, floor, null);
                     clickTop(level, player, floor);
+                    helper.assertTrue(level.getBlockState(at).equals(shown), set.grade().name() + " whole is outlined as " + shown + " and went in as " + level.getBlockState(at));
                     helper.assertTrue(level.getBlockState(at).is(set.block().get()) && player.getMainHandItem().getCount() == 39,
                             set.grade().name() + " with no shape picked: " + level.getBlockState(at) + ", " + player.getMainHandItem());
                     for (PlateShape shape : PlateShape.CUT) {
@@ -83,8 +92,10 @@ public class HullShapeGameTests {
                         level.removeBlock(at, false);
                         PlateShapeChoice.set(player, shape);
                         int before = player.getMainHandItem().getCount();
+                        BlockState shownCut = outlined(player, floor, shape);
                         clickTop(level, player, floor);
                         BlockState placed = level.getBlockState(at);
+                        helper.assertTrue(placed.equals(shownCut), "a " + shape + " is outlined as " + shownCut + " and went in as " + placed);
                         helper.assertTrue(placed.is(set.shaped().get()) && placed.getValue(ShapedPlateBlock.SHAPE) == shape,
                                 set.grade().name() + " as a " + shape + " went in as " + placed);
                         helper.assertTrue(player.getMainHandItem().getCount() == before - 1, "a " + shape + " cost " + (before - player.getMainHandItem().getCount()) + " plates");
