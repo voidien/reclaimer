@@ -809,6 +809,23 @@ def relic_hull(name):
     return old_hull(name)
 
 
+# A wreck's wall is hundreds of these side by side, so the block has four faces and the game picks one for each place: the rust of a single
+# face stood in the same corner of every block, like wallpaper (the look of 2026-12-23).
+@face('relic_hull_plain', 'relic_hull_worn', 'relic_hull_patched')
+def relic_hull_more(name):
+    f = Face(name, 'andesite', 2.4, .9)
+    for x in range(16):
+        f.light(x, 7, -1.4)
+        f.light(x, 8, .7)
+    f.bolts([(x, y) for x in (2, 7, 13) for y in (2, 10)], 'andesite', 4)
+    f.stains({'relic_hull_plain': 3, 'relic_hull_worn': 9, 'relic_hull_patched': 5}[name])
+    if name == 'relic_hull_patched':
+        f.plate((3, 9, 12, 14), 'andesite', 3)
+        f.bolts([(4, 10), (11, 10), (4, 13), (11, 13)], 'andesite', 4.4)
+        f.rusty(2)
+    return f
+
+
 @face('relic_seat')
 def seat(name):
     f = Face(name, 'leather', 2.7, .7)

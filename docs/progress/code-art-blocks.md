@@ -3,7 +3,7 @@
 - The paint box is `tools/art/faces/paint.py`; `tools/verify.sh` runs `make_faces.py --check`, which fails when a face is not what the script makes.
 - The asset list says "made in code" for them, and for the bare Cover Frames, the trims, the housing, the vents and the Plate Carver's icon. The 4 rock faces and the hull plates keep their earlier art.
 - Things stay where they were on each face, so no model changed.
-- Not seen in a client: LOOK
+- Client look: 94 faces side by side in the game, each block told from its neighbours at a glance. One fault: the wreck plate's rust repeated over a big wall, mended in `look-touches`.
 
 ## Decisions pending (for the owner)
 - **n1222k-code-art-faces:** every placeholder block face is replaced at once, in the andesite and brass look; tick any that should look different.

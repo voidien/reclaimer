@@ -6,5 +6,5 @@
 - Every plate's tooltip names the key.
 - Tests: `ShapeWheelScreenTest` (the mouse on a cell points at its shape, every shape has a cell, they fit the smallest window), `HullShapeGameTests.theWheelReshapesAPlacedPlateForNothing` (what the server does and refuses), the message in `EveryPayloadRoundTripsTest`, the key in `KeyDefaultsTest`.
 - 7 of 7 faults caught.
-- Not seen in a client yet: the looks at the plates, shapes, wheel, sloped lamp and window and the First Ship are taken together from the top of the stack (`cover-frame`, whose note has them).
+- Client look: with the look at the whole stack (`cover-frame`).
 - Known issues: none.

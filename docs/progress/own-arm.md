@@ -4,6 +4,6 @@
 - A resource pack or an addon names its own body's arms with `first_person` in the rig file (`docs/design/extension-points.md`).
 - Tests: `FirstPersonArmTest` (where it hangs, which way round, only with its section), `BodyRigSpecTest.everyRigHasItsOwnArmsInFirstPerson`.
 - Faults: 9 planted, all caught.
-- LOOK
+- Client look: the empty hand in the Drone, Diver, Mech and Colossus is that body's own arm. With a map held, looking straight ahead, the map covers the hands in each.
 - Known issues: none.
 - Left: a module on the arm, such as a drill, is not drawn in first person. The two old first-person models of art drop 1 (`geo/first_person/`) are still unused.

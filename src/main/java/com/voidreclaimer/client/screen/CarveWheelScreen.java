@@ -126,6 +126,8 @@ public final class CarveWheelScreen extends Screen {
                     ClientConfig.SCREEN_OPACITY.get());
             if (BRUSHES[i] == CarveBrush.COPY) {
                 copyMark(graphics, x, y, i == hovered ? Kit.ACCENT : Kit.TEXT);
+            } else if (BRUSHES[i] == CarveBrush.STAMP && copied(held).isEmpty()) {
+                graphics.renderOutline(x - 8, y - 8, 16, 16, Kit.DIM);
             } else {
                 draw(graphics, BRUSHES[i] == CarveBrush.STAMP ? copied(held) : pictures.get(BRUSHES[i]), x, y, 26);
             }

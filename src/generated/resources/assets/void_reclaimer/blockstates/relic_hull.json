@@ -1,7 +1,19 @@
 {
   "variants": {
-    "": {
-      "model": "void_reclaimer:block/relic_hull"
-    }
+    "": [
+      {
+        "model": "void_reclaimer:block/relic_hull"
+      },
+      {
+        "model": "void_reclaimer:block/relic_hull_plain",
+        "weight": 3
+      },
+      {
+        "model": "void_reclaimer:block/relic_hull_worn"
+      },
+      {
+        "model": "void_reclaimer:block/relic_hull_patched"
+      }
+    ]
   }
 }

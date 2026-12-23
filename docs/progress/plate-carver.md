@@ -8,7 +8,7 @@
 - Tests: `CarveBrushTest` (each brush falls a block into even parts; the pieces are saved), `PlateCarverGameTests` (cut and filled on all six sides, a thousand random clicks that lose and make no piece, what it refuses, what a fill costs, in flight and in creative).
 - 28 planted faults, all caught. The last one needed a new case: a cut past the world's border.
 - The review (saved data, rule 9) found these, fixed here: a relic prop could be cut and rebuilt whole; an addon that broke the block as it was cut could give its pieces twice; leaves and wet blocks gave pieces that were not plain; the wheel opened for a carver that was not the one in use.
-- LOOK
+- Client look: the wheel, each brush shown as the pieces it takes out. The tool was not used by hand in the client: what it cuts is tested on the server.
 - Known issues: none.
 
 Decisions pending (for the owner):

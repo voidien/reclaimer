@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 25 | 0 | 11 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 7 | 0 | 1 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 6 | 0 | 1 |
-| Blocks | 223 | 0 | 0 | 2 | 24 | 0 | 197 |
+| Blocks | 226 | 0 | 0 | 2 | 24 | 0 | 200 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (223)
+### Blocks (226)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -397,6 +397,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | probe_capsule | `block/probe_capsule.png` | 16x16 | yes | made in code | scorched pale metal plating of a landing pod |  |
 | probe_launcher | `block/probe_launcher.png` | 16x16 | yes | made in code | dark steel housing with a round barrel mouth at the centre |  |
 | relic_hull | `block/relic_hull.png` | 16x16 | yes | made in code | pitted grey ship hull plate, old rivets, scorched and streaked with rust, plain |  |
+| relic_hull_plain | `block/relic_hull_plain.png` | 16x16 | yes | made in code | the same pitted grey ship hull plate with no rust, three blocks in six of a wreck |  |
+| relic_hull_worn | `block/relic_hull_worn.png` | 16x16 | yes | made in code | the same pitted grey ship hull plate, darker with stains |  |
+| relic_hull_patched | `block/relic_hull_patched.png` | 16x16 | yes | made in code | the same pitted grey ship hull plate with a small riveted patch over it |  |
 | relic_seat | `block/relic_seat.png` | 16x16 | yes | made in code | worn brown seat cushion, cracked, with a grey metal frame |  |
 | relic_casing | `block/relic_casing.png` | 16x16 | yes | made in code | smooth black machine casing with thin dim blue lines |  |
 | relic_array | `block/relic_array.png` | 16x16 | yes | made in code | dark grid of small dead sensor lenses, faint teal |  |
