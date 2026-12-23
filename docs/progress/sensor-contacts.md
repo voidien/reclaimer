@@ -1,0 +1,16 @@
+## 2026-12-23: a Vessel Sensor aboard widens the HUD Link Mk II's contacts (`sensor-contacts`)
+- Ride a vessel with a powered Vessel Sensor aboard and the Mk II marks vessels and loose rocks to the sensor's 512 blocks, not 256, **as far as the game has them loaded**: mostly stations and ships something keeps loaded, since Sable puts away a vessel past the ticking chunks (the owner's `n1223c-q-sensor-contacts`: one paid scan a second, only while a Mk II wearer is aboard). No computer is needed, and it works without CC: Tweaked.
+- `station/SensorContacts` (server): once a second, for each vessel with a wearer aboard, the fullest sensor aboard pays one scan's 200 FE, however many wearers, sensors and joined hulls there are. A CC program that reads the only sensor aboard needs 10 FE/t more for it. No power, no wider range. No wearer aboard, no work.
+- A wearer is sent (`SensorContactsPayload`) the vessels their own client is not sent, and those past 280 blocks so none drops out as Sable lets it go at about 320, nearest first, 64 at most. `client/hud/FarContacts` moves them on at their speed between scans and drops them 2 seconds after the last one; one known both ways shows once, where the client has it.
+- Dust takes its share off the wider reach too; the radar disc still ends at 256, farther ones stand on its rim. A far contact can be the target.
+- `debug tickcost` has a line for it (`station/SensorContacts`).
+- Tests: `SensorContactsTest` (3), `FarContactsTest` (3), `ContactTest` (one more line), `EveryPayloadRoundTripsTest` (the new payload), GameTests `SensorContactsGameTests` (3).
+- Seen to fail: 15 of 15 faults. Unit: a vessel the client hears of sent anyway; one past 280 blocks not sent; one more than the cap; a scan that never goes stale when the clock is set back; the step between scans in ticks for seconds; a vessel known both ways listed twice; dust taking its share of the 256 alone. GameTests: a scan paid for each wearer (on one hull, and on two joined ones); a player with no Mk II served (seen twice); a sensor with less than a scan scanning; the emptiest sensor paying; joined hulls taken apart; what the client hears of sent too.
+- Client look: `navigation-8`, `-9` and `-10` (`~/Projects/reclaimer-audit/solo-1223d/navigation/`): at a Helm with an unpowered sensor aboard only the vessel 92 blocks off shows; with power the one at 350 (its chunks forced) shows too, and as the target. `debug tickcost 100` there: 0.008 ms a tick in the mean, 0.22 ms worst (one wearer, three vessels). Not seen in a client: a vessel crossing 320 blocks, a sensor on a joined hull, dust with a sensor.
+- Left: the wider range over Relays; transponder names.
+- Known issues: `sensor-contacts` (only loaded vessels are seen; a hull held by a sticker alone counts as its own).
+
+## Decisions pending (for the owner)
+- (n1223d-q-sensor-loaded-only) Taken: the sensor's wider range shows only vessels the game has loaded, and the text says so. The other way: also list stored vessels at the place they froze, as last seen.
+- (n1223d-q-sensor-dust) Taken: dust takes the same share off the sensor's 512 blocks as off the Mk II's 256.
+- (n1223d-da-sensor-most) Decided alone: at most the nearest 64 far vessels are sent, a scan counts for 2 seconds, and bodies stay at 256 blocks.

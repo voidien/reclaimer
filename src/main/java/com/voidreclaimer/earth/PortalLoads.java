@@ -7,6 +7,7 @@ import com.voidreclaimer.railgun.CargoCrate;
 import com.voidreclaimer.railgun.CrateList;
 import com.voidreclaimer.railgun.RailgunFlights;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -298,6 +299,12 @@ public final class PortalLoads extends SavedData {
                 loads.write = true;
             }
         }
+    }
+
+    /** What the list holds, to be read ({@code debug portal loads}): with no list there is none made. */
+    public static List<PortalLedger.Entry> entries(MinecraftServer server) {
+        PortalLoads loads = existing(server);
+        return loads == null ? List.of() : loads.ledger.entries();
     }
 
     /** Whether the list holds that very copy of {@code entity}, to make it again after a crash: for a test. */

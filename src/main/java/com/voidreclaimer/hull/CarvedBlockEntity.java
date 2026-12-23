@@ -5,8 +5,10 @@ import com.simibubi.create.api.schematic.nbt.PartialSafeNBT;
 import com.simibubi.create.api.schematic.requirement.SpecialBlockEntityItemRequirement;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.voidreclaimer.registry.KeepsUnread;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.SavedStacks;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,12 +38,12 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 /**
  * The pieces of a {@link CarvedBlock}. They leave it only in its own item, which carries them whole ({@link ModDataComponents#CARVING}), so it
- * drops nothing of itself. A schematic keeps them and asks for the blocks they are cut from, a block for every 128 pieces or part of them.
+ * drops nothing of itself; pieces it can't read go into the item as they were saved. A schematic keeps them and asks for the blocks they are cut from, a block for every 128 pieces or part of them.
  */
-public final class CarvedBlockEntity extends BlockEntity implements PartialSafeNBT, SpecialBlockEntityItemRequirement, TransformableBlockEntity, DropsWhole {
+public final class CarvedBlockEntity extends BlockEntity implements PartialSafeNBT, SpecialBlockEntityItemRequirement, TransformableBlockEntity, DropsWhole, KeepsUnread {
     /** The pieces, for the model. */
     public static final ModelProperty<Carving> CARVING = new ModelProperty<>();
-    private static final String SAVED = "carving";
+    static final String SAVED = "carving";
 
     @Nullable
     private Carving carving;
@@ -136,14 +138,17 @@ public final class CarvedBlockEntity extends BlockEntity implements PartialSafeN
         }
     }
 
+    private void read(@Nullable Tag saved) {
+        // One with no pieces, from an edited file, is kept as saved too: it would stand with nothing to see or to aim at.
+        set(saved == null ? null : Carving.CODEC.parse(NbtOps.INSTANCE, saved).result().filter(read -> read.count() > 0).orElse(null));
+        unread = saved != null && carving == null ? saved.copy() : null;
+    }
+
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         Carving was = carving;
-        Tag saved = tag.get(SAVED);
-        // One with no pieces, from an edited file, is kept as saved too: it would stand with nothing to see or to aim at.
-        set(saved == null ? null : Carving.CODEC.parse(NbtOps.INSTANCE, saved).result().filter(read -> read.count() > 0).orElse(null));
-        unread = saved != null && carving == null ? saved.copy() : null;
+        read(tag.get(SAVED));
         if (level != null) {
             light();
             if (level.isClientSide && !java.util.Objects.equals(was, carving)) {
@@ -240,6 +245,17 @@ public final class CarvedBlockEntity extends BlockEntity implements PartialSafeN
     protected void collectImplicitComponents(DataComponentMap.Builder components) {
         super.collectImplicitComponents(components);
         components.set(ModDataComponents.CARVING.get(), carving);
+        SavedStacks.carryUnread(components, this, components(), level == null ? null : level.registryAccess());
+    }
+
+    /** The carving it can't read, for its item to carry; read again when it is set down, for its mod may be back. */
+    @Override
+    public List<KeptList> keptLists() {
+        return List.of(new KeptList(SAVED, entry -> entry, () -> unread instanceof CompoundTag tag ? List.of(tag) : List.of(), kept -> {
+            if (carving == null && !kept.isEmpty()) {
+                read(kept.get(0));
+            }
+        }));
     }
 
     @Override
@@ -248,6 +264,9 @@ public final class CarvedBlockEntity extends BlockEntity implements PartialSafeN
         Carving from = input.get(ModDataComponents.CARVING.get());
         if (from != null) {
             set(from);
+        }
+        SavedStacks.keepCarried(input.get(ModDataComponents.KEPT_UNREAD.get()), this);
+        if (level != null) {
             light();
         }
     }

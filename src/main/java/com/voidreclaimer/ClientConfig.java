@@ -133,7 +133,7 @@ public final class ClientConfig {
                 .defineEnum("worldMarks", com.voidreclaimer.client.hud.WorldMarks.NAMES);
         HIDDEN_LAYERS = BUILDER
                 .comment("HUD layers to hide; a bare name is ours: dust_meter, toggle_icons, pinned_objective, top_centre, bottom_left, right_of_hotbar, radar,"
-                        + " pilot, prograde, drift, docking, held_down, hint, link_static, g_force_edge, flight, falling, planetary_grid, rock_markers, signal_bars, signal_mapper,"
+                        + " pilot, prograde, drift, lead, docking, held_down, hint, link_static, g_force_edge, flight, falling, planetary_grid, rock_markers, signal_bars, signal_mapper,"
                         + " swarm_status, wreck_finder, black_hole_marks, discovery_marks, gravimeter, relic_scanner, ore_prospector, death_marker, way_home, station_markers, contacts,"
                         + " pinned_blocks, dust_sensor, orbit_burn, program_panels, boot. Others by full id, as minecraft:experience_bar.")
                 .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);

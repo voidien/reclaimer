@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * next number. A row goes at the second save of both levels with the server still up ({@link #SAVES}). One read from the disk is from a session that ended
  * before that, so an old copy may lie in any chunk: its number is then kept for good ({@link #MOST_GUARDS}), and nothing else of it.
  */
-final class PortalLedger {
+public final class PortalLedger {
     /** The most bare numbers kept after a crash; past it the oldest goes. */
     static final int MOST_GUARDS = 4096;
     /**
@@ -55,7 +55,21 @@ final class PortalLedger {
         }
     }
 
+    /**
+     * One row as it stands, to be read ({@code debug/PortalLoadsReadout}): {@code fromSaves} and {@code toSaves} are how many more saves of each level it
+     * waits for, and {@code tag} is a copy, null as the row's own.
+     */
+    public record Entry(UUID id, long number, String from, String to, Vec3 at, @Nullable CompoundTag tag, boolean old, boolean settled, int tries, int fromSaves, int toSaves) {}
+
+    /** Every row, in the order they crossed or were read. */
+    List<Entry> entries() {
+        return rows.values().stream().map(row -> new Entry(row.id, row.number, row.from, row.to, row.at, row.tag == null ? null : row.tag.copy(), row.old, row.settled, row.tries,
+                Math.max(0, SAVES - row.savesFrom), Math.max(0, SAVES - row.savesTo))).toList();
+    }
+
     private final Map<UUID, Row> rows = new LinkedHashMap<>();
+
+    PortalLedger() {}
 
     /** Writes down that {@code id}, whose copy so far has {@code number}, goes to {@code to}: its row, with the number of its new copy. */
     Row crosses(UUID id, long number, String from, String to, Vec3 at, CompoundTag tag) {

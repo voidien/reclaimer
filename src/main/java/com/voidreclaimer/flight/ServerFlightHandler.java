@@ -27,14 +27,14 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ServerFlightHandler {
-    private static final int WINDOW_TICKS = 20;
+    static final int WINDOW_TICKS = 20;
     /** Larger than anything thrusters allow per tick, smaller than vanilla's own "moved too quickly" limit. */
     private static final double TELEPORT_JUMP = 8.0;
     /** The share of a ship's speed a body flying with it may seem to go faster than the ship, from how a client's moves arrive. */
     private static final double SHIP_SLACK = 0.25;
     /** Blocks a tick, plus a share of the ship's speed: beside a ship a body's moves come in bunches, so slower than this it is holding still. */
-    private static final double HOLDING_BY_A_SHIP = 0.05;
-    private static final double HOLDING_SHARE = 0.1;
+    static final double HOLDING_BY_A_SHIP = 0.05;
+    static final double HOLDING_SHARE = 0.1;
     /** Slack for collision push-out and rounding. */
     private static final double SLACK_BLOCKS = 1.0;
     /** The fastest the wind can carry a body, in blocks a second, for anything that goes by speed. */
@@ -54,6 +54,7 @@ public final class ServerFlightHandler {
         FlightTracker tracker = player.getData(ModAttachments.FLIGHT_TRACKER);
         // The move since the last tick, before it is noted: a body faster than a portal's pane is not missed by it.
         com.voidreclaimer.earth.PortalSweep.crossed(player, tracker.lastSeen());
+        tracker.thrustDown(player.getData(ModAttachments.FLIGHT_INPUT).down(), player.position());
         tracker.saw(player.position());
         if (!ThrusterFlight.isActive(player)) {
             tracker.clear();

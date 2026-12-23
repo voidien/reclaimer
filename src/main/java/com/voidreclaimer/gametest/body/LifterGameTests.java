@@ -18,6 +18,7 @@ import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
+import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -33,21 +34,26 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundSetCreativeModeSlotPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -458,6 +464,52 @@ public final class LifterGameTests {
                     + rig.level.getBlockState(stone.above()));
             rig.done();
         });
+    }
+
+    /**
+     * A creative client moves a pack from slot to slot by saying what each slot has, from a copy that was never sent the chest's contents. The
+     * chest keeps them: moved in two steps, said again where it is, swapped so that the new slot is said first, and thrown out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPackMovedInTheCreativeInventoryKeepsItsChest(GameTestHelper helper) {
+        LifterRig.at(helper, spot(16), rig -> {
+            rig.lift();
+            ItemStack pack = Bodies.data(rig.player).section(LifterRig.BACK);
+            Bodies.store(rig.player, Bodies.preset(BuiltinBodies.DIVER));
+            rig.player.setGameMode(GameType.CREATIVE);
+            rig.player.inventoryMenu.getSlot(36).set(pack);
+            ItemStack seen = sent(rig.player, pack);
+            helper.assertTrue(LifterRig.diamonds(Lifters.load(seen)) == 0, "a client is sent what the chest holds");
+            say(rig.player, 36, ItemStack.EMPTY);
+            say(rig.player, 37, seen);
+            helper.assertTrue(inSlot(rig, 36) == 0 && inSlot(rig, 37) == LifterRig.DIAMONDS, "moved in two steps it has " + inSlot(rig, 37));
+            say(rig.player, 37, seen);
+            helper.assertTrue(inSlot(rig, 37) == LifterRig.DIAMONDS, "said again it has " + inSlot(rig, 37));
+            say(rig.player, 38, seen);
+            say(rig.player, 37, new ItemStack(Items.STONE));
+            helper.assertTrue(inSlot(rig, 38) == LifterRig.DIAMONDS, "swapped it has " + inSlot(rig, 38));
+            say(rig.player, 38, ItemStack.EMPTY);
+            say(rig.player, -1, seen);
+            int thrown = rig.level.getEntitiesOfClass(ItemEntity.class, new AABB(rig.home).inflate(24)).stream()
+                    .mapToInt(item -> LifterRig.diamonds(Lifters.load(item.getItem()))).sum();
+            helper.assertTrue(thrown == LifterRig.DIAMONDS, "thrown out it has " + thrown);
+            rig.done();
+        });
+    }
+
+    private static int inSlot(LifterRig rig, int slot) {
+        return LifterRig.diamonds(Lifters.load(rig.player.inventoryMenu.getSlot(slot).getItem()));
+    }
+
+    /** {@code stack} as a client has it: written for the network and read back. */
+    private static ItemStack sent(ServerPlayer player, ItemStack stack) {
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), player.registryAccess());
+        ItemStack.OPTIONAL_STREAM_CODEC.encode(buffer, stack);
+        return ItemStack.OPTIONAL_STREAM_CODEC.decode(buffer);
+    }
+
+    private static void say(ServerPlayer player, int slot, ItemStack stack) {
+        player.connection.handleSetCreativeModeSlot(new ServerboundSetCreativeModeSlotPacket(slot, stack.copy()));
     }
 
     // ---- what a crash leaves ------------------------------------------------------------------------------

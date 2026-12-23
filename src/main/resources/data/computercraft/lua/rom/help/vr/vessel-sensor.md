@@ -2,7 +2,8 @@
 
 A block with no setup that runs on Forge Energy: the CC track's item 10, a radar for vessels. CC finds it through the block capability, as
 with the Sky Sensor. Each scan takes the config `vesselSensorFePerScan` (200 FE) from a buffer of `vesselSensorFeBuffer` (4,000), filled by
-any energy mod's cable from any side; nothing is used between scans. Read-only. It lists the vessels of its dimension within `getRange()` blocks, nearest first. The vessel the
+any energy mod's cable from any side; nothing is used between scans, but on a vessel
+whose rider wears a HUD Link Mk II it makes one paid scan a second for that HUD, with no computer. Read-only. It lists the vessels of its dimension within `getRange()` blocks, nearest first. The vessel the
 sensor is built into is left out, and a sensor on a vessel reads from the vessel's place in the world. A vessel that has docked is part of the
 station it docked with and no longer a vessel of its own, so the sensor lists the station, flagged `docked`, with the names of the vessels its
 Docking Clamps hold; a clamp's own peripheral tells more. Its rangefinder,

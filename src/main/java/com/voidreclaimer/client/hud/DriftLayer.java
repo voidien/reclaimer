@@ -41,7 +41,12 @@ public final class DriftLayer implements MarkSource {
     public static boolean showsFor(Minecraft mc) {
         Player player = mc.player;
         return player != null && shown(HudGate.drawsAr(), mc.getDebugOverlay().showDebugScreen(),
-                player.isPassenger() || player.isSpectator() || player.onGround() || Holds.isHeld(player), drift(player).length());
+                carried(player), drift(player).length());
+    }
+
+    /** Whether something else than the body's own flying moves {@code player}: a seat, the ground, a hold; or it is a spectator's. */
+    static boolean carried(Player player) {
+        return player.isPassenger() || player.isSpectator() || player.onGround() || Holds.isHeld(player);
     }
 
     /** Whether the marks show: a Link that draws AR, no debug screen over them, a body not {@code carried} or standing, fast enough to point. */

@@ -3,12 +3,16 @@ package com.voidreclaimer.station;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModBlockEntities;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -18,13 +22,16 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * The Vessel Sensor's energy (the owner's answer of 2026-11-14, "the Vessel Sensor needs power"): a Forge Energy buffer of
  * {@link Config#VESSEL_SENSOR_FE_BUFFER}, filled through the standard capability from any energy mod, and each scan takes
- * {@link Config#VESSEL_SENSOR_FE_PER_SCAN} from it, each rangefinder ray {@link Config#VESSEL_SENSOR_FE_PER_RAY}, all or nothing. Nothing scans by itself: its ticker
- * only tells the client, once a second at most, what the goggles and Jade show. The buffer is saved.
+ * {@link Config#VESSEL_SENSOR_FE_PER_SCAN} from it, each rangefinder ray {@link Config#VESSEL_SENSOR_FE_PER_RAY}, all or nothing. Nothing scans by itself but
+ * for a wearer of a HUD Link Mk II aboard its vessel ({@link SensorContacts}): its ticker only tells the client, once a second at most, what the goggles and Jade show. The buffer is saved.
  */
 public class VesselSensorBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     private static final String ENERGY = "energy";
     /** Ticks between checks of what the client's goggles show. */
     private static final int REFRESH_TICKS = 20;
+
+    /** Every sensor loaded on the server, so the ones aboard a vessel are found without walking its blocks. */
+    private static final Set<VesselSensorBlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
 
     private final IEnergyStorage energy = new Energy();
     private int stored;
@@ -33,6 +40,29 @@ public class VesselSensorBlockEntity extends BlockEntity implements com.simibubi
 
     public VesselSensorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.VESSEL_SENSOR.get(), pos, state);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel) {
+            LOADED.add(this);
+        }
+    }
+
+    /** Back in the list if this sensor is put back without loading again: {@link #loaded} drops it once removed. */
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        if (level instanceof ServerLevel) {
+            LOADED.add(this);
+        }
+    }
+
+    /** The sensors loaded in {@code level}, dropping any removed since. */
+    public static List<VesselSensorBlockEntity> loaded(ServerLevel level) {
+        LOADED.removeIf(BlockEntity::isRemoved);
+        return LOADED.stream().filter(sensor -> sensor.level == level).toList();
     }
 
     /** Forge Energy input; nothing can be taken out. */

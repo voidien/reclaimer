@@ -53,6 +53,14 @@ public final class Hold {
      * have read as a tick behind and drawn the up a tick at a time (camcheck asteroid-lap, known issue L226).
      */
     long boxUpTick = Long.MIN_VALUE;
+    /**
+     * The up the hold before this one was drawn to when the body went over to this face ({@code Holds.keepLook}), at the body's own tick
+     * {@link #edgeUpTick}: that tick's frames still lean to it, and the next tick's start from it, so the view never steps back at an edge
+     * (known issue L226). Drawing only: no box or eye goes by it. Null for a hold with none before it. Not saved.
+     */
+    @javax.annotation.Nullable
+    Vec3 edgeUp;
+    long edgeUpTick = Long.MIN_VALUE;
     /** A held item or orb the frame has moved this tick: its own move is skipped until the tick ends. */
     boolean movedThisTick;
     /**

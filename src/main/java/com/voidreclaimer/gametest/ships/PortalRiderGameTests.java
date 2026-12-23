@@ -980,6 +980,12 @@ public final class PortalRiderGameTests {
         return level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(60), entity -> entity.getItem().is(item)).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
     }
 
+    /** What {@code debug portal loads} says of {@code id}. */
+    private static String loadLine(Rig rig, UUID id) {
+        return com.voidreclaimer.gametest.TestCommands.run(rig.server(), "void_reclaimer debug portal loads").stream()
+                .filter(line -> line.contains(id.toString())).findFirst().orElse("nothing");
+    }
+
     /**
      * An item, a pig in a boat, a chest cart, a crate, a wreck nobody owns and the owner's wreck go with their ship: each once, whole, on its spot. Then what a crash
      * leaves: the old copy an old save holds is dropped as it loads, the one that never reached the disk is made again, and one that ended since is not.
@@ -1022,6 +1028,11 @@ public final class PortalRiderGameTests {
                         for (UUID id : loads.all()) {
                             helper.assertTrue(PortalLoads.holds(rig.server(), earth.getEntity(id)), "a crash would lose " + earth.getEntity(id));
                         }
+                        for (UUID id : loads.all()) {
+                            String line = loadLine(rig, id);
+                            helper.assertTrue(line.contains(EntityType.getKey(earth.getEntity(id).getType()).toString()) && line.contains("waits for")
+                                    && line.contains("from " + space.dimension().location() + " to " + earth.dimension().location()), "debug portal loads says of it: " + line);
+                        }
                         helper.assertTrue(CrateList.of(space).stream().noneMatch(row -> row.id().equals(loads.crate())), "the crate is still on deep space's list");
                         helper.assertTrue(!onDisk(space, ATTACHMENTS, loads.crate()) && !onDisk(earth, ATTACHMENTS, loads.crate()),
                                 "a crash would have the railgun's flight bring the crate again: deep space " + onDisk(space, ATTACHMENTS, loads.crate()) + ", Earth "
@@ -1046,6 +1057,7 @@ public final class PortalRiderGameTests {
                         MinecartChest cart = (MinecartChest) earth.getEntity(loads.cart());
                         cart.clearContent();
                         cart.discard();
+                        helper.assertTrue(loadLine(rig, loads.cart()).contains("ended since"), "of the cart that ended, debug portal loads says: " + loadLine(rig, loads.cart()));
                         saved[0] = PortalLoads.written(rig.server());
                         earth.getEntity(loads.item()).discard();
                         PortalLoads.reread(rig.server(), saved[0]);

@@ -176,6 +176,27 @@ class BayCopyTest {
     }
 
     @Test
+    void aBlockAContraptionIsMovingIsNotLackedAndDoesNotCountAsASplit() {
+        BayCopy copy = row(0, 1, 2, 3, 4, 5, 6);
+        Map<Long, BayCopy.Cell> now = new LinkedHashMap<>(Map.of(at(0), BayCopy.Cell.BLOCK, at(1), BayCopy.Cell.BLOCK, at(2), BayCopy.Cell.EMPTY));
+        for (int i = 3; i < 7; i++) {
+            now.put(at(i), BayCopy.Cell.MOVING);
+        }
+        BayCopy.Missing missing = BayCopy.missing(copy, hull(now), Set.of(), 100);
+        assertEquals(List.of(2), missing.blocks());
+        assertFalse(missing.split() || missing.owed(), "the turning blocks counted as lost: " + missing);
+    }
+
+    @Test
+    void aCopyTakenAgainKeepsTheOldCopysBlocksThatAreMoving() {
+        BayCopy old = row(0, 1, 2, 3);
+        // 1 is turning on a bearing; 2 was taken away by the builder; 3 is turning too, and another block stands in its place.
+        BayCopy kept = BayCopy.keeping(row(0, 3), old, index -> true, Set.of(at(1), at(3)));
+        assertEquals(3, kept.size(), "the turning block is kept, the one taken away is not: " + kept);
+        assertEquals(at(1), kept.places()[2]);
+    }
+
+    @Test
     void anUndamagedVesselLacksNothing() {
         BayCopy copy = row(0, 1, 2);
         BayCopy.Missing missing = BayCopy.missing(copy, hull(Map.of()), Set.of(), 100);
@@ -226,16 +247,16 @@ class BayCopyTest {
         oldBlocks.put(at(3), state("minecraft:glass"));
         BayCopy old = BayCopy.of(oldBlocks, 50);
         BayCopy fresh = row(0, 5);
-        BayCopy kept = BayCopy.keepingUnread(fresh, old, index -> known(old, index));
+        BayCopy kept = BayCopy.keeping(fresh, old, index -> known(old, index), Set.of());
         assertEquals(4, kept.size(), "the gone mod's two blocks are carried over, the glass taken away since is not: " + kept);
         assertEquals(at(1), kept.places()[2]);
         assertEquals(state("gone_mod:hull"), kept.state(2));
         assertEquals(state("gone_mod:hull"), kept.state(3));
         assertEquals(2, kept.palette().size(), "the gone block's entry is carried once");
         assertEquals(fresh.savedAt(), kept.savedAt());
-        assertEquals(fresh, BayCopy.keepingUnread(fresh, null, index -> true));
+        assertEquals(fresh, BayCopy.keeping(fresh, null, index -> true, Set.of()));
         // A place the fresh copy holds again is not doubled.
-        BayCopy back = BayCopy.keepingUnread(row(0, 1, 2), old, index -> known(old, index));
+        BayCopy back = BayCopy.keeping(row(0, 1, 2), old, index -> known(old, index), Set.of());
         assertEquals(3, back.size());
     }
 }

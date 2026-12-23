@@ -181,6 +181,9 @@ class EveryPayloadRoundTripsTest {
         s.put("GForceStatePayload", () -> new GForceStatePayload(2.5f, 0.75f, 6.25f, 12.5f));
         s.put("ClosingWarningPayload", () -> new ClosingWarningPayload(2.75f, 40.5f));
         s.put("CrashShakePayload", () -> new CrashShakePayload(312.5f));
+        s.put("SensorContactsPayload", () -> new SensorContactsPayload(512, List.of(
+                new SensorContactsPayload.Far(SHIP, new Vec3(1.5e7 + 0.25, 70.125, -3.0e7 - 0.5), new Vec3(-12.5, 0.25, 3.0), 24.5f, true),
+                new SensorContactsPayload.Far(new java.util.UUID(5, 6), new Vec3(1, 2, 3), Vec3.ZERO, 7f, false))));
         s.put("BalanceViewPayload", () -> new BalanceViewPayload(true));
         s.put("ShipBalancePayload", () -> new ShipBalancePayload(Optional.of(new com.voidreclaimer.ship.balance.ShipBalance(SHIP, 1234.5,
                 new Vec3(1.5e7 + 0.25, 70.125, -3.0e7 - 0.5), new Vec3(-310.75, 88.5, 1_204.0625), List.of(

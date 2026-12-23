@@ -39,6 +39,22 @@ public final class FlightTracker {
      */
     private final ArrayDeque<Vec3> seen = new ArrayDeque<>();
     private static final int SEEN_TICKS = 5;
+    /** The same over the speed check's second, for what is read beside a moving ship ({@link #second}). */
+    private final ArrayDeque<Vec3> seenLong = new ArrayDeque<>();
+    /** How many ticks on end the thrust-down key has been held, and how the body moved as it went down ({@link #thrustDown}). */
+    private int downTicks;
+    private Moved atDown = Moved.NONE;
+
+    /**
+     * How a body moved, blocks a tick in the world: {@code lately} over the last few ticks up to where it is now, and {@code second} over the last
+     * second. A client's moves come in bunches, and beside a fast ship each carries the ship's speed: one move early or late is a quarter of that speed
+     * in the first, and a twentieth in the other.
+     */
+    record Moved(Vec3 lately, Vec3 second) {
+        static final Moved NONE = new Moved(Vec3.ZERO, Vec3.ZERO);
+    }
+    /** Whether the click being told round now is a flying wrench's sneaking one ({@link WrenchInFlight}). */
+    boolean wrenchSneaks;
 
     public SpeedCheckStats stats() {
         return stats;
@@ -139,11 +155,43 @@ public final class FlightTracker {
         return most;
     }
 
+    /** Notes whether the thrust-down key is held this tick, by a body at {@code position}, before {@link #saw} notes the first move it made. */
+    void thrustDown(boolean held, Vec3 position) {
+        if (held && downTicks == 0) {
+            atDown = moved(position);
+        }
+        downTicks = held ? downTicks + 1 : 0;
+    }
+
+    /** How many ticks on end the thrust-down key has been held, by the last tick noted. */
+    int downTicks() {
+        return downTicks;
+    }
+
+    /** How the body moved when the thrust-down key was last pressed. */
+    Moved atDown() {
+        return atDown;
+    }
+
+    /**
+     * How the body has moved to {@code position}, where it is now. A client that stalled sends all its moves at once, and a click with them: the jump they
+     * make counts, though no tick has seen it yet.
+     */
+    Moved moved(Vec3 position) {
+        Vec3 lately = seen.isEmpty() ? Vec3.ZERO : position.subtract(seen.peekFirst()).scale(1.0 / Math.max(1, seen.size() - 1));
+        Vec3 second = seenLong.size() < 2 ? Vec3.ZERO : seenLong.peekLast().subtract(seenLong.peekFirst()).scale(1.0 / (seenLong.size() - 1));
+        return new Moved(lately, second);
+    }
+
     /** Notes where the player is this tick, flying or not. */
     void saw(Vec3 position) {
         seen.addLast(position);
         while (seen.size() > SEEN_TICKS) {
             seen.removeFirst();
+        }
+        seenLong.addLast(position);
+        while (seenLong.size() > ServerFlightHandler.WINDOW_TICKS + 1) {
+            seenLong.removeFirst();
         }
     }
 
@@ -156,6 +204,7 @@ public final class FlightTracker {
     /** Forgets where the player was seen: a teleport is not a move. */
     void forgetSeen() {
         seen.clear();
+        seenLong.clear();
     }
 
     /**

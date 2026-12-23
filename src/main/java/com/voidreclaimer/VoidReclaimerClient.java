@@ -97,6 +97,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.SwarmStatusPayload.clientHandler = com.voidreclaimer.client.hud.SwarmStatusLayer::onStatus;
         com.voidreclaimer.network.HudPanelsPayload.clientHandler = com.voidreclaimer.client.hud.ProgramPanelsLayer::onPanels;
         com.voidreclaimer.network.DisplayScenePayload.clientHandler = com.voidreclaimer.client.render.ar.ArClientScenes::onChange;
+        com.voidreclaimer.network.SensorContactsPayload.clientHandler = com.voidreclaimer.client.hud.FarContacts::onContacts;
         com.voidreclaimer.network.ShipBalancePayload.clientHandler = com.voidreclaimer.client.render.ar.BalanceView::onBalance;
         com.voidreclaimer.network.GravityFieldsPayload.clientHandler = com.voidreclaimer.client.ClientGravityFields::onFields;
         com.voidreclaimer.space.GravityFields.clientSent = com.voidreclaimer.client.ClientGravityFields::forLevel;
@@ -365,6 +366,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("way_home"), com.voidreclaimer.client.hud.WayHomeLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("station_markers"), com.voidreclaimer.client.hud.StationMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.ContactLayer.ID, com.voidreclaimer.client.hud.ContactLayer::render);
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.TargetLeadLayer.ID, com.voidreclaimer.client.hud.TargetLeadLayer::render);
         // The Orbital Computer's burn hint: where to point for a circle (its plan's PR (5)).
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.OrbitBurnLayer.ID, com.voidreclaimer.client.hud.OrbitBurnLayer::render);
         // The blocks shown on the HUD from the Control tab (the Control Panel plan's PR 52).

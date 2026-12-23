@@ -65,9 +65,10 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
     /**
      * {@code fresh} with the blocks of {@code old} whose palette entry can't be read now ({@code readable} false: their mod is gone) at
      * places {@code fresh} does not hold, kept as saved: with the mod gone its blocks read as air, so a copy taken again without them would
-     * lose them for good (CLAUDE.md, "Extensibility", rule 9).
+     * lose them for good (CLAUDE.md, "Extensibility", rule 9). So are its blocks at the places in {@code moving}, which a contraption
+     * aboard holds just now: a copy taken while a propeller turns still has the propeller.
      */
-    public static BayCopy keepingUnread(BayCopy fresh, @javax.annotation.Nullable BayCopy old, IntPredicate readable) {
+    public static BayCopy keeping(BayCopy fresh, @javax.annotation.Nullable BayCopy old, IntPredicate readable, Set<Long> moving) {
         if (old == null) {
             return fresh;
         }
@@ -80,7 +81,7 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
         List<Long> places = new ArrayList<>();
         List<Integer> states = new ArrayList<>();
         for (int i = 0; i < old.places.length; i++) {
-            if (readable.test(old.states[i]) || held.contains(old.places[i])) {
+            if (readable.test(old.states[i]) && !moving.contains(old.places[i]) || held.contains(old.places[i])) {
                 continue;
             }
             int index = moved.computeIfAbsent(old.states[i], was -> {
@@ -224,7 +225,9 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
         /** Its chunk is not loaded: not judged now. */
         UNLOADED,
         /** Its chunk is no longer the vessel's: a ghost there could never be shown or filled. */
-        NOT_ITS
+        NOT_ITS,
+        /** Empty while a contraption aboard moves its block, which lands there again: not lost. */
+        MOVING
     }
 
     /**
@@ -247,7 +250,8 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
      * The copy's blocks the vessel lacks now that a ghost can stand for: an empty place, not a ghost already ({@code ghosts}), that reaches
      * a block of the vessel, touching one (or a place not loaded, as {@code Ghosts} judges) or through a ghost, or through other such
      * places, as a ghost must or {@code Ghosts} drops it as cut off. Those reaching nothing (a piece that broke off far from what is left,
-     * across empty places the copy never held) are left out, and are not owed; so are places not loaded. In order out from the hull, at
+     * across empty places the copy never held) are left out, and are not owed; so are places not loaded, and those whose block a contraption
+     * aboard is moving. In order out from the hull, at
      * most {@code room}: the rest are owed. A block whose palette entry can't be read now ({@code readable} false for its index: its mod
      * is gone) is left out and kept in the copy: its ghost could not be filled, and would make the vessel look damaged at every hold.
      *
