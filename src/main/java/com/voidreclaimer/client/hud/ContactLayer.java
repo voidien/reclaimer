@@ -22,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -265,7 +266,12 @@ public final class ContactLayer implements MarkSource {
 
     /** "Vessel 120 b", with "closing 4.2" or "opening 4.2" while the distance changes. */
     static Component label(Seen one, Vec3 eyes) {
-        Component what = Component.translatable("hud.void_reclaimer.contact." + one.kind().word);
+        return label(one, eyes, ContactTarget.labelOf(one.id()));
+    }
+
+    /** {@link #label(Seen, Vec3)} with the player's {@code own} label in the place of "Vessel", when not null. */
+    static Component label(Seen one, Vec3 eyes, @Nullable String own) {
+        Component what = own != null ? Component.literal(own) : Component.translatable("hud.void_reclaimer.contact." + one.kind().word);
         long distance = Math.round(one.at().distanceTo(eyes));
         if (Math.abs(one.closing()) < Contact.STILL) {
             return Component.translatable("hud.void_reclaimer.contact", what, distance);

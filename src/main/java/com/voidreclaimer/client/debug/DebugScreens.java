@@ -3,6 +3,7 @@ package com.voidreclaimer.client.debug;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.BodyInventoryMenu;
+import com.voidreclaimer.client.hud.ContactTarget;
 import com.voidreclaimer.client.screen.HudSettingsScreen;
 import com.voidreclaimer.client.screen.JumpListScreen;
 import com.voidreclaimer.client.screen.ArtificialMassScreen;
@@ -22,6 +23,7 @@ import com.voidreclaimer.client.screen.ShellPickerScreen;
 import com.voidreclaimer.client.screen.RepairBayScreen;
 import com.voidreclaimer.client.screen.StationAnchorScreen;
 import com.voidreclaimer.client.screen.StationCoreScreen;
+import com.voidreclaimer.client.screen.TargetLabelScreen;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.helper.RepairWork;
 import com.voidreclaimer.core.CoreCharging;
@@ -144,6 +146,8 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
             new Entry("jump_list", "the jump list aboard a vessel: ten places over two pages, ready, out of range, not charged, in a pull, a Backup Core, another mod's kind",
                     mc -> jumpList(mc, false)),
             new Entry("jump_list_spooling", "that list while the vessel spools for Home: every row waits, and a Cancel button", mc -> jumpList(mc, true)),
+            new Entry("target_label", "the strip a target contact's label is typed in, with a label of the most letters", mc -> new TargetLabelScreen(
+                    "W".repeat(ContactTarget.LONGEST_LABEL), ContactTarget.LONGEST_LABEL, typed -> {})),
             new Entry("carve_wheel", "the Plate Carver's wheel: every brush, as the pieces it cuts, open until Esc with no key held", mc -> new CarveWheelScreen(false)),
             new Entry("shape_wheel", "the shape wheel with a Hull Plate: every shape a plate can go in as, open until Esc with no key held",
                     mc -> new ShapeWheelScreen(com.voidreclaimer.hull.PlateFamily.of(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name())), false)),

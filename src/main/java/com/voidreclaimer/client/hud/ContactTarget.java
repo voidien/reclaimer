@@ -3,8 +3,11 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
 import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.client.screen.TargetLabelScreen;
 import com.voidreclaimer.debug.FrameCost;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -21,7 +24,9 @@ import org.joml.Vector3f;
  * The contact the player made their target (docs/design/ui.md, "HUD Link Mk II: navigation"; the owner's answer n1223c-q-lead-target): look
  * at a contact and press {@link ModKeyMappings#CONTACT_TARGET}, press it again looking at nothing to let it go. The target is also the
  * pinned contact: {@link ContactLayer} and {@link RadarDisc} always show it, outlined, and {@link TargetLeadLayer} says where to point to
- * meet it. Kept for this visit only, by the thing's own id; let go once it is out of the contacts for {@link #LOST_TICKS}, or with no Mk II.
+ * meet it. It is let go once it is out of the contacts for {@link #LOST_TICKS}, or with no Mk II. Pressed again on the target itself, the
+ * key opens a box for the player's own label ({@link TargetLabelScreen}), which stands for the contact's word on its mark, target or not.
+ * Both are kept for this visit only, by the thing's own id.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ContactTarget {
@@ -29,13 +34,19 @@ public final class ContactTarget {
     static final double CONE = 5.0;
     /** The target is let go after this many ticks without it: a vessel that is only just out of range comes back. */
     static final int LOST_TICKS = 100;
+    /** The most letters of a label: it stands before the distance and the cue on the contact's mark. */
+    public static final int LONGEST_LABEL = 24;
+    /** The most labels kept: the one longest without a change goes first. */
+    static final int MOST_LABELS = 64;
 
     @Nullable
     private static UUID target;
     private static int gone;
+    private static final Map<UUID, String> LABELS = new LinkedHashMap<>();
 
     static {
         ClientResets.register("HUD target contact", () -> target == null ? 0 : 1, () -> set(null));
+        ClientResets.register("HUD contact labels", LABELS::size, LABELS::clear);
     }
 
     private ContactTarget() {}
@@ -49,6 +60,12 @@ public final class ContactTarget {
     @Nullable
     static ContactLayer.Seen in(List<ContactLayer.Seen> seen) {
         return target == null ? null : find(seen, target);
+    }
+
+    /** The player's own label for the contact {@code id}, or null. */
+    @Nullable
+    static String labelOf(UUID id) {
+        return LABELS.get(id);
     }
 
     private static void set(@Nullable UUID id) {
@@ -90,10 +107,15 @@ public final class ContactTarget {
         Vec3 eyes = player.getEyePosition();
         Vector3f look = mc.gameRenderer.getMainCamera().getLookVector();
         ContactLayer.Seen at = lookedAt(ContactLayer.seen(mc, player, eyes), eyes, new Vec3(look));
+        if (at != null && is(at.id())) {
+            UUID id = at.id();
+            mc.setScreen(new TargetLabelScreen(LABELS.getOrDefault(id, ""), LONGEST_LABEL, typed -> label(LABELS, id, typed)));
+            return;
+        }
         String said = at != null ? "set" : target != null ? "let_go" : "none";
         set(at == null ? null : at.id());
         player.displayClientMessage(at == null ? Component.translatable("message.void_reclaimer.target." + said)
-                : Component.translatable("message.void_reclaimer.target.set", ContactLayer.label(at, eyes)), true);
+                : Component.translatable("message.void_reclaimer.target.set", ContactLayer.label(at, eyes), ModKeyMappings.CONTACT_TARGET.getTranslatedKeyMessage()), true);
     }
 
     // ---- pure ------------------------------------------------------------------------------------------------
@@ -129,6 +151,19 @@ public final class ContactTarget {
             }
         }
         return null;
+    }
+
+    /** Gives {@code id} the label {@code typed}, without the spaces round it; none when that leaves nothing. At most {@link #MOST_LABELS} are kept. */
+    static void label(Map<UUID, String> labels, UUID id, String typed) {
+        String label = typed.strip();
+        labels.remove(id);
+        if (label.isEmpty()) {
+            return;
+        }
+        labels.put(id, label);
+        if (labels.size() > MOST_LABELS) {
+            labels.remove(labels.keySet().iterator().next());
+        }
     }
 
     /** For how many ticks the target has been out of the contacts, {@code before} until now. */
