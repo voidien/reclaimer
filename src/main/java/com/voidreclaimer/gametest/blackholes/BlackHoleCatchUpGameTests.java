@@ -1838,6 +1838,29 @@ public final class BlackHoleCatchUpGameTests {
     }
 
     /**
+     * A deck on a rope to another 14 blocks off, too far to touch it, stays where it woke: moved on alone it would stretch the rope over
+     * the whole way (catchup-joined).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = ON)
+    public static void aDeckRopedToAnotherVesselStaysWhereItWoke(GameTestHelper helper) {
+        switchOn(24_000);
+        Flight flight = withCircle(helper, new Vec3(1, 0, 3).normalize(), 20, false, com.voidreclaimer.gametest.ships.JumpChainGameTests::connector);
+        helper.onEachTick(() -> {
+            if (flight.deck != null && flight.neighbour == null) {
+                flight.neighbour = HeldDecks.build(flight.space, BlockPos.containing(middle(flight.deck)).east(14), 2, new Quaterniond(),
+                        com.voidreclaimer.gametest.ships.JumpChainGameTests::connector);
+                RigidBodyHandle first = RigidBodyHandle.of(flight.deck.ship());
+                RigidBodyHandle second = RigidBodyHandle.of(flight.neighbour.ship());
+                second.addLinearAndAngularVelocity(first.getLinearVelocity(new Vector3d()).sub(second.getLinearVelocity(new Vector3d())),
+                        second.getAngularVelocity(new Vector3d()).negate());
+                helper.assertTrue(com.voidreclaimer.gametest.ships.JumpChainGameTests.tie(flight.space, flight.deck.ship(), flight.neighbour.ship()),
+                        "no rope was tied between the decks");
+            }
+        });
+        stays(helper, flight, false, Optional.of(ShipCatchUpRules.Reason.JOINED));
+    }
+
+    /**
      * A deck whose Helm is parked (nobody seated, no script), with a charged ion thruster aboard to hold with, stays where it woke, as an
      * Anchor's station does, for HELM_PARKED (the owner's yes to n1212c-idea-parked-helm-holds-catchup): its parking hold means "stay here"
      * while it is loaded.

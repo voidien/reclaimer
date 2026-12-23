@@ -683,7 +683,8 @@ public final class Jumps {
      * aboard holding a rock, a Docking Clamp aboard keeping one or a Repair Bay aboard holding a vessel (bay-on-ship-hold); or a clamp or tug of another vessel (or the world) holding it, a
      * Docking Clamp keeping it, or a Repair Bay holding it still ({@code station/BayHolds}). A jump refuses a vessel so joined, so does the Atmospheric Portal ({@code earth/ShipPortalTravel}: the far
      * end of the joint would stay in the old level), and the orbit catch-up leaves one where it woke (black holes Phase 5). Of this one hull:
-     * what Simulated's own blocks join to it is {@link JoinedHulls}, which a jump takes along and asks this of each.
+     * what Simulated's own blocks join to it is {@link JoinedHulls}, which a jump takes along and asks this of each, and which keeps the
+     * catch-up off a vessel too ({@code ship/motion/ShipCatchUp}).
      */
     public static boolean joined(ServerLevel level, ServerSubLevel ship) {
         UUID id = ship.getUniqueId();

@@ -518,14 +518,22 @@ public final class JumpChainGameTests {
     private static HeldDecks.Deck roped(GameTestHelper helper, ServerLevel space, BlockPos at) {
         HeldDecks.Deck deck = HeldDecks.build(space, at, 2, new Quaterniond(), (level, top) -> {
             JumpGoGameTests.helmAndDrive(level, top);
-            level.setBlock(top, facing("rope_connector", Direction.UP), 3);
+            connector(level, top);
         });
-        HeldDecks.Deck other = HeldDecks.build(space, at.east(14), 2, new Quaterniond(),
-                (level, top) -> level.setBlock(top, facing("rope_connector", Direction.UP), 3));
-        boolean tied = find(space, deck.ship(), RopeStrandHolderBlockEntity.class).getBehavior()
-                .createRope(find(space, other.ship(), RopeStrandHolderBlockEntity.class).getBehavior(), false);
-        helper.assertTrue(tied, "no rope was tied between the decks");
+        HeldDecks.Deck other = HeldDecks.build(space, at.east(14), 2, new Quaterniond(), JumpChainGameTests::connector);
+        helper.assertTrue(tie(space, deck.ship(), other.ship()), "no rope was tied between the decks");
         return deck;
+    }
+
+    /** Sets a rope connector on a deck's top, for {@link #tie}. */
+    public static void connector(ServerLevel level, BlockPos top) {
+        level.setBlock(top, facing("rope_connector", Direction.UP), 3);
+    }
+
+    /** Ties a rope between the connectors aboard {@code one} and {@code other}; whether it was. */
+    public static boolean tie(ServerLevel space, ServerSubLevel one, ServerSubLevel other) {
+        return find(space, one, RopeStrandHolderBlockEntity.class).getBehavior()
+                .createRope(find(space, other, RopeStrandHolderBlockEntity.class).getBehavior(), false);
     }
 
     /** Builds a chain of two hulls at {@code at}, set going together. */
