@@ -4,6 +4,7 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.blockwear.Ghosts;
+import com.voidreclaimer.ship.MovingParts;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
 import dev.ryanhcode.sable.platform.SableEventPlatform;
@@ -159,9 +160,10 @@ public final class BayCopies {
 
     /**
      * A Repair Bay has just taken hold of {@code ship}. Undamaged (no ghost, no block cracked, nothing owed): its copy is taken again,
-     * keeping the old copy's blocks whose mod is gone. Damaged, with a copy: the copy's blocks it lacks now become ghosts, up to the room
+     * keeping the old copy's blocks whose mod is gone and those a contraption aboard is moving. Damaged, with a copy: the copy's blocks it lacks now become ghosts, up to the room
      * its ghosts have ({@code blockWear.mostGhosts}), nearest the hull first; what did not fit is owed to the next hold; a vessel holding
      * fewer of the copied blocks than it lacks may be a scrap piece that kept the id in a split, and is not marked ({@link Kind#SPLIT}).
+     * A block a contraption aboard is moving (a turning propeller) is not lacked: it lands there again.
      * A docked visitor's blocks (a Docking Clamp moves them into the host's plot) are never copied: they leave with it. Reads only loaded
      * chunks: a copied place in one not loaded is left for now. At most one walk of the vessel's blocks, once a hold.
      */
@@ -181,11 +183,12 @@ public final class BayCopies {
         Ghosts.of(level, id);
         Set<Long> ghosts = new HashSet<>();
         Ghosts.places(level, id).forEach(pos -> ghosts.add(pos.asLong()));
+        Set<Long> moving = movingCells(level, ship);
         boolean damaged = !ghosts.isEmpty() || copy != null && copy.owed();
         if (!damaged) {
             BayCopy fresh = take(level, ship);
             if (fresh != null) {
-                BayCopy kept = copy == null ? fresh : BayCopy.keepingUnread(fresh, copy, readable(level, copy)::get);
+                BayCopy kept = copy == null ? fresh : BayCopy.keeping(fresh, copy, readable(level, copy)::get, moving);
                 data.copies.put(id, kept);
                 data.setDirty();
                 return new Outcome(Kind.SAVED, kept.size());
@@ -200,7 +203,7 @@ public final class BayCopies {
         Map<Long, Optional<UUID>> owners = new HashMap<>();
         int room = Config.BLOCK_WEAR_MOST_GHOSTS.get() - ghosts.size();
         java.util.BitSet usable = readable(level, copy);
-        BayCopy.Missing missing = BayCopy.missing(copy, place -> cell(level, id, place, owners), ghosts, room, usable::get);
+        BayCopy.Missing missing = BayCopy.missing(copy, place -> cell(level, id, place, owners, moving), ghosts, room, usable::get);
         if (missing.split()) {
             return new Outcome(Kind.SPLIT, 0);
         }
@@ -288,6 +291,18 @@ public final class BayCopies {
         return docked;
     }
 
+    /** The places the contraptions aboard {@code ship} took their blocks from, which stand empty while they move. */
+    private static Set<Long> movingCells(ServerLevel level, ServerSubLevel ship) {
+        Set<Long> moving = new HashSet<>();
+        for (var entity : MovingParts.aboard(level, ship)) {
+            var contraption = entity.getContraption();
+            if (contraption != null && contraption.anchor != null) {
+                contraption.getBlocks().keySet().forEach(block -> moving.add(contraption.anchor.offset(block).asLong()));
+            }
+        }
+        return moving;
+    }
+
     /** Which of {@code copy}'s palette entries can be read now: the block is known (a gone mod's reads as air) and the tag is whole. */
     private static java.util.BitSet readable(ServerLevel level, BayCopy copy) {
         var blocks = level.holderLookup(Registries.BLOCK);
@@ -304,11 +319,11 @@ public final class BayCopies {
 
     /**
      * What a hold would make of {@code ship}'s copy now, read only (the owner's Build it on n1218k-idea-bay-diff; {@code debug bay diff}):
-     * of the copy's places, how many the vessel holds a block in, how many are its ghosts already, empty, not loaded, no longer its own, or
-     * of a block whose mod is gone; and of the empty ones, how many a ghost could stand in ({@code reached}) against the room its ghosts
+     * of the copy's places, how many the vessel holds a block in, how many are its ghosts already, empty, not loaded, no longer its own,
+     * of a block whose mod is gone, or of one a contraption aboard is moving; and of the empty ones, how many a ghost could stand in ({@code reached}) against the room its ghosts
      * have. Nothing is marked, saved or dropped, and no chunk is loaded.
      */
-    public record Diff(int copied, int held, int ghosts, int empty, int unloaded, int notIts, int unreadable, int reached, int room, boolean split,
+    public record Diff(int copied, int held, int ghosts, int empty, int unloaded, int notIts, int unreadable, int moving, int reached, int room, boolean split,
             boolean owed) {
         /** The ghosts a hold would leave now. */
         public int marked() {
@@ -337,14 +352,15 @@ public final class BayCopies {
         Ghosts.places(level, id).forEach(pos -> ghosts.add(pos.asLong()));
         Map<Long, Optional<UUID>> owners = new HashMap<>();
         java.util.BitSet usable = readable(level, copy);
-        int held = 0, ghosted = 0, empty = 0, unloaded = 0, notIts = 0, unreadable = 0;
+        Set<Long> moving = movingCells(level, ship);
+        int held = 0, ghosted = 0, empty = 0, unloaded = 0, notIts = 0, unreadable = 0, carried = 0;
         for (int i = 0; i < copy.size(); i++) {
             long place = copy.places()[i];
             if (ghosts.contains(place)) {
                 ghosted++;
                 continue;
             }
-            switch (cell(level, id, place, owners)) {
+            switch (cell(level, id, place, owners, moving)) {
                 case BLOCK -> held++;
                 case EMPTY -> {
                     if (usable.get(copy.states()[i])) {
@@ -355,16 +371,17 @@ public final class BayCopies {
                 }
                 case UNLOADED -> unloaded++;
                 case NOT_ITS -> notIts++;
+                case MOVING -> carried++;
             }
         }
         int room = Config.BLOCK_WEAR_MOST_GHOSTS.get() - ghosts.size();
-        BayCopy.Missing all = BayCopy.missing(copy, place -> cell(level, id, place, owners), ghosts, Integer.MAX_VALUE, usable::get);
-        return Optional.of(new Diff(copy.size(), held, ghosted, empty, unloaded, notIts, unreadable, all.blocks().size(), room, all.split(),
+        BayCopy.Missing all = BayCopy.missing(copy, place -> cell(level, id, place, owners, moving), ghosts, Integer.MAX_VALUE, usable::get);
+        return Optional.of(new Diff(copy.size(), held, ghosted, empty, unloaded, notIts, unreadable, carried, all.blocks().size(), room, all.split(),
                 copy.owed()));
     }
 
     /** What {@code place} of vessel {@code id} holds now, never loading a chunk. */
-    private static BayCopy.Cell cell(ServerLevel level, UUID id, long place, Map<Long, Optional<UUID>> owners) {
+    private static BayCopy.Cell cell(ServerLevel level, UUID id, long place, Map<Long, Optional<UUID>> owners, Set<Long> moving) {
         BlockPos pos = BlockPos.of(place);
         if (!level.isLoaded(pos)) {
             return BayCopy.Cell.UNLOADED;
@@ -373,6 +390,6 @@ public final class BayCopies {
         if (!id.equals(owner)) {
             return BayCopy.Cell.NOT_ITS;
         }
-        return level.getBlockState(pos).isAir() ? BayCopy.Cell.EMPTY : BayCopy.Cell.BLOCK;
+        return !level.getBlockState(pos).isAir() ? BayCopy.Cell.BLOCK : moving.contains(place) ? BayCopy.Cell.MOVING : BayCopy.Cell.EMPTY;
     }
 }
