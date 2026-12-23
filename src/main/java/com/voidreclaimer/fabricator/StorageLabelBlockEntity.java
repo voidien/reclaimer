@@ -1,16 +1,20 @@
 package com.voidreclaimer.fabricator;
 
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.logistics.filter.FilterItem;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
 import com.voidreclaimer.api.storage.StorageLabel;
+import com.voidreclaimer.compat.create.GoggleNames;
+import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.KeepsUnread;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.SavedStacks;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -20,6 +24,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -35,14 +40,18 @@ import net.neoforged.neoforge.common.Tags;
  * well as move. A filter that can't be read whole (a gone mod's) is kept as saved until it can (extensibility rule 9); meanwhile the slot is
  * empty, but the label is not blank ({@link #filterUnread}): it takes nothing, marked as an overflow or not.
  */
-public class StorageLabelBlockEntity extends SmartBlockEntity implements StorageLabel, KeepsUnread, Clearable {
+public class StorageLabelBlockEntity extends SmartBlockEntity implements StorageLabel, KeepsUnread, Clearable, IHaveGoggleInformation, MachineGoggles.Readout {
     /** Where Create's filter behaviour saves the stack in its slot. */
     private static final String FILTER = "Filter";
     private static final String KEPT_FILTER = "kept_filter";
+    /** Only in what a client is sent: that the server keeps a filter it can't read. */
+    private static final String UNREAD = "filter_unread";
 
     private FilteringBehaviour filtering;
     /** The saved filter stacks it can't read, as saved; never sent to a client. */
     private List<CompoundTag> keptFilter = List.of();
+    /** On the client: that the server said it keeps one. */
+    private boolean unreadSeen;
 
     public StorageLabelBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STORAGE_LABEL.get(), pos, state);
@@ -107,7 +116,44 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements Storage
      * label still counts as one, so the container is not taken for an unlabelled one, and matches nothing. A filter set since is read as any.
      */
     public boolean filterUnread() {
-        return filtering.getFilter().isEmpty() && !keptFilter.isEmpty();
+        return filtering.getFilter().isEmpty() && (!keptFilter.isEmpty() || unreadSeen);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        GoggleNames.add(tooltip, this);
+        return MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
+    }
+
+    /**
+     * What the goggles and Jade show: the storage it labels, or that there is none behind it; what it is for, with a filter item's own
+     * summary; and whether it is the overflow. One whose filter can't be read looks blank, so it says that it takes nothing.
+     */
+    @Override
+    public void addMachineLines(List<Component> lines) {
+        BlockPos behind = worldPosition.relative(labelledSide());
+        if (level != null && level.isLoaded(behind)) {
+            BlockState container = level.getBlockState(behind);
+            if (StorageLinks.counts(container)) {
+                MachineGoggles.say(lines, ChatFormatting.GRAY, "storage_label.on", container.getBlock().getName());
+            } else {
+                MachineGoggles.say(lines, ChatFormatting.GOLD, "storage_label.no_storage");
+            }
+        }
+        ItemStack filter = filtering.getFilter();
+        if (filterUnread()) {
+            MachineGoggles.say(lines, ChatFormatting.RED, "storage_label.unread");
+        } else if (!filter.isEmpty()) {
+            MachineGoggles.say(lines, ChatFormatting.GRAY, "storage_label.for", filter.getHoverName());
+            if (filter.getItem() instanceof FilterItem item) {
+                lines.addAll(item.makeSummary(filter));
+            }
+        } else if (!overflow()) {
+            MachineGoggles.say(lines, ChatFormatting.GRAY, "storage_label.blank");
+        }
+        if (overflow()) {
+            MachineGoggles.say(lines, ChatFormatting.GOLD, filterUnread() ? "storage_label.overflow" : filter.isEmpty() ? "storage_label.overflow_all" : "storage_label.overflow_for");
+        }
     }
 
     /** A plate with nothing in its slot says nothing, unless it is marked as an overflow or its filter can't be read. */
@@ -201,6 +247,9 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements Storage
             keptFilter.forEach(entry -> kept.add(entry.copy()));
             tag.put(KEPT_FILTER, kept);
         }
+        if (clientPacket && filterUnread()) {
+            tag.putBoolean(UNREAD, true);
+        }
     }
 
     /** Reads the filter strictly: Create's own load would blank one it can't read, or read it stripped, and the next save would lose it. */
@@ -208,6 +257,7 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements Storage
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         if (clientPacket) {
             super.read(tag, registries, true);
+            unreadSeen = tag.getBoolean(UNREAD);
             return;
         }
         List<CompoundTag> saved = new ArrayList<>();

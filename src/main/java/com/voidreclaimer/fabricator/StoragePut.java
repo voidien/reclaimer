@@ -50,6 +50,9 @@ final class StoragePut {
     /** The items each container looked into holds, by its place. */
     private final Map<BlockPos, Set<Item>> held = new HashMap<>();
     private final List<StorageSortedEvent> sorted = new ArrayList<>();
+    /** Of the last stack offered: whether a container for it had no room left. */
+    private boolean full;
+    private StorageRefusal why = StorageRefusal.NONE;
 
     StoragePut(Level level, BlockPos pos) {
         this.level = level;
@@ -86,8 +89,16 @@ final class StoragePut {
      * empty when it all went in. The stack given is not changed.
      */
     ItemStack insert(ItemStack stack, boolean simulate) {
+        full = false;
         List<Step> steps = steps(stack);
-        return place(acrossClamp, steps, place(own, steps, stack.copy(), simulate), simulate);
+        ItemStack left = place(acrossClamp, steps, place(own, steps, stack.copy(), simulate), simulate);
+        why = StorageRefusal.of(!left.isEmpty(), !isEmpty(), full);
+        return left;
+    }
+
+    /** Why the last {@link #insert} left something over; {@link StorageRefusal#NONE} when it all went in. */
+    StorageRefusal why() {
+        return why;
     }
 
     /**
@@ -114,6 +125,8 @@ final class StoragePut {
             ItemStack in = offered.copy();
             ItemStack left = ItemHandlerHelper.insertItemStacked(shelf.container().handler(), offered, simulate);
             in.shrink(left.getCount());
+            // One that took none of it with a slot free is not full: it will not have the item (a shulker box in a shulker box).
+            full |= !left.isEmpty() && (!in.isEmpty() || !hasFreeSlot(shelf.container().handler()));
             if (!simulate && !in.isEmpty()) {
                 held.computeIfPresent(shelf.container().at(), (at, items) -> {
                     items.add(in.getItem());
@@ -132,6 +145,15 @@ final class StoragePut {
         List<StorageSortedEvent> told = List.copyOf(sorted);
         sorted.clear();
         told.forEach(NeoForge.EVENT_BUS::post);
+    }
+
+    private static boolean hasFreeSlot(IItemHandler handler) {
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            if (handler.getStackInSlot(slot).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Set<Item> held(Shelf shelf) {

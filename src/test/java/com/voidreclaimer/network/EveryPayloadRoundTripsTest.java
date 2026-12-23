@@ -388,6 +388,7 @@ class EveryPayloadRoundTripsTest {
                 new StorageView.Entry(new ItemStack(Items.COPPER_INGOT), 5_000_000_000L), new StorageView.Entry(new ItemStack(Items.BOWL), 3L)), 7)));
         s.put("FabricatorStorageActionPayload", () -> new FabricatorStorageActionPayload(AT, FabricatorStorageActionPayload.Action.CLOSE,
                 new ItemStack(Items.GOLD_NUGGET, 9), 5));
+        s.put("FabricatorPutRefusedPayload", () -> new FabricatorPutRefusedPayload(AT, com.voidreclaimer.fabricator.StorageRefusal.NO_PLACE, new ItemStack(Items.GOLD_INGOT)));
         s.put("FabricatorPatternPayload", () -> new FabricatorPatternPayload(AT, 4, new ItemStack(Items.REDSTONE, 2)));
         s.put("StationSharePayload", () -> new StationSharePayload(AT, java.util.UUID.nameUUIDFromBytes("friend".getBytes()), true));
         s.put("StationSharesPayload", () -> new StationSharesPayload(AT, true, java.util.Optional.of(java.util.UUID.nameUUIDFromBytes("builder".getBytes())),

@@ -9,6 +9,7 @@ import com.voidreclaimer.fabricator.FabricatorJob;
 import com.voidreclaimer.fabricator.FabricatorMenu;
 import com.voidreclaimer.fabricator.StockOrder;
 import com.voidreclaimer.fabricator.StockOrders;
+import com.voidreclaimer.fabricator.StorageRefusal;
 import com.voidreclaimer.fabricator.StorageView;
 import com.voidreclaimer.fabricator.TreeRecipes;
 import com.voidreclaimer.network.FabricatorActionPayload;
@@ -682,6 +683,7 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
 
     private void containerTickTimed() {
         super.containerTick();
+        menu.tickRefused();
         if (menu.patterns() != patternsSeen) {
             // The server sent another list of saved patterns: the stars, and the Patterns tab's rows, follow it.
             patternsSeen = menu.patterns();
@@ -755,8 +757,12 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         }
         renderQueue(graphics, mouseX, mouseY);
         renderTooltip(graphics, mouseX, mouseY);
-        if (stripCut && mouseX >= leftPos + 6 && mouseX < leftPos + WIDTH - 6 && mouseY >= topPos + STRIP_Y && mouseY < topPos + STRIP_Y + StatusStrip.HEIGHT) {
-            graphics.renderTooltip(font, stripWord, mouseX, mouseY);
+        if ((stripCut || stripLeft.says()) && mouseX >= leftPos + 6 && mouseX < leftPos + WIDTH - 6 && mouseY >= topPos + STRIP_Y && mouseY < topPos + STRIP_Y + StatusStrip.HEIGHT) {
+            if (stripLeft.says()) {
+                graphics.renderComponentTooltip(font, List.of(stripWord, Component.translatable(stripLeft.why().tipKey()).withColor(Kit.DIM)), mouseX, mouseY);
+            } else {
+                graphics.renderTooltip(font, stripWord, mouseX, mouseY);
+            }
         }
     }
 
@@ -1263,8 +1269,11 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
         boolean waiting = menu.value(FabricatorMenu.WAITING) != 0;
         int total = jobs.isEmpty() ? 1 : Math.max(1, menu.value(FabricatorMenu.TOTAL));
         int progress = jobs.isEmpty() ? 0 : Math.min(menu.value(FabricatorMenu.PROGRESS), total);
-        stripWord = Component.translatable(stripKey(packFull, jobs.isEmpty(), waiting));
-        stripCut = StatusStrip.draw(graphics, font, 6, STRIP_Y, WIDTH - 6, stripState(packFull, jobs.isEmpty(), waiting), stripWord, progress, total,
+        // What the storage would not take, just now from the player's hand or since from the output, says more than idle, full or working.
+        FabricatorBlockEntity block = block();
+        stripLeft = leftOver(storageOn ? menu.refused() : StorageRefusal.Left.NOTHING, block == null ? StorageRefusal.Left.NOTHING : block.keptOut());
+        stripWord = stripLeft.says() ? stripLeft.line() : Component.translatable(stripKey(packFull, jobs.isEmpty(), waiting));
+        stripCut = StatusStrip.draw(graphics, font, 6, STRIP_Y, WIDTH - 6, stripState(packFull || stripLeft.says(), jobs.isEmpty(), waiting), stripWord, progress, total,
                 waiting ? Kit.CAUTION : Kit.CYAN);
         if (menu.value(FabricatorMenu.POWERED) != 0) {
             graphics.drawString(font, Component.translatable("screen.void_reclaimer.fabricator.powered", Config.FABRICATOR_FE_SPEED.get()), QUEUE_X, POWERED_Y, Kit.CYAN, false);
@@ -1274,6 +1283,13 @@ public class FabricatorScreen extends AbstractContainerScreen<FabricatorMenu> im
     /** The strip's word, cut or whole, and whether it was cut: read whole under the mouse in another language's longer words. */
     private Component stripWord = Component.empty();
     private boolean stripCut;
+    /** What the strip says the storage left over, if that is what it says; the tooltip then adds what to do about it. */
+    private StorageRefusal.Left stripLeft = StorageRefusal.Left.NOTHING;
+
+    /** Which of the two the strip says: what the player's own put left over ({@code put}), while that is fresh, else what waits in the output. Pure. */
+    static StorageRefusal.Left leftOver(StorageRefusal.Left put, StorageRefusal.Left output) {
+        return put.says() ? put : output;
+    }
 
     /**
      * The strip's mark: ▲ while finished work waits (the pack or the output full), a dim ■ while idle (nothing queued, nothing wrong), ✓ while

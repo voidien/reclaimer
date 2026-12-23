@@ -69,6 +69,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private static final String UNREAD_HELD = "unread_held";
     /** Only in what the client is sent: how many standing orders the block holds, for the goggles line (the orders themselves stay on the server). Never saved. */
     private static final String ORDERS_HELD = "orders_held";
+    /** Only in what the client is sent: the output slot the last push into storage left something in, and why. Never saved. */
+    private static final String KEPT_SLOT = "kept_slot";
+    private static final String KEPT_WHY = "kept_why";
     public static final int PATTERN_SLOTS = 9;
     /** A job that can't be read (its recipe id broken, say) is kept as saved, after the rest, so nothing it holds is lost (rule 9). */
     private static final Codec<ModCodecs.Kept<FabricatorJob>> JOBS_CODEC = ModCodecs.keepingUnread(FabricatorJob.CODEC, "a Fabricator job");
@@ -125,9 +128,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private LastPush lastPush;
 
     /**
-     * A push of the output into storage: the game time, how many items it moved, and whether any storage was linked.
+     * A push of the output into storage: the game time, how many items it moved, and the first output slot it left something in, with one
+     * of the item and why (-1 and {@link StorageRefusal.Left#NOTHING} when it left nothing).
      */
-    public record LastPush(long tick, int moved, boolean storage) {}
+    public record LastPush(long tick, int moved, int slot, StorageRefusal.Left left) {}
 
     @javax.annotation.Nullable
     public LastPush lastPush() {
@@ -166,6 +170,9 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     private int unreadSeen;
     /** On the client: how many standing orders the server said the block holds, for the goggles line; the server counts its own list. */
     private int ordersSeen;
+    /** On the client: the output slot the server's last push left something in, and why, as the server said ({@link #keptOut}). */
+    private int keptSlotSeen = -1;
+    private StorageRefusal keptWhySeen = StorageRefusal.NONE;
 
     public FabricatorBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.FABRICATOR.get(), pos, state);
@@ -602,6 +609,19 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         return !jobs.isEmpty() && jobs.get(0).isDone() && !fits(jobs.get(0).delivers());
     }
 
+    /**
+     * What waits in the output because the storage did not take it, and why, while the output goes into the storage: the first such slot of
+     * the last push. {@link StorageRefusal.Left#NOTHING} when nothing does, and once that slot is empty.
+     */
+    public StorageRefusal.Left keptOut() {
+        int slot = lastPush == null ? keptSlotSeen : lastPush.slot();
+        if (outputTo != OutputTo.STORAGE || slot < 0 || slot >= OUTPUT_SLOTS) {
+            return StorageRefusal.Left.NOTHING;
+        }
+        StorageRefusal.Left kept = new StorageRefusal.Left(lastPush == null ? keptWhySeen : lastPush.left().why(), output.getStackInSlot(slot));
+        return kept.says() ? kept : StorageRefusal.Left.NOTHING;
+    }
+
     /** Empties it without dropping anything: Sable calls this on the old block once it has copied it into a ship, or out of one. */
     @Override
     public void clearContent() {
@@ -734,12 +754,18 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         StoragePut storage = new StoragePut(level, worldPosition);
         boolean moved = false;
         int movedItems = 0;
-        for (int slot = 0; slot < OUTPUT_SLOTS && !storage.isEmpty(); slot++) {
+        int keptSlot = -1;
+        StorageRefusal.Left left = StorageRefusal.Left.NOTHING;
+        for (int slot = 0; slot < OUTPUT_SLOTS; slot++) {
             ItemStack held = output.getStackInSlot(slot);
             if (held.isEmpty()) {
                 continue;
             }
             int fits = held.getCount() - storage.insert(held, true).getCount();
+            if (keptSlot < 0 && storage.why() != StorageRefusal.NONE) {
+                keptSlot = slot;
+                left = new StorageRefusal.Left(storage.why(), held);
+            }
             if (fits <= 0) {
                 continue;
             }
@@ -757,7 +783,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
                 }
             }
         }
-        lastPush = new LastPush(level.getGameTime(), movedItems, !storage.isEmpty());
+        lastPush = new LastPush(level.getGameTime(), movedItems, keptSlot, left);
         if (moved) {
             roomChanged = true;
             setChanged();
@@ -850,6 +876,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (waiting > 0) {
             MachineGoggles.say(lines, ChatFormatting.GRAY, Fabricator.outputKey(waiting), waiting);
         }
+        StorageRefusal.Left kept = keptOut();
+        if (kept.says()) {
+            lines.add(kept.line().withStyle(ChatFormatting.GOLD));
+        }
         int ordered = Math.max(orders.size(), ordersSeen);
         if (ordered > 0) {
             MachineGoggles.say(lines, ChatFormatting.GRAY, "fabricator.orders", ordered);
@@ -888,6 +918,10 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         }
         if (!orders.isEmpty()) {
             tag.putInt(ORDERS_HELD, orders.size());
+        }
+        if (keptOut().says()) {
+            tag.putInt(KEPT_SLOT, lastPush == null ? keptSlotSeen : lastPush.slot());
+            tag.putString(KEPT_WHY, keptOut().why().id());
         }
         return tag;
     }
@@ -983,6 +1017,8 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         unreadRoom = true;
         unreadSeen = Math.max(0, tag.getInt(UNREAD_HELD));
         ordersSeen = Math.max(0, tag.getInt(ORDERS_HELD));
+        keptSlotSeen = tag.contains(KEPT_SLOT) ? tag.getInt(KEPT_SLOT) : -1;
+        keptWhySeen = StorageRefusal.byId(tag.getString(KEPT_WHY));
         stored = Math.max(0, tag.getInt(ENERGY));
         pay = PayFrom.byName(tag.getString(PAY));
         outputTo = OutputTo.byName(tag.getString(OUTPUT_TO));

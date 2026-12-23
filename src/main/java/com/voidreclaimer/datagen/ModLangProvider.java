@@ -2010,6 +2010,21 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.fabricator.queue", "Queue: %s of %s");
         add("goggles.void_reclaimer.fabricator.output", "%s items to take");
         add("goggles.void_reclaimer.fabricator.output_one", "1 item to take");
+        // storage-label-feedback, 2026-12-22: why the storage left something over, on the Storage tab, the Fabricator's screen and its goggles.
+        add("message.void_reclaimer.fabricator.storage.no_storage", "No storage here for %s");
+        add("message.void_reclaimer.fabricator.storage.no_storage.tip", "Put a chest against this Fabricator, or run a Storage Link Cable to one.");
+        add("message.void_reclaimer.fabricator.storage.no_place", "No container takes %s");
+        add("message.void_reclaimer.fabricator.storage.no_place.tip", "Put a Storage Label for it on a container, or add an empty one with no label.");
+        add("message.void_reclaimer.fabricator.storage.full", "No room left for %s");
+        add("message.void_reclaimer.fabricator.storage.full.tip", "The containers for it are full. Make room in one, or add an empty one with no label.");
+        add("goggles.void_reclaimer.storage_label.on", "On: %s");
+        add("goggles.void_reclaimer.storage_label.no_storage", "No storage behind it");
+        add("goggles.void_reclaimer.storage_label.for", "For: %s");
+        add("goggles.void_reclaimer.storage_label.blank", "Blank: it sorts nothing");
+        add("goggles.void_reclaimer.storage_label.unread", "Its filter can't be read: it takes nothing");
+        add("goggles.void_reclaimer.storage_label.overflow", "Overflow");
+        add("goggles.void_reclaimer.storage_label.overflow_all", "Overflow: takes what has no other place");
+        add("goggles.void_reclaimer.storage_label.overflow_for", "Overflow: takes this when it has no other place");
         add("goggles.void_reclaimer.fabricator.orders", "Standing orders: %s");
         add("goggles.void_reclaimer.fabricator.unread", "%s kept for a missing mod");
         add("goggles.void_reclaimer.charging_pad.drones", "Charging %s drones within %s blocks");
@@ -2465,7 +2480,10 @@ public final class ModLangProvider extends LanguageProvider {
                 + "in the lowest corner of a Basin's side sets the Basin's filter, and stays in my hand; a use anywhere else puts the stack into the Basin. "
                 + "A use on a belt puts what I hold onto it, the whole stack, a stack of blocks too: to set a block against a belt I sneak-use, and an empty hand takes a stack back off. "
                 + "Turning Crushing Wheels crush whatever drifts into the gap between them, a body too: I keep clear of a working pair. "
-                + "A block within eight blocks above a Solar Tracker takes a tenth of its light, and its goggles say Shaded; a lone block higher up costs it nothing.");
+                + "A block within eight blocks above a Solar Tracker takes a tenth of its light, and its goggles say Shaded; a lone block higher up costs it nothing.\n"
+                + "Once a container wears a Storage Label, all that goes into a Fabricator's storage has its place. What a label shows goes there; a container "
+                + "goes on taking what it already holds; one marked as overflow with a wrench takes the rest, and an empty one with no label takes one new thing. "
+                + "What has no place stays with me or in the Fabricator, and its screen says why: no container takes it, or there is no room left.");
         add("codex.void_reclaimer.rock.title", "Rock and ore");
         add("codex.void_reclaimer.rock.text", "Past dust, what I need is in rock. Asteroids of Silicate and Metallic rock hold andesite, and ore in "
                 + "their seams; a big one pulls at me as I come near. Rock breaks only to a drill: the Matter Harvester takes its blocks whole, and "
