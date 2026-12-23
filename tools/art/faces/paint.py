@@ -39,6 +39,14 @@ for name, line in {
     'plumgrey': '#1A1420 #2A2230 #3C3244 #52465C #6E6078 #948A9C',
     'gold': '#4A2C08 #7E4E0E #B87A16 #E6A828 #FCD050 #FFF2A8',
     'pink': '#5A3050 #8A4E78 #BC78A4 #E0A4C8 #F6CCE2 #FFF0F8',
+    'carbon': '#0C0B10 #1C1A24 #2E2B38 #464252 #686278 #9C96AE',
+    'indigo': '#14104A #2A2A8C #4848B8 #6E70D8 #A0A4F0 #DCE0FF',
+    'azure': '#0C3A78 #1460B4 #1E8CE6 #4CB0F8 #8CD4FF #DCF4FF',
+    'water': '#10286A #1C48A8 #2F6CD8 #5494F0 #8CBCFA #DCECFF',
+    'magenta': '#5A1050 #8E1E80 #C832B0 #F060D4 #FF9CEC #FFE0FA',
+    'silt': '#16282A #2A4240 #42605A #5E7E74 #829E90 #AEC4B4',
+    'jade': '#063830 #0C5E54 #149080 #30C0A4 #7CE8CC #E0FFF4',
+    'sand': '#5A2C14 #8A4A20 #B46A34 #D88E50 #F0B478 #FFDCB0',
     'sky': '#1C4A6C #2E6E94 #4A96BA #78BCD6 #AADEEC #E2F8FC',
 }.items():
     RAMPS[name] = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in line.split()]
