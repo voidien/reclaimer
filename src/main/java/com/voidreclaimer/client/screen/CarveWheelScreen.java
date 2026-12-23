@@ -24,7 +24,9 @@ import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -34,7 +36,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Plate Carver's wheel, on the shape wheel's key: hold it with the carver in hand, point at how much a click shall cut and release (or
- * click). Each is shown as the pieces it takes out of a block; the last two copy a carved block and stamp the copy. The
+ * click). Each is shown as the pieces it takes out of a block, inside that block's outline; the last two copy a carved block and stamp the copy. The
  * patterns the carver remembers are beside it: a click stamps one from now on, a right-click forgets it. Doesn't pause the game.
  */
 public final class CarveWheelScreen extends Screen {
@@ -179,7 +181,7 @@ public final class CarveWheelScreen extends Screen {
             } else if (BRUSHES[i] == CarveBrush.STAMP && copies.isEmpty()) {
                 graphics.renderOutline(x - 8, y - 8, 16, 16, Kit.DIM);
             } else {
-                draw(graphics, BRUSHES[i] == CarveBrush.STAMP ? copies.get(copied.picked()) : pictures.get(BRUSHES[i]), x, y, 26);
+                draw(graphics, BRUSHES[i] == CarveBrush.STAMP ? copies.get(copied.picked()) : pictures.get(BRUSHES[i]), x, y, 26, true);
             }
         }
         for (int i = 0; i < copies.size(); i++) {
@@ -187,7 +189,7 @@ public final class CarveWheelScreen extends Screen {
             int y = cy + patternY(i, copies.size());
             Kit.thin(graphics, x - PATTERN / 2, y - PATTERN / 2, x + PATTERN / 2, y + PATTERN / 2, ModuleWheelScreen.cellLook(i == copied.picked(), i == pattern),
                     ClientConfig.SCREEN_OPACITY.get());
-            draw(graphics, copies.get(i), x, y, 21);
+            draw(graphics, copies.get(i), x, y, 21, false);
         }
         CarveBrush shown = hovered >= 0 ? BRUSHES[hovered] : chosen;
         Component name = pattern >= 0 ? Component.translatable("screen.void_reclaimer.carve_wheel.pattern", pattern + 1, copies.size()) : Component.translatable(shown.nameKey());
@@ -218,8 +220,8 @@ public final class CarveWheelScreen extends Screen {
         }
     }
 
-    /** The pieces of {@code picture}, {@code size} pixels to a block, seen as an item's picture of a block is. */
-    private static void draw(GuiGraphics graphics, ItemStack picture, int x, int y, int size) {
+    /** The pieces of {@code picture}, {@code size} pixels to a block, seen as an item's picture of a block is; {@code framed} in the whole block's edges. */
+    private static void draw(GuiGraphics graphics, ItemStack picture, int x, int y, int size, boolean framed) {
         Minecraft mc = Minecraft.getInstance();
         PoseStack poses = graphics.pose();
         poses.pushPose();
@@ -228,6 +230,11 @@ public final class CarveWheelScreen extends Screen {
         poses.mulPose(Axis.XP.rotationDegrees(30));
         poses.mulPose(Axis.YP.rotationDegrees(225));
         poses.scale(0.625f, 0.625f, 0.625f);
+        if (framed) {
+            // A hair outside the block, so that a piece at its edge doesn't fight the line.
+            LevelRenderer.renderLineBox(poses, graphics.bufferSource().getBuffer(RenderType.lines()), -0.51, -0.51, -0.51, 0.51, 0.51, 0.51, 0.65f, 0.7f, 0.75f, 0.6f);
+            graphics.flush();
+        }
         Lighting.setupFor3DItems();
         mc.getItemRenderer().renderStatic(picture, ItemDisplayContext.NONE, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, poses, graphics.bufferSource(), mc.level, 0);
         graphics.flush();
