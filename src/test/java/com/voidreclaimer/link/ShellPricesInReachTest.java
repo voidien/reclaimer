@@ -22,11 +22,12 @@ class ShellPricesInReachTest {
     private static final double MECH_PODS = 2 * 300.0;
 
     @Test
-    void aDroneWithOnePodHoldsAMechsShellAndAMechWithTwoAColossuss() throws IOException {
+    void aDroneHoldsADiversShellWithOnePodAMechsAndAMechWithTwoAColossuss() throws IOException {
         double store = Config.DUST_CAPACITY.getDefault();
         for (ShellPrices prices : ShellPrices.values()) {
             String setting = prices.name().toLowerCase(Locale.ROOT);
             fits("drone_shell_" + setting, store);
+            fits("diver_shell_" + setting, store);
             fits("mech_shell_" + setting, store + DRONE_PODS);
             fits("colossus_shell_" + setting, store + MECH_PODS);
         }

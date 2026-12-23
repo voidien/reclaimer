@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-191 rows, with the 16 envelope colours as one and shells at the default price. 104 open in survival today.
+197 rows, with the 16 envelope colours as one and shells at the default price. 110 open in survival today.
 
 ## Replicator
 
@@ -69,7 +69,13 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `viewport` | Viewport x4 | blocks | 0 / 4 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 2 / 4 / 0 / 0 |  |  |
 | `brass_trim` | Brass Trim | parts | 3 / 0 / 0 / 0 | 10 s | 1 #void_reclaimer:components/plate | 5 / 0 / 0 / 0 | 1 |  |
 | `compact_gyro` | Compact Gyro | parts | 22 / 17 / 0 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 25 / 0 / 10 | 1 |  |
+| `diver_arm` | Diver Arm | parts | 8 / 4 / 1 / 2 | 15 s |  |  | 1 |  |
+| `diver_helmet` | Diver Helmet | parts | 11 / 12 / 4 / 4 | 20 s |  |  | 1 |  |
+| `diver_leg` | Diver Leg | parts | 8 / 4 / 2 / 2 | 15 s |  |  | 1 |  |
+| `diver_suit` | Diver Suit | parts | 22 / 12 / 8 / 11 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 8 / 11 | 1 |  |
+| `diver_tank` | Diver Tank | parts | 8 / 3 / 1 / 1 | 15 s |  |  | 1 |  |
 | `mag_boots` | Mag Boots | parts | 32 / 22 / 0 / 0 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 0 / 0 | 1 |  |
+| `diver_shell_parts` | Remote Shell: Diver | tools | 140 / 90 / 20 / 30 | 180 s |  |  |  |  |
 
 ### Diversified
 

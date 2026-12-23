@@ -33,6 +33,8 @@ class BodyRigMountsTest {
     private static final double MODULE_HALF_WIDTH = 1.95;
     /** Mounts closer than this have modules that sink into each other, in pixels. */
     private static final double MIN_SPACING = 2.8;
+    /** The Cogwheel Crown from its foot to the top of its teeth, in pixels. */
+    private static final double CROWN_HEIGHT = 2.01;
     /** How far a pair may be from mirroring each other, across, up and along: a hair. */
     private static final double[] PAIR = {0.3, 0.3, 0.3};
     /** The salvaged Diver's halves come from two suits: one tank is bigger and hangs lower, and its left hand is a pincer. */
@@ -130,6 +132,16 @@ class BodyRigMountsTest {
         });
     }
 
+    /** A crown is a ring round the head, so a module whose foot is over its rim is clear of it, however near their middles are: the Diver's sensor. */
+    private static boolean aboveTheCrown(JsonObject rig, Map.Entry<String, double[]> crown, Map.Entry<String, double[]> other, Map<String, double[]> ups) {
+        if (!crown.getKey().endsWith("/void_reclaimer:cogwheel_crown")) {
+            return false;
+        }
+        double[] up = ups.get(crown.getKey()), from = crown.getValue(), foot = other.getValue();
+        double over = (foot[0] - from[0]) * up[0] + (foot[1] - from[1]) * up[1] + (foot[2] - from[2]) * up[2];
+        return over >= CROWN_HEIGHT * scale(rig, crown.getKey());
+    }
+
     private static double scale(JsonObject rig, String mount) {
         JsonObject place = rig.getAsJsonObject("mounts").getAsJsonObject(mount);
         return place.has("scale") ? place.get("scale").getAsDouble() : 1.0;
@@ -153,6 +165,9 @@ class BodyRigMountsTest {
                 double[] a = along(points.get(i).getValue(), ups.get(points.get(i).getKey()), middle(rig, points.get(i).getKey()));
                 double[] b = along(points.get(j).getValue(), ups.get(points.get(j).getKey()), middle(rig, points.get(j).getKey()));
                 double distance = Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
+                if (aboveTheCrown(rig, points.get(i), points.get(j), ups) || aboveTheCrown(rig, points.get(j), points.get(i), ups)) {
+                    continue;
+                }
                 // A place written for one item knows that item's size there, so a small crown needs less room than any module might.
                 double room = item.isEmpty() && !points.get(j).getKey().contains("/") ? MIN_SPACING
                         : MIN_SPACING * (scale(rig, points.get(i).getKey()) + scale(rig, points.get(j).getKey())) / 2.0;

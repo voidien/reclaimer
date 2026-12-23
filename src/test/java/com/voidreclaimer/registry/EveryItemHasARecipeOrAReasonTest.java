@@ -74,10 +74,6 @@ class EveryItemHasARecipeOrAReasonTest {
         all.put("data_core", "found in a wreck's locker and cut out whole with the Salvage Tool (docs/design/relics.md), never crafted");
         all.put("dense_core", "the heart of some asteroids, generated with them (asteroid/DenseCoreBlock) and mined with a drill, never crafted");
         all.put("carbon_thread", "the Spinner's output (SpinnerBlockEntity): a machine makes it from graphite, with no recipe file");
-        String diver = "in the creative tab only until the next change (`diver-shell`) makes it at First Structure";
-        for (String id : new String[] {"diver_suit", "diver_helmet", "diver_arm", "diver_leg", "diver_tank", "diver_shell"}) {
-            all.put(id, diver);
-        }
         all.put("quartz_wafer", "cast by a Spout over a Depot holding a Wafer Mould (machine/SpoutCasting) from Liquid Silicon: a machine makes it, with no recipe file");
         return all;
     }

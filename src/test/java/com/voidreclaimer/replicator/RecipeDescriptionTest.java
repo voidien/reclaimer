@@ -52,9 +52,9 @@ class RecipeDescriptionTest {
         try (Reader in = new InputStreamReader(RecipeDescriptionTest.class.getResourceAsStream("/assets/void_reclaimer/lang/en_us.json"), StandardCharsets.UTF_8)) {
             lang = JsonParser.parseReader(in).getAsJsonObject();
         }
-        for (String body : new String[] {"mech", "colossus"}) {
-            String name = body.equals("mech") ? "Mech" : "Colossus";
-            for (String recipe : new String[] {body + "_torso", body + "_core_kit"}) {
+        for (String body : new String[] {"diver", "mech", "colossus"}) {
+            String name = Character.toUpperCase(body.charAt(0)) + body.substring(1);
+            for (String recipe : body.equals("diver") ? new String[] {"diver_suit"} : new String[] {body + "_torso", body + "_core_kit"}) {
                 String line = lang.get(ReplicatorRecipe.descriptionKey(VoidReclaimer.id("replicator/" + recipe))).getAsString();
                 assertTrue(line.contains("To get a " + name + ", make its Remote Shell.") && !line.contains("Drone Hull"),
                         recipe + " says how a " + name + " is got: " + line);
