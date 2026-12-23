@@ -85,7 +85,7 @@ STRUCTURES = {
     'probe_launcher': {(0, 1, 2): MOTOR, (1, 1, 2): SHAFT,
                        (2, 1, 2): {'Name': 'void_reclaimer:probe_launcher', 'Properties': {'facing': 'east'}}},
     # An Uplink Seat in one corner and a Relay in the other, dark, for the scene to light: the seat's signal goes on from it.
-    'relay': {(0, 1, 4): {'Name': 'void_reclaimer:uplink_seat'}, (3, 1, 1): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'false'}}},
+    'relay': {(0, 1, 4): {'Name': 'void_reclaimer:uplink_seat', 'Properties': {'facing': 'north'}}, (3, 1, 1): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'false'}}},
     'charging_pad': {(2, 1, 2): {'Name': 'void_reclaimer:charging_pad'}},
     # A lit Gravity Generator on the floor and, above it, a small vessel: a deck of casing, two lit Artificial Mass blocks on it and a lever
     # between them, which the scene shows last.
@@ -107,7 +107,7 @@ STRUCTURES = {
     'fabricator': {(2, 2, 2): {'Name': 'void_reclaimer:fabricator'}, (3, 1, 2): BASE, (3, 2, 2): dict(CHEST, Properties=dict(CHEST['Properties'], facing='south')),
                    (1, 1, 2): BASE, (1, 2, 2): {'Name': 'void_reclaimer:solar_panel'}, (2, 1, 2): HOPPER_SOUTH, (2, 1, 3): CHEST},
     # A seat, and a lit Relay in the far corner for the line about range.
-    'uplink_seat': {(1, 1, 3): {'Name': 'void_reclaimer:uplink_seat'}, (4, 1, 0): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'true'}}},
+    'uplink_seat': {(1, 1, 3): {'Name': 'void_reclaimer:uplink_seat', 'Properties': {'facing': 'north'}}, (4, 1, 0): {'Name': 'void_reclaimer:relay', 'Properties': {'lit': 'true'}}},
     # A Cargo Railgun with a lever beside it, and its Catcher across the plate: the scene links them and fires.
     'cargo_railgun': {(0, 1, 2): {'Name': 'void_reclaimer:cargo_railgun'}, (0, 1, 1): LEVER, (4, 1, 2): {'Name': 'void_reclaimer:railgun_catcher'}},
     # The three ship parts on Forge Energy, side by side, the thrusters' nozzles to the camera.

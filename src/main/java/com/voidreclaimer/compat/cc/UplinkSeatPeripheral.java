@@ -36,6 +36,12 @@ public final class UplinkSeatPeripheral implements GenericPeripheral {
         return seat.occupant().map(player -> player.getScoreboardName()).orElse("");
     }
 
+    /** The way it faces, as a side's name ({@code "north"} and so on): aboard a ship, in the ship's own frame. */
+    @LuaFunction(mainThread = true)
+    public final String getFacing(UplinkSeatBlockEntity seat) {
+        return seat.facing().getSerializedName();
+    }
+
     /** Whether it has an Ion Shield Upgrade. */
     @LuaFunction(mainThread = true)
     public final boolean isShielded(UplinkSeatBlockEntity seat) {
