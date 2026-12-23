@@ -1,4 +1,4 @@
-package com.voidreclaimer.client.input;
+package com.voidreclaimer.ship;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
