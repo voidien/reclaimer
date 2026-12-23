@@ -4,5 +4,6 @@
   "speed_factor": 1.2,
   "storage_factor": 0.75,
   "tractor_most_mass": 100.0,
-  "turns_with_weight": false
+  "turns_with_weight": false,
+  "walk_pace": 0.7
 }

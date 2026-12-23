@@ -37,7 +37,7 @@ class DiverRigTest {
     private static final int MAX_BONES = 56;
     /** The size class's scale the rig is made for: a unit of the file is a sixteenth of a block times this. */
     private static final double SCALE = 0.68;
-    /** Blocks a second of a walking and of a sprinting player, whom no size class pace has slowed. */
+    /** Blocks a second of a walking and of a sprinting player, before the size class's own pace. */
     private static final double WALK = 4.317;
     private static final double RUN = 5.612;
 
@@ -150,14 +150,14 @@ class DiverRigTest {
         return new Vector3d[] {new Vector3d(boot.pivot().x, low, back), new Vector3d(boot.pivot().x, low, front + 0.5)};
     }
 
-    /** The end of the sole that is down goes back as fast as the body goes forward, so the boot stays where it stands. */
+    /** The end of the sole that is down goes back as fast as the body goes forward at its size class's {@code walk_pace}, so the boot stays where it stands. */
     @ParameterizedTest
     @CsvSource({"diver, walk, " + WALK, "diver_mk2, walk, " + WALK, "diver, run, " + RUN, "diver_mk2, run, " + RUN})
     void aBootOnTheGroundDoesNotSlide(String rig, String gait, double speed) throws IOException {
         Map<String, Bone> bones = bones(rig);
         JsonObject animation = moves(rig).getAsJsonObject("animation.void_reclaimer." + model(rig) + "." + gait);
         var move = channels(animation);
-        double pace = speed * 16 / SCALE;
+        double pace = speed * com.voidreclaimer.body.BuiltinBodies.SIZE_CLASSES.get(com.voidreclaimer.body.BuiltinBodies.DIVER_SIZE).walkPace() * 16 / SCALE;
         int steps = 256;
         double tick = animation.get("animation_length").getAsDouble() / steps;
         for (String foot : new String[] {"foot_l", "foot_r"}) {

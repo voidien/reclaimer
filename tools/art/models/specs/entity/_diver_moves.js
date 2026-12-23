@@ -3,8 +3,8 @@
 // Boots are placed, not swung: feet() says where each boot stands on the ground, and the leg is worked out from that, so a planted boot stays planted.
 const { turn, mul, put } = require("../../kit/geom.js");
 const PI2 = 2 * Math.PI, D = 180 / Math.PI, { sin, cos, abs, min, max, floor, exp, hypot } = Math;
-/** Blocks a second of a player's walk and sprint (vanilla's; the size class sets no pace of its own). A size class with a `walk_pace` must have these times it. */
-const WALK = 4.317, RUN = 5.612;
+/** Blocks a second the Diver walks and runs: a player's (vanilla's) times the size class's `walk_pace` (`size_class/diver.json`). Change both together. */
+const PACE = 0.7, WALK = 4.317 * PACE, RUN = 5.612 * PACE;
 const mix = (a, b, k) => a + (b - a) * k, sm = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }, mod1 = v => v - floor(v), r3 = v => Math.round(v * 1e3) / 1e3 + 0;
 /** A bump: 0 outside a..d, 1 between b and c. */
 const hold = (t, a, b, c, d) => sm((t - a) / (b - a)) * (1 - sm((t - c) / (d - c)));
@@ -105,10 +105,10 @@ function walking(tier, g, w, strides) {
   const drive = t => { const p = t / g.T; return { x: cos(2 * PI2 * (p - w.low)) * w.hose, z: cos(PI2 * (p - mid)) * w.roll * 1.6 }; };
   return { L, step: g.T / 20, gait: g, foot, pose: t => trail(pose(t), t, drive, { L, k: w.wind, wave: 3, lag: g.T * 0.13, n: 1 }) };
 }
-const walk = tier => walking(tier, { T: 0.32, down: 0.34, speed: WALK, heel: 20, toe: 52, lift: 1.6, back: 1.7, wide: 3.5, out: 9 },
-  { low: 0.12, lean: -5, chest: 0, nod: 1.6, look: 4, roll: 7, sway: 1.1, yaw: 9, sink: 0.75, bob: 0.4, arm: 24, reach: 4, bend: 14, open: 7, hose: 5, wind: 0.12 }, 4);
-const run = tier => walking(tier, { T: 0.32, down: 0.27, speed: RUN, heel: 14, toe: 58, lift: 2.6, back: 2.2, wide: 3.2, out: 6 },
-  { low: 0.12, lean: -13, chest: -3, nod: 2.4, look: 13, roll: 6, sway: 0.9, yaw: 13, sink: 0.8, bob: 0.65, arm: 40, reach: 8, bend: 34, open: 9, hose: 8, wind: 0.42 }, 4);
+const walk = tier => walking(tier, { T: 0.42, down: 0.38, speed: WALK, heel: 20, toe: 48, lift: 1.7, back: 1.7, wide: 3.5, out: 9 },
+  { low: 0.12, lean: -4, chest: 0, nod: 1.8, look: 3, roll: 9, sway: 1.4, yaw: 9, sink: 0.75, bob: 0.4, arm: 24, reach: 4, bend: 14, open: 7, hose: 5, wind: 0.12 }, 4);
+const run = tier => walking(tier, { T: 0.36, down: 0.33, speed: RUN, heel: 14, toe: 54, lift: 2.4, back: 2.2, wide: 3.2, out: 6 },
+  { low: 0.12, lean: -10, chest: -3, nod: 2.4, look: 10, roll: 8, sway: 1.1, yaw: 13, sink: 0.8, bob: 0.65, arm: 40, reach: 8, bend: 34, open: 9, hose: 8, wind: 0.42 }, 4);
 
 // ---- in flight, in a wind from the way it goes
 /** A pose in flight, legs hung free: { body, chest, helm, arms, legs: { thigh_l, ... } }. */
