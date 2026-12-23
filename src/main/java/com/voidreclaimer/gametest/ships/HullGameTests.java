@@ -13,6 +13,7 @@ import dev.ryanhcode.sable.physics.config.block_properties.PhysicsBlockPropertyH
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -543,6 +544,44 @@ public class HullGameTests {
                 var told = run.get(0).getUpdateTag(level.registryAccess());
                 helper.assertTrue(stored.get(0) > 0 && told.getInt("energy") == stored.get(0), "the client is not told the plate's charge: " + told + ", it holds " + stored.get(0));
                 BlockPos.betweenClosed(start, gap).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A wired plate gives each lamp it touches an equal share (the owner's Build it on n1222z-idea-wired-plate-shares): with too little for
+     * all of them, five lamps round one plate each get a fifth, and every one shines. The one below took it all before, and the rest were dark.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aWiredPlateGivesEachLampItTouchesAnEqualShare(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_794_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos.betweenClosed(at.offset(-2, -2, -2), at.offset(2, 2, 2)).forEach(p -> level.removeBlock(p, false));
+            level.setBlock(at, ModBlocks.WIRED_HULL_PLATE.get().defaultBlockState(), 3);
+            List<com.voidreclaimer.hull.ShipLightBlockEntity> lamps = new ArrayList<>();
+            for (Direction side : Direction.values()) {
+                if (side != Direction.WEST) {
+                    level.setBlock(at.relative(side), ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
+                    lamps.add((com.voidreclaimer.hull.ShipLightBlockEntity) level.getBlockEntity(at.relative(side)));
+                }
+            }
+            var plate = (com.voidreclaimer.hull.WiredPlateBlockEntity) level.getBlockEntity(at);
+            // A lamp burns 1 FE a tick, so 80 each outlasts the wait.
+            int given = 400;
+            helper.assertTrue(plate.energy().receiveEnergy(given, false) == given, "the plate has no room for " + given);
+            helper.runAfterDelay(20, () -> {
+                List<Integer> held = lamps.stream().map(com.voidreclaimer.hull.ShipLightBlockEntity::storedEnergy).toList();
+                int most = held.stream().mapToInt(Integer::intValue).max().orElse(0);
+                int least = held.stream().mapToInt(Integer::intValue).min().orElse(0);
+                int burnt = 20;
+                helper.assertTrue(plate.storedEnergy() == 0, "the plate keeps " + plate.storedEnergy() + " from its lamps: " + held);
+                // Each light burns in steps, on a tick of its own, so two may differ by one step's burning.
+                int step = com.voidreclaimer.hull.LightPower.STEP;
+                helper.assertTrue(most - least <= step && least >= given / 5 - burnt - step && most <= given / 5, "five lamps should share " + given + " evenly: " + held);
+                helper.assertTrue(lamps.stream().allMatch(com.voidreclaimer.hull.ShipLightBlockEntity::isLit), "each of them should shine: " + held);
+                BlockPos.betweenClosed(at.offset(-2, -2, -2), at.offset(2, 2, 2)).forEach(p -> level.removeBlock(p, false));
                 helper.succeed();
             });
         });

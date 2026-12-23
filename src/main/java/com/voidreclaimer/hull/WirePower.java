@@ -51,6 +51,36 @@ public final class WirePower {
     }
 
     /**
+     * What a plate holding {@code stored} hands each of several neighbours at once, the {@code i}th of which would take {@code wants[i]} now: the
+     * same to each, and what one has no room for goes to the others in equal parts (the owner's Build it on n1222z-idea-wired-plate-shares:
+     * one light filled up before the next got any). At most {@code rate} to each. The last few units, too few to go round, go one each from
+     * the {@code turn}th on, so that a trickle reaches every one in time.
+     */
+    public static int[] shares(int stored, int rate, int[] wants, int turn) {
+        int[] given = new int[wants.length];
+        int left = Math.max(0, stored);
+        while (left > 0) {
+            int open = 0;
+            for (int i = 0; i < wants.length; i++) {
+                open += given[i] < Math.min(rate, wants[i]) ? 1 : 0;
+            }
+            if (open == 0) {
+                break;
+            }
+            int each = left / open;
+            for (int n = 0; n < wants.length && left > 0; n++) {
+                int i = Math.floorMod(turn + n, wants.length);
+                int more = Math.min(Math.min(rate, wants[i]) - given[i], Math.max(1, each));
+                if (more > 0) {
+                    given[i] += more;
+                    left -= more;
+                }
+            }
+        }
+        return given;
+    }
+
+    /**
      * What a plate with room for {@code room} more asks of a neighbour that offers power (the owner's answer of 2026-11-16, "a run also pulls
      * from a neighbour that offers energy, at the rate it passes it on"): all its room, at most {@code rate} a step, the rate it hands on at.
      */

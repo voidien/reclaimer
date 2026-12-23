@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
- * A wired hull plate's power: Forge Energy from any side into a small buffer, evened out with the wired plates it touches and handed to
- * anything else it touches that takes power, in steps of {@link WirePower#STEP} ticks. Nothing can be taken out of it but by another
+ * A wired hull plate's power: Forge Energy from any side into a small buffer, evened out with the wired plates it touches and handed in
+ * equal shares to whatever else it touches that takes power, in steps of {@link WirePower#STEP} ticks. Nothing can be taken out of it but by another
  * plate, so it carries power and never drains a machine: feed it from a cable or from a block that pushes power out, or put it beside a
  * generator, which it pulls from (below). A Hull Battery evens out with it by how full each is ({@link SharedCharge}), so a battery on a run
  * both feeds it and is charged from it, and never trades the same power back. Another mod's battery, which both gives and takes, is handed
@@ -94,8 +94,8 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
     }
 
     /**
-     * Hands power on: evens out with each touching plate, gives each neighbour that takes power what it will take, and then evens out with
-     * each touching Hull Battery by how full each is. The batteries come last, whatever side they are on, so an empty one on a run takes
+     * Hands power on: evens out with each touching plate, gives the neighbours that take power an equal share each of what it has
+     * ({@link WirePower#shares}), and then evens out with each touching Hull Battery by how full each is. The batteries come last, whatever side they are on, so an empty one on a run takes
      * only what the run's plates and lamps leave and never starves the plates past it. A side's energy handle comes from {@link #neighbours},
      * kept between steps and built afresh every few seconds ({@link com.voidreclaimer.energy.NeighbourEnergy}), but for a side with no
      * block entity, which is looked up straight: cheap, and the cache cost more than it saved there (2026-12-01, {@code energy-capcache}).
@@ -104,6 +104,8 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
         int rate = energyPerStep();
         pull(level, pos, rate);
         SharedCharge[] batteries = null;
+        IEnergyStorage[] takers = null;
+        int taking = 0;
         for (Direction direction : Direction.values()) {
             if (stored <= 0) {
                 return;
@@ -133,11 +135,22 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
             }
             IEnergyStorage target = neighbours.get(direction, there == null);
             if (target != null && target.canReceive()) {
-                int taken = target.receiveEnergy(WirePower.offer(stored, rate), false);
-                if (taken > 0) {
-                    stored -= taken;
-                    setChanged();
+                if (takers == null) {
+                    takers = new IEnergyStorage[Direction.values().length];
                 }
+                takers[taking++] = target;
+            }
+        }
+        if (taking == 1) {
+            hand(takers[0], WirePower.offer(stored, rate));
+        } else if (taking > 1) {
+            int[] wants = new int[taking];
+            for (int i = 0; i < taking; i++) {
+                wants[i] = takers[i].receiveEnergy(rate, true);
+            }
+            int[] shares = WirePower.shares(stored, rate, wants, (int) (level.getGameTime() / WirePower.STEP % taking));
+            for (int i = 0; i < taking; i++) {
+                hand(takers[i], shares[i]);
             }
         }
         if (batteries != null) {
@@ -146,6 +159,14 @@ public class WiredPlateBlockEntity extends BlockEntity implements com.simibubi.c
                     SharedCharge.even(this, battery, rate);
                 }
             }
+        }
+    }
+
+    private void hand(IEnergyStorage taker, int offer) {
+        int taken = offer <= 0 ? 0 : taker.receiveEnergy(offer, false);
+        if (taken > 0) {
+            stored = Math.max(0, stored - taken);
+            setChanged();
         }
     }
 
