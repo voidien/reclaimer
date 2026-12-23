@@ -1633,12 +1633,20 @@ public final class AeronauticsGameTests {
             player.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS, player.getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_SETTINGS).withDampener(false));
             var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
             dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -10), new org.joml.Vector3d());
-            Vec3[] up = new Vec3[3];
+            Vec3[] up = new Vec3[4];
+            double[] left = new double[1];
+            var inherited = ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.LivingEntityMovementExtension) player).sable$getInheritedVelocity();
             helper.startSequence().thenExecuteFor(25, () -> com.voidreclaimer.flight.ShipFrame.tick(player, true)).thenExecute(() -> {
                 player.stopRiding();
                 player.setDeltaMovement(Vec3.ZERO);
+                // Sable's own handing over of the ship's speed, before our tick or after it in the same one, does not come on top.
+                inherited.set(0.0, 0.0, -0.5);
                 com.voidreclaimer.flight.ShipFrame.tick(player, true);
                 up[0] = player.getDeltaMovement().scale(20.0);
+                left[0] = inherited.length();
+                inherited.set(0.0, 0.0, -0.5);
+                com.voidreclaimer.flight.ThrusterFlight.travel(player);
+                up[3] = player.getDeltaMovement().scale(20.0);
                 player.setDeltaMovement(Vec3.ZERO);
                 com.voidreclaimer.flight.ShipFrame.serverMoved(player, false, false, false);
                 up[1] = player.getDeltaMovement().scale(20.0);
@@ -1653,6 +1661,8 @@ public final class AeronauticsGameTests {
                 TestPlayers.remove(player);
                 removeShip(server, space, pos);
                 helper.assertTrue(up[0].z < -5.0, "getting up from a ship at 10 b/s leaves the pilot at " + up[0] + " b/s");
+                helper.assertTrue(left[0] == 0.0, "Sable's inherited speed is still there after the pilot was given the ship's: " + left[0]);
+                helper.assertTrue(up[3].distanceTo(up[0]) < 0.5, "with Sable's inherited speed on top the pilot goes " + up[3] + " b/s, not the ship's " + up[0]);
                 helper.assertTrue(up[1].distanceTo(up[0]) < 0.01, "the teleport after it leaves the pilot at " + up[1] + " b/s, not " + up[0]);
                 helper.assertTrue(off.distanceTo(up[2]) < 1.5, "two seconds on the pilot is " + off + " from the ship's middle, not " + up[2]);
                 helper.succeed();
