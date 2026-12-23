@@ -4,7 +4,9 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.ships.RemovalPaths.Path;
 import com.voidreclaimer.gametest.ships.RemovalPaths.Subject;
 import com.voidreclaimer.registry.ModBlocks;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -13,9 +15,12 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * Item-holding blocks taken through every removal by one call ({@link RemovalPaths}): each item they held ends up exactly once, wherever it
@@ -104,6 +109,48 @@ public final class RemovalPathsGameTests {
                 }
                 StationRigs.remove(level.getServer(), level, pos, name);
                 helper.assertTrue("true 15".equals(aboard), "aboard, its pieces are as they were, and its light is: " + aboard);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * What goes by the way you look goes by it as the ship lies: with the station turned a quarter, a look north in the world is a look east
+     * aboard, so a carver's row across the deck runs north and south there, and a plate reshaped to a slope rises east.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aLookAboardATurnedStationIsTheStationsOwn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_778_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            var level = com.voidreclaimer.gametest.TestPlayers.deepSpace(helper);
+            String name = "Turned deck";
+            var plate = ModBlocks.HULL.get("hull_plating").block().get();
+            var said = StationRigs.anchorStation(level.getServer(), level, pos, name, StationRigs.DECK,
+                    (space, deck) -> space.setBlock(deck.above(), plate.defaultBlockState(), 3));
+            helper.assertTrue(said == com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED, "assembly said " + said);
+            var ship = com.voidreclaimer.ship.Ships.shipAt(level, StationRigs.anchorOf(level, name).getBlockPos());
+            RigidBodyHandle.of(ship).teleport(new Vector3d(ship.logicalPose().position()), new Quaterniond().rotateY(Math.PI / 2));
+            helper.runAfterDelay(5, () -> {
+                BlockPos aboard = null;
+                for (BlockPos p : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
+                    aboard = level.getBlockState(p).is(plate) ? p.immutable() : aboard;
+                }
+                var aim = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atBottomCenterOf(aboard).add(0.1, 1, 0.1), Direction.UP, aboard, false);
+                var eye = ship.logicalPose().transformPosition(aim.getLocation());
+                var player = com.voidreclaimer.gametest.TestPlayers.survivalInDeepSpace(helper, eye.x, eye.y, eye.z + 2);
+                player.setYRot(180);
+                player.setYHeadRot(180);
+                var row = com.voidreclaimer.hull.Carver.cut(player, aim, com.voidreclaimer.hull.CarveBrush.ROW);
+                String runs = "x " + row.places().stream().map(piece -> piece % 4).distinct().count();
+                player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(plate));
+                boolean reshaped = com.voidreclaimer.hull.Reshape.at(player, aim, com.voidreclaimer.hull.PlateShape.SLOPE);
+                BlockState now = level.getBlockState(aboard);
+                Direction rises = reshaped ? now.getValue(com.voidreclaimer.hull.ShapedBlock.FACING) : null;
+                Direction worldLook = player.getDirection();
+                player.discard();
+                StationRigs.remove(level.getServer(), level, pos, name);
+                helper.assertTrue(worldLook == Direction.NORTH && rises == Direction.EAST, "looking " + worldLook + " in the world, the slope rises " + rises + " aboard");
+                helper.assertTrue(row.places().cardinality() == 4 && "x 1".equals(runs), "the row of " + row.places() + " takes this many places across: " + runs);
                 helper.succeed();
             });
         });

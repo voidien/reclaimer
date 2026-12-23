@@ -278,6 +278,13 @@ public final class ModTags {
     /** Blocks a Cover Frame never takes, though they are whole and plain. None of ours; a pack adds its own. */
     public static final TagKey<net.minecraft.world.level.block.Block> COVER_FRAME_REFUSED =
             net.minecraft.tags.BlockTags.create(VoidReclaimer.id("cover_frame/refused"));
+    /**
+     * Blocks a Plate Carver never cuts where they stand ({@code hull/Carver}), though they are whole and plain: its cut gives the block itself,
+     * so rock that needs a drill, ores, what needs a diamond pickaxe and what is never got by breaking it are here. As a block in hand to fill
+     * with, any whole block goes.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> PLATE_CARVER_REFUSED =
+            net.minecraft.tags.BlockTags.create(VoidReclaimer.id("plate_carver/refused"));
 
     private ModTags() {}
 }

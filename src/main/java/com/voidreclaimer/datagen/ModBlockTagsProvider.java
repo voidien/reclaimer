@@ -9,6 +9,7 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.data.BlockTagsProvider;
@@ -75,6 +76,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         });
         tag(com.voidreclaimer.registry.ModTags.COVER_FRAME_ALLOWED).add(ModBlocks.HULL_LAMP.get(), ModBlocks.WIRED_HULL_PLATE.get());
         tag(com.voidreclaimer.registry.ModTags.COVER_FRAME_REFUSED);
+        tag(com.voidreclaimer.registry.ModTags.PLATE_CARVER_REFUSED).addTag(com.voidreclaimer.registry.ModTags.NEEDS_DRILL).addTag(net.neoforged.neoforge.common.Tags.Blocks.ORES)
+                .addTag(net.minecraft.tags.BlockTags.NEEDS_DIAMOND_TOOL).addTag(ModBlocks.HEAVY_SALVAGE).addTag(ModBlocks.RELIC_PROPS).add(Blocks.BUDDING_AMETHYST, Blocks.REINFORCED_DEEPSLATE, Blocks.INFESTED_STONE, Blocks.INFESTED_COBBLESTONE,
+                        Blocks.INFESTED_STONE_BRICKS, Blocks.INFESTED_CRACKED_STONE_BRICKS, Blocks.INFESTED_MOSSY_STONE_BRICKS, Blocks.INFESTED_CHISELED_STONE_BRICKS, Blocks.INFESTED_DEEPSLATE);
         ModBlocks.HULL.values().forEach(set -> {
             tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get(), set.shaped().get());
             tag(net.minecraft.tags.BlockTags.SLABS).add(set.slab().get());
@@ -99,16 +103,16 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.AIRSHIP_PROPELLER.get(), ModBlocks.BIO_ENGINE.get());
         // Earth's own ground, as it was made and as it heals; never anything a player puts down there.
         tag(ModBlocks.VILLAGE_CLEARS).addTag(net.minecraft.tags.BlockTags.DIRT).addTag(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD)
-                .addTag(net.minecraft.tags.BlockTags.SAND).add(net.minecraft.world.level.block.Blocks.GRAVEL, ModBlocks.ASHEN_SLAG.get());
+                .addTag(net.minecraft.tags.BlockTags.SAND).add(Blocks.GRAVEL, ModBlocks.ASHEN_SLAG.get());
         tag(com.voidreclaimer.registry.ModTags.NEEDS_DRILL).addTag(ModBlocks.ASTEROID_BLOCKS).add(ModBlocks.DENSE_CORE.get());
         // What Mag Boots hold to (held bodies plan step 4.1; the owner's answer of 2026-11-10: hull, metal, Create's casings, wrecks; not rock or ice).
         var magnetic = tag(com.voidreclaimer.registry.ModTags.MAGNETIC).addTag(com.voidreclaimer.registry.ModTags.HULL_PLATING)
                 .add(ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get(), ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(),
                         ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get())
                 .add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.PORTAL_FRAME.get())
-                .add(net.minecraft.world.level.block.Blocks.IRON_BLOCK,
-                        net.minecraft.world.level.block.Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE, net.minecraft.world.level.block.Blocks.ANVIL,
-                        net.minecraft.world.level.block.Blocks.NETHERITE_BLOCK);
+                .add(Blocks.IRON_BLOCK,
+                        Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE, Blocks.ANVIL,
+                        Blocks.NETHERITE_BLOCK);
         // The owner's answer of 2026-11-10: our own windows and lights too, whose recipes have hull plating in them (no other mod's glass).
         // The owner's answer of 2026-11-11 (the running page): no trapdoors, not the Hull Door and not our Scaffold.
         magnetic.add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_SHAPED.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.JUMP_DRIVE.get());
@@ -147,7 +151,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.FAR_SCREENS).add(ModBlocks.FABRICATOR.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
                 ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.DATA_MONOLITH.get());
         // Vanilla's rod takes a Thunderstorm's strikes, on the ground and aboard a ship (earth/Lightning).
-        tag(ModBlocks.LIGHTNING_RODS).add(net.minecraft.world.level.block.Blocks.LIGHTNING_ROD);
+        tag(ModBlocks.LIGHTNING_RODS).add(Blocks.LIGHTNING_ROD);
         // The Control Panel's grid lists every block entity but these: a hull's many small carriers (the owner's answer cp-row-filter),
         // and Create's blocks that only carry rotation and have nothing to set (the owner's answer n1203s-grid-hide-create-power), so a
         // big Create ship's power train takes none of the grid's 256 rows. A clutch, gearshift or speed controller has a setting or a
@@ -183,8 +187,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.MATTER_EXTRACTOR.get());
         // What a Lifter carries whole (the owner's answer of 2026-12-22): chests, barrels and our one-block machines. The Dust Tank and the
         // Blueprint Printer answer the same sneaking click themselves, so they are not in it.
-        tag(ModBlocks.LIFTER_CAN_CARRY).add(net.minecraft.world.level.block.Blocks.CHEST, net.minecraft.world.level.block.Blocks.TRAPPED_CHEST,
-                        net.minecraft.world.level.block.Blocks.BARREL, ModBlocks.FABRICATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.ELECTROLYZER.get(),
+        tag(ModBlocks.LIFTER_CAN_CARRY).add(Blocks.CHEST, Blocks.TRAPPED_CHEST,
+                        Blocks.BARREL, ModBlocks.FABRICATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.ELECTROLYZER.get(),
                         ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(), ModBlocks.HEATER.get(), ModBlocks.STEAM_TURBINE.get())
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));
         // What is found by its place, or is a vessel's or a station's own: never carried, whatever a pack adds above.
@@ -210,7 +214,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .add(ModBlocks.CRYSTAL_SILICATE.get(), ModBlocks.CRYSTAL_ICE.get(), ModBlocks.CRYSTAL_CARBON.get(), ModBlocks.CRYSTAL_METALLIC.get()).addTag(ModBlocks.ASTEROID_ORES).addTag(ModBlocks.RICH_ROCK);
         ModBlocks.ASTEROID_STONES.values().forEach(stone -> tag(ModBlocks.ASTEROID_BLOCKS).add(stone.get()));
         tag(ModBlocks.DRIFTING_ROCK).addTag(ModBlocks.ASTEROID_BLOCKS);
-        tag(ModBlocks.DRIFTS_ALONG).add(net.minecraft.world.level.block.Blocks.SNOW);
+        tag(ModBlocks.DRIFTS_ALONG).add(Blocks.SNOW);
         tag(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST).addTag(ModBlocks.ASTEROID_BLOCKS);
         tag(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA).add(ModBlocks.CARVED_BLOCK.get());
         // A wreck's own blocks hum with its failing electrics when touched (ambience-sounds).

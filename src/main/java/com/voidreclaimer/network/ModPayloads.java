@@ -6,7 +6,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Registers all custom payloads. Handlers run on the main thread (the registrar's default). */
 public final class ModPayloads {
     /** Bumped whenever a codec changes (the owner's cp-protocol call), so a client on an older jar is refused at login. */
-    private static final String PROTOCOL_VERSION = "22";
+    private static final String PROTOCOL_VERSION = "23";
 
     private ModPayloads() {}
 
@@ -39,6 +39,7 @@ public final class ModPayloads {
         registrar.playToServer(PilotInputPayload.TYPE, PilotInputPayload.STREAM_CODEC, PilotInputPayload::handle);
         registrar.playToServer(PilotMousePayload.TYPE, PilotMousePayload.STREAM_CODEC, PilotMousePayload::handle);
         registrar.playToServer(ToggleFlightSettingPayload.TYPE, ToggleFlightSettingPayload.STREAM_CODEC, ToggleFlightSettingPayload::handle);
+        registrar.playToServer(CarveBrushPayload.TYPE, CarveBrushPayload.STREAM_CODEC, CarveBrushPayload::handle);
         registrar.playToServer(PlateShapePayload.TYPE, PlateShapePayload.STREAM_CODEC, PlateShapePayload::handle);
         registrar.playToServer(PickDampenerFramePayload.TYPE, PickDampenerFramePayload.STREAM_CODEC, PickDampenerFramePayload::handle);
         registrar.playToServer(SensorPulsePayload.TYPE, SensorPulsePayload.STREAM_CODEC, SensorPulsePayload::handle);

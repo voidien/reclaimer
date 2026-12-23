@@ -273,6 +273,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> DUST_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.DUST_TANK);
     public static final DeferredItem<BlockItem> CARGO_RAILGUN = ITEMS.registerSimpleBlockItem(ModBlocks.CARGO_RAILGUN);
     public static final DeferredItem<BlockItem> RAILGUN_CATCHER = ITEMS.registerSimpleBlockItem(ModBlocks.RAILGUN_CATCHER);
+    /** Cuts whole blocks into pieces and puts pieces together ({@code hull/PlateCarverItem}). */
+    public static final DeferredItem<com.voidreclaimer.hull.PlateCarverItem> PLATE_CARVER = ITEMS.registerItem("plate_carver",
+            com.voidreclaimer.hull.PlateCarverItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<com.voidreclaimer.railgun.SensorCardItem> SENSOR_CARD = ITEMS.registerItem("sensor_card",
             com.voidreclaimer.railgun.SensorCardItem::new, new Item.Properties().stacksTo(1));
     /** A Launch Complex payload that carries one Railgun-Catcher link between two worlds; one a stack, since each notes its own link. */

@@ -78,7 +78,7 @@ public final class Reshape {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.plate_shape.not_in", family.block().get().getName()), true);
             return false;
         }
-        BlockState now = as(old, family, shape, aim.getDirection(), player.getDirection(), aim.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ()));
+        BlockState now = as(old, family, shape, aim.getDirection(), Turns.look(player, aim), aim.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ()));
         if (now == old) {
             return false;
         }

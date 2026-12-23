@@ -1630,6 +1630,21 @@ public final class TestEventListeners {
         }
     }
 
+    /** A player with this tag cuts and fills nothing with a Plate Carver ({@code CarveEvent}), as an addon could refuse one. */
+    public static final String REFUSE_CARVE = "vr_test_refuse_carve";
+    /** A player with this tag has the block broken as it is about to be cut or filled, and the cut not refused. */
+    public static final String BREAK_CARVE = "vr_test_break_carve";
+
+    @SubscribeEvent
+    static void refuseCarve(com.voidreclaimer.api.event.CarveEvent event) {
+        if (event.getPlayer().getTags().contains(REFUSE_CARVE)) {
+            event.setCanceled(true);
+        }
+        if (event.getPlayer().getTags().contains(BREAK_CARVE)) {
+            event.getLevel().destroyBlock(event.getPos(), false);
+        }
+    }
+
     /** A player with this tag has every setting write cancelled ({@code ControlSettingEvent}'s Pre of each kind), as an addon could refuse one. */
     public static final String CANCEL_SETTING = "vr_test_cancel_setting";
     /**

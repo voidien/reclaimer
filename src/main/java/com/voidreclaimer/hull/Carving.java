@@ -3,6 +3,7 @@ package com.voidreclaimer.hull;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.voidreclaimer.VoidReclaimer;
 import io.netty.buffer.ByteBuf;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -14,10 +15,12 @@ import java.util.Optional;
 import java.util.function.IntPredicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -37,6 +40,9 @@ public final class Carving {
     /** The pieces of a half cube: half the block's width, height and depth. */
     private static final int HALF_CUBE = PIECES / 8;
 
+    /** What a piece is called that was saved with no name that can be read. */
+    private static final ResourceLocation GONE = VoidReclaimer.id("unknown");
+
     /**
      * One block pieces are cut from, in the state they show. One whose block is gone with its mod has no {@code state}, and is kept as saved
      * (extensibility rule 9).
@@ -52,6 +58,12 @@ public final class Carving {
             BlockState state = BlockState.CODEC.parse(NbtOps.INSTANCE, saved).result().filter(s -> !s.isAir() && !wearsAnother(s)).orElse(null);
             // Written anew when it can be read: one saved before its block had a property it has now is the same material as one cut today.
             return state == null ? new Material(null, saved) : of(state);
+        }
+
+        /** The id of its block, also of one that is gone. */
+        public ResourceLocation id() {
+            ResourceLocation id = state != null ? BuiltInRegistries.BLOCK.getKey(state.getBlock()) : ResourceLocation.tryParse(saved.getString("Name"));
+            return id == null ? GONE : id;
         }
 
         /** A block that looks like others by where it stands is no material: here it would ask itself what it looks like, without end. */

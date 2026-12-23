@@ -86,6 +86,11 @@ public final class PlateShapeGhost {
         PlateShape shape = ShapedBlock.shape(state);
         float[] edges = EDGES.computeIfAbsent((shape.ordinal() * 4 + state.getValue(ShapedBlock.FACING).get2DDataValue()) * 2 + state.getValue(ShapedBlock.HALF).ordinal(),
                 key -> PlateShape.edges(shape.sides(state.getValue(ShapedBlock.FACING), state.getValue(ShapedBlock.HALF))));
+        outline(event, mc, pos, edges, RED, GREEN, BLUE);
+    }
+
+    /** Draws {@code edges} (six numbers each, 0 to 1 within the block) round the place {@code pos}. */
+    static void outline(RenderLevelStageEvent event, Minecraft mc, BlockPos pos, float[] edges, float red, float green, float blue) {
         Vec3 eye = event.getCamera().getPosition();
         PoseStack poses = event.getPoseStack();
         poses.pushPose();
@@ -109,7 +114,7 @@ public final class PlateShapeGhost {
             float dz = edges[i + 5] - edges[i + 2];
             float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             for (int end = 0; end < 6; end += 3) {
-                lines.addVertex(last, edges[i + end] - 0.5f, edges[i + end + 1] - 0.5f, edges[i + end + 2] - 0.5f).setColor(RED, GREEN, BLUE, ALPHA)
+                lines.addVertex(last, edges[i + end] - 0.5f, edges[i + end + 1] - 0.5f, edges[i + end + 2] - 0.5f).setColor(red, green, blue, ALPHA)
                         .setNormal(last, dx / length, dy / length, dz / length);
             }
         }

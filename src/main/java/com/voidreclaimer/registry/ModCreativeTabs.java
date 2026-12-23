@@ -190,6 +190,7 @@ public final class ModCreativeTabs {
                 ModItems.ASTEROID_STONES.values().forEach(item -> output.accept(item.get()));
                 ModItems.HULL.values().forEach(item -> output.accept(item.get()));
                 ModItems.COVER_FRAMES.values().forEach(item -> output.accept(item.get()));
+                output.accept(ModItems.PLATE_CARVER.get());
                 output.accept(ModItems.VIEWPORT.get());
                 output.accept(ModItems.VIEWPORT_PANE.get());
                 output.accept(ModItems.DECK_GRATING.get());

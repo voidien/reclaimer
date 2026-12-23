@@ -190,5 +190,14 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<com.voidreclaimer.hull.Carving>> CARVING = COMPONENTS.registerComponentType("carving",
             builder -> builder.persistent(com.voidreclaimer.hull.Carving.CODEC).networkSynchronized(com.voidreclaimer.hull.Carving.STREAM_CODEC).cacheEncoding());
 
+    /** How much a Plate Carver cuts at a click ({@code hull/CarveBrush}); absent is one piece. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.hull.CarveBrush>> CARVE_BRUSH = COMPONENTS.registerComponentType("carve_brush",
+            builder -> builder.persistent(com.voidreclaimer.hull.CarveBrush.CODEC)
+                    .networkSynchronized(net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs.enumCodec(com.voidreclaimer.hull.CarveBrush.class)));
+
+    /** The cut pieces a Plate Carver holds ({@code hull/CarverPieces}); absent is none. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.hull.CarverPieces>> CARVER_PIECES = COMPONENTS.registerComponentType("carver_pieces",
+            builder -> builder.persistent(com.voidreclaimer.hull.CarverPieces.CODEC).networkSynchronized(com.voidreclaimer.hull.CarverPieces.STREAM_CODEC).cacheEncoding());
+
     private ModDataComponents() {}
 }

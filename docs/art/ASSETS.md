@@ -85,7 +85,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 78 | 64 | 0 | 12 | 2 | 0 | 0 |
+| Tools & modules | 79 | 65 | 0 | 12 | 2 | 0 | 0 |
 | Body sections | 30 | 14 | 0 | 16 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
@@ -100,7 +100,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Entity and block models (GeckoLib) | 22 | 0 | 0 | 0 | 0 | 4 | 18 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
-### Tools & modules (78)
+### Tools & modules (79)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -143,6 +143,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | minds_eye | `item/minds_eye.png` | 16x16 | no | placeholder | a single round dark lens in a brass ring, a faint blue point at its centre |  |
 | seed_vault | `item/seed_vault.png` | 16x16 | no | placeholder | a sealed frosted steel canister with a small green seedling stamped on it |  |
 | sensor_card | `item/sensor_card.png` | 16x16 | no | placeholder | a flat dark card with a cyan circuit line and a brass contact strip |  |
+| plate_carver | `item/plate_carver.png` | 16x16 | no | placeholder | a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge | Placeholder: made in code (tools/art/plates/make_plates.py). |
 | feed_card | `item/feed_card.png` | 16x16 | no | placeholder | a flat dark card with a small camera lens printed on it and a brass contact strip | Placeholder: the Sensor Card texture copied. |
 | probe_casing | `item/probe_casing.png` | 16x16 | no | placeholder | a narrow dark capsule shell with fins, empty |  |
 | launcher_coil | `item/launcher_coil.png` | 16x16 | no | placeholder | a heavy ring of copper windings on a dark core |  |
