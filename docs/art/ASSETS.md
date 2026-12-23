@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 25 | 0 | 11 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 7 | 0 | 1 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 6 | 0 | 1 |
-| Blocks | 226 | 0 | 0 | 2 | 24 | 0 | 200 |
+| Blocks | 226 | 0 | 0 | 2 | 6 | 0 | 218 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -323,25 +323,25 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | blueprint_printer_side | `block/blueprint_printer_side.png` | 16x16 | no | made in code | steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets |  |
 | blueprint_printer_top | `block/blueprint_printer_top.png` | 16x16 | no | made in code | blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines |  |
 | dust_tank | `block/dust_tank.png` | 16x16 | no | made in code | riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it |  |
-| light_alloy_plating | `block/light_alloy_plating.png` | 16x16 | yes | RD art (plate script) | smooth pale silver plate, a thin dark seam around its edge |  |
-| hull_plating | `block/hull_plating.png` | 16x16 | yes | RD art (plate script) | medium grey riveted steel plate, soft darker blotches, a thin dark seam around its edge and a rivet in each corner |  |
-| armored_plating | `block/armored_plating.png` | 16x16 | yes | RD art (plate script) | thick dark iron plate with a raised edge and bolts, a thin copper band across the middle |  |
-| plum_hull_plating | `block/plum_hull_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted plum |  |
-| cyan_hull_plating | `block/cyan_hull_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted teal |  |
-| pale_hull_plating | `block/pale_hull_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted warm white |  |
-| dark_hull_plating | `block/dark_hull_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted near-black |  |
-| hazard_plating | `block/hazard_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted in slanting yellow and black stripes |  |
+| light_alloy_plating | `block/light_alloy_plating.png` | 16x16 | yes | made in code | smooth pale silver plate, a thin dark seam around its edge |  |
+| hull_plating | `block/hull_plating.png` | 16x16 | yes | made in code | medium grey riveted steel plate, soft darker blotches, a thin dark seam around its edge and a rivet in each corner |  |
+| armored_plating | `block/armored_plating.png` | 16x16 | yes | made in code | thick dark iron plate with a raised edge and bolts, a thin copper band across the middle |  |
+| plum_hull_plating | `block/plum_hull_plating.png` | 16x16 | yes | made in code | the Hull Plate painted plum |  |
+| cyan_hull_plating | `block/cyan_hull_plating.png` | 16x16 | yes | made in code | the Hull Plate painted teal |  |
+| pale_hull_plating | `block/pale_hull_plating.png` | 16x16 | yes | made in code | the Hull Plate painted warm white |  |
+| dark_hull_plating | `block/dark_hull_plating.png` | 16x16 | yes | made in code | the Hull Plate painted near-black |  |
+| hazard_plating | `block/hazard_plating.png` | 16x16 | yes | made in code | the Hull Plate painted in slanting yellow and black stripes |  |
 | steel_hull_plating | `block/steel_hull_plating.png` | 16x16 | yes | made in code | broad plain blue-grey steel with a crisp bevel and a bolt near each corner | Made in code: tools/art/plates/looks.py. |
 | freighter_hull_plating | `block/freighter_hull_plating.png` | 16x16 | yes | made in code | old olive paint chipped to primer and rust, dark seams, stained bolts | Made in code: tools/art/plates/looks.py. |
 | brass_hull_plating | `block/brass_hull_plating.png` | 16x16 | yes | made in code | warm bronze plate with dark seams and rows of bright brass rivets | Made in code: tools/art/plates/looks.py. |
-| light_alloy_plating_sheet | `block/light_alloy_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
-| hull_plating_sheet | `block/hull_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
-| armored_plating_sheet | `block/armored_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
-| plum_hull_plating_sheet | `block/plum_hull_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
-| cyan_hull_plating_sheet | `block/cyan_hull_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
-| pale_hull_plating_sheet | `block/pale_hull_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
-| dark_hull_plating_sheet | `block/dark_hull_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
-| hazard_plating_sheet | `block/hazard_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| light_alloy_plating_sheet | `block/light_alloy_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| hull_plating_sheet | `block/hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| armored_plating_sheet | `block/armored_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| plum_hull_plating_sheet | `block/plum_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| cyan_hull_plating_sheet | `block/cyan_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| pale_hull_plating_sheet | `block/pale_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| dark_hull_plating_sheet | `block/dark_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| hazard_plating_sheet | `block/hazard_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | steel_hull_plating_sheet | `block/steel_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | freighter_hull_plating_sheet | `block/freighter_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | brass_hull_plating_sheet | `block/brass_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
@@ -373,8 +373,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | artificial_mass_lit | `block/artificial_mass_lit.png` | 16x16 | no | made in code | the same casing running: the window glows deep violet with a pale ring, as if something very heavy sits inside |  |
 | hull_lamp | `block/hull_lamp.png` | 16x16 | yes | made in code | a ship lamp, dark: steel frame with brass corner rivets around a dim plum-grey glass panel |  |
 | hull_lamp_on | `block/hull_lamp_on.png` | 16x16 | yes | made in code | the same ship lamp lit: the panel glows pale cyan-white |  |
-| wired_hull_plate | `block/wired_hull_plate.png` | 16x16 | yes | RD art (plate script) | the Hull Plate with a glowing cyan cable in a channel across the middle |  |
-| wired_hull_plate_end | `block/wired_hull_plate_end.png` | 16x16 | yes | RD art (plate script) | the Hull Plate with a round copper socket in the middle: the top and foot of the wired plate |  |
+| wired_hull_plate | `block/wired_hull_plate.png` | 16x16 | yes | made in code | the Hull Plate with a glowing cyan cable in a channel across the middle |  |
+| wired_hull_plate_end | `block/wired_hull_plate_end.png` | 16x16 | yes | made in code | the Hull Plate with a round copper socket in the middle: the top and foot of the wired plate |  |
 | wired_conduit | `block/wired_conduit.png` | 16x16 | yes | made in code | dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit |  |
 | light_cover_frame | `block/light_cover_frame.png` | 16x16 | no | made in code | an open square frame of pale light alloy round a dark well, a thin cross brace and a small copper hub in the middle: a bare frame that waits for a cover |  |
 | cover_frame | `block/cover_frame.png` | 16x16 | no | made in code | the same open frame in the Hull Plate's steel |  |
