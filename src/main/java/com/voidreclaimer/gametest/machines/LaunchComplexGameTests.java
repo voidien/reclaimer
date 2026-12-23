@@ -143,15 +143,15 @@ public final class LaunchComplexGameTests {
     public static void anEmptyHandAtAStationAnchorSneaksAndDoesNotDive(GameTestHelper helper) {
         var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         var anchor = ModBlocks.STATION_ANCHOR.get().defaultBlockState();
-        var hull = ModBlocks.HULL_PLATING.get().defaultBlockState();
+        var hull = ModBlocks.HULL_LAMP.get().defaultBlockState();
         var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
         player.setItemInHand(hand, net.minecraft.world.item.ItemStack.EMPTY);
         helper.assertTrue(com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, anchor), "an empty hand at a Station Anchor flies down");
-        helper.assertTrue(!com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, hull), "an empty hand at a hull plate does not fly down");
-        player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(ModBlocks.HULL_PLATING.get()));
-        helper.assertTrue(!com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, anchor), "a plate in hand at a Station Anchor does not fly down");
+        helper.assertTrue(!com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, hull), "an empty hand at a hull lamp does not fly down");
+        player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(ModBlocks.HULL_LAMP.get()));
+        helper.assertTrue(!com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, anchor), "a lamp in hand at a Station Anchor does not fly down");
         player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.PLATE_CARVER.get()));
-        helper.assertTrue(com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, hull), "a Plate Carver at a hull plate flies down");
+        helper.assertTrue(com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, hull), "a Plate Carver at a hull lamp flies down");
         helper.succeed();
     }
 
