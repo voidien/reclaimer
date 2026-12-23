@@ -32,7 +32,8 @@ echo "main:   $(git -C "$here" log --oneline -1 origin/main 2>/dev/null | cut -c
 handoff=$(git -C "$here" show origin/main:HANDOFF.md 2>/dev/null)
 ci=$(grep -m1 '^\*\*Full CI\*\*' <<< "$handoff" | sed -E 's/\*\*//g; s/ When it runs.*//' | cut -c1-140)
 # The count of game-code merges since that run, and whether a run is due or due soon, read from git (tools/ci_due.py --status).
-due=$(cd "$here" && python3 tools/ci_due.py --status origin/main 2>/dev/null)
+# VR_CI_DUE_TOOL names another program for the test: the real count reads every merge since the last full CI.
+due=$(cd "$here" && python3 "${VR_CI_DUE_TOOL:-tools/ci_due.py}" --status origin/main 2>/dev/null)
 echo "CI:     ${ci:-no Full CI line in HANDOFF.md} | ${due:-not counted}"
 # The full CI runs on the GitHub mirror (the owner, 2026-12-09): main's last finished run there, RED when it failed (tools/ci_gh.py).
 gh_line=$(cd "$here" && timeout 30 python3 tools/ci_gh.py --status 2>/dev/null)

@@ -21,10 +21,14 @@ import unittest
 SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'stretch-status.sh')
 
 
-def status(lock, ci_tree=None, fault_file=None, proc_locks=None, summaries_tool=None, summaries_wait=None):
+def status(lock, ci_tree=None, fault_file=None, proc_locks=None, summaries_tool=None, summaries_wait=None, count=False):
     env = {k: v for k, v in os.environ.items() if k not in ('VR_HEAVY_JOBLOG', 'VR_HEAVY_JOBLOG_LINES')}
     # The real collector takes seconds: a test that is not about the summaries line points it at no file.
     env.update(VR_HEAVY_LOCK=lock, VR_STATUS_NO_FETCH='1', VR_SUMMARIES_TOOL=summaries_tool or '/nonexistent/summaries.py')
+    # So does the count of merges, more with each merge since the last full CI: 19 runs of it went past the CI job's 40 minutes on
+    # 2026-12-23. Only the test of its line asks for it.
+    if not count:
+        env['VR_CI_DUE_TOOL'] = '/nonexistent/ci_due.py'
     if summaries_wait is not None:
         env['VR_SUMMARIES_WAIT'] = str(summaries_wait)
     if proc_locks is not None:
@@ -52,7 +56,8 @@ def ci_tree_with(last):
 class StretchStatus(unittest.TestCase):
     def test_it_names_main_the_count_and_this_worktree(self):
         with tempfile.NamedTemporaryFile() as lock:
-            out = status(lock.name)
+            out = status(lock.name, count=True)
+            self.assertIn(' | not counted', status(lock.name))
         self.assertRegex(out, r'(?m)^main:   [0-9a-f]{7,} ')
         self.assertRegex(out, r'(?m)^CI:     .*\| Full CI: (not due|due soon|due now|overdue): ')
         here = os.path.basename(subprocess.run(['git', 'rev-parse', '--show-toplevel'], cwd=os.path.dirname(SCRIPT),
