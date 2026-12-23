@@ -7,7 +7,7 @@
 - Seen to fail: nine faults, all caught: the Ion Drive from the Mech up, the Uplink from the Colossus up, an unknown size answered OK (the GameTest and `ModuleSizeTest`), a size of the same rank refused, the refusal without its line, the start-up check without the modules, the Uplink Module not seen as a seat, and `tools/progression.py` not knowing the Colossus.
 - Known issues: none.
 - Not seen in a client: the three descriptions and the new refusal are words in boxes that already wrap.
-- Left: the Uplink Module still opens at Starship, though a Mech can carry it from Expansion on (row n1222y-q-uplink-milestone).
+- The Uplink Module opens at Expansion since `uplink-at-expansion` (2026-12-22; row n1222y-q-uplink-milestone).
 - Left: the Progression Map page's template (`tools/progression_page.html`, "Body size") still says the Ion Drive, Uplink Module and Gyro Stabiliser need a Ship or bigger.
 - Left: the hint of `scene orbit aboard wake` when no Uplink fits (`debug/OrbitWake`) still says "try body preset @s ship"; a Mech is enough now, and that preset goes with the Frigate.
 
