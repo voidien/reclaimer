@@ -48,9 +48,9 @@ public final class LifterRestartGameTests {
         rig.player.server.saveEverything(true, true, true);
     }
 
-    /** After the crash every diamond is in the pack, or every one in a single chest. */
+    /** After the crash every diamond is in the pack, or every one in a single chest. The area is asked for well above it: it is cleared first. */
     private static void after(GameTestHelper helper, BlockPos home, boolean inThePack) {
-        TestAreas.inLoadedArea(helper, home, 2, () -> {
+        TestAreas.inLoadedArea(helper, home.above(40), 0, () -> {
             ServerPlayer player = TestPlayers.joinAs(helper, PLAYER);
             LifterRig rig = LifterRig.of(helper, player, home);
             int carried = rig.carried();

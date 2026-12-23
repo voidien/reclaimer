@@ -744,7 +744,8 @@ public final class WakerGameTests {
                 .thenExecute(() -> {
                     WreckWake.wake(space, wreck.spot().at());
                     assertLit(helper, space, wreck.lightsIn(chunk));
-                    space.setBlock(hanging(space, wreck.lightsIn(chunk)), Blocks.GLASS.defaultBlockState(), 2);
+                    // Its place left empty, as a player leaves it: where a block stands no light would be hung again anyway.
+                    space.setBlock(hanging(space, wreck.lightsIn(chunk)), Blocks.AIR.defaultBlockState(), 2);
                 })
                 .thenSucceed();
     }
@@ -767,8 +768,9 @@ public final class WakerGameTests {
                 .thenExecute(() -> {
                     List<WreckLights.Light> lights = wreck.lightsIn(chunk);
                     helper.assertTrue(space.getChunk(chunk.x, chunk.z).getData(ModAttachments.WOKEN_LIGHTS_HUNG), "the chunk forgot that its lights were hung");
-                    helper.assertTrue(lights.stream().filter(light -> space.getBlockState(light.at()).is(Blocks.GLASS)).count() == 1, "the light taken down is back, or nothing was saved");
-                    assertLit(helper, space, lights);
+                    List<WreckLights.Light> gone = lights.stream().filter(light -> space.getBlockState(light.at()).isAir()).toList();
+                    helper.assertTrue(gone.size() == 1, "of " + lights.size() + " lights one was taken down, and now " + gone + " are gone: it is back, or nothing was saved");
+                    assertLit(helper, space, lights.stream().filter(light -> !gone.contains(light)).toList());
                     space.setChunkForced(chunk.x, chunk.z, false);
                     asleep(space, wreck);
                 })

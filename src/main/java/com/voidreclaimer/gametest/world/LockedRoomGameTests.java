@@ -575,7 +575,9 @@ public final class LockedRoomGameTests {
     public static void aWokenWreckOutlivesARestartBeforeRestart(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         Found wreck = wreckWithARoom(space, WAKE_X, RESTART_Z);
-        space.setData(ModAttachments.WRECKS_AWAKE, new WrecksAwake(List.of(), List.of(UNREADABLE)));
+        asleep(space, wreck);
+        // Another test's wreck may be awake in the same level, before or after this one.
+        space.setData(ModAttachments.WRECKS_AWAKE, new WrecksAwake(space.getData(ModAttachments.WRECKS_AWAKE).regions(), List.of(UNREADABLE)));
         WreckWake.Wake wake = WreckWake.wake(space, wreck.spot().at());
         helper.assertTrue(wake.first() && wake.doors() == 0, "waking it gave " + wake);
         helper.succeed();
@@ -587,7 +589,7 @@ public final class LockedRoomGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         Found wreck = wreckWithARoom(space, WAKE_X, RESTART_Z);
         WrecksAwake loaded = space.getData(ModAttachments.WRECKS_AWAKE);
-        helper.assertTrue(loaded.equals(new WrecksAwake(WrecksAwake.NONE.with(wreck.spot().regionX(), wreck.spot().regionZ()).regions(), List.of(UNREADABLE))),
+        helper.assertTrue(loaded.has(wreck.spot().regionX(), wreck.spot().regionZ()) && loaded.unread().equals(List.of(UNREADABLE)),
                 "the woken wrecks came back as " + loaded);
         helper.assertTrue(!WreckWake.wake(space, wreck.spot().at()).first(), "it could be woken again");
         force(space, wreck.chunk(), true);
@@ -595,7 +597,8 @@ public final class LockedRoomGameTests {
                 .thenWaitUntil(() -> assertDoor(helper, space, wreck.door(), true))
                 .thenExecute(() -> {
                     force(space, wreck.chunk(), false);
-                    space.setData(ModAttachments.WRECKS_AWAKE, WrecksAwake.NONE);
+                    asleep(space, wreck);
+                    space.setData(ModAttachments.WRECKS_AWAKE, new WrecksAwake(space.getData(ModAttachments.WRECKS_AWAKE).regions(), List.of()));
                 })
                 .thenSucceed();
     }

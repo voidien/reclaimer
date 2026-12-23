@@ -170,6 +170,8 @@ public final class RestartGameTests {
                     // Charged last: its 75 ticks of running must not go on the ship's plot starting to tick, which a slow machine takes its time over.
                     .thenExecute(() -> relay.energy().receiveEnergy(RELAY_CHARGE, false))
                     .thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.link.Relays.of(space).find(relay.id()).filter(com.voidreclaimer.link.RelayList.Entry::lit).isPresent(), "the relay never reached the list"))
+                    // Beside slower tests it would run its charge out before the server stops.
+                    .thenExecute(() -> ((com.voidreclaimer.mixin.LevelChunkInvoker) space.getChunkAt(RELAY_SPOT)).void_reclaimer$removeBlockEntityTicker(RELAY_SPOT))
                     .thenSucceed();
         });
     }
