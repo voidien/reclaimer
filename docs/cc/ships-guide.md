@@ -220,6 +220,8 @@ A **Jump Drive** charges with Forge Energy; the drives aboard one vessel pool th
 `name`, `kind`, place, and aboard a vessel the `distance`, `cost` in FE (for the mass of the vessel and every hull joined to it) and a `reason` when a jump there could not start now.
 `canJump(name)` answers `true`, or `false` and why (`not_deep_space`, `no_vessel`, `unknown_place`, `spooling`, and more).
 `jump(name)` starts the spool (10 seconds); `cancel()` stops it, and nothing is paid; `getSpool()` reads it. Jumps work only in deep space.
+A jump that would take a station along is refused (`station`) unless you say so, `jump(name, {station = true})`; one of a vessel tied to a fixed block
+(`tied`) unless you say `{force = true}`, which breaks the joint as the vessel jumps.
 
 ```lua
 local drive = peripheral.find("void_reclaimer:jump_drive")

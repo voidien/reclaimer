@@ -129,6 +129,7 @@ public record JumpCheck(String player, String asked, @Nullable String vessel, bo
             case IN_PULL -> "the vessel is in a black hole's pull: " + yes(facts.inPull());
             case TARGET_IN_PULL -> "the place is in a black hole's pull: " + yes(facts.targetInPull());
             case NOT_CHARGED -> "the drives hold " + facts.stored() + " FE, a jump costs " + cost(facts.cost());
+            case STATION -> "a station would go along, or is the vessel (a pilot is asked first): " + yes(facts.station());
             default -> throw new IllegalArgumentException(rule + " is no rule of a jump's start");
         };
     }

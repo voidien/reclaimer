@@ -50,7 +50,8 @@ public final class JumpList {
      * @param kind     its kind: {@link #MARK}, or a known place's kind, such as {@code void_reclaimer:relay}
      * @param distance blocks from the vessel's middle; NaN when the list is not read from a vessel
      * @param cost     FE a jump there costs now; -1 off a vessel
-     * @param reason   why a jump there could not start now, as {@link JumpRefusal#key()}; empty when it could
+     * @param reason   why a jump there could not start now, as {@link JumpRefusal#key()}; empty when it could; for the pilot at the Helm,
+     *                 {@link #ASKS} and a {@link JumpAsk.Question#key()} when choosing it asks first, with {@link #AGAIN} once it was asked
      */
     public record Row(String name, String kind, double distance, long cost, String reason) {
         public static final StreamCodec<ByteBuf, Row> STREAM_CODEC = StreamCodec.composite(
@@ -60,6 +61,16 @@ public final class JumpList {
                 ByteBufCodecs.VAR_LONG, Row::cost,
                 ByteBufCodecs.STRING_UTF8, Row::reason,
                 Row::new);
+
+        /** What {@link #reason} starts with when choosing the row asks something, rather than being refused for good. */
+        public static final String ASKS = "ask_";
+        /** What it ends with once the question was put: choosing the row again answers it. */
+        public static final String AGAIN = "_again";
+
+        /** Whether the pilot may choose it: a jump there could start now, or asks first. */
+        public boolean open() {
+            return ready() || reason.startsWith(ASKS);
+        }
 
         /** Whether a jump there could start now. */
         public boolean ready() {
@@ -110,7 +121,8 @@ public final class JumpList {
     /**
      * {@code player}'s list, read from the vessel they are aboard, or else from the one carrying the Jump Drive at {@code drive} when it
      * is within {@link #DRIVE_REACH} of their eyes; from no vessel when neither. A row a jump could start for reads {@code not_seated}
-     * unless the player sits at that vessel's Helm, since only then does a choice start it.
+     * unless the player sits at that vessel's Helm, since only then does a choice start it; and one a jump would ask about first says so to
+     * them ({@link Row#ASKS}).
      */
     public static JumpListPayload payloadFor(ServerPlayer player, @Nullable BlockPos drive) {
         ServerLevel level = player.serverLevel();
@@ -122,7 +134,9 @@ public final class JumpList {
         if (ship != null && ship.isRemoved()) {
             ship = null;
         }
-        List<Row> rows = rows(placesOf(player), Jumps.lookAt(level, ship));
+        List<Place> places = placesOf(player);
+        Jumps.Look look = Jumps.lookAt(level, ship);
+        List<Row> rows = rows(places, look);
         if (ship == null) {
             return new JumpListPayload(rows, false, JumpDrives.Pool.NONE, "", 0, Optional.ofNullable(drive));
         }
@@ -131,10 +145,25 @@ public final class JumpList {
             // Only the pilot at this vessel's Helm may start a jump from the list, so a row is lit only for them.
             rows = rows.stream().map(row -> row.ready() ? new Row(row.name(), row.kind(), row.distance(), row.cost(), JumpRefusal.NOT_SEATED.key()) : row)
                     .toList();
+        } else {
+            List<Row> asking = new ArrayList<>();
+            for (int i = 0; i < rows.size(); i++) {
+                Row row = rows.get(i);
+                Place place = places.get(i);
+                asking.add(look.asks(place.dimension(), place.at()) ? new Row(row.name(), row.kind(), row.distance(), row.cost(), asks(player, row)) : row);
+            }
+            rows = asking;
         }
         Jumps.Spool spool = Jumps.spooling(ship.getUniqueId());
         return new JumpListPayload(rows, true, JumpDrives.pool(level, ship), spool == null ? "" : spool.place(),
                 spool == null ? 0 : (int) Math.min(Integer.MAX_VALUE, spool.ticksLeft(level.getGameTime())), Optional.ofNullable(drive));
+    }
+
+    /** What {@code row}, whose jump asks first, says to its pilot: the question it would put, or the one it put that waits for an answer. */
+    private static String asks(ServerPlayer pilot, Row row) {
+        JumpAsk.Pending asked = Jumps.asked(pilot, row.name());
+        return asked != null ? Row.ASKS + asked.question().key() + Row.AGAIN
+                : Row.ASKS + (row.reason().equals(JumpRefusal.TIED.key()) ? JumpAsk.Question.TIED : JumpAsk.Question.STATION).key();
     }
 
     /**
@@ -158,10 +187,16 @@ public final class JumpList {
         net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payloadFor(player, drive));
     }
 
-    /** A choice from the list: {@code player} jumps the vessel they are aboard to {@code place}, or with {@code cancel} stops its spool. */
+    /**
+     * A choice from the list: {@code player} jumps the vessel they are aboard to {@code place}, or with {@code cancel} stops its spool. When
+     * the jump asks them something first the list is sent again, so the next choice is where the last one was.
+     */
     public static void choose(ServerPlayer player, String place, boolean cancel) {
         if (!cancel) {
-            Jumps.startFor(player, place);
+            JumpRefusal refusal = Jumps.startFor(player, place);
+            if (refusal != null && Jumps.asked(player, JumpPlaces.cleanName(place)) != null) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(player, payloadFor(player, null));
+            }
             return;
         }
         ServerSubLevel ship = JumpMarks.aboard(player);

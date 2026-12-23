@@ -21,7 +21,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * The jump list (jump drive PR 5b; the Jump Drive page, "a list with distance, cost and safety"): the player's places, marks first, then
  * the places they have been near, then their own Backup Cores, each with how far it is and what a jump there costs, or why a jump there
  * could not start now. Above them the vessel's drives and their pooled charge, and its spool with a Cancel button. A ready row is a lit
- * button that starts the jump ({@link ChooseJumpPayload}); the server checks it all again. Opened from the server's answer
+ * button that starts the jump ({@link ChooseJumpPayload}), or is asked about first, when it would take a station or break a joint: the list
+ * comes again and the same row answers; the server checks it all again. Opened from the server's answer
  * ({@link JumpListPayload}), as it was then: it is not read again while open, except that a mark made or forgotten here ("Mark here", the
  * name box at the foot, and the small button by each mark; {@link MarkJumpPayload}) sends it again. Laid out as the far screens list is.
  */
@@ -77,7 +78,7 @@ public final class JumpListScreen extends Screen {
             boolean mark = JumpList.MARK.equals(row.kind());
             Button button = Button.builder(label(row), b -> choose(row)).bounds(left + 10, y, WIDTH - 20 - (mark ? FORGET_WIDTH + 4 : 0), 20)
                     .tooltip(Tooltip.create(tooltip(row))).build(KitButton::new);
-            button.active = row.ready();
+            button.active = row.open();
             addRenderableWidget(button);
             if (mark) {
                 addRenderableWidget(Button.builder(Component.literal("x"), b -> forget(row)).bounds(left + WIDTH - 10 - FORGET_WIDTH, y, FORGET_WIDTH, 20)
@@ -124,8 +125,13 @@ public final class JumpListScreen extends Screen {
     /** What the row's kind is, and the whole reason as the action bar would say it. */
     private static Component tooltip(JumpList.Row row) {
         MutableComponent out = Component.translatable(KEY + "kind", kind(row.kind()));
+        if (row.open() && !row.ready()) {
+            out.append("\n").append(Component.translatable(KEY + "fe", number(row.cost())));
+        }
         if (!row.ready()) {
-            out.append("\n").append(Component.translatable("message.void_reclaimer.jump." + row.reason()));
+            // A row that asks tells how, the same before and after its question; the others why not, as the action bar would.
+            out.append("\n").append(row.open() ? reason(row.reason().replace(JumpList.Row.AGAIN, "") + ".tooltip")
+                    : Component.translatable("message.void_reclaimer.jump." + row.reason()));
         }
         return out;
     }

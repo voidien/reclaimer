@@ -2,6 +2,7 @@ package com.voidreclaimer.ship.jump;
 
 import com.simibubi.create.content.contraptions.chassis.StickerBlockEntity;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -48,11 +49,21 @@ import org.joml.Vector3dc;
  *
  * @param hulls the vessel first, then the hulls joined to it
  * @param ropes the ropes with an end on one of them
- * @param tiedAt the block aboard of a joint that ends on something that is none of them: a block of the world, a hull that is not loaded,
- *               or one the glue is still drawing in; null when there is none. A move would stretch it over the whole way, so a jump
- *               refuses ({@link JumpRefusal#TIED})
+ * @param ties  the joints that end on something that is none of them: a block of the world, a hull that is not loaded, or one the glue is
+ *              still drawing in. A move would stretch one over the whole way, so a jump refuses ({@link JumpRefusal#TIED}) unless its
+ *              pilot chose to break it ({@link #breakTies})
  */
-public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> ropes, @Nullable BlockPos tiedAt) {
+public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> ropes, List<Tie> ties) {
+    /**
+     * A joint a jump can't take along.
+     *
+     * @param aboard  its block aboard one of the hulls
+     * @param breaks  the block that lets go of it: broken as if by hand, its item dropped, but a rope's and a docking connector's, which
+     *                stay where they are and only let go. Null when it can't be broken from here: its other end is on a hull that is not
+     *                loaded, which would come back still holding on
+     */
+    public record Tie(BlockPos aboard, @Nullable BlockPos breaks) {}
+
     /** Where a swivel bearing's plate saves its bearing's place: it has no getter for it. */
     private static final String PLATE_PARENT = "ParentPos";
     /** Where a sticker that holds a hull, or is on one and holds a block, saves its joint (Sable's), and in it the place of the block it holds. */
@@ -62,51 +73,118 @@ public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> rop
     public static JoinedHulls of(ServerLevel level, ServerSubLevel ship) {
         List<ServerSubLevel> hulls = new ArrayList<>();
         addChain(ship, hulls);
-        BlockPos stuckFast = null;
+        List<Tie> ties = new ArrayList<>();
         // Grows as it goes: a hull stuck to one of these brings its own chain, and what is stuck to that.
         for (int i = 0; i < hulls.size(); i++) {
             for (Stuck joint : stuck(level, hulls.get(i))) {
                 if (joint.other() != null) {
                     addChain(joint.other(), hulls);
-                } else if (stuckFast == null) {
-                    stuckFast = joint.aboard();
+                } else {
+                    ties.add(new Tie(joint.aboard(), joint.sticker()));
                 }
             }
         }
         Set<UUID> ids = hulls.stream().map(ServerSubLevel::getUniqueId).collect(Collectors.toSet());
         List<ServerRopeStrand> ropes = new ArrayList<>();
-        BlockPos tiedAt = stuckFast;
         for (ServerRopeStrand rope : ServerLevelRopeManager.getOrCreate(level).getAllStrands()) {
             int ends = 0;
             int ours = 0;
+            boolean fixed = true;
             BlockPos aboard = null;
             for (RopeAttachment end : rope.getAttachments()) {
                 ends++;
                 if (end.subLevelID() != null && ids.contains(end.subLevelID())) {
                     ours++;
                     aboard = end.blockAttachment();
+                } else {
+                    fixed &= end.subLevelID() == null;
                 }
             }
             if (ours > 0) {
                 ropes.add(rope);
                 if (ours < ends) {
-                    tiedAt = aboard;
+                    ties.add(new Tie(aboard, fixed ? aboard : null));
                 }
             }
         }
         for (ServerSubLevel hull : hulls) {
             for (BlockEntitySubLevelActor actor : hull.getPlot().getBlockEntityActors()) {
-                if (tiedAt == null && actor instanceof BlockEntity joint && endsElsewhere(level, actor, ids)) {
-                    tiedAt = joint.getBlockPos();
+                if (actor instanceof BlockEntity joint && endsElsewhere(level, actor, ids)) {
+                    ties.add(new Tie(joint.getBlockPos(), letsGo(level, actor)));
                 }
             }
         }
-        return new JoinedHulls(List.copyOf(hulls), List.copyOf(ropes), tiedAt);
+        return new JoinedHulls(List.copyOf(hulls), List.copyOf(ropes), List.copyOf(ties));
     }
 
-    /** Whether a joint of one of the hulls ends on something a move can't take along ({@link #tiedAt}). */
+    /** Whether a joint of one of the hulls ends on something a move can't take along ({@link #ties}). */
     public boolean tied() {
-        return tiedAt != null;
+        return !ties.isEmpty();
+    }
+
+    /** The block aboard of the first joint that ties the hulls, or null. */
+    @Nullable
+    public BlockPos tiedAt() {
+        return ties.isEmpty() ? null : ties.get(0).aboard();
+    }
+
+    /** Whether every joint that ties the hulls can be broken from here ({@link Tie#breaks}). */
+    public boolean breakable() {
+        return ties.stream().allMatch(tie -> tie.breaks() != null);
+    }
+
+    /** The blocks aboard of every joint that ties the hulls. */
+    public Set<BlockPos> tiedBlocks() {
+        return ties.stream().map(Tie::aboard).collect(Collectors.toSet());
+    }
+
+    /** Those of the hulls that are stations. */
+    public Set<UUID> stations() {
+        return hulls.stream().filter(StationAssembly::isStation).map(ServerSubLevel::getUniqueId).collect(Collectors.toSet());
+    }
+
+    /**
+     * Breaks every joint that ties the hulls and can be broken: a jump its pilot forced. Nothing is lost by it: a rope drops its coupling, a
+     * spring, a sticker, glue and a bearing drop as items, and a docking connector only lets go. Read the hulls afresh after it.
+     */
+    public void breakTies(ServerLevel level) {
+        for (Tie tie : ties) {
+            if (tie.breaks() == null) {
+                continue;
+            }
+            switch (level.getBlockEntity(tie.breaks())) {
+                case RopeStrandHolderBlockEntity holder -> holder.getBehavior().destroy();
+                case DockingConnectorBlockEntity connector -> {
+                    DockingConnectorBlockEntity other = connector.getOtherConnector();
+                    connector.unDock();
+                    if (other != null) {
+                        other.unDock();
+                    }
+                }
+                case null -> {}
+                default -> level.destroyBlock(tie.breaks(), true);
+            }
+        }
+    }
+
+    /** The block that lets go of {@code actor}'s joint, which ends on none of the hulls ({@link Tie#breaks}). */
+    @Nullable
+    private static BlockPos letsGo(ServerLevel level, BlockEntitySubLevelActor actor) {
+        return switch (actor) {
+            // Either side takes the other with it and drops the one bearing; from the bearing's, as a player would.
+            case SwivelBearingPlateBlockEntity plate -> inWorld(level, bearingOf(level, plate));
+            case SpringBlockEntity spring when spring.getPairedSpring() != null && inWorld(level, spring.getPairedSpring().getBlockPos()) != null -> spring.getBlockPos();
+            case DockingConnectorBlockEntity connector when connector.getOtherConnector() != null && inWorld(level, connector.otherConnectorPosition) != null ->
+                    connector.getBlockPos();
+            case MergingGlueBlockEntity glue -> glue.getBlockPos();
+            default -> null;
+        };
+    }
+
+    /** {@code pos} when it is a loaded block of the world, aboard no hull; else null. */
+    @Nullable
+    private static BlockPos inWorld(ServerLevel level, @Nullable BlockPos pos) {
+        return pos != null && level.isLoaded(pos) && !Ships.inPlots(level, pos) ? pos : null;
     }
 
     /** Whether {@code actor} is one of Simulated's joints whose far end is on none of the hulls {@code ids}. A rope with both ends loaded is asked of the rope itself. */
@@ -143,8 +221,8 @@ public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> rop
         }
     }
 
-    /** One end of a sticker's joint: the block {@code aboard} the hull asked of, and the hull at its other end; null for the world, or a hull that is not loaded. */
-    private record Stuck(BlockPos aboard, @Nullable ServerSubLevel other) {}
+    /** One end of a sticker's joint: the block {@code aboard} the hull asked of, the {@code sticker} itself, and the hull at its other end; null for the world, or a hull that is not loaded. */
+    private record Stuck(BlockPos aboard, BlockPos sticker, @Nullable ServerSubLevel other) {}
 
     /**
      * What Create's stickers join {@code hull} to: by one aboard it, by one aboard a hull beside it, and by one of the world's beside it. A
@@ -178,9 +256,9 @@ public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> rop
             }
             ServerSubLevel to = Ships.shipAt(level, held);
             if (on == hull && to != hull) {
-                out.add(new Stuck(block.getBlockPos(), to));
+                out.add(new Stuck(block.getBlockPos(), block.getBlockPos(), to));
             } else if (on != hull && to == hull) {
-                out.add(new Stuck(held, on));
+                out.add(new Stuck(held, block.getBlockPos(), on));
             }
         }
     }

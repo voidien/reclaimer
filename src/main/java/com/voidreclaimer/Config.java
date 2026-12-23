@@ -551,6 +551,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue JUMP_KNOWN_REACH;
     public static final ModConfigSpec.IntValue JUMP_SPOOL_TICKS;
     public static final ModConfigSpec.IntValue JUMP_FAR_END_TICKS;
+    public static final ModConfigSpec.IntValue JUMP_CONFIRM_TICKS;
     public static final ModConfigSpec.IntValue JUMP_FAR_CHUNKS;
     public static final ModConfigSpec.DoubleValue JUMP_CLEAR_REACH;
     public static final ModConfigSpec.DoubleValue JUMP_CLEAR_MARGIN;
@@ -1529,6 +1530,8 @@ public final class Config {
                 .defineInRange("spoolTicks", 200, 0, 72_000);
         JUMP_FAR_END_TICKS = BUILDER.comment("Ticks past the spool a jump waits for the far end to load and show a clear spot, before it is refused.")
                 .defineInRange("farEndTicks", 200, 0, 72_000);
+        JUMP_CONFIRM_TICKS = BUILDER.comment("Ticks a pilot has to choose the same place again, once a jump asked whether to take a station along or to break a joint tied to the world.")
+                .defineInRange("confirmTicks", 200, 20, 72_000);
         JUMP_FAR_CHUNKS = BUILDER.comment("Chunks each way round a jump's target kept loaded while it spools and just after it arrives: where a clear spot is looked for. A vessel that reaches further, with what is joined to it, keeps more, up to 8.")
                 .defineInRange("farChunks", 3, 0, 8);
         JUMP_CLEAR_REACH = BUILDER.comment("Blocks round a jump's target a clear spot is looked for, in the chunks kept loaded there; none, and the jump is refused.")

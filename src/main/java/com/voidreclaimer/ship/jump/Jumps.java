@@ -39,6 +39,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -75,7 +76,8 @@ import org.joml.Vector3dc;
  * The vessel's own drives pay, for the mass of every hull that goes (the owner's answer to {@code n1222z-q-jump-chain-price}).
  *
  * <p>Refused, before it spools and again each look while it does, by {@link JumpRules}: deep space only; a drive aboard; range; a Mag Clamp
- * or a tug holding something; a joint tied to the world; a black hole's pull at either end; the pooled charge. A spool is not saved: a restart ends it, and nothing is
+ * or a tug holding something; a joint tied to the world; a black hole's pull at either end; the pooled charge. A jump that would take a
+ * station, or break a joint tied to the world, asks its pilot first ({@link JumpAsk}). A spool is not saved: a restart ends it, and nothing is
  * paid before the jump itself. Server thread only.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -96,6 +98,8 @@ public final class Jumps {
     private static final Map<UUID, Spool> SPOOLS = new LinkedHashMap<>();
     /** The game tick each vessel whose spool was cancelled may spool again from: a spool's length after the cancel ({@link JumpRefusal#RESTING}). */
     private static final Map<UUID, Long> RESTS = new HashMap<>();
+    /** The question each pilot was last put, until it is answered or another takes its place ({@link JumpAsk}). */
+    private static final Map<UUID, JumpAsk.Pending> ASKED = new HashMap<>();
     /** The hull boxes of the vessels that arrived this tick, at their arrival: Sable may not have moved their own boxes yet. */
     private static final List<AABB> ARRIVED = new ArrayList<>();
 
@@ -112,12 +116,40 @@ public final class Jumps {
      * @param pilot     who started it, or null for a computer or the server
      * @param jumpsAt   the game tick it jumps on, once the far end is loaded and clear
      * @param givesUpAt the game tick it stops waiting for the far end
+     * @param allowed   the stations it may take and the joints it may break
      */
-    public record Spool(UUID ship, ResourceKey<Level> level, Vec3 from, Vec3 target, String place, @Nullable UUID pilot, long jumpsAt, long givesUpAt) {
+    public record Spool(UUID ship, ResourceKey<Level> level, Vec3 from, Vec3 target, String place, @Nullable UUID pilot, long jumpsAt, long givesUpAt,
+                        Allowed allowed) {
         /** Ticks to the jump from {@code now}; 0 once it waits only for the far end. */
         public long ticksLeft(long now) {
             return Math.max(0L, jumpsAt - now);
         }
+    }
+
+    /** The stations (by hull id) a jump may take, and the joints (by their block aboard) it may break: those found as it was allowed, no other. */
+    public record Allowed(Set<UUID> stations, Set<BlockPos> ties) {
+        /** What nobody was asked about: no station, no joint. */
+        public static final Allowed NONE = new Allowed(Set.of(), Set.of());
+
+        /** Whether {@code chain} is tied by a joint this does not let a jump break. */
+        boolean tied(JoinedHulls chain) {
+            return chain.ties().stream().anyMatch(tie -> tie.breaks() == null || !ties.contains(tie.aboard()));
+        }
+
+        /** Whether {@code chain} holds a station this does not let a jump take. */
+        boolean station(JoinedHulls chain) {
+            return !stations.containsAll(chain.stations());
+        }
+    }
+
+    /**
+     * What a start with no pilot to ask may do: a computer's own say.
+     *
+     * @param station take a station along
+     * @param force   break the joints that tie the vessel to the world
+     */
+    public record Say(boolean station, boolean force) {
+        public static final Say NOTHING = new Say(false, false);
     }
 
     /** The spool of {@code ship}, or null when it is not spooling. */
@@ -128,7 +160,8 @@ public final class Jumps {
 
     /**
      * Starts {@code pilot}'s jump to the place they know by {@code name} (a mark or a known place), with the vessel whose Helm they sit at:
-     * a jump is started by a seated pilot or a computer (the Jump Drive page). The pilot is told what came of it. Null when it spools.
+     * a jump is started by a seated pilot or a computer (the Jump Drive page). The pilot is told what came of it. Null when it spools;
+     * {@link JumpRefusal#TIED} or {@link JumpRefusal#STATION} also when they are asked first ({@link JumpAsk}), and choosing it again answers.
      */
     @Nullable
     public static JumpRefusal startFor(ServerPlayer pilot, String name) {
@@ -142,9 +175,30 @@ public final class Jumps {
                     : start(pilot.serverLevel(), ship, target.get().dimension(), target.get().at(), target.get().name(), pilot);
         }
         if (refusal != null) {
-            pilot.displayClientMessage(refused(refusal), true);
+            JumpAsk.Pending asked = ASKED.get(pilot.getUUID());
+            boolean puts = asked != null && (refusal == JumpRefusal.TIED || refusal == JumpRefusal.STATION);
+            pilot.displayClientMessage(puts ? question(pilot.serverLevel(), asked) : refused(refusal), true);
         }
         return refusal;
+    }
+
+    /** The question {@code pilot} was put about {@code place} and has time left to answer, or null. */
+    @Nullable
+    static JumpAsk.Pending asked(ServerPlayer pilot, String place) {
+        JumpAsk.Pending asked = ASKED.get(pilot.getUUID());
+        return asked != null && asked.subject().place().equals(place) && pilot.serverLevel().getGameTime() <= asked.until() ? asked : null;
+    }
+
+    /** {@code asked} as its pilot reads it: what ties the vessel or which station would go, and how long choosing the place again counts. */
+    private static Component question(ServerLevel level, JumpAsk.Pending asked) {
+        Component what = Component.empty();
+        if (asked.question() == JumpAsk.Question.TIED) {
+            what = level.getBlockState(asked.subject().ties().iterator().next()).getBlock().getName();
+        } else if (SubLevelContainer.getContainer(level).getSubLevel(asked.subject().stations().iterator().next()) instanceof ServerSubLevel station) {
+            what = station.getName() == null || station.getName().isBlank() ? Component.translatable("message.void_reclaimer.jump.a_station") : Component.literal(station.getName());
+        }
+        return Component.translatable("message.void_reclaimer.jump.ask_" + asked.question().key(), what,
+                (int) Math.ceil(Math.max(0L, asked.until() - level.getGameTime()) / 20.0));
     }
 
     /** The vessel whose Helm {@code pilot} sits at, or null. */
@@ -156,11 +210,19 @@ public final class Jumps {
 
     /**
      * Starts {@code ship}'s jump to {@code target} in {@code dimension}, named {@code place}: fires {@link ShipJumpEvent.Pre}, checks the
-     * rules for the target it leaves, and spools. Null when it spools; the pilot, if any, is told it spools.
+     * rules for the target it leaves, and spools. Null when it spools; the pilot, if any, is told it spools. A jump that would take a station
+     * or break a joint spools only once its pilot has answered ({@link JumpAsk}); with no pilot it is refused.
      */
     @Nullable
     public static JumpRefusal start(ServerLevel level, ServerSubLevel ship, ResourceKey<Level> dimension, Vec3 target, String place,
                                     @Nullable ServerPlayer pilot) {
+        return start(level, ship, dimension, target, place, pilot, Say.NOTHING);
+    }
+
+    /** As {@link #start(ServerLevel, ServerSubLevel, ResourceKey, Vec3, String, ServerPlayer)}, with no pilot doing what {@code say} lets it. */
+    @Nullable
+    public static JumpRefusal start(ServerLevel level, ServerSubLevel ship, ResourceKey<Level> dimension, Vec3 target, String place,
+                                    @Nullable ServerPlayer pilot, Say say) {
         if (ship.isRemoved()) {
             return JumpRefusal.NO_VESSEL;
         }
@@ -174,16 +236,37 @@ public final class Jumps {
             return JumpRefusal.CANCELLED;
         }
         Vec3 to = pre.getTarget();
-        JumpRefusal refusal = JumpRules.refusal(facts(level, ship, dimension, to, false));
-        if (refusal != null) {
-            return refusal;
-        }
+        JoinedHulls chain = JoinedHulls.of(level, ship);
+        JumpRules.Facts facts = facts(level, chain, dimension, to, false, Allowed.NONE);
         long now = level.getGameTime();
+        Allowed allowed = Allowed.NONE;
+        if (!asksOnly(facts, chain)) {
+            if (pilot != null) {
+                ASKED.remove(pilot.getUUID());
+            }
+            return JumpRules.refusal(facts);
+        }
+        if (pilot != null) {
+            JumpAsk.Subject subject = new JumpAsk.Subject(id, place, chain.hulls().stream().map(ServerSubLevel::getUniqueId).collect(Collectors.toSet()),
+                    chain.stations(), chain.tiedBlocks());
+            JumpAsk.Pending asks = JumpAsk.choose(ASKED.get(pilot.getUUID()), subject, now, Config.JUMP_CONFIRM_TICKS.get());
+            if (asks != null) {
+                ASKED.put(pilot.getUUID(), asks);
+                return asks.question() == JumpAsk.Question.TIED ? JumpRefusal.TIED : JumpRefusal.STATION;
+            }
+            ASKED.remove(pilot.getUUID());
+            allowed = new Allowed(chain.stations(), chain.tiedBlocks());
+        } else {
+            allowed = new Allowed(say.station() ? chain.stations() : Set.of(), say.force() ? chain.tiedBlocks() : Set.of());
+            JumpRefusal refusal = JumpRules.refusal(facts(level, chain, dimension, to, false, allowed));
+            if (refusal != null) {
+                return refusal;
+            }
+        }
         long jumpsAt = now + Config.JUMP_SPOOL_TICKS.get();
         Spool spool = new Spool(id, level.dimension(), from, to, place, pilot == null ? null : pilot.getUUID(), jumpsAt,
-                jumpsAt + Config.JUMP_FAR_END_TICKS.get());
+                jumpsAt + Config.JUMP_FAR_END_TICKS.get(), allowed);
         SPOOLS.put(id, spool);
-        JoinedHulls chain = JoinedHulls.of(level, ship);
         holdFarEnd(level, to, farChunks(chain));
         level.playSound(null, from.x, from.y, from.z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 4.0f, 0.6f);
         long cost = cost(chain, from.distanceTo(to));
@@ -197,17 +280,22 @@ public final class Jumps {
 
     /**
      * Starts the jump of the vessel carrying {@code drive} to the place the drive's owner knows by {@code name}: a computer's start (jump
-     * drive PR 4b), with no pilot. Null when it spools.
+     * drive PR 4b), with no pilot, doing what {@code say} lets it. Null when it spools.
      */
     @Nullable
-    public static JumpRefusal startByComputer(ServerLevel level, JumpDriveBlockEntity drive, String name) {
+    public static JumpRefusal startByComputer(ServerLevel level, JumpDriveBlockEntity drive, String name, Say say) {
         ServerSubLevel ship = Ships.shipAt(level, drive.getBlockPos());
         if (ship == null || ship.isRemoved()) {
             return JumpRefusal.NO_VESSEL;
         }
         Optional<JumpList.Place> target = JumpList.named(placesOf(level.getServer(), drive), name);
         return target.isEmpty() ? JumpRefusal.UNKNOWN_PLACE
-                : start(level, ship, target.get().dimension(), target.get().at(), target.get().name(), null);
+                : start(level, ship, target.get().dimension(), target.get().at(), target.get().name(), null, say);
+    }
+
+    /** Whether {@code facts} break no rule but those a pilot is asked about, and each joint that ties {@code chain} can be broken: true too when they break none. */
+    private static boolean asksOnly(JumpRules.Facts facts, JoinedHulls chain) {
+        return Set.of(JumpRefusal.TIED, JumpRefusal.STATION).containsAll(JumpRules.broken(facts)) && chain.breakable();
     }
 
     /**
@@ -221,6 +309,8 @@ public final class Jumps {
         @Nullable
         private final Vec3 middle;
         @Nullable
+        private final JoinedHulls chain;
+        @Nullable
         private final JumpRules.Facts here;
         /** The mass a jump from here carries: the vessel's and that of every hull joined to it. */
         private final double mass;
@@ -229,8 +319,8 @@ public final class Jumps {
             this.level = level;
             this.ship = ship == null || ship.isRemoved() ? null : ship;
             this.middle = this.ship == null ? null : middle(this.ship);
-            JoinedHulls chain = this.ship == null ? null : JoinedHulls.of(level, this.ship);
-            this.here = chain == null ? null : facts(level, chain, level.dimension(), this.middle, false);
+            this.chain = this.ship == null ? null : JoinedHulls.of(level, this.ship);
+            this.here = chain == null ? null : facts(level, chain, level.dimension(), this.middle, false, Allowed.NONE);
             this.mass = chain == null ? 0.0 : chain.mass();
         }
 
@@ -252,11 +342,30 @@ public final class Jumps {
         /** What would refuse a jump to {@code at} in {@code dimension} now; null when it could start. */
         @Nullable
         public JumpRefusal refusal(ResourceKey<Level> dimension, Vec3 at) {
+            return refusal(dimension, at, Say.NOTHING);
+        }
+
+        /** As {@link #refusal(ResourceKey, Vec3)}, for a computer that says {@code say}. */
+        @Nullable
+        public JumpRefusal refusal(ResourceKey<Level> dimension, Vec3 at, Say say) {
+            JumpRules.Facts facts = factsAt(dimension, at, say);
+            return facts == null ? JumpRefusal.NO_VESSEL : JumpRules.refusal(facts);
+        }
+
+        /** Whether a pilot who chose {@code at} now would be asked something, and could go once it is answered ({@link JumpAsk}). */
+        public boolean asks(ResourceKey<Level> dimension, Vec3 at) {
+            JumpRules.Facts facts = factsAt(dimension, at, Say.NOTHING);
+            return facts != null && (facts.tied() || facts.station()) && asksOnly(facts, chain);
+        }
+
+        @Nullable
+        private JumpRules.Facts factsAt(ResourceKey<Level> dimension, Vec3 at, Say say) {
             if (ship == null || here == null) {
-                return JumpRefusal.NO_VESSEL;
+                return null;
             }
-            return JumpRules.refusal(new JumpRules.Facts(here.deepSpace(), dimension.equals(level.dimension()), here.spooling(), here.resting(), here.behind(),
-                    here.drives(), distance(at), here.range(), here.holding(), here.tied(), here.tooLong(), here.inPull(), inPull(level, at), here.stored(), cost(at)));
+            return new JumpRules.Facts(here.deepSpace(), dimension.equals(level.dimension()), here.spooling(), here.resting(), here.behind(),
+                    here.drives(), distance(at), here.range(), here.holding(), here.tied() && !(say.force() && chain.breakable()), here.tooLong(), here.inPull(), inPull(level, at), here.stored(), cost(at),
+                    here.station() && !say.station());
         }
     }
 
@@ -312,13 +421,14 @@ public final class Jumps {
 
     /**
      * What a jump of {@code ship} to {@code target} in {@code dimension} would meet now: for {@link JumpRules#refusal}. {@code ownSpool} asks
-     * again for a vessel's own spool, so its spooling breaks no rule; that of another hull joined to it does, as both would jump. What holds a vessel back holds back the whole chain joined to it.
+     * again for a vessel's own spool, so its spooling breaks no rule and what its pilot allowed is allowed; that of another hull joined to it does, as both would jump. What holds a vessel back holds back the whole chain joined to it.
      */
     public static JumpRules.Facts facts(ServerLevel level, ServerSubLevel ship, ResourceKey<Level> dimension, Vec3 target, boolean ownSpool) {
-        return facts(level, JoinedHulls.of(level, ship), dimension, target, ownSpool);
+        Spool spool = ownSpool ? SPOOLS.get(ship.getUniqueId()) : null;
+        return facts(level, JoinedHulls.of(level, ship), dimension, target, ownSpool, spool == null ? Allowed.NONE : spool.allowed());
     }
 
-    private static JumpRules.Facts facts(ServerLevel level, JoinedHulls chain, ResourceKey<Level> dimension, Vec3 target, boolean ownSpool) {
+    private static JumpRules.Facts facts(ServerLevel level, JoinedHulls chain, ResourceKey<Level> dimension, Vec3 target, boolean ownSpool, Allowed allowed) {
         ServerSubLevel ship = chain.hulls().get(0);
         Vec3 from = middle(ship);
         List<JumpDriveBlockEntity> drives = JumpDrives.aboard(level, ship);
@@ -331,9 +441,9 @@ public final class Jumps {
         return new JumpRules.Facts(level.dimension().equals(ModDimensions.DEEP_SPACE), dimension.equals(level.dimension()),
                 chain.hulls().stream().anyMatch(hull -> !(ownSpool && hull == ship) && SPOOLS.containsKey(hull.getUniqueId())), !ownSpool && resting(level, ship.getUniqueId()),
                 chain.hulls().stream().anyMatch(hull -> com.voidreclaimer.ship.motion.ShipCatchUp.isBehind(level, hull.getUniqueId())), drives.size(), distance, range,
-                chain.hulls().stream().anyMatch(hull -> joined(level, hull)), chain.tied(), tooLong(chain),
+                chain.hulls().stream().anyMatch(hull -> joined(level, hull)), allowed.tied(chain), tooLong(chain),
                 chain.hulls().stream().anyMatch(hull -> inPull(level, middle(hull))),
-                inPull(level, target), stored, cost(chain, distance));
+                inPull(level, target), stored, cost(chain, distance), allowed.station(chain));
     }
 
     /**
@@ -379,6 +489,7 @@ public final class Jumps {
     static void onServerStopped(ServerStoppedEvent event) {
         SPOOLS.clear();
         RESTS.clear();
+        ASKED.clear();
         ARRIVED.clear();
     }
 
@@ -416,6 +527,14 @@ public final class Jumps {
         }
         if (stored < cost) {
             return JumpRefusal.NOT_CHARGED;
+        }
+        if (chain.tied()) {
+            // Only now, with the spot found and the price there: a spool that is cancelled or refused breaks nothing.
+            chain.breakTies(level);
+            chain = JoinedHulls.of(level, ship);
+            if (chain.tied()) {
+                return JumpRefusal.TIED;
+            }
         }
         SPOOLS.remove(spool.ship());
         long owed = cost;
