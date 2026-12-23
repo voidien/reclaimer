@@ -45,6 +45,13 @@ def pool_problems():
     counted = """bash -c 'touch run.$$; [ $(ls run.* | wc -l) -le 3 ] || exit 1; sleep 0.1; rm run.$$'"""
     if pool(passing.replace('true', counted), many) != 'failed 0':
         yield 'more than VERIFY_JOBS tool tests ran at once'
+    slow = "side slow%d bash -c 'touch run.$$; sleep 0.2; rm run.$$'"
+    beside = '\n'.join(slow % i for i in range(2))
+    by_itself = "alone one bash -c 'for i in 1 2 3 4 5 6; do ! ls run.* 2>/dev/null || exit 1; sleep 0.05; done'"
+    if pool(beside + '\n' + by_itself + '\n' + beside, many) != 'failed 0':
+        yield 'a check that runs alone had another beside it'
+    if pool(beside + '\nalone bad false\n' + beside, many) != 'failed 1':
+        yield 'a check that runs alone failed and was lost'
 
 
 def main():
@@ -63,6 +70,7 @@ def main():
     only_tools = position(r'^if \[ "\$mode" = tools \]; then\n.*\n    exit \$failed')
     if not only_tools < position(r'>> "\$\(git rev-parse --git-common-dir\)/void-reclaimer-verified"'):
         problems.append('a run of the tool tests alone must end before the commit is marked as checked')
+    position(r'^    alone mods-tests ')
     problems.extend(pool_problems())
     for problem in problems:
         print('FAIL: ' + problem)
