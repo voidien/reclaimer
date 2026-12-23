@@ -66,12 +66,16 @@ public class CarvedBlock extends Block implements EntityBlock, IWrenchable, Spec
         return new CarvedBlockEntity(pos, state);
     }
 
-    /** An item with no pieces is no block to place. */
+    /** An item with no pieces is no block to place, but one with pieces it can't read is: they stay in it until they can be read. */
     @Nullable
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Carving carving = context.getItemInHand().get(ModDataComponents.CARVING.get());
-        return carving == null || carving.count() == 0 ? null : of(defaultBlockState(), carving).setValue(FACING, context.getHorizontalDirection());
+        if (carving == null) {
+            var kept = context.getItemInHand().get(ModDataComponents.KEPT_UNREAD.get());
+            return kept != null && kept.contains(CarvedBlockEntity.SAVED) ? defaultBlockState().setValue(FACING, context.getHorizontalDirection()) : null;
+        }
+        return carving.count() == 0 ? null : of(defaultBlockState(), carving).setValue(FACING, context.getHorizontalDirection());
     }
 
     private static VoxelShape collision(BlockState state) {
