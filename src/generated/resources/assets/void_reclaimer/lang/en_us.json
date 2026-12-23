@@ -1329,6 +1329,8 @@
   "item.void_reclaimer.drone_hull.tooltip": "Core section: installing it makes the body a Drone.",
   "item.void_reclaimer.drone_shell": "Remote Shell: Drone",
   "item.void_reclaimer.drone_shell.tooltip": "A folded Drone shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.",
+  "item.void_reclaimer.dust_bucket": "Dust Bucket",
+  "item.void_reclaimer.dust_bucket.of": "Dust Bucket (%s)",
   "item.void_reclaimer.dust_compressor_mk1": "Dust Compressor Mk I",
   "item.void_reclaimer.dust_compressor_mk2": "Dust Compressor Mk II",
   "item.void_reclaimer.dust_compressor_mk3": "Dust Compressor Mk III",

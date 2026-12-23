@@ -1562,6 +1562,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("fluid_type.void_reclaimer.dust", "Dust");
         add("fluid_type.void_reclaimer.dust.of", "%s Dust");
         add(ModBlocks.DUST_POOL.get(), "Dust");
+        add(ModItems.DUST_BUCKET.get(), "Dust Bucket");
+        add("item.void_reclaimer.dust_bucket.of", "Dust Bucket (%s)");
         for (var fluid : com.voidreclaimer.registry.ModFluids.ALL) {
             add("fluid_type.void_reclaimer." + fluid.id(), fluid.name());
             add(fluid.bucket().get(), fluid.name() + " Bucket");
