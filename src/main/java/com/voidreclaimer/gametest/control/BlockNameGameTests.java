@@ -74,7 +74,8 @@ public final class BlockNameGameTests {
             for (var holder : ModBlocks.BLOCKS.getEntries()) {
                 Block block = holder.get();
                 Item item = block.asItem();
-                if (!(block instanceof EntityBlock) || item == Items.AIR) {
+                // A wreck's Sealed Door drops nothing by design, so no item of it can lose a name.
+                if (!(block instanceof EntityBlock) || item == Items.AIR || block == ModBlocks.WRECK_DOOR.get()) {
                     continue;
                 }
                 checked++;

@@ -40,6 +40,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.RELIC_ARRAY.get(), ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get(), ModBlocks.WRECK_NAV_LIGHT.get(),
                 ModBlocks.WRECK_EMERGENCY_LIGHT.get(), ModBlocks.WRECK_SPARKS.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).addTag(ModBlocks.RELIC_PROPS);
+        // The Wreck Door is in no tool's tag and not salvageable (row n1222z-q-locked-room-door-salvage): a drill gets through it no faster
+        // than a hand, over a minute, and a tool that cut it free would open the room without the wake.
         tag(ModBlocks.RELIC_PROPS).add(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), ModBlocks.RELIC_POD_CRADLE.get(), ModBlocks.RELIC_CARGO_RACK.get(), ModBlocks.RELIC_CROSSED_CHART.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.ASTEROID_TUG.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.REPAIR_BAY.get(), ModBlocks.REPAIR_BAY_FRAME.get(), ModBlocks.MAG_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
                 ModBlocks.KINETIC_DRIVE_BASE.get(), ModBlocks.PAYLOAD_CHAMBER.get(), ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), ModBlocks.QUANTUM_RECEIVER.get(),

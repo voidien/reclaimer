@@ -140,6 +140,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.probe.ProbeLauncherBlockEntity::new, ModBlocks.PROBE_LAUNCHER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.relic.RelicLockerBlockEntity>> RELIC_LOCKER = BLOCK_ENTITIES.register("relic_locker",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.relic.RelicLockerBlockEntity::new, ModBlocks.RELIC_LOCKER.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.relic.WreckDoorBlockEntity>> WRECK_DOOR = BLOCK_ENTITIES.register("wreck_door",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.relic.WreckDoorBlockEntity::new, ModBlocks.WRECK_DOOR.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.relic.RelicCoreBlockEntity>> RELIC_CORE = BLOCK_ENTITIES.register("relic_core",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.relic.RelicCoreBlockEntity::new, ModBlocks.RELIC_CORE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.monolith.MonolithBlockEntity>> DATA_MONOLITH = BLOCK_ENTITIES.register("data_monolith",

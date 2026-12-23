@@ -7,6 +7,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.relic.RelicField;
 import com.voidreclaimer.relic.Relics;
 import com.voidreclaimer.relic.SignalWords;
+import com.voidreclaimer.relic.WreckWake;
 import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -39,7 +40,30 @@ final class RelicCommand {
                         .then(Commands.argument("design", ResourceLocationArgument.id())
                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
                                         Relics.designs(ctx.getSource().registryAccess()).stream().map(Relics.Entry::id), builder))
-                                .executes(ctx -> build(ctx.getSource(), ResourceLocationArgument.getId(ctx, "design")))));
+                                .executes(ctx -> build(ctx.getSource(), ResourceLocationArgument.getId(ctx, "design")))))
+                .then(Commands.literal("wake").executes(ctx -> wake(ctx.getSource())));
+    }
+
+    /** How far {@code relic wake} looks for doors where no region's wreck is: a built one lies {@link #BUILD_AHEAD} blocks ahead. */
+    private static final int WAKE_BUILT = 100;
+
+    /**
+     * {@code /void_reclaimer relic wake} (wreck-locked-room): wakes the wreck you are at through the game's own {@link WreckWake#wake}, once
+     * for good. At none, as beside one from {@code relic build}, it opens the wreck doors near you in the loaded chunks and saves nothing.
+     */
+    private static int wake(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        BlockPos here = BlockPos.containing(source.getPosition());
+        WreckWake.Wake wake = WreckWake.wake(level, here);
+        if (wake.wreck() == null) {
+            int doors = WreckWake.openDoors(level, here, WAKE_BUILT, door -> true);
+            source.sendSuccess(() -> Component.literal("No region's wreck here: opened " + doors + " wreck doors within " + WAKE_BUILT + " blocks, saved nothing"), false);
+            return doors;
+        }
+        String name = wake.wreck().id().getPath();
+        source.sendSuccess(() -> Component.literal(wake.first() ? name + " is awake: " + wake.doors() + " doors opened in the loaded chunks, any other opens as it loads"
+                : name + " was awake already"), false);
+        return wake.first() ? 1 : 0;
     }
 
     private static int near(CommandSourceStack source, int range) {
@@ -56,7 +80,8 @@ final class RelicCommand {
             Relics.Entry entry = Relics.designOf(spot, field.distance(spot.at()), designs);
             String name = entry == null ? "nothing can lie here" : entry.id().getPath() + " (" + entry.design().kind().getPath() + ")";
             int away = (int) Math.sqrt(spot.at().distToCenterSqr(here));
-            String dark = level.getData(ModAttachments.RELICS_CLEARED).has(spot.regionX(), spot.regionZ()) ? ", dark" : "";
+            String dark = (level.getData(ModAttachments.RELICS_CLEARED).has(spot.regionX(), spot.regionZ()) ? ", dark" : "")
+                    + (level.getData(ModAttachments.WRECKS_AWAKE).has(spot.regionX(), spot.regionZ()) ? ", awake" : "");
             source.sendSuccess(() -> Component.literal(name + " at " + spot.at().toShortString() + ", " + away + " blocks away, "
                     + (int) field.distance(spot.at()) + " from spawn" + dark), false);
         });
@@ -81,9 +106,10 @@ final class RelicCommand {
         List<Relics.Placed> blocks = Relics.build(level.getServer(), spot, entry);
         Relics.write(level, entry, blocks, at -> true);
         source.sendSuccess(() -> Component.literal(design.getPath() + " built at " + spot.at().toShortString() + ", " + blocks.size() + " blocks"), false);
-        // Where its crawlspace's cache and heavy parts stand, so a look need not probe for them (relic-build-says-where).
+        // Where its caches, its locked room's door and its heavy parts stand, so a look need not probe for them (relic-build-says-where).
         for (Relics.Placed mark : Relics.landmarks(entry, blocks)) {
-            Component what = mark.loot() != null ? Component.literal("crawlspace cache")
+            String name = Relics.landmarkName(entry, mark);
+            Component what = name != null ? Component.literal(name)
                     : Component.literal("heavy part ").append(mark.state().getBlock().getName());
             source.sendSuccess(() -> Component.literal("  ").append(what).append(" at " + mark.at().toShortString()), false);
         }

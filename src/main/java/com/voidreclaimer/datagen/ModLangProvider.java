@@ -695,6 +695,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.WRECK_NAV_LIGHT.get(), "Nav Light");
         add(ModItems.WRECK_EMERGENCY_LIGHT.get(), "Emergency Light");
         add(ModItems.WRECK_SPARKS.get(), "Sparking Panel");
+        add(ModItems.WRECK_DOOR.get(), "Sealed Door");
+        add(com.voidreclaimer.relic.WreckDoorBlock.SEALED, "No power: from out here this door opens only once the wreck is awake");
         add(ModItems.RELIC_LOCKER.get(), "Old Locker");
         add(ModBlocks.RELIC_CORE.get(), "Sealed Core");
         add(ModItems.DATA_CORE.get(), "Data Core");
@@ -2058,6 +2060,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.parked_body.dust", "Dust left in it: %s");
         add("config.jade.plugin_void_reclaimer.block_name", "Void Reclaimer: a block's given name");
         add("jade.void_reclaimer.wear.worn", "Condition: worn");
+        add("config.jade.plugin_void_reclaimer.wreck_door", "Void Reclaimer: whether a wreck's door is sealed");
+        add("jade.void_reclaimer.wreck_door.sealed", "Sealed");
+        add("jade.void_reclaimer.wreck_door.open", "Open");
         add("jade.void_reclaimer.wear.damaged", "Condition: damaged");
         add("jade.void_reclaimer.wear.failing", "Condition: failing");
         add("goggles.void_reclaimer.pylon.unraised", "%s of %s blocks left to fill with the Nanite Swarm");

@@ -270,6 +270,9 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - open() -> boolean: Opens it; false if it was open already or redstone holds it
 - toggle() -> boolean: Opens it if closed, closes it if open; false if redstone holds it
 
+## sealed-door: Sealed Door (void_reclaimer:wreck_door)
+- isOpen() -> boolean: Whether it is open
+
 ## sliding-hatch: Sliding Hatch (void_reclaimer:iris_hatch, void_reclaimer:sliding_hatch)
 - close() -> boolean: Shuts the door; false if it was shut already or redstone holds it open
 - getOpenness() -> number: How far open the door is going, from 0 shut to 1 open

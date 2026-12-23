@@ -12,6 +12,7 @@ import com.voidreclaimer.registry.ModRegistries;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.Rotation;
@@ -137,52 +139,98 @@ public final class Relics {
 
     /**
      * The blocks of a built wreck that a look hunts for (relic-build-says-where, the owner's "Build it" on n1212b-idea-relic-build-says-where):
-     * its crawlspace's cache (the block holding the design's crawlspace loot) and each of its heavy parts, in build order.
+     * its crawlspace's cache (the block holding the design's crawlspace loot), its locked room's cache and the lower block of that room's
+     * door, and each of its heavy parts, in build order. {@link #landmarkName} says which is which.
      */
     public static List<Placed> landmarks(Entry entry, List<Placed> blocks) {
-        Set<Block> heavy = new HashSet<>();
-        entry.design().heavyParts().forEach(part -> heavy.add(part.getBlock()));
-        Object cache = entry.design().crawlspace().orElse(null);
-        return blocks.stream().filter(block -> (cache != null && cache.equals(block.loot())) || heavy.contains(block.state().getBlock())).toList();
+        Set<BlockPos> doors = new HashSet<>();
+        blocks.stream().filter(block -> block.state().is(ModBlocks.WRECK_DOOR.get())).forEach(block -> doors.add(block.at()));
+        return blocks.stream().filter(block -> isHeavy(entry, block) || landmarkName(entry, block) != null && !(doors.contains(block.at()) && doors.contains(block.at().below())))
+                .toList();
+    }
+
+    private static boolean isHeavy(Entry entry, Placed block) {
+        return entry.design().heavyParts().stream().anyMatch(part -> block.state().is(part.getBlock()));
+    }
+
+    /** What a landmark is, in a debug line's words; null for a heavy part, which its block's name says, and for a block that is none. */
+    @Nullable
+    public static String landmarkName(Entry entry, Placed block) {
+        if (block.loot() != null) {
+            return entry.design().crawlspace().filter(block.loot()::equals).isPresent() ? "crawlspace cache"
+                    : entry.design().lockedRoom().filter(block.loot()::equals).isPresent() ? "locked room cache" : null;
+        }
+        return block.state().is(ModBlocks.WRECK_DOOR.get()) ? "locked room door" : null;
     }
 
     /** Every block of a wreck, the same every time for the same spot. */
     public static List<Placed> build(MinecraftServer server, RelicField.Spot spot, Entry entry) {
         RelicDesign design = entry.design();
-        RandomSource random = RandomSource.create(spot.seed() ^ entry.id().hashCode());
+        long seed = spot.seed() ^ entry.id().hashCode();
         Rotation rotation = Rotation.values()[Math.floorMod(turns(server, spot, entry), Rotation.values().length)];
         if (design.shape().template().isPresent()) {
-            return lit(spot, RelicTemplates.build(server.getStructureManager(), design.shape().template().get(), design.damage(), spot.at(), rotation, random));
+            return lit(spot, RelicTemplates.build(server.getStructureManager(), design.shape().template().get(), design.damage(), spot.at(), rotation, RandomSource.create(seed)));
         }
         RelicShape shape = design.shape().built().map(ModRegistries.RELIC_SHAPES::get).orElse(null);
         if (shape == null) {
             return List.of();
         }
-        int shortest = Math.min(design.shape().minLength(), design.shape().maxLength());
-        int length = shortest + random.nextInt(Math.abs(design.shape().maxLength() - design.shape().minLength()) + 1);
-        List<RelicShape.Cell> damaged = RelicDamage.apply(shape.build(random, length), design.damage(), length, random,
-                part -> RelicShape.LOCKER.equals(part) || RelicShape.CORE.equals(part));
-        // A crawlspace after the damage, so time has not filled it in; null when the design has none or the wreck has no room for one. It
-        // draws from a random of its own, so the rest of the wreck is built as it was before crawlspaces.
-        Crawlspace.Cut crawl = design.crawlspace().isPresent()
-                ? Crawlspace.cut(damaged, RandomSource.create((spot.seed() ^ entry.id().hashCode()) + Crawlspace.SEED)) : null;
-        List<RelicShape.Cell> cells = crawl == null ? damaged : crawl.cells();
-        List<Placed> placed = new ArrayList<>(cells.size());
-        for (RelicShape.Cell cell : cells) {
+        WreckLayout layout = WreckLayout.of(shape, design.shape().minLength(), design.shape().maxLength(), design.damage(),
+                design.crawlspace().isPresent(), design.heavyParts().size(), seed);
+        List<Placed> placed = new ArrayList<>(layout.cells().size());
+        Map<BlockPos, String> parts = new HashMap<>();
+        for (RelicShape.Cell cell : layout.cells()) {
             BlockState state = design.palette().get(cell.part());
             if (state != null) {
-                placed.add(new Placed(spot.at().offset(cell.at().rotate(rotation)), state.rotate(rotation), null));
+                BlockPos at = spot.at().offset(cell.at().rotate(rotation));
+                placed.add(new Placed(at, state.rotate(rotation), null));
+                parts.put(at, cell.part());
             }
         }
-        // Heavy parts last, from the same random after everything else drew from it, so a design without them is built as before.
-        if (crawl != null) {
-            placed.add(new Placed(spot.at().offset(crawl.cache().rotate(rotation)), com.voidreclaimer.registry.ModBlocks.RELIC_LOCKER.get().defaultBlockState(), null, design.crawlspace().get()));
+        Set<BlockPos> crawl = new HashSet<>();
+        if (layout.crawl() != null) {
+            layout.crawl().path().forEach(at -> crawl.add(spot.at().offset(at.rotate(rotation))));
+            placed.add(new Placed(spot.at().offset(layout.crawl().cache().rotate(rotation)), ModBlocks.RELIC_LOCKER.get().defaultBlockState(), null, design.crawlspace().get()));
         }
-        List<BlockPos> heavy = HeavyParts.spots(cells, design.heavyParts().size(), random, crawl == null ? java.util.Set.of() : java.util.Set.copyOf(crawl.path()));
-        for (int part = 0; part < heavy.size(); part++) {
-            placed.add(new Placed(spot.at().offset(heavy.get(part).rotate(rotation)), design.heavyParts().get(part).rotate(rotation), null));
+        for (int part = 0; part < layout.heavy().size(); part++) {
+            placed.add(new Placed(spot.at().offset(layout.heavy().get(part).rotate(rotation)), design.heavyParts().get(part).rotate(rotation), null));
         }
-        return lit(spot, placed);
+        List<Placed> wreck = lit(spot, placed);
+        return design.lockedRoom().isPresent() ? withLockedRoom(wreck, parts, crawl, design, rotation, seed) : wreck;
+    }
+
+    /**
+     * {@code wreck} with a {@link LockedRoom} cut into it, or as it is when it has no place for one. Last of all, out of the finished wreck,
+     * lights and heavy parts too, so all else of it is block for block the wreck without one.
+     *
+     * @param parts which part of its shape each block of the wreck is; a block not among them (a light, a heavy part, a cache) stays
+     * @param crawl the open cells of its crawlspace
+     */
+    private static List<Placed> withLockedRoom(List<Placed> wreck, Map<BlockPos, String> parts, Set<BlockPos> crawl, RelicDesign design, Rotation rotation, long seed) {
+        BlockState wall = design.palette().getOrDefault(RelicShape.HULL, design.palette().get(RelicShape.TRIM));
+        if (wall == null) {
+            return wreck;
+        }
+        Map<BlockPos, String> all = new HashMap<>(parts);
+        wreck.forEach(block -> all.putIfAbsent(block.at(), ""));
+        LockedRoom.Cut room = LockedRoom.cut(all, crawl, RandomSource.create(seed + LockedRoom.SEED));
+        if (room == null) {
+            return wreck;
+        }
+        List<Placed> made = new ArrayList<>();
+        // Its empty cells are written too: a wreck buried in an asteroid has rock where its shape has nothing.
+        room.open().forEach(at -> made.add(new Placed(at, Blocks.AIR.defaultBlockState(), null)));
+        room.walls().forEach(at -> made.add(new Placed(at, wall.rotate(rotation), null)));
+        BlockState door = ModBlocks.WRECK_DOOR.get().defaultBlockState().setValue(WreckDoorBlock.FACING, room.out());
+        made.add(new Placed(room.door(), door, null));
+        made.add(new Placed(room.door().above(), door, null));
+        made.add(new Placed(room.cache(), ModBlocks.RELIC_LOCKER.get().defaultBlockState(), null, design.lockedRoom().orElseThrow()));
+        Set<BlockPos> its = new HashSet<>();
+        made.forEach(block -> its.add(block.at()));
+        List<Placed> with = new ArrayList<>(wreck.size() + made.size());
+        wreck.stream().filter(block -> !its.contains(block.at())).forEach(with::add);
+        with.addAll(made);
+        return with;
     }
 
     /** {@code blocks} with the wreck's working lights, if it keeps any ({@link WreckLights}, {@code relics.litShare}). */

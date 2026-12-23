@@ -26,7 +26,7 @@ public final class RelicBeacons {
     private static final int EVERY_TICKS = 60;
     private static final int MOST_SHOWN = 8;
     /** A block further than this from a region's wreck is no part of it. */
-    private static final int WRECK_REACH = 190;
+    static final int WRECK_REACH = 190;
 
     private RelicBeacons() {}
 
@@ -61,7 +61,7 @@ public final class RelicBeacons {
 
     /** The wreck {@code pos} is part of, or null. */
     @Nullable
-    private static RelicField.Spot wreckAt(RelicField field, BlockPos pos) {
+    static RelicField.Spot wreckAt(RelicField field, BlockPos pos) {
         RelicField.Spot spot = field.in(field.regionOf(pos.getX()), field.regionOf(pos.getZ()));
         return spot == null || Math.abs(spot.at().getX() - pos.getX()) > WRECK_REACH || Math.abs(spot.at().getZ() - pos.getZ()) > WRECK_REACH ? null : spot;
     }
@@ -77,7 +77,7 @@ public final class RelicBeacons {
 
     /**
      * A locker at {@code pos} holding loot table {@code table} has been looked in: if its wreck has no core, that was the last of what it
-     * had to show for itself. Only a locker of that wreck's own (its design's loot, prize or crawlspace cache): a derelict satellite come
+     * had to show for itself. Only a locker of that wreck's own (its design's loot, prize, or crawlspace's or locked room's cache): a derelict satellite come
      * down beside a small wreck has its own table and leaves the wreck lit (derelict-locker-darkens-near-wreck).
      */
     public static void lockerOpened(ServerLevel level, BlockPos pos, ResourceKey<LootTable> table) {
@@ -91,7 +91,8 @@ public final class RelicBeacons {
 
     /** Whether {@code table} is one {@code design} puts in its lockers. */
     private static boolean ownTable(com.voidreclaimer.api.relic.RelicDesign design, ResourceKey<LootTable> table) {
-        return table.equals(design.loot()) || design.prize().filter(table::equals).isPresent() || design.crawlspace().filter(table::equals).isPresent();
+        return table.equals(design.loot()) || design.prize().filter(table::equals).isPresent() || design.crawlspace().filter(table::equals).isPresent()
+                || design.lockedRoom().filter(table::equals).isPresent();
     }
 
     @SubscribeEvent
