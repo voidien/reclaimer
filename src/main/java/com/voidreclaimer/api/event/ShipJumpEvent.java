@@ -1,5 +1,6 @@
 package com.voidreclaimer.api.event;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -14,7 +15,7 @@ import net.neoforged.bus.api.ICancellableEvent;
  * with no jump ({@link Stopped}), or just jumped ({@link Post}), on the
  * game bus and the server side. A vessel jumps with its Jump Drives' pooled charge to a place its pilot knows, turned and moving as it
  * was, and everything aboard and floating loose inside its hull's box goes with it. What a swivel bearing, a rope, a spring or a docking
- * connector joins to it jumps with it, the whole chain; one jump, so one event of each kind, and it names the vessel whose drives pay for them all.
+ * connector joins to it jumps with it, the whole chain; one jump, so one event of each kind, and it names the vessel whose drives pay for them all; {@link Post#getHulls()} lists every hull that went.
  */
 public abstract class ShipJumpEvent extends Event {
     private final ServerLevel level;
@@ -159,13 +160,21 @@ public abstract class ShipJumpEvent extends Event {
         private final String place;
         private final long cost;
         private final int riders;
+        private final List<UUID> hulls;
 
+        /** For a vessel that jumped alone. */
         public Post(ServerLevel level, UUID ship, @Nullable ServerPlayer pilot, Vec3 from, Vec3 to, String place, long cost, int riders) {
+            this(level, ship, pilot, from, to, place, cost, riders, List.of(ship));
+        }
+
+        /** @param hulls every hull that jumped, by Sable's id, the vessel {@code ship} first */
+        public Post(ServerLevel level, UUID ship, @Nullable ServerPlayer pilot, Vec3 from, Vec3 to, String place, long cost, int riders, List<UUID> hulls) {
             super(level, ship, pilot, from);
             this.to = to;
             this.place = place;
             this.cost = cost;
             this.riders = riders;
+            this.hulls = List.copyOf(hulls);
         }
 
         /** The name of the place jumped to. */
@@ -181,6 +190,14 @@ public abstract class ShipJumpEvent extends Event {
         /** FE the drives aboard the vessel paid, for its own mass and that of every hull joined to it. */
         public long getCost() {
             return cost;
+        }
+
+        /**
+         * Every hull that jumped, by Sable's id: the vessel ({@link #getShip()}) first, then each one joined to it, by however many others.
+         * All went by the same way, {@link #getTo()} less {@link #getFrom()}. Just the vessel when nothing was joined to it. Unchangeable.
+         */
+        public List<UUID> getHulls() {
+            return hulls;
         }
 
         /** How many loose things inside the vessel's box, or that of a hull joined to it, were moved with them (what Sable carries itself is not counted). */

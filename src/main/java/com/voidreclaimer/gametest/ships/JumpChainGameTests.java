@@ -761,6 +761,8 @@ public final class JumpChainGameTests {
                         item.discard();
                         remove(space, hulls);
                         helper.assertTrue(heard.size() == 1 && heard.get(0).endsWith("riders 1"), "the jump, or what it carried, was not heard: " + heard + ", " + seen[0]);
+                        helper.assertTrue(List.of(id, other.getUniqueId()).equals(TestEventListeners.JUMP_HULLS.get(id)), "the event lists the hulls "
+                                + TestEventListeners.JUMP_HULLS.get(id) + ", not the vessel " + id + " and then the joined hull " + other.getUniqueId());
                         helper.assertTrue(paid > 0 && heard.get(0).startsWith("paid " + paid + " "), "the drive gave " + paid + " FE, not the price told once: " + heard);
                         // The hulls drift a few blocks while they spool, off a way of 600.
                         double price = JumpMath.fromConfig().cost(both, WAY);
