@@ -36,8 +36,18 @@ public enum JumpRefusal {
     OTHER_DIMENSION,
     /** The place is farther than the vessel's range at the Dyson tier reached. */
     TOO_FAR,
-    /** A Mag Clamp, a tug or a Docking Clamp aboard holds another vessel or a rock, or one aboard another vessel holds this one. */
+    /** A Mag Clamp, a tug or a Docking Clamp aboard holds another vessel or a rock, or one aboard another vessel holds this one; the same of any hull joined to it. */
     HOLDING,
+    /**
+     * A joint of Simulated's aboard the vessel, or aboard a hull joined to it, ends on something a jump can't take along: a block of the
+     * world, or a hull that is not loaded ({@link JoinedHulls#tied}). A joint whose hulls are all here goes with the jump.
+     */
+    TIED,
+    /**
+     * The vessel, with what is joined to it, reaches further from its middle than the far end is held loaded ({@link Jumps#MOST_FAR_CHUNKS}):
+     * its end would land where nothing ticks.
+     */
+    TOO_LONG,
     /** The vessel is inside a black hole's pull. */
     IN_PULL,
     /** The place is inside a black hole's pull. */

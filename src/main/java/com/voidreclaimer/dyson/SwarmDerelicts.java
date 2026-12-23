@@ -186,7 +186,7 @@ public final class SwarmDerelicts {
             box = box == null ? one : box.minmax(one);
         }
         AABB grown = box.inflate(MARGIN);
-        return JumpClear.clear(level, null, grown)
+        return JumpClear.clear(level, List.of(), grown)
                 && level.getEntities((Entity) null, grown, entity -> !(entity instanceof ItemEntity)).isEmpty();
     }
 
