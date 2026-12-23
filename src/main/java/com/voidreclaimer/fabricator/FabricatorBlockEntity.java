@@ -524,16 +524,17 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /**
      * What a cancel of {@code job} leaves for whoever cancels. What the storage paid goes back into the storage touching the Fabricator
      * or aboard its ship, as far as it has room now ({@link JobReturn}: each item back to where it came from, the owner's answer of
-     * 2026-11-14), a container that holds the item first and then any with room ({@link StorageLinks#putBack}). What is returned is the
-     * body's own items and what the storage could not take.
+     * 2026-11-14), a container that holds the item first and then any with room ({@link StorageLinks#putBack}). The body's own
+     * items and what the storage could not take go to {@code rest}, all of them before anyone is told what went into the storage.
      */
-    List<ItemStack> giveBack(FabricatorJob job) {
+    void giveBack(FabricatorJob job, java.util.function.Consumer<ItemStack> rest) {
         JobReturn.Split split = JobReturn.split(job.paid(), job.fromStorage());
-        List<ItemStack> left = new ArrayList<>(split.body());
-        if (!split.storage().isEmpty()) {
-            left.addAll(level == null ? split.storage() : StorageLinks.putBack(level, worldPosition, split.storage()));
+        split.body().forEach(rest);
+        if (level == null) {
+            split.storage().forEach(rest);
+        } else if (!split.storage().isEmpty()) {
+            StorageLinks.putBack(level, worldPosition, split.storage(), rest);
         }
-        return left;
     }
 
     /**
@@ -559,13 +560,13 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
         if (job.owner().isEmpty() && level instanceof ServerLevel server) {
             JobDust.owePlayers(server.getServer(), job);
         }
-        for (ItemStack rest : giveBack(job)) {
+        giveBack(job, rest -> {
             ItemStack over = ItemHandlerHelper.insertItemStacked(output, rest, false);
             if (!over.isEmpty() && level != null) {
                 // The output could hold everything the job took, so this is only a handler that changed under us: never lost.
                 Fabricator.spillAt(level, this).accept(over);
             }
-        }
+        });
         keepUnread(job.unreadPaid());
         return true;
     }
@@ -718,14 +719,14 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     /** How often, in ticks, a Fabricator whose output goes to storage empties its output slots into it. */
     static final int PUSH_TICKS = 5;
     /**
-     * After a push that moved nothing (the storage is full, or there is none), this many pushes are skipped, so a full storage is looked
+     * After a push that moved nothing (the storage is full, its labels have no place for it, or there is none), this many pushes are skipped, so a full storage is looked
      * through about once a second and not every {@value #PUSH_TICKS} ticks; new items in the output end the wait.
      */
     static final int PUSH_IDLE_ROUNDS = 4;
 
     /**
-     * Moves what is in the output slots into the storage touching the Fabricator, or aboard its ship, as far as it has room; what does
-     * not fit stays in the slots. A container that already holds an item is filled with it before the others ({@link StoragePut}, one look
+     * Moves what is in the output slots into the storage touching the Fabricator, or aboard its ship, as far as it has a place for it; what
+     * has none stays in the slots. The labels say where it goes, then the containers that already hold the item ({@link StoragePut}, one look
      * for the whole push). The storage is asked first (a simulated insert), so a full storage costs no take and put back and
      * raises no change signal, and what is taken from a slot is exactly what the storage said it could hold. Returns whether anything moved.
      */
@@ -761,6 +762,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
             roomChanged = true;
             setChanged();
         }
+        storage.tell();
         return moved;
     }
 

@@ -36,7 +36,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * slot saying what the container is for and an overflow mark a wrench flips. {@link #FACING} points away from what it is fixed to, so the
  * container is the block behind it ({@link #labelled}). The filter is in {@link StorageLabelBlockEntity}; the overflow mark is in the state,
  * so the client draws it (a brass rim) and assembly, docking and a blueprint carry it with nothing more to do. It stays where it is when its
- * container goes, as nothing may pop off into space. It steers no sorting yet: that is the next step.
+ * container goes, as nothing may pop off into space. What it says steers where a Fabricator's storage puts things ({@link StoragePut}).
  */
 public class StorageLabelBlock extends Block implements IBE<StorageLabelBlockEntity>, IWrenchable, SimpleWaterloggedBlock {
     public static final MapCodec<StorageLabelBlock> CODEC = simpleCodec(StorageLabelBlock::new);

@@ -4,6 +4,7 @@ import com.simibubi.create.content.logistics.filter.FilterItem;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
+import com.voidreclaimer.api.storage.StorageLabel;
 import com.voidreclaimer.registry.KeepsUnread;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataComponents;
@@ -11,6 +12,7 @@ import com.voidreclaimer.registry.SavedStacks;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponentMap;
@@ -29,7 +31,7 @@ import net.neoforged.neoforge.common.Tags;
  * well as move. A filter that can't be read whole (a gone mod's) is kept as saved until it can (extensibility rule 9), and the label reads as
  * blank meanwhile.
  */
-public class StorageLabelBlockEntity extends SmartBlockEntity implements KeepsUnread, Clearable {
+public class StorageLabelBlockEntity extends SmartBlockEntity implements StorageLabel, KeepsUnread, Clearable {
     /** Where Create's filter behaviour saves the stack in its slot. */
     private static final String FILTER = "Filter";
     private static final String KEPT_FILTER = "kept_filter";
@@ -68,7 +70,26 @@ public class StorageLabelBlockEntity extends SmartBlockEntity implements KeepsUn
         return stack.getItem() instanceof FilterItem;
     }
 
+    /** The side its back is on ({@link StorageLabelBlock#labelled}). */
+    @Override
+    public Direction labelledSide() {
+        return getBlockState().getValue(StorageLabelBlock.FACING).getOpposite();
+    }
+
+    /** A plate with nothing in its slot says nothing, unless it is marked as an overflow. */
+    @Override
+    public boolean isBlank() {
+        return filtering.getFilter().isEmpty() && !overflow();
+    }
+
+    /** Create's own test of its slot: the same item, whatever its data, or what the filter item lets through; everything for an empty one. */
+    @Override
+    public boolean matches(ItemStack stack) {
+        return filtering.test(stack);
+    }
+
     /** Whether the label is marked as an overflow. */
+    @Override
     public boolean overflow() {
         return getBlockState().getValue(StorageLabelBlock.OVERFLOW);
     }
