@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,6 +33,11 @@ public final class DustLinks {
     private record Aboard(long tick, List<BlockPos> sources) {}
 
     private DustLinks() {}
+
+    /** Drops the look kept of {@code ship}: something docked to it ({@link StorageLinks#onDocked}). */
+    static void forget(UUID ship) {
+        ABOARD.keySet().removeIf(kept -> kept.getUniqueId().equals(ship));
+    }
 
     /**
      * Every dust source a job at {@code pos} is paid from: the blocks ({@link #blocksAround}), then the Fabricator's placer, when they stand
