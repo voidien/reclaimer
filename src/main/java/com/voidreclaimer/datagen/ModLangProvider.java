@@ -1139,6 +1139,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.station_anchor.status_assembled", "Station Anchor of %1$s: assembled (up to %2$s blocks). %3$s + %4$s shows where it would land; %3$s + %4$s again sets it down.");
         add("hud.void_reclaimer.station_marker", "%s %s b");
         add("hud.void_reclaimer.pinned_block", "%s %s b");
+        add("hud.void_reclaimer.contact", "%s %s b");
+        add("hud.void_reclaimer.contact.closing", "%s %s b, closing %s");
+        add("hud.void_reclaimer.contact.opening", "%s %s b, opening %s");
+        add("hud.void_reclaimer.contact.vessel", "Vessel");
+        add("hud.void_reclaimer.contact.rock", "Rock");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
         add("commands.void_reclaimer.holo.pin_out_of_reach", "Pin a block other than the projector, within the readout range.");
@@ -3124,6 +3129,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.layer.pilot", "Helm readout");
         add("hud.void_reclaimer.layer.held_down", "Held-down mark");
         add("hud.void_reclaimer.layer.prograde", "Prograde marker");
+        add("hud.void_reclaimer.layer.contacts", "Contacts (HUD Link Mk II)");
         add("hud.void_reclaimer.layer.drift", "Drift marks (HUD Link Mk II)");
         add("hud.void_reclaimer.drift_seconds", "%s s");
         add("hud.void_reclaimer.layer.docking", "Docking guide");

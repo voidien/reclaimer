@@ -40,6 +40,8 @@ public final class MarkerShape {
     public static final MarkerShape DUST_CLOUD = PLUS;
     /** A station the player named. */
     public static final MarkerShape STATION = RING;
+    /** A vessel the HUD Link Mk II sees: a chevron. */
+    public static final MarkerShape VESSEL = of("vessel", "..#..", ".###.", "##.##", "#...#", "#...#");
     /** Where the body was lost. */
     public static final MarkerShape DEATH = CROSS;
     /** A relic the Relic Scanner heard. */
