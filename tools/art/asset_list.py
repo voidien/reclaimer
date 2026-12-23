@@ -19,9 +19,7 @@ promoted = set(open(PROMOTED).read().split()) if os.path.exists(PROMOTED) else s
 OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sprites/kit/button.png',
              'gui/sprites/kit/slot.png', 'gui/sprites/kit/slot_lit.png',
              # Whole models the owner made in RD and committed with their animations (2026-10-29 on).
-             'entity/station.png', 'entity/mining_probe.png',
-             'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
-             'entity/mass_driver.png'}
+             'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png'}
 
 # Drawn in code, with no art run behind it: change the script, never the picture.
 sys.path.insert(0, os.path.join('tools', 'art', 'faces'))
@@ -665,13 +663,13 @@ for m in modules:
 # ---------- whole models (GeckoLib entities and blocks) ----------
 G = 'Entity and block models (GeckoLib)'
 whole_models = {
-    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: holo-displays show it.'),
+    'entity/mining_probe': ('a small mining probe: a riveted andesite hull on four feet, a steel drill in a brass chuck, two copper arms with claws, a copper hatch, two thrusters', 'In use: holo-displays show it.'),
     'entity/cargo_crate': ("the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp", 'In use (a crate out in the world).'),
     'entity/debris_rock': ("a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break", 'In use (every other rock of a debris storm).'),
     'entity/debris_rock_long': ("a debris storm's rock, long: a split shard of dark cool stone, blunt at one end and pointed at the other", 'In use (every other rock of a debris storm).'),
     'entity/helper_drone': ('the helper drone: a small courier with four ducted fans, a brass cradle, a two-finger claw and a tank', 'In use (the Helper Drone).'),
-    'entity/mass_driver': ('long electromagnetic launch rail with copper coils and brass rings', "In use: the launch complex's Mass Driver."),
-    'entity/station': ('space station hub with docking arms', 'Not used yet.'),
+    'entity/mass_driver': ('an electromagnetic launcher on a stepped andesite pad: a barrel of copper coils between square brass collars, an iron breech in two yokes, lattice towers, cranes and dishes', "In use: the launch complex's Mass Driver."),
+    'entity/station': ('a ring station: an andesite hub under a copper dome, three rings with lit windows and brass rails, glass sun wings, three pairs of curved docking arms', 'Only on holo-displays, by its id.'),
     'entity/colossus': ('the Colossus: a walking excavator of 9 blocks, a glazed cab on a slewing house, two copper stacks, a drum cutter and a clamshell grab, in andesite, iron and brass', 'In use (the Colossus). Made by the model kit.'),
     'entity/drone_gyroscope_mk1': ("the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm",
                                    "In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity."),

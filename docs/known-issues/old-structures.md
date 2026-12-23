@@ -1,0 +1,3 @@
+area: UI and HUD
+
+**A model on a Holo Projector is washed out by its own blue.** `HoloModels.draw` draws the model, then a blue wash over every face, and neither pass hides what lies behind, so a model with boxes inside boxes (the Mining probe, the Mass Driver's barrel) gets the wash many times over and its paint is hardly seen. With several projectors in sight one hologram took the whole wash and the others showed their paint; that looks like the draw order by render type, not proven. The models before `old-structures` did the same (seen side by side, 2026-12-23). (old-structures, 2026-12-23) (`old-structures`, 2026-12-23)
