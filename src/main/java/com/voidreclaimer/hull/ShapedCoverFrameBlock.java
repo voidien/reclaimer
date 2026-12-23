@@ -39,6 +39,11 @@ public class ShapedCoverFrameBlock extends ShapedPlateBlock implements CoverFram
     }
 
     @Override
+    public net.minecraft.world.InteractionResult onWrenched(BlockState state, net.minecraft.world.item.context.UseOnContext context) {
+        return CoverFrame.sneakingInFlight(context) ? onSneakWrenched(state, context) : super.onWrenched(state, context);
+    }
+
+    @Override
     public net.minecraft.world.InteractionResult onSneakWrenched(BlockState state, net.minecraft.world.item.context.UseOnContext context) {
         return CoverFrame.super.onSneakWrenched(state, context);
     }

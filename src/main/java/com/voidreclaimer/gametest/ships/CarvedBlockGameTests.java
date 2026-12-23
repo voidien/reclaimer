@@ -7,11 +7,13 @@ import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.contraptions.bearing.BearingContraption;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.CarvedBlock;
 import com.voidreclaimer.hull.CarvedBlockEntity;
 import com.voidreclaimer.hull.Carving;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
@@ -121,9 +123,10 @@ public class CarvedBlockGameTests {
                 player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
                 click(player, pos);
                 helper.assertTrue(level.getBlockState(pos).getValue(CarvedBlock.FACING) == Direction.SOUTH && carving.equals(at(level, pos).carving()), "a wrench left it " + level.getBlockState(pos));
-                player.setShiftKeyDown(true);
+                // As a flying body does it: Shift is its down thruster, and the game sees no sneak.
+                player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.of(false, false, false, false, false, true));
                 click(player, pos);
-                player.setShiftKeyDown(false);
+                player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
                 ItemStack back = player.getInventory().items.stream().filter(s -> s.is(ModItems.CARVED_BLOCK.get())).findFirst().orElse(ItemStack.EMPTY);
                 helper.assertTrue(level.getBlockState(pos).isAir() && carving.equals(back.get(ModDataComponents.CARVING.get())), "a sneaking wrench gave " + back + " and left " + level.getBlockState(pos));
 
@@ -242,6 +245,11 @@ public class CarvedBlockGameTests {
             broken.getCompound("carving").putByteArray("pieces", new byte[] {1, 2, 3});
             carved.loadWithComponents(broken, registries);
             helper.assertTrue(carved.carving() == null && broken.equals(carved.saveWithoutMetadata(registries)), "a carving it can't read is saved as " + carved.saveWithoutMetadata(registries));
+            CompoundTag none = saved.copy();
+            none.getCompound("carving").putByteArray("pieces", new byte[Carving.PIECES]);
+            carved.loadWithComponents(none, registries);
+            helper.assertTrue(carved.carving() == null && none.equals(carved.saveWithoutMetadata(registries)), "a carving with no pieces is read as " + carved.carving()
+                    + " and saved as " + carved.saveWithoutMetadata(registries));
             CompoundTag past = saved.copy();
             byte[] pieces = past.getCompound("carving").getByteArray("pieces").clone();
             pieces[5] = 9;
