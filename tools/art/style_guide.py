@@ -128,7 +128,8 @@ def guide_markdown(style):
         '',
         'How Void Reclaimer\'s art looks, for people and for Retro Diffusion. Generated from `docs/art/style.json` by '
         '`tools/art/style_guide.py`: edit the JSON, then rerun the script. `tools/art/rd_generate.py` applies the same '
-        'file to every job (see "How the tool applies it").',
+        'file to every job (see "How the tool applies it"). New art is drawn in code by our own scripts, icons too, and '
+        'nothing waits for an art run (the owner, 2026-12-22; `docs/design/art.md`, top).',
         '',
         '## Mood',
         style['mood'],
