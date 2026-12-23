@@ -201,9 +201,17 @@ public final class ThrusterFlight {
     private static void takeShipSpeed(Player player) {
         Vector3d inherited = ((LivingEntityMovementExtension) player).sable$getInheritedVelocity();
         if (inherited.lengthSquared() > 0.0) {
-            player.addDeltaMovement(new Vec3(inherited.x, inherited.y, inherited.z));
+            // Who got up from a seat this tick has the ship's speed already (ShipFrame.tick).
+            if (!ShipFrame.gaveSpeed(player)) {
+                player.addDeltaMovement(new Vec3(inherited.x, inherited.y, inherited.z));
+            }
             inherited.zero();
         }
+    }
+
+    /** Drops the speed Sable has {@code player} inherit from a ship it left, for a body given that speed another way. */
+    static void dropShipSpeed(Player player) {
+        ((LivingEntityMovementExtension) player).sable$getInheritedVelocity().zero();
     }
 
     /** The speed a flyer asked for in a flight tick, before what it met bent it, and on which of its ticks. */
