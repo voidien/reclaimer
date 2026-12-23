@@ -164,7 +164,7 @@ public final class TickCostBench {
                             look[0] / 10.0, tallLook[0] / 10.0));
                     Config.JUMP_SPOOL_TICKS.set(SPOOL);
                     // A deck this heavy costs more than one drive holds for 600 blocks: charged past its buffer, as a save could hold it.
-                    JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Math.max(Config.JUMP_BUFFER.get(), 4 * Jumps.cost(deck.ship(), JUMP + reach)));
+                    JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Math.max(Config.JUMP_BUFFER.get(), 4 * Jumps.cost(space, deck.ship(), JUMP + reach)));
                     JumpRefusal refused = Jumps.start(space, deck.ship(), space.dimension(), target, "Rock field", null);
                     if (refused != null) {
                         tidy.run();

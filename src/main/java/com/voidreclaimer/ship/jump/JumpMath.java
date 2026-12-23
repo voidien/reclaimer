@@ -8,7 +8,7 @@ import com.voidreclaimer.link.SignalMath;
  * jump, what a jump costs and how fast the drives on it charge. Pure: the config is read once into the record ({@link #fromConfig}).
  *
  * <p>Range goes by the Dyson tier as a Relay's reach does: a relay's range at that tier ({@link SignalMath}), never under
- * {@code leastRange}. A jump costs FE by the vessel's mass times the distance, {@code fePerMassBlock} for each unit of mass carried a
+ * {@code leastRange}. A jump costs FE by the mass that goes (the vessel's and that of every hull joined to it) times the distance, {@code fePerMassBlock} for each unit of mass carried a
  * block; the drives on one vessel pool their charge, each filling at most {@code chargeRate} FE a tick, so a long jump takes minutes.
  *
  * @param leastRange     blocks any drive reaches, whatever the Dyson tier
@@ -26,8 +26,14 @@ public record JumpMath(double leastRange, double fePerMassBlock, long chargeRate
         return Math.max(leastRange, signal.relayRange(dysonTier));
     }
 
-    /** What a jump of {@code distance} blocks costs a vessel of {@code mass}, in FE, rounded up; nothing for no distance. */
+    /**
+     * What a jump of {@code distance} blocks costs when {@code mass} goes, in FE, rounded up; nothing for no distance. An infinite mass,
+     * one not known yet, costs more than any drive holds, however short the way.
+     */
     public long cost(double mass, double distance) {
+        if (mass == Double.POSITIVE_INFINITY) {
+            return Long.MAX_VALUE;
+        }
         double fe = Math.max(0.0, mass) * Math.max(0.0, distance) * fePerMassBlock;
         return fe >= Long.MAX_VALUE ? Long.MAX_VALUE : (long) Math.ceil(fe);
     }

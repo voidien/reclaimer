@@ -14,7 +14,7 @@ import net.neoforged.bus.api.ICancellableEvent;
  * with no jump ({@link Stopped}), or just jumped ({@link Post}), on the
  * game bus and the server side. A vessel jumps with its Jump Drives' pooled charge to a place its pilot knows, turned and moving as it
  * was, and everything aboard and floating loose inside its hull's box goes with it. What a swivel bearing, a rope, a spring or a docking
- * connector joins to it jumps with it, the whole chain; one jump, so one event of each kind, and it names the vessel whose drives pay.
+ * connector joins to it jumps with it, the whole chain; one jump, so one event of each kind, and it names the vessel whose drives pay for them all.
  */
 public abstract class ShipJumpEvent extends Event {
     private final ServerLevel level;
@@ -114,7 +114,7 @@ public abstract class ShipJumpEvent extends Event {
             return ticks;
         }
 
-        /** FE the jump would cost to the target from where it is now; the spot found pays its own. */
+        /** FE the jump would cost to the target from where it is now, for the mass of the vessel and every hull joined to it; the spot found pays its own. */
         public long getCost() {
             return cost;
         }
@@ -178,7 +178,7 @@ public abstract class ShipJumpEvent extends Event {
             return to;
         }
 
-        /** FE the drives aboard the vessel paid, by its own mass: the hulls joined to it cost nothing more. */
+        /** FE the drives aboard the vessel paid, for its own mass and that of every hull joined to it. */
         public long getCost() {
             return cost;
         }

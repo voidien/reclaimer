@@ -24,6 +24,7 @@ class JumpMathTest {
         assertEquals(0L, MATH.cost(100.0, 0.0));
         assertEquals(0L, MATH.cost(-5.0, 100.0), "no mass, no cost");
         assertEquals(Long.MAX_VALUE, MATH.cost(1e300, 1e300), "held to the most a long holds");
+        assertEquals(Long.MAX_VALUE, MATH.cost(Double.POSITIVE_INFINITY, 0.0), "a hull not weighed yet: more than any drive holds, however near");
     }
 
     @Test

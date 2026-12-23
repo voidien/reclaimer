@@ -72,7 +72,7 @@ import org.joml.Vector3dc;
  *
  * <p>What Simulated's own blocks join to the vessel (a swivel bearing's part, a rope, a spring, a docking connector) jumps with it, the whole
  * chain in one move, landing where there is room for all of it ({@link JoinedHulls}; the owner's yes on {@code n1221j-q-jump-joined-hulls}).
- * The vessel's own mass and its own drives pay.
+ * The vessel's own drives pay, for the mass of every hull that goes (the owner's answer to {@code n1222z-q-jump-chain-price}).
  *
  * <p>Refused, before it spools and again each look while it does, by {@link JumpRules}: deep space only; a drive aboard; range; a Mag Clamp
  * or a tug holding something; a joint tied to the world; a black hole's pull at either end; the pooled charge. A spool is not saved: a restart ends it, and nothing is
@@ -183,9 +183,10 @@ public final class Jumps {
         Spool spool = new Spool(id, level.dimension(), from, to, place, pilot == null ? null : pilot.getUUID(), jumpsAt,
                 jumpsAt + Config.JUMP_FAR_END_TICKS.get());
         SPOOLS.put(id, spool);
-        holdFarEnd(level, to, farChunks(JoinedHulls.of(level, ship)));
+        JoinedHulls chain = JoinedHulls.of(level, ship);
+        holdFarEnd(level, to, farChunks(chain));
         level.playSound(null, from.x, from.y, from.z, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 4.0f, 0.6f);
-        long cost = cost(ship, from.distanceTo(to));
+        long cost = cost(chain, from.distanceTo(to));
         if (pilot != null) {
             pilot.displayClientMessage(Component.translatable("message.void_reclaimer.jump.spool_started", place, Math.round(from.distanceTo(to)),
                     cost, (int) Math.ceil(Config.JUMP_SPOOL_TICKS.get() / 20.0)), true);
@@ -221,12 +222,16 @@ public final class Jumps {
         private final Vec3 middle;
         @Nullable
         private final JumpRules.Facts here;
+        /** The mass a jump from here carries: the vessel's and that of every hull joined to it. */
+        private final double mass;
 
         private Look(ServerLevel level, @Nullable ServerSubLevel ship) {
             this.level = level;
             this.ship = ship == null || ship.isRemoved() ? null : ship;
             this.middle = this.ship == null ? null : middle(this.ship);
-            this.here = this.ship == null ? null : facts(level, this.ship, level.dimension(), this.middle, false);
+            JoinedHulls chain = this.ship == null ? null : JoinedHulls.of(level, this.ship);
+            this.here = chain == null ? null : facts(level, chain, level.dimension(), this.middle, false);
+            this.mass = chain == null ? 0.0 : chain.mass();
         }
 
         /** Whether the drive is aboard a vessel. */
@@ -241,7 +246,7 @@ public final class Jumps {
 
         /** FE a jump to {@code at} costs from here; -1 off a vessel. */
         public long cost(Vec3 at) {
-            return ship == null ? -1L : Jumps.cost(ship, distance(at));
+            return ship == null ? -1L : JumpMath.fromConfig().cost(mass, distance(at));
         }
 
         /** What would refuse a jump to {@code at} in {@code dimension} now; null when it could start. */
@@ -310,8 +315,12 @@ public final class Jumps {
      * again for a vessel's own spool, so its spooling breaks no rule; that of another hull joined to it does, as both would jump. What holds a vessel back holds back the whole chain joined to it.
      */
     public static JumpRules.Facts facts(ServerLevel level, ServerSubLevel ship, ResourceKey<Level> dimension, Vec3 target, boolean ownSpool) {
+        return facts(level, JoinedHulls.of(level, ship), dimension, target, ownSpool);
+    }
+
+    private static JumpRules.Facts facts(ServerLevel level, JoinedHulls chain, ResourceKey<Level> dimension, Vec3 target, boolean ownSpool) {
+        ServerSubLevel ship = chain.hulls().get(0);
         Vec3 from = middle(ship);
-        JoinedHulls chain = JoinedHulls.of(level, ship);
         List<JumpDriveBlockEntity> drives = JumpDrives.aboard(level, ship);
         long stored = 0L;
         for (JumpDriveBlockEntity drive : drives) {
@@ -324,15 +333,20 @@ public final class Jumps {
                 chain.hulls().stream().anyMatch(hull -> com.voidreclaimer.ship.motion.ShipCatchUp.isBehind(level, hull.getUniqueId())), drives.size(), distance, range,
                 chain.hulls().stream().anyMatch(hull -> joined(level, hull)), chain.tied(), tooLong(chain),
                 chain.hulls().stream().anyMatch(hull -> inPull(level, middle(hull))),
-                inPull(level, target), stored, cost(ship, distance));
+                inPull(level, target), stored, cost(chain, distance));
     }
 
-    /** What {@code ship} pays to jump {@code distance} blocks, at its mass now; more than any drive holds while its mass is not known. */
-    public static long cost(ServerSubLevel ship, double distance) {
-        if (ship.getMassTracker() == null) {
-            return Long.MAX_VALUE;
-        }
-        return JumpMath.fromConfig().cost(ship.getMassTracker().getMass(), distance);
+    /**
+     * What a jump of {@code ship} and every hull joined to it costs over {@code distance} blocks, at their mass now, in FE; more than any
+     * drive holds while the mass of one is not known.
+     */
+    public static long cost(ServerLevel level, ServerSubLevel ship, double distance) {
+        return cost(JoinedHulls.of(level, ship), distance);
+    }
+
+    /** As {@link #cost(ServerLevel, ServerSubLevel, double)}, for a chain looked up already. */
+    static long cost(JoinedHulls chain, double distance) {
+        return JumpMath.fromConfig().cost(chain.mass(), distance);
     }
 
     @SubscribeEvent
@@ -394,7 +408,7 @@ public final class Jumps {
         if (spot == null) {
             return late ? JumpRefusal.NO_CLEAR_SPOT : null;
         }
-        long cost = cost(ship, from.distanceTo(spot));
+        long cost = cost(chain, from.distanceTo(spot));
         List<JumpDriveBlockEntity> drives = JumpDrives.aboard(level, ship);
         long stored = 0L;
         for (JumpDriveBlockEntity drive : drives) {
@@ -469,7 +483,7 @@ public final class Jumps {
             Vec3 from = middle(ship);
             Vec3 spot = clearSpot(level, chain, from, place.at());
             landing = new JumpCheck.Landing(spot, Config.JUMP_CLEAR_REACH.get(), spot == null ? 0.0 : spot.distanceTo(place.at()),
-                    spot == null ? 0L : cost(ship, from.distanceTo(spot)));
+                    spot == null ? 0L : cost(chain, from.distanceTo(spot)));
         }
         return new JumpCheck(who, name, vessel, seated != null, target, facts, farEnd, landing, riders, loose.size());
     }

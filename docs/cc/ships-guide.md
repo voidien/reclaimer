@@ -217,7 +217,7 @@ Other readings: a **Sky Sensor** has `getWeather()` (space weather: `state`, `se
 
 A **Jump Drive** charges with Forge Energy; the drives aboard one vessel pool their charge (`getVesselEnergy()`, `getVesselCapacity()`,
 `getDrives()`). It jumps to the places its **owner** knows (the player who placed it): `getPlaces()` lists them, marks first, each with
-`name`, `kind`, place, and aboard a vessel the `distance`, `cost` in FE and a `reason` when a jump there could not start now.
+`name`, `kind`, place, and aboard a vessel the `distance`, `cost` in FE (for the mass of the vessel and every hull joined to it) and a `reason` when a jump there could not start now.
 `canJump(name)` answers `true`, or `false` and why (`not_deep_space`, `no_vessel`, `unknown_place`, `spooling`, and more).
 `jump(name)` starts the spool (10 seconds); `cancel()` stops it, and nothing is paid; `getSpool()` reads it. Jumps work only in deep space.
 

@@ -187,7 +187,7 @@ public final class JumpCheckGameTests {
                     AABB landed = JumpGoGameTests.hull(deck).move(landing.spot().subtract(start)).inflate(Config.JUMP_CLEAR_MARGIN.get() - 1.0);
                     helper.assertTrue(landing.offPlace() >= 8.0 && Math.abs(landing.offPlace() - landing.spot().distanceTo(target)) < 1e-9
                             && !landed.contains(Vec3.atCenterOf(rock)), "the spot is on the block, or its distance from the place is wrong: " + seen);
-                    helper.assertTrue(landing.cost() == Jumps.cost(deck.ship(), start.distanceTo(landing.spot())), "the cost is not the cost at the spot: " + seen);
+                    helper.assertTrue(landing.cost() == Jumps.cost(space, deck.ship(), start.distanceTo(landing.spot())), "the cost is not the cost at the spot: " + seen);
                     helper.assertTrue(check.ridersTotal() == 1 && check.riders().equals(List.of("Pig")),
                             "the riders are not the one pig (the seated pilot rides, so is not one): " + check.riders() + " of " + check.ridersTotal());
 

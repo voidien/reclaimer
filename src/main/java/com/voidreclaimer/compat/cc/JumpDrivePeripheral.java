@@ -86,7 +86,7 @@ public final class JumpDrivePeripheral implements GenericPeripheral {
     /**
      * The places this drive's owner knows, marks first then known places, each a table: {@code name}, {@code kind} ({@code "mark"} or a
      * known place's kind, such as {@code "void_reclaimer:relay"}), {@code dimension}, {@code x}, {@code y}, {@code z}, and, aboard a vessel,
-     * {@code distance}, {@code cost} and {@code reason} (nil when a jump there could start now, else why not, as {@link #canJump} says).
+     * {@code distance}, {@code cost} (for the mass of the vessel and every hull joined to it) and {@code reason} (nil when a jump there could start now, else why not, as {@link #canJump} says).
      * Empty for a drive with no owner, or one whose owner is away.
      */
     @LuaFunction(mainThread = true)
