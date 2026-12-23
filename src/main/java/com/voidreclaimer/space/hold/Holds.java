@@ -466,7 +466,7 @@ public final class Holds {
         if (!sameFrame) {
             Hold before = hold;
             hold = new Hold(payload.ship(), payload.up(), payload.pull(), payload.feet());
-            keepLook(before, hold);
+            keepLook(before, hold, entity.tickCount);
             hold.yaw = payload.yaw();
             hold.writtenSpeed = entity.getDeltaMovement();
             ((HeldEntity) entity).void_reclaimer$setHold(hold);
@@ -1222,7 +1222,7 @@ public final class Holds {
             entity.setPos(entity.position().add(up.scale(lift)));
         }
         Hold taken = hold(entity, frame.ship(), pose, frame.up(), frame.pull(), frame.exact(), big);
-        keepLook(hold, taken);
+        keepLook(hold, taken, entity.tickCount);
         taken.byRule = true;
         taken.boots = boots != null;
         taken.spin = spun;
@@ -2077,8 +2077,7 @@ public final class Holds {
             return;
         }
         long start = System.nanoTime();
-        hold.boxUpBefore = boxUp(hold);
-        hold.boxUpTick = entity.tickCount;
+        beginUp(hold, entity.tickCount);
         if (entity.level().isClientSide()) {
             // The rule that keeps it up to date runs on the server; the client's own player hears from it only when its frame changes.
             refreshUp(entity, hold);
@@ -2331,8 +2330,27 @@ public final class Holds {
 
     /** The up a held body's box stands along as it is drawn {@code partial} of the way through this tick ({@link FrameLook#between}). */
     public static Vec3 drawnUp(Entity entity, Hold hold, float partial) {
+        return drawnUp(hold, entity.tickCount, partial);
+    }
+
+    /** {@link #drawnUp(Entity, Hold, float)} for a body at its own tick {@code tick}. */
+    static Vec3 drawnUp(Hold hold, int tick, float partial) {
         // Only a body whose own tick ran this tick (travel) has an up to come from: any other is drawn at its up now.
-        return FrameLook.between(hold.boxUpTick == entity.tickCount ? hold.boxUpBefore : null, boxUp(hold), partial);
+        return FrameLook.between(hold.boxUpTick == tick ? hold.boxUpBefore : null, drawnTo(hold, tick), partial);
+    }
+
+    /** The up the frames of a body's tick {@code tick} lean to: its box's, or in the tick it went over an edge in the one it had before. */
+    private static Vec3 drawnTo(Hold hold, int tick) {
+        return hold.edgeUp != null && hold.edgeUpTick == tick ? hold.edgeUp : boxUp(hold);
+    }
+
+    /**
+     * A held body's tick {@code tick} begins: its frames are drawn from the up the last tick's were drawn to. In the tick after an edge that
+     * is the old face's hold's ({@link Hold#edgeUp}), not the new one's, whose up is still the server's word, a tick or two of the walk old.
+     */
+    static void beginUp(Hold hold, int tick) {
+        hold.boxUpBefore = drawnTo(hold, tick - 1);
+        hold.boxUpTick = tick;
     }
 
     /** {@link #lookBasis} as it is drawn {@code partial} of the way through this tick: leaning to {@link #drawnUp}. */
@@ -2369,9 +2387,9 @@ public final class Holds {
     /**
      * A body that goes over to another face of the frame it is held in keeps its look: {@code to}, the new hold, starts with the look
      * {@code from} had, measured about the new face, so the carry ({@link #carryLook}) goes on across an edge without missing a tick.
-     * Another frame's hold starts with none, and takes the world's view at the next mouse turn.
+     * Another frame's hold starts with none, and takes the world's view at the next mouse turn. {@code tick} is the body's own tick now.
      */
-    static void keepLook(@javax.annotation.Nullable Hold from, Hold to) {
+    static void keepLook(@javax.annotation.Nullable Hold from, Hold to, int tick) {
         if (from == null || !from.ship.equals(to.ship)) {
             return;
         }
@@ -2380,6 +2398,9 @@ public final class Holds {
         // The up it stood along as this tick began goes over too, so the frames of the tick it crosses an edge in are drawn from there.
         to.boxUpBefore = from.boxUpBefore;
         to.boxUpTick = from.boxUpTick;
+        // And the up they lean to: the new hold's own is the server's word, behind a walking client's.
+        to.edgeUp = drawnTo(from, tick);
+        to.edgeUpTick = tick;
         if (from.look == null) {
             return;
         }
