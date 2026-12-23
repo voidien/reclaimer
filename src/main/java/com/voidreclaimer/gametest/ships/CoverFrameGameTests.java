@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.ships;
 import com.simibubi.create.AllItems;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
+import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.api.KeptItemsGameTests;
@@ -11,6 +12,7 @@ import com.voidreclaimer.hull.CoverFrameBlockEntity;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.Reshape;
 import com.voidreclaimer.hull.ShapedBlock;
+import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import java.util.List;
@@ -41,6 +43,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public class CoverFrameGameTests {
+    /** The thrust-down key held, and nothing else. */
+    private static final FlightInput DOWN = FlightInput.of(false, false, false, false, false, true);
+
     private static BlockState frame(String name) {
         return ModBlocks.COVER_FRAMES.get(name).block().get().defaultBlockState();
     }
@@ -98,9 +103,11 @@ public class CoverFrameGameTests {
                                 "stone clicked on a covered frame went nowhere: " + level.getBlockState(pos.north()) + ", " + player.getMainHandItem());
                         level.setBlock(pos.north(), Blocks.AIR.defaultBlockState(), 3);
                     }
-                    // Off again: the stone comes back with its name; the frame stays, and the next one takes the frame.
+                    // Off again: the stone comes back with its name; the frame stays, and the next one takes the frame. A flying body never
+                    // sneaks, as Shift is its down thruster: the thrust-down key does it for the shaped one here, the sneak for the whole.
                     hold(player, wrench.copy());
-                    player.setShiftKeyDown(true);
+                    player.setShiftKeyDown(!shaped);
+                    player.setData(ModAttachments.FLIGHT_INPUT, shaped ? DOWN : FlightInput.NONE);
                     click(player, pos);
                     helper.assertTrue(at(level, pos).cover() == null && level.getBlockState(pos).equals(bare), what + " keeps its cover: " + at(level, pos).cover());
                     ItemStack back = player.getInventory().items.stream().filter(s -> s.is(Items.STONE)).findFirst().orElse(ItemStack.EMPTY);
@@ -108,6 +115,7 @@ public class CoverFrameGameTests {
                     click(player, pos);
                     helper.assertTrue(level.getBlockState(pos).isAir() && player.getInventory().countItem(set.block().get().asItem()) == 1, what + " bare was not picked up: " + level.getBlockState(pos));
                     player.setShiftKeyDown(false);
+                    player.setData(ModAttachments.FLIGHT_INPUT, FlightInput.NONE);
 
                     // Glass lets light through, glowstone shines, and both end with the cover.
                     level.setBlock(pos, bare, 3);
@@ -133,6 +141,10 @@ public class CoverFrameGameTests {
                 click(player, pos);
                 helper.assertTrue(CoverFrame.coverAt(level, pos).is(Blocks.OAK_LOG) && CoverFrame.coverAt(level, pos).getValue(RotatedPillarBlock.AXIS) != Direction.Axis.Z,
                         "a wrench left the log as " + CoverFrame.coverAt(level, pos));
+                player.setData(ModAttachments.FLIGHT_INPUT, DOWN);
+                click(player, pos);
+                helper.assertTrue(at(level, pos).cover() == null && player.getInventory().countItem(Items.OAK_LOG) == 1,
+                        "a flying body's wrench with thrust down held left the log on: " + at(level, pos).cover());
             } finally {
                 TestPlayers.remove(player);
                 at(level, pos).clearContent();

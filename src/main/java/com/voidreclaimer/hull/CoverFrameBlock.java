@@ -48,6 +48,9 @@ public class CoverFrameBlock extends WearingBlock implements CoverFrame {
 
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        if (CoverFrame.sneakingInFlight(context)) {
+            return onSneakWrenched(state, context);
+        }
         Level level = context.getLevel();
         if (!(level.getBlockEntity(context.getClickedPos()) instanceof CoverFrameBlockEntity frame) || frame.cover() == null) {
             return InteractionResult.PASS;

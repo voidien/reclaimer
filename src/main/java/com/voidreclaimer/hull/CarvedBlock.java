@@ -139,6 +139,9 @@ public class CarvedBlock extends Block implements EntityBlock, IWrenchable, Spec
     /** A wrench turns it a quarter; a sneaking one picks it up, pieces and all. */
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        if (CoverFrame.sneakingInFlight(context)) {
+            return onSneakWrenched(state, context);
+        }
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         if (context.getPlayer() == null || !com.voidreclaimer.body.MayBuild.at(context.getPlayer(), level, pos)) {

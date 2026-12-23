@@ -108,6 +108,14 @@ public interface CoverFrame extends IWrenchable, net.minecraft.world.level.block
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /**
+     * Whether a wrench that comes as a plain one is a flying body's sneaking one. Shift is the down thruster in flight and the game's own
+     * sneak is off, so Create asks {@code onWrenched}; without this no cover came off and no carved block was picked up while flying.
+     */
+    static boolean sneakingInFlight(UseOnContext context) {
+        return context.getPlayer() != null && com.voidreclaimer.flight.FlightSneakUse.sneaking(context.getPlayer());
+    }
+
     /** The cover's next way round: a log's axis, or the way it faces; the same state for one with a single way. */
     static BlockState turnedCover(BlockState cover) {
         for (var property : java.util.List.of(BlockStateProperties.AXIS, BlockStateProperties.FACING, BlockStateProperties.HORIZONTAL_FACING, BlockStateProperties.HORIZONTAL_AXIS)) {

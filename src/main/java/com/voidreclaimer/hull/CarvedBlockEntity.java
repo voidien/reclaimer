@@ -141,7 +141,8 @@ public final class CarvedBlockEntity extends BlockEntity implements PartialSafeN
         super.loadAdditional(tag, registries);
         Carving was = carving;
         Tag saved = tag.get(SAVED);
-        set(saved == null ? null : Carving.CODEC.parse(NbtOps.INSTANCE, saved).result().orElse(null));
+        // One with no pieces, from an edited file, is kept as saved too: it would stand with nothing to see or to aim at.
+        set(saved == null ? null : Carving.CODEC.parse(NbtOps.INSTANCE, saved).result().filter(read -> read.count() > 0).orElse(null));
         unread = saved != null && carving == null ? saved.copy() : null;
         if (level != null) {
             light();
