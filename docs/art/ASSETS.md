@@ -85,11 +85,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 81 | 0 | 0 | 12 | 2 | 0 | 67 |
+| Tools & modules | 81 | 0 | 0 | 12 | 0 | 0 | 69 |
 | Body sections | 30 | 0 | 0 | 16 | 0 | 0 | 14 |
-| Materials | 36 | 0 | 0 | 0 | 25 | 0 | 11 |
-| Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 7 | 0 | 1 |
-| Fluid buckets | 8 | 0 | 1 | 0 | 6 | 0 | 1 |
+| Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
+| Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
+| Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
 | Blocks | 226 | 0 | 0 | 2 | 2 | 0 | 222 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -110,8 +110,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | nanite_swarm | `item/nanite_swarm.png` | 16x16 | no | art drop 1 (redo optional) | swirling cloud of tiny silver-cyan nanite specks around a small emitter | Animated (nanite_swarm.png.mcmeta): a 16x64 vertical strip of 4 frames (3 ticks each). RD VFX animation as a sprite sheet, then stack 4 frames top to bottom. |
 | salvage_tool | `item/salvage_tool.png` | 16x16 | no | art drop 1 (redo optional) | compact cutting tool with a copper handle and glowing orange cutting edge |  |
 | heavy_salvage_tool | `item/heavy_salvage_tool.png` | 16x16 | no | made in code | heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head |  |
-| mechanical_drill | `item/mechanical_drill.png` | 16x16 | no | RD art (promoted) | industrial drill module: andesite casing, brass collar, spiral steel drill bit |  |
-| matter_harvester | `item/matter_harvester.png` | 16x16 | no | RD art (promoted) | mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill |  |
+| mechanical_drill | `item/mechanical_drill.png` | 16x16 | no | made in code | industrial drill module: andesite casing, brass collar, spiral steel drill bit |  |
+| matter_harvester | `item/matter_harvester.png` | 16x16 | no | made in code | mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill |  |
 | body_blueprint | `item/body_blueprint.png` | 16x16 | no | art drop 1 (redo optional) | rolled blue engineering blueprint of a small robot drone, white line drawing |  |
 | core_mk1 | `item/core_mk1.png` | 16x16 | no | art drop 1 (redo optional) | small round power core: andesite shell, glowing cyan center, cog teeth around the rim |  |
 | core_mk2 | `item/core_mk2.png` | 16x16 | no | art drop 1 (redo optional) | larger power core: brass shell, bright white-cyan glowing center, two rings of cog teeth |  |
@@ -230,35 +230,35 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | circuit | `item/circuit.png` | 16x16 | no | made in code | small green circuit board with gold traces and a black chip |  |
 | power_cell | `item/power_cell.png` | 16x16 | no | made in code | small steel battery can with a terminal cap and a glowing cyan charge band |  |
 | superconductor | `item/superconductor.png` | 16x16 | no | made in code | short frosted pale-blue bar wound with cyan coils, a few sparkles round it |  |
-| raw_ice_shards | `item/raw_ice_shards.png` | 16x16 | no | RD art (promoted) | pile of pale cyan ice shards, sharp crystal edges |  |
-| carbon_flakes | `item/carbon_flakes.png` | 16x16 | no | RD art (promoted) | handful of dark grey-violet carbon flakes |  |
-| silicon_grit | `item/silicon_grit.png` | 16x16 | no | RD art (promoted) | pile of sandy tan silicon grit granules |  |
+| raw_ice_shards | `item/raw_ice_shards.png` | 16x16 | no | made in code | pile of pale cyan ice shards, sharp crystal edges |  |
+| carbon_flakes | `item/carbon_flakes.png` | 16x16 | no | made in code | handful of dark grey-violet carbon flakes |  |
+| silicon_grit | `item/silicon_grit.png` | 16x16 | no | made in code | pile of sandy tan silicon grit granules |  |
 | metallic_grains | `item/metallic_grains.png` | 16x16 | no | made in code | pile of shiny silver-grey metal grains |  |
-| crushed_cryo_ice | `item/crushed_cryo_ice.png` | 16x16 | no | RD art (promoted) | crushed frosty blue ice powder in a small heap |  |
-| coolant_frame_plate | `item/coolant_frame_plate.png` | 16x16 | no | RD art (promoted) | square metal plate with frosty blue coolant channels |  |
-| fine_carbon_powder | `item/fine_carbon_powder.png` | 16x16 | no | RD art (promoted) | small heap of fine black carbon powder |  |
-| carbon_paste | `item/carbon_paste.png` | 16x16 | no | RD art (promoted) | blob of thick glossy black paste |  |
-| carbon_composite_plate | `item/carbon_composite_plate.png` | 16x16 | no | RD art (promoted) | woven dark carbon-fiber plate with a sheen |  |
-| silicon_carbide_slurry | `item/silicon_carbide_slurry.png` | 16x16 | no | RD art (promoted) | blob of grey-green gritty slurry |  |
+| crushed_cryo_ice | `item/crushed_cryo_ice.png` | 16x16 | no | made in code | crushed frosty blue ice powder in a small heap |  |
+| coolant_frame_plate | `item/coolant_frame_plate.png` | 16x16 | no | made in code | square metal plate with frosty blue coolant channels |  |
+| fine_carbon_powder | `item/fine_carbon_powder.png` | 16x16 | no | made in code | small heap of fine black carbon powder |  |
+| carbon_paste | `item/carbon_paste.png` | 16x16 | no | made in code | blob of thick glossy black paste |  |
+| carbon_composite_plate | `item/carbon_composite_plate.png` | 16x16 | no | made in code | woven dark carbon-fiber plate with a sheen |  |
+| silicon_carbide_slurry | `item/silicon_carbide_slurry.png` | 16x16 | no | made in code | blob of grey-green gritty slurry |  |
 | silicon_carbide_coating | `item/silicon_carbide_coating.png` | 16x16 | no | made in code | thin dark grey-green ceramic coating sheet |  |
-| thermal_shielding_tile | `item/thermal_shielding_tile.png` | 16x16 | no | RD art (promoted) | black ceramic heat shield tile with a white edge |  |
-| high_purity_graphite | `item/high_purity_graphite.png` | 16x16 | no | RD art (promoted) | glossy dark graphite ingot |  |
-| carbon_thread | `item/carbon_thread.png` | 16x16 | no | RD art (promoted) | spool of black carbon thread |  |
-| pure_silicon_dust | `item/pure_silicon_dust.png` | 16x16 | no | RD art (promoted) | small heap of bright silver-white silicon dust |  |
-| quartz_wafer | `item/quartz_wafer.png` | 16x16 | no | RD art (promoted) | thin round translucent quartz wafer disk |  |
+| thermal_shielding_tile | `item/thermal_shielding_tile.png` | 16x16 | no | made in code | black ceramic heat shield tile with a white edge |  |
+| high_purity_graphite | `item/high_purity_graphite.png` | 16x16 | no | made in code | glossy dark graphite ingot |  |
+| carbon_thread | `item/carbon_thread.png` | 16x16 | no | made in code | spool of black carbon thread |  |
+| pure_silicon_dust | `item/pure_silicon_dust.png` | 16x16 | no | made in code | small heap of bright silver-white silicon dust |  |
+| quartz_wafer | `item/quartz_wafer.png` | 16x16 | no | made in code | thin round translucent quartz wafer disk |  |
 | wafer_mould | `item/wafer_mould.png` | 16x16 | no | made in code | shallow grey metal casting tray with a round hollow in its middle |  |
-| doped_silicon_ingot | `item/doped_silicon_ingot.png` | 16x16 | no | RD art (promoted) | silicon ingot with faint blue-violet doping streaks |  |
-| high_efficiency_solar_cell | `item/high_efficiency_solar_cell.png` | 16x16 | no | RD art (promoted) | square dark blue solar cell with a silver grid |  |
-| advanced_sensor_unit | `item/advanced_sensor_unit.png` | 16x16 | no | RD art (promoted) | small electronic sensor box with a lens and a green status light |  |
-| refined_metal_nodule | `item/refined_metal_nodule.png` | 16x16 | no | RD art (promoted) | smooth round polished metal nodule |  |
+| doped_silicon_ingot | `item/doped_silicon_ingot.png` | 16x16 | no | made in code | silicon ingot with faint blue-violet doping streaks |  |
+| high_efficiency_solar_cell | `item/high_efficiency_solar_cell.png` | 16x16 | no | made in code | square dark blue solar cell with a silver grid |  |
+| advanced_sensor_unit | `item/advanced_sensor_unit.png` | 16x16 | no | made in code | small electronic sensor box with a lens and a green status light |  |
+| refined_metal_nodule | `item/refined_metal_nodule.png` | 16x16 | no | made in code | smooth round polished metal nodule |  |
 | micro_alloy_sheet | `item/micro_alloy_sheet.png` | 16x16 | no | made in code | thin flexible shiny alloy sheet, slightly curled |  |
-| high_output_solar_sail | `item/high_output_solar_sail.png` | 16x16 | no | RD art (promoted) | folded gold-and-blue solar sail panel |  |
-| zero_g_precision_frame | `item/zero_g_precision_frame.png` | 16x16 | no | RD art (promoted) | precise square metal frame with graphite struts |  |
-| dyson_swarm_satellite_payload | `item/dyson_swarm_satellite_payload.png` | 16x16 | no | RD art (promoted) | compact satellite with folded solar panels on a frame |  |
-| dyson_shell_truss_module | `item/dyson_shell_truss_module.png` | 16x16 | no | RD art (promoted) | heavy triangular truss segment with heat tiles |  |
-| rcs_thruster | `item/rcs_thruster.png` | 16x16 | no | RD art (promoted) | small maneuvering thruster block with a nozzle and propellant line |  |
-| reaction_wheel_gyroscope | `item/reaction_wheel_gyroscope.png` | 16x16 | no | RD art (promoted) | gyroscope with a spinning brass wheel inside a frame |  |
-| atmospheric_catalyst_core | `item/atmospheric_catalyst_core.png` | 16x16 | no | RD art (promoted) | glowing green-blue crystal core inside a metal cage |  |
+| high_output_solar_sail | `item/high_output_solar_sail.png` | 16x16 | no | made in code | folded gold-and-blue solar sail panel |  |
+| zero_g_precision_frame | `item/zero_g_precision_frame.png` | 16x16 | no | made in code | precise square metal frame with graphite struts |  |
+| dyson_swarm_satellite_payload | `item/dyson_swarm_satellite_payload.png` | 16x16 | no | made in code | compact satellite with folded solar panels on a frame |  |
+| dyson_shell_truss_module | `item/dyson_shell_truss_module.png` | 16x16 | no | made in code | heavy triangular truss segment with heat tiles |  |
+| rcs_thruster | `item/rcs_thruster.png` | 16x16 | no | made in code | small maneuvering thruster block with a nozzle and propellant line |  |
+| reaction_wheel_gyroscope | `item/reaction_wheel_gyroscope.png` | 16x16 | no | made in code | gyroscope with a spinning brass wheel inside a frame |  |
+| atmospheric_catalyst_core | `item/atmospheric_catalyst_core.png` | 16x16 | no | made in code | glowing green-blue crystal core inside a metal cage |  |
 | void_alloy | `item/void_alloy.png` | 16x16 | no | made in code | dark violet-black metal ingot with a faint purple shimmer |  |
 | exotic_matter | `item/exotic_matter.png` | 16x16 | no | made in code | a small near-black sphere of matter with a swirling core and a bright teal-to-violet rim, as if bent light |  |
 
@@ -266,25 +266,25 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
-| incomplete_zero_g_precision_frame | `item/incomplete_zero_g_precision_frame.png` | 16x16 | no | RD art (promoted) | half-built precise square metal frame with graphite struts, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
-| incomplete_dyson_swarm_satellite_payload | `item/incomplete_dyson_swarm_satellite_payload.png` | 16x16 | no | RD art (promoted) | half-built compact satellite with folded solar panels on a frame, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
-| incomplete_dyson_shell_truss_module | `item/incomplete_dyson_shell_truss_module.png` | 16x16 | no | RD art (promoted) | half-built heavy triangular truss segment with heat tiles, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
-| incomplete_rcs_thruster | `item/incomplete_rcs_thruster.png` | 16x16 | no | RD art (promoted) | half-built small maneuvering thruster block with a nozzle and propellant line, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
-| incomplete_reaction_wheel_gyroscope | `item/incomplete_reaction_wheel_gyroscope.png` | 16x16 | no | RD art (promoted) | half-built gyroscope with a spinning brass wheel inside a frame, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
-| incomplete_atmospheric_catalyst_core | `item/incomplete_atmospheric_catalyst_core.png` | 16x16 | no | RD art (promoted) | half-built glowing green-blue crystal core inside a metal cage, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
-| incomplete_high_output_solar_sail | `item/incomplete_high_output_solar_sail.png` | 16x16 | no | RD art (promoted) | half-built folded gold-and-blue solar sail panel, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
+| incomplete_zero_g_precision_frame | `item/incomplete_zero_g_precision_frame.png` | 16x16 | no | made in code | half-built precise square metal frame with graphite struts, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
+| incomplete_dyson_swarm_satellite_payload | `item/incomplete_dyson_swarm_satellite_payload.png` | 16x16 | no | made in code | half-built compact satellite with folded solar panels on a frame, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
+| incomplete_dyson_shell_truss_module | `item/incomplete_dyson_shell_truss_module.png` | 16x16 | no | made in code | half-built heavy triangular truss segment with heat tiles, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
+| incomplete_rcs_thruster | `item/incomplete_rcs_thruster.png` | 16x16 | no | made in code | half-built small maneuvering thruster block with a nozzle and propellant line, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
+| incomplete_reaction_wheel_gyroscope | `item/incomplete_reaction_wheel_gyroscope.png` | 16x16 | no | made in code | half-built gyroscope with a spinning brass wheel inside a frame, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
+| incomplete_atmospheric_catalyst_core | `item/incomplete_atmospheric_catalyst_core.png` | 16x16 | no | made in code | half-built glowing green-blue crystal core inside a metal cage, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
+| incomplete_high_output_solar_sail | `item/incomplete_high_output_solar_sail.png` | 16x16 | no | made in code | half-built folded gold-and-blue solar sail panel, parts missing, exposed frame | Create convention: the finished icon with pieces missing. Generate from the finished icon (img2img) to keep them matched. |
 | incomplete_quantum_receiver | `item/incomplete_quantum_receiver.png` | 16x16 | no | made in code | half-built receiver dish on a brass mount, panels missing, exposed frame | Create convention: the finished block icon with pieces missing. |
 
 ### Fluid buckets (8)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
-| purified_water_bucket | `item/purified_water_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with clear light-blue water | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #A8DCFF. |
-| oxygen_gas_bucket | `item/oxygen_gas_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with pale blue gas swirls | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #B4C8FF. |
-| hydrogen_gas_bucket | `item/hydrogen_gas_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with pale pink gas swirls | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #FFC8C8. |
-| nebulite_propellant_bucket | `item/nebulite_propellant_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing orange propellant | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #FF9638. |
-| coolant_fluid_bucket | `item/coolant_fluid_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with cyan coolant | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #78DCE6. |
-| liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | RD art (promoted) | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
+| purified_water_bucket | `item/purified_water_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with clear light-blue water | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #A8DCFF. |
+| oxygen_gas_bucket | `item/oxygen_gas_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with pale blue gas swirls | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #B4C8FF. |
+| hydrogen_gas_bucket | `item/hydrogen_gas_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with pale pink gas swirls | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #FFC8C8. |
+| nebulite_propellant_bucket | `item/nebulite_propellant_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with glowing orange propellant | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #FF9638. |
+| coolant_fluid_bucket | `item/coolant_fluid_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with cyan coolant | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #78DCE6. |
+| liquid_silicon_bucket | `item/liquid_silicon_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with glowing silver-white molten silicon | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #D0D8EE. |
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 

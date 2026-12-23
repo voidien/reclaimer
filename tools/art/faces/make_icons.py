@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws the item icons that waited for an art run, in code (the owner's answer of 2026-12-22: art by code first, icons too).
+"""Draws the item icons in code: those that waited for an art run, and those an art service had made (the owner's answers of 2026-12-22: art by code
+first, icons too).
 
     python3 tools/art/faces/make_icons.py            # writes the icons
     python3 tools/art/faces/make_icons.py --check    # says whether the files are what this makes (exit 1 if not)
@@ -1097,9 +1098,23 @@ def receiver(name):
     return f.outline()
 
 
-@icon('bio_nutrient_slurry_bucket')
+# What is in each bucket: its ramp, how light its dark and its light texels are, and whether it is a gas, which curls up from it
+BUCKETS = {
+    'bio_nutrient_slurry_bucket': (('green', 2.4), ('lime', 3.4), False),
+    'coolant_fluid_bucket': (('azure', 2), ('azure', 4), False),
+    'purified_water_bucket': (('water', 2), ('water', 3.6), False),
+    'liquid_silicon_bucket': (('gold', 5), ('silver', 5), False),
+    'nebulite_propellant_bucket': (('ember', 2.4), ('ember', 3.8), False),
+    'hydrogen_gas_bucket': (('magenta', 2.4), ('magenta', 3.8), True),
+    'oxygen_gas_bucket': (('sky', 3), ('sky', 4.6), True),
+}
+
+
+@icon(*BUCKETS)
 def bucket(name):
+    dark, lit, gas = BUCKETS[name]
     f = Icon(name)
+    ink = {'a': ('metallic', 4.2), 'b': ('metallic', 2.8), 'c': ('metallic', 1.2), 'g': dark, 'h': lit}
     f.sprite('''
         ...aaaaaa...
         .aabgghhgab.
@@ -1112,8 +1127,492 @@ def bucket(name):
         ..abbbbbcc..
         ..abbbbbcc..
         ..abbbbccc..
-        ...bbccccc..'''.replace('...bbccccc..', '....bbccc...'),
-             {'a': ('metallic', 4.2), 'b': ('metallic', 2.8), 'c': ('metallic', 1.2), 'g': ('green', 2.4), 'h': ('lime', 3.4)}, 2, 2)
+        ....bbccc...''', ink, 2, 2)
+    if name == 'nebulite_propellant_bucket':  # it burns at the rim
+        f.sprite('''
+            .......h.
+            ...h..hh.
+            ..hhg.hhg
+            .hhhgghhg''', ink, 4, 0)
+    if name == 'coolant_fluid_bucket':  # frost down the side
+        for x, y in ((3, 6), (4, 6), (5, 6), (6, 6), (7, 6), (8, 6), (9, 6), (4, 7), (6, 7), (7, 7), (9, 7), (4, 8), (7, 8), (7, 9)):
+            f.put(x, y, 'azure', 4.8 if x < 8 else 4)
+    if name == 'liquid_silicon_bucket':  # a run of it down the side
+        for x, y in ((6, 6), (7, 6), (6, 7), (7, 7), (6, 8), (7, 8), (6, 9)):
+            f.put(x, y, 'silver' if x == 6 else 'gold', 5)
+    f.outline()
+    if gas:
+        for x, y, v in ((6, 3, 4), (5, 2, 4), (6, 1, 4.2), (5, 0, 4.6), (10, 3, 4), (9, 2, 4), (10, 1, 4.2), (9, 0, 4.6)):
+            f.put(x, y, dark[0], v)
+    return f
+
+
+# The ingredients. A chain keeps one ramp from its first step to its last.
+
+@icon('carbon_flakes')
+def flakes(name):
+    f = Icon(name)
+    ink = {'a': ('carbon', 5), 'b': ('carbon', 4), 'c': ('carbon', 3), 'd': ('carbon', 1.6)}
+    f.sprite('''
+        ........aa....
+        ......aabbb...
+        ....aabbbccd..
+        ...abbbccdd...
+        ....ddddd..aa.
+        .aa.......abbb
+        abbbb..aa.bccd
+        bbbccdabbb.dd.
+        .cccdabbbbcc..
+        ..ddabbbbcccd.
+        ...abbbbcccd..
+        ..abbbcccdd...
+        ..cccccdd.....
+        ...dddd.......''', ink, 1, 1)
+    f.outline()
+    f.glow(7.5, 7.5, 12, 'violet', .22, 3)
+    return f
+
+
+def mound(f, ramp, v, seed, rough=1., rows=None):
+    '''A heap with a soft top, wider than it is high: powder is smooth, grit is rough.'''
+    rows = rows or ((5, 6, 8), (6, 5, 9), (7, 4, 10), (8, 3, 11), (9, 3, 12), (10, 2, 13), (11, 1, 13), (12, 1, 14), (13, 2, 13))
+    for y, x0, x1 in rows:
+        for x in range(x0, x1 + 1):
+            f.put(x, y, ramp, v + 1.3 * (1 - (x - 3 + (y - 5) * .8) / 7) + rough * 2 * (chance(seed, x, y) - .5) - (.8 if y == 13 else 0))
+
+
+@icon('fine_carbon_powder')
+def powder(name):
+    f = Icon(name)
+    mound(f, 'carbon', 2.5, name, .35)
+    for x, y in ((6, 7), (5, 9), (8, 10), (4, 11)):
+        f.put(x, y, 'carbon', 4.6)
+    return f.outline()
+
+
+@icon('pure_silicon_dust')
+def silicon_dust(name):
+    f = Icon(name)
+    mound(f, 'silver', 3.9, name, .55, ((6, 6, 8), (7, 5, 9), (8, 4, 11), (9, 3, 12), (10, 2, 13), (11, 1, 13), (12, 1, 14), (13, 2, 13)))
+    for x, y in ((7, 7), (5, 9), (9, 9), (4, 11), (8, 11), (12, 11)):
+        f.put(x, y, 'silver', 5)
+    return f.outline()
+
+
+@icon('silicon_grit')
+def grit(name):
+    f = Icon(name)
+    mound(f, 'sand', 2.5, name, 1)
+    for x, y in ((6, 6), (4, 9), (8, 8), (7, 11), (11, 10), (3, 12), (11, 12)):  # grains one can count
+        f.fill((x, y, x + 1, y), 'sand', 4.6, 0)
+        f.fill((x, y + 1, x + 1, y + 1), 'sand', 1.4, 0)
+    for x, y in ((2, 7), (12, 6), (13, 8)):
+        f.put(x, y, 'sand', 3.4)
+    return f.outline()
+
+
+@icon('carbon_paste', 'silicon_carbide_slurry')
+def paste(name):
+    f = Icon(name)
+    ramp, v = {'carbon_paste': ('carbon', 1.6), 'silicon_carbide_slurry': ('silt', 3)}[name]
+    f.sprite('''
+        ....bbbb......
+        ..bbccccbb....
+        .bccddccbba...
+        .bcdccbbbbba..
+        bccdcbbbbbbba.
+        bccbbbbbbbbbaa
+        .bbbbbbbbbbbaa
+        .bbbbbbbbbbaa.
+        ..abbbbbbbbaa.
+        ..aabbbbbbaa..
+        ....aaaaaa....''', {'a': (ramp, v - .8), 'b': (ramp, v), 'c': (ramp, v + .7), 'd': (ramp, v + 1.3)}, 1, 3)
+    if name == 'carbon_paste':  # wet: it shines
+        for x, y, step in ((4, 6, 5), (5, 5, 5), (6, 5, 5), (4, 7, 4), (11, 10, 3.4), (10, 11, 3.4), (9, 11, 3)):
+            f.put(x, y, ramp, step)
+    else:  # grit in it
+        for x, y in ((9, 5), (6, 8), (11, 8), (4, 10), (8, 11)):
+            f.put(x, y, ramp, 5)
+            f.light(x + 1, y + 1, -1.8)
+    return f.outline()
+
+
+@icon('carbon_thread')
+def thread(name):
+    f = Icon(name)
+    f.bar((3, 1, 12, 2), 'oak', 4, 'y')
+    f.bar((3, 12, 12, 13), 'oak', 3.4, 'y')
+    f.bar((4, 3, 11, 11), 'carbon', 3, 'y')
+    for y in (4, 6, 8, 10):
+        for x in range(4, 12):
+            f.light(x, y, -1.3)
+    f.line(((12, 9), (13, 10), (13, 13), (14, 14)), 'carbon', 4)  # its loose end
+    return f.outline()
+
+
+def woven(f, box, ramp, v):
+    """Cloth in bands that go over two and under two, a step further each row."""
+    for x, y in texels(box):
+        f.put(x, y, ramp, v + (1, .7, -.8, -1)[(x + y) % 4])
+
+
+@icon('carbon_composite_plate')
+def composite(name):
+    f = Icon(name)
+    f.plate((1, 1, 14, 14), 'carbon', 3.2, 0, by=1.2)
+    woven(f, (3, 3, 12, 12), 'carbon', 2.4)
+    for x, y in texels((3, 3, 12, 12)):  # a sheen across it
+        if 11 <= x + y <= 14:
+            f.light(x, y, .9)
+    return f.outline()
+
+
+@icon('high_purity_graphite')
+def graphite(name):
+    f = Icon(name)
+    ink = {'a': ('carbon', 5), 'b': ('carbon', 4.2), 'c': ('carbon', 3.6), 'd': ('carbon', 2.6), 'e': ('carbon', 2.2), 'f': ('carbon', 1.2)}
+    f.sprite('''
+        .....aabb.....
+        ...aabbbbbb...
+        .aabbbbccbbbb.
+        abbbbccbbbbbbc
+        dabbbbbbbbbbcf
+        dddabbbbbbcfff
+        dedddabbcfffff
+        ddddedacffffff
+        deddddcfffefff
+        dddedddfffffff
+        .ddddedffffef.
+        ...ddddffff...
+        .....ddff.....''', ink, 1, 1)
+    return f.outline()
+
+
+@icon('doped_silicon_ingot')
+def ingot(name):
+    f = Icon(name)
+    ink = {'b': ('steelblue', 5), 'c': ('steelblue', 4.4), 'd': ('steelblue', 3.4), 'e': ('steelblue', 2.4), 'v': ('violet', 4), 'w': ('violet', 2.4)}
+    f.sprite('''
+        ....bbbbbbbbbb
+        ...bccvcccccbe
+        ..bccvvcccccbe
+        .bcccvcccccbee
+        bbbbbbbbbbbbee
+        ccdddwdddwddee
+        ccddwwddwwddee
+        cdddwdddwddde.
+        dddddddddddd..''', ink, 1, 3)
+    return f.outline()
+
+
+@icon('quartz_wafer')
+def wafer(name):
+    f = Icon(name)
+    f.disc(7.5, 7.5, 6.4, 'canvas', 3.5, .7)
+    f.ring(7.5, 7.5, 5.5, 6.4, 'sand', 3, 1.2)
+    for x, y in texels((2, 2, 13, 13)):  # light across it
+        if math.hypot(x - 7.5, y - 7.5) <= 5.4 and (x + y) in (9, 10, 11, 14):
+            f.put(x, y, 'canvas', 5)
+    f.put(7, 13, 'sand', .6)  # its notch
+    f.put(8, 13, 'sand', .6)
+    return f.outline()
+
+
+ICE = {'a': ('sky', 5), 'b': ('sky', 4.2), 'c': ('sky', 3.2), 'd': ('sky', 2)}
+
+
+@icon('raw_ice_shards')
+def shards(name):
+    f = Icon(name)
+    f.sprite('''
+        .......a......
+        ......abc.....
+        ......abcc....
+        .a....abcc..a.
+        .ab..aabcc.abc
+        .abc.abbcd.abc
+        .abbcabbcdabcc
+        ..abcabbcdabcd
+        ..abbabbcdbcd.
+        ...abcabcdbcd.
+        ...abcabcbcd..
+        ....abcbcdd...
+        .....bcdd.....''', ICE, 1, 1)
+    return f.outline()
+
+
+@icon('crushed_cryo_ice')
+def crushed(name):
+    f = Icon(name)
+    f.sprite('''
+        ......aab.....
+        .....aabcd....
+        .....bbccd....
+        ..aabdccdaab..
+        .aabcdddaabcd.
+        .abbcdaadbbcd.
+        .bccdaabbdccd.
+        aaddaabbcddaab
+        abcdabbbcdaabc
+        bccdbbbccdbbcd
+        .dddbccdddccd.''', ICE, 1, 3)
+    return f.outline()
+
+
+@icon('refined_metal_nodule')
+def nodule(name):
+    f = Icon(name)
+    f.disc(7.5, 7.5, 5.8, 'silver', 2.8, 1.9)
+    for x, y in ((5, 4), (4, 5), (5, 5), (6, 4)):
+        f.put(x, y, 'silver', 5)
+    for x, y in ((10, 11), (11, 10), (11, 9), (9, 11)):  # light from below
+        f.put(x, y, 'silver', 2.4)
+    return f.outline()
+
+
+@icon('coolant_frame_plate')
+def coolant_plate(name):
+    f = Icon(name)
+    f.plate((1, 1, 14, 14), 'steelblue', 3.6, by=1)
+    f.sunk((3, 3, 12, 12), 'steelblue', 2, .2)
+    f.line(((3, 4), (11, 4), (11, 7), (4, 7), (4, 10), (12, 10)), 'azure', 4)
+    f.line(((3, 5), (10, 5)), 'azure', 2)
+    f.line(((5, 8), (11, 8)), 'azure', 2)
+    f.line(((4, 11), (12, 11)), 'azure', 2)
+    f.bolts(((2, 2), (13, 2), (2, 13), (13, 13)), 'silver', 5)
+    return f.outline()
+
+
+@icon('thermal_shielding_tile')
+def heat_tile(name):
+    f = Icon(name)
+    f.fill((1, 1, 14, 14), 'white', 3, .3)
+    f.raised((1, 1, 14, 14), 1)
+    f.plate((1, 1, 12, 12), 'black', 2.6, .4, by=1.6, shadow=0)
+    for x, y in ((4, 3), (3, 4), (3, 3), (5, 3)):
+        f.put(x, y, 'black', 4.8)
+    return f.outline()
+
+
+@icon('high_efficiency_solar_cell')
+def solar_cell(name):
+    f = Icon(name)
+    f.plate((1, 1, 14, 14), 'indigo', 2.8, .3, by=1.3)
+    for x, y in texels((2, 2, 13, 13)):
+        f.light(x, y, .9 * (1 - (x + y - 4) / 11))
+    for k in range(2, 14):  # its cells, and the wires over them
+        for at in (5, 10):
+            f.put(k, at, 'indigo', .8)
+    for k in range(2, 14):
+        for at in (5, 10):
+            f.put(at, k, 'silver', 3 if k in (5, 10) else 3.8)
+    f.line(((2, 4), (4, 2)), 'indigo', 5)
+    f.put(7, 3, 'indigo', 5)
+    f.put(3, 7, 'indigo', 5)
+    return f.outline()
+
+
+@icon('advanced_sensor_unit')
+def sensor_unit(name):
+    f = Icon(name)
+    f.plate((1, 5, 14, 13), 'andesite', 3, by=.9)
+    f.bar((3, 3, 6, 4), 'lime', 4, 'y')
+    f.ring(6, 9, 2.6, 3.7, 'brass', 3.2)
+    f.lens(6, 9, 2.6, 'green', 1.4)
+    f.put(5, 8, 'lime', 5)
+    f.put(7, 10, 'lime', 2)
+    f.plate((11, 4, 13, 14), 'iron', 3.4, by=.8)  # its plug
+    f.bolts(((12, 6), (12, 12)))
+    f.outline()
+    f.glow(4.5, 3, 3.6, 'lime', .3, 4)
+    return f
+
+
+# Assemblies. `incomplete_X` is X from the same function with parts still off it.
+
+def assembly(*names):
+    return icon(*names, *('incomplete_' + n for n in names))
+
+
+@assembly('zero_g_precision_frame')
+def precision_frame(name):
+    whole = not name.startswith('incomplete')
+    f = Icon(name)
+    for box in ((4, 2, 11, 3), (2, 4, 3, 11), (4, 12, 11, 13), (12, 4, 13, 11)):
+        if whole or box[0] != 12:
+            f.bar(box, 'carbon', 3.4)
+    if not whole:  # a strut stops short
+        f.clear((9, 12, 11, 13))
+    for x, y in ((1, 1), (11, 1), (1, 11), (11, 11)):
+        if whole or (x, y) != (11, 11):
+            f.plate((x, y, x + 3, y + 3), 'metallic', 3, by=1, shadow=0)
+            f.fill((x + 1, y + 1, x + 2, y + 2), 'brass' if whole else 'iron', 3.6 if whole else 1, 0)
+    return f.outline()
+
+
+@assembly('high_output_solar_sail')
+def sail(name):
+    whole = not name.startswith('incomplete')
+    f = Icon(name)
+    for y in range(2, 12):  # the blue half, and the gold one
+        for x in range(7 - round((y - 1) * .58), 7):
+            f.put(x, y, 'indigo', 3.6 - (x - 1) * .12 - (1.1 if (y - x) % 4 == 0 else 0))
+        for x in range(9, 9 + round((y - 1) * .58)):
+            if whole:
+                f.put(x, y, 'gold', 4.4 - (x - 9) * .3 - (1.1 if (x + y) % 4 == 0 else 0))
+            elif x == 8 + round((y - 1) * .58):
+                f.put(x, y, 'brass', 3)
+    f.bar((7, 1, 8, 14), 'brass', 3, 'y')
+    f.bar((1, 12, 14, 12), 'brass', 3.4, 'y')
+    return f.outline()
+
+
+@assembly('dyson_swarm_satellite_payload')
+def satellite(name):
+    whole = not name.startswith('incomplete')
+    f = Icon(name)
+    for x0 in (1, 11):
+        if whole or x0 == 1:
+            f.plate((x0, 4, x0 + 3, 12), 'indigo', 3.2, by=.8)
+            for y in (6, 8, 10):
+                for x in range(x0, x0 + 4):
+                    f.put(x, y, 'indigo', 1.2)
+    f.plate((5, 5, 10, 11), 'iron', 3.8, by=.9, shadow=0)
+    f.bar((5, 10, 10, 11), 'brass', 3, 'y')
+    f.bar((6, 12, 9, 13), 'brass', 2.4, 'y')
+    f.fill((7, 7, 8, 8), 'cyan' if whole else 'iron', 3 if whole else .4, 0)
+    if whole:
+        f.put(7, 7, 'cyan', 5)
+        f.sprite('''
+            ab....bc
+            .abbbbc.
+            ...bc...''', {'a': ('brass', 5), 'b': ('brass', 3.6), 'c': ('brass', 2.2)}, 4, 1)
+        f.put(7, 4, 'brass', 3)
+        f.put(8, 4, 'brass', 2)
+    else:  # the bare arm of the other panel
+        f.bar((11, 8, 13, 8), 'metallic', 3)
+        f.put(7, 4, 'metallic', 3.4)
+    return f.outline()
+
+
+@assembly('dyson_shell_truss_module')
+def truss(name):
+    whole = not name.startswith('incomplete')
+    f = Icon(name)
+    struts = ((1, 11), (4, 7), (8, 11), (11, 7), (14, 11))
+    f.fill((1, 7, 14 if whole else 8, 11), 'iron', .7, 0)  # the dark between them
+    f.line(struts if whole else struts[:3], 'andesite', 3.4)  # to and fro between its two beams
+    for y, x1 in ((5, 14 if whole else 8), (12, 14)):
+        f.bar((1, y, x1, y + 1), 'andesite', 3.4, 'y')
+        for x in range(1, x1 + 1):
+            f.put(x, y, 'andesite', 4.4 - x * .05)
+            f.put(x, y + 1, 'andesite', 2.6)
+    for x, y in ((4, 6), (11, 6), (1, 12), (8, 12), (14, 12)):
+        if f.at[y][x]:
+            f.put(x, y, 'brass' if whole else 'iron', 4 if whole else 1)
+    if whole:  # the heat tiles on top, hot along their foot
+        for x in (1, 6, 11):
+            f.fill((x, 2, x + 3, 3), 'slag', 4, .2)
+            f.fill((x, 4, x + 3, 4), 'ember', 2.8, .3)
+            f.put(x, 2, 'slag', 5)
+    return f.outline()
+
+
+@assembly('atmospheric_catalyst_core')
+def catalyst(name):
+    whole = not name.startswith('incomplete')
+    f = Icon(name)
+    f.ring(7.5, 7.5, 5.2, 7, 'andesite', 3.2)
+    if not whole:  # the cage is half shut
+        for x, y in texels(ALL):
+            if x - y > 0 and f.at[y][x]:
+                f.at[y][x] = None
+    f.sprite('''
+        ...ab...
+        ..aabc..
+        .aabbcc.
+        .aabbcc.
+        .abbbcd.
+        .abbccd.
+        .bbbccd.
+        ..bccd..
+        ...cd...''', {'a': ('jade', 5 if whole else 3.6), 'b': ('jade', 3.6 if whole else 2.6), 'c': ('jade', 2.6 if whole else 1.8), 'd': ('jade', 1.4)}, 4, 3)
+    if whole:
+        for box in ((7, 1, 8, 2), (7, 13, 8, 14), (1, 7, 2, 8), (13, 7, 14, 8)):
+            f.plate(box, 'brass', 3.2, .1, .6, 0)
+    f.outline()
+    if whole:
+        f.glow(7.5, 7.5, 6, 'jade', .3, 4)
+    return f
+
+
+@assembly('rcs_thruster')
+def rcs(name):
+    whole = not name.startswith('incomplete')
+    f = Icon(name)
+    f.plate((2, 6, 9, 13), 'andesite', 2.8, by=.9)
+    f.bolts(((3, 7), (8, 7), (3, 12), (8, 12)), 'brass' if whole else 'iron', 4 if whole else 1)
+    for y, x0, x1 in ((5, 5, 6), (4, 4, 7), (3, 4, 7), (2, 3, 8)):  # the nozzle that looks up
+        f.bar((x0, y, x1, y), 'iron', 4, 'y')
+    if whole:
+        for x, y0, y1 in ((10, 9, 10), (11, 8, 11), (12, 8, 11), (13, 7, 12)):  # and the one to the side
+            f.bar((x, y0, x, y1), 'iron', 3.6, 'x')
+        f.line(((4, 11), (4, 9), (7, 9)), 'copper', 3.6)
+        f.line(((5, 11), (5, 10), (7, 10)), 'copper', 2)
+        for x in range(4, 8):
+            f.put(x, 2, 'ember', 3.4)
+        for y in range(8, 12):
+            f.put(13, y, 'ember', 2.8)
+    else:
+        f.sunk((8, 9, 9, 10), 'iron', .3, 0)
+    return f.outline()
+
+
+@assembly('reaction_wheel_gyroscope')
+def reaction_wheel(name):
+    whole = not name.startswith('incomplete')
+    f = Icon(name)
+    for x, y in ((1, 1), (11, 1), (1, 11), (11, 11)):  # the frame's corners
+        f.plate((x, y, x + 3, y + 3), 'andesite', 3, by=.8, shadow=0)
+    f.disc(7.5, 7.5, 6.6, 'iron', .6, 0)
+    f.ring(7.5, 7.5, 4.4, 6.6, 'brass', 3)
+    for x, y in texels((3, 3, 12, 12)):
+        if math.hypot(x - 7.5, y - 7.5) <= 4.4 and (x in (7, 8) or (whole and y in (7, 8))):
+            f.put(x, y, 'brass', 3.4 if x == 7 or y == 7 else 2.2)
+    if not whole:  # a quarter of its rim is still to come
+        for x, y in texels((8, 1, 14, 7)):
+            if 4.4 < math.hypot(x - 7.5, y - 7.5) <= 6.6:
+                f.put(x, y, 'iron', 2.6)
+    f.disc(7.5, 7.5, 1.6, 'copper', 3.6)
+    f.put(7, 7, 'copper', 5)
+    return f.outline()
+
+
+# The two first tools
+
+@icon('mechanical_drill')
+def drill(name):
+    f = Icon(name)
+    f.tool((1, 2.5, 1.5, 'andesite', 3), (2.5, 6, 2.5, 'red', 2), (6, 7.5, 3, 'brass', 3.2), (7.5, 9.5, 2, 'metallic', 3), (9.5, 11.5, 1.5, 'metallic', 3), (11.5, 13, 1, 'metallic', 3),
+           (13, 14, .5, 'metallic', 4))
+    for x, y in texels(ALL):  # the twist of its bit
+        if f.at[y][x] and f.at[y][x][0] == 'metallic' and (2 * x - y) % 5 in (0, 1):
+            f.light(x, y, -1.7)
+    return f.outline()
+
+
+@icon('matter_harvester')
+def harvester(name):
+    f = Icon(name)
+    for x, y in texels(ALL):  # its body, behind the funnel to the lower right
+        along, across = (x + y - 11) / 2, (x - y) / 2
+        if x < 15 and y < 15 and 0 <= along < 8.5 and abs(across) <= (2.5 if along < 5 else 1.5):
+            f.put(x, y, 'copper' if along < 7 else 'andesite', 3 + across * .5 - (1 if 4 <= along < 5 else 0))
+    f.bar((6, 10, 7, 14), 'andesite', 3, 'y')  # the grip
+    f.disc(5.8, 5.8, 5, 'brass', 3)
+    f.ring(5.8, 5.8, 3.4, 5.2, 'brass', 3.4)
+    f.disc(5.8, 5.8, 3.4, 'leather', .8, -1.2)
+    f.disc(6.4, 6.4, 1.2, 'iron', .4, 0)
     return f.outline()
 
 
