@@ -2549,7 +2549,7 @@ public final class ModLangProvider extends LanguageProvider {
                 + "and Wired Hull Plates carry the charge to all they touch.\n"
                 + "6. The joining. A Station Anchor set in the hull takes every block that touches: I sneak-use it once to see them, and again to join them. "
                 + "Once it has charge it holds the vessel still, so I switch its hold off to fly. A Physics Assembler joins a hull by its lever, but it takes only "
-                + "blocks held by Super Glue, which is made with slime, or Honey Glue, which is made with honey.\n"
+                + "blocks held by Super Glue, which the Fabricator makes, or Honey Glue, which is made with honey.\n"
                 + "Then I sit at the Helm.\n"
                 + "Starship also gives me a plan to start from: the First Ship, a Create schematic. It is only the plan, and I still make every block of it. "
                 + "I hold it and right-click where it should stand, with %s held to aim in open space. Then I use it on a Blueprint Printer that has "
