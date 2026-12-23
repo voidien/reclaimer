@@ -17,7 +17,7 @@ public final class HudPieces {
     /** Our pieces, by their bare names, in the screen's order. */
     static final List<String> OURS = List.of(
             "bottom_left", "dust_meter", "toggle_icons",
-            "right_of_hotbar", "pilot", "held_down",
+            "right_of_hotbar", "radar", "pilot", "held_down",
             "flight", "falling", "prograde", "drift", "docking", "planetary_grid",
             "top_centre", "pinned_objective", "hint", "signal_bars", "signal_mapper", "swarm_status",
             "rock_markers", "wreck_finder", "black_hole_marks", "discovery_marks", "gravimeter", "relic_scanner", "ore_prospector", "death_marker", "way_home",

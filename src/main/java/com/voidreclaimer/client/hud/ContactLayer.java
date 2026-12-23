@@ -45,6 +45,7 @@ public final class ContactLayer implements MarkSource {
 
     private static final ContactLayer SOURCE = new ContactLayer();
     private static final MarkLayer LAYER = new MarkLayer(SOURCE);
+    private static final PerTick<List<Seen>> SEEN = new PerTick<>();
 
     static {
         ClientResets.register("HUD contacts", () -> SOURCE.tracks.size(), () -> {
@@ -74,6 +75,22 @@ public final class ContactLayer implements MarkSource {
     @Override
     public List<Mark> marks(Minecraft mc, Player player, Vec3 eyes, Font font) {
         steps.clear();
+        List<Mark> marks = new ArrayList<>();
+        for (Seen one : nearest(seen(mc, player, eyes), eyes, MOST)) {
+            Component label = label(one, eyes);
+            Mark mark = new Mark(one.at(), one.rock() ? MarkerShape.ROCK : MarkerShape.VESSEL, Contact.colour(one.seconds()), label, font.width(label));
+            marks.add(mark);
+            steps.put(mark, one.step());
+        }
+        return marks;
+    }
+
+    /** Every vessel and loose rock in range this tick, for the marks and the radar disc ({@link RadarDisc}): looked for once a tick, whichever draws. */
+    static List<Seen> seen(Minecraft mc, Player player, Vec3 eyes) {
+        return SEEN.get(player, () -> SOURCE.look(mc, player, eyes));
+    }
+
+    private List<Seen> look(Minecraft mc, Player player, Vec3 eyes) {
         SubLevelContainer vessels = SubLevelContainer.getContainer(mc.level);
         if (vessels == null) {
             tracks.clear();
@@ -102,22 +119,15 @@ public final class ContactLayer implements MarkSource {
                     Contact.closing(offset, velocity), Contact.seconds(offset, velocity, across / 2 + player.getBbWidth() / 2)));
         }
         tracks.keySet().retainAll(here);
-        List<Mark> marks = new ArrayList<>();
-        for (Seen one : nearest(seen, eyes)) {
-            Component label = label(one, eyes);
-            Mark mark = new Mark(one.at(), one.rock() ? MarkerShape.ROCK : MarkerShape.VESSEL, Contact.colour(one.seconds()), label, font.width(label));
-            marks.add(mark);
-            steps.put(mark, one.step());
-        }
-        return marks;
+        return seen;
     }
 
-    /** The contacts to mark: small rocks that will not hit left out, those about to hit first, then the nearest, at most {@link #MOST}. */
-    static List<Seen> nearest(List<Seen> seen, Vec3 eyes) {
+    /** The contacts to mark: small rocks that will not hit left out, those about to hit first, then the nearest, at most {@code most}. */
+    static List<Seen> nearest(List<Seen> seen, Vec3 eyes, int most) {
         return seen.stream().filter(one -> !one.rock() || one.across() >= BIG_ROCK || one.seconds() < Contact.CAUTION_SECONDS)
                 .sorted(Comparator.<Seen>comparingDouble(one -> one.seconds() < Contact.CAUTION_SECONDS ? one.seconds() : Double.MAX_VALUE)
                         .thenComparingDouble(one -> one.at().distanceToSqr(eyes)))
-                .limit(MOST).toList();
+                .limit(most).toList();
     }
 
     /** "Vessel 120 b", with "closing 4.2" or "opening 4.2" while the distance changes. */
