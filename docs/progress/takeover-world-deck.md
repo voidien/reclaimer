@@ -7,5 +7,6 @@
 - Tests: `WorldHeldTakeoverGameTests`, five on a deck that drifts and rises (a link and a wake, a climb, a climb by a flyer, a dock and an undock of a skiff, a refused hold). On the code before, the link, climb and dock tests failed by the slide above.
 - Seen to fail: 11 of 11 faults (the four that shared a run with a wider fault were run again alone).
 - Not seen in a client: a real player moves itself by its own copy of the deck, which is a few ticks behind the server's. The word it is sent is tested; how it settles on a fast deck is not.
-- Left: a body in the air over the deck as it is taken over (a hop's few ticks) rides no deck yet and is still put down at rest.
-- Known issues: none new.
+- Review: those who watch a body left were told the deck's speed as the body's own while the deck carried it too, so it would have run ahead at twice the speed until the next sync (up to 4 ticks). They are told its speed over the deck now, right after (`Holds.tellWatchersItRides`). The climb's "would drift off" check also sees a deck ridden in the world's frame.
+- Left: a body in the air over the deck as it is taken over rides no deck yet and is still put down at rest (new known issue `takeover-world-deck`). On a sinking deck the server never sees a real player stand, so a body it leaves slides as before (`held-rides-deck`). Docking into a Mech still slides (`L76`); only a parked frame's dock is fixed.
+- Known issues: `takeover-world-deck` new; `L76` and `held-rides-deck` brought up to date.

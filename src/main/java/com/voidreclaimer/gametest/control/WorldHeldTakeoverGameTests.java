@@ -134,6 +134,17 @@ public final class WorldHeldTakeoverGameTests {
             return speed;
         }
 
+        /** The speed the last whole word of a hold on the body left gives those who watch it as {@code climb} runs, or null: none was sent. */
+        Vec3 watchersTold(BodyHost taken, Runnable climb) {
+            TestPlayers.Recorder sent = TestPlayers.record(player, HeldStatePayload.TYPE);
+            climb.run();
+            Vec3 speed = sent.all(HeldStatePayload.class).stream()
+                    .filter(word -> word.entity() != player.getId() && word.entity() != taken.getId() && word.held() && !word.markOnly())
+                    .map(HeldStatePayload::velocity).reduce((first, last) -> last).orElse(null);
+            TestPlayers.stopRecording(player);
+            return speed;
+        }
+
         void tidy() {
             Holds.release(player);
             Vec3 middle = deck.world(deck.top());
@@ -260,6 +271,7 @@ public final class WorldHeldTakeoverGameTests {
             Watch left = new Watch();
             left.falls = flies;
             String[] facts = {""};
+            Vec3[] watchers = {null};
             helper.startSequence()
                     .thenIdle(5)
                     .thenExecute(() -> HeldDecks.setMoving(rig.deck, 0.0, DRIFT))
@@ -280,10 +292,11 @@ public final class WorldHeldTakeoverGameTests {
                         facts[0] = "both ride " + rode + ", the gate " + Climbs.gate(rig.player, shell[0]);
                         entered.stood = rode ? rig.spot(shell[0].position()) : null;
                         left.stood = rode ? rig.spot(rig.player.position()) : null;
-                        Links.Result result = Climbs.climb(rig.player, shell[0]);
+                        Links.Result[] result = {null};
+                        watchers[0] = rig.watchersTold(shell[0], () -> result[0] = Climbs.climb(rig.player, shell[0]));
                         put[0] = space.getEntitiesOfClass(BodyHost.class, rig.player.getBoundingBox().inflate(12.0), host -> host != shell[0] && !host.isRemoved())
                                 .stream().findFirst().orElse(null);
-                        facts[0] += ", the climb " + result + ", riding at once " + rig.rides(rig.player) + " and " + (put[0] != null && rig.rides(put[0]));
+                        facts[0] += ", the climb " + result[0] + ", watchers told " + watchers[0] + ", riding at once " + rig.rides(rig.player) + " and " + (put[0] != null && rig.rides(put[0]));
                     })
                     .thenExecuteFor(WATCHED, () -> {
                         rig.step();
@@ -294,6 +307,8 @@ public final class WorldHeldTakeoverGameTests {
                         facts[0] += "; the body climbed into " + entered + "; the body left " + left;
                         VoidReclaimer.LOGGER.info("World-held takeover, climb{}: {}", flies ? " by a flyer" : "", facts[0]);
                         rig.tidy();
+                        helper.assertTrue(flies || watchers[0] != null && watchers[0].length() < 0.02,
+                                "those who watch the body left were not told it rides at rest, so they add the deck's speed twice: " + facts[0]);
                         helper.assertTrue(entered.stayed(), "the body climbed into did not ride on where it stood: " + facts[0]);
                         helper.assertTrue(left.stayed(), "the body climbed out of did not ride on where it was left: " + facts[0]);
                     })

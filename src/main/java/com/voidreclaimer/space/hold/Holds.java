@@ -1364,6 +1364,7 @@ public final class Holds {
                 riding == null ? speed : speed.add(com.voidreclaimer.body.ShipMotion.speedAt(entity.level(), riding.deck(), spot)));
         if (riding != null) {
             DeckRide.goOn(taken, riding.deck().getUniqueId(), riding.then(), speed);
+            tellWatchersItRides(entity, taken);
         }
         if (!(entity instanceof net.minecraft.world.entity.player.Player)) {
             // It brings in what the parked one brought (Hold.broughtAs). A player's own client tells its own.
@@ -1423,8 +1424,18 @@ public final class Holds {
         Hold taken = of(entity);
         if (riding.then() != null && isWorld(taken.ship) && taken.up == riding.up()) {
             DeckRide.goOn(taken, riding.deck().getUniqueId(), riding.then(), Vec3.ZERO);
+            tellWatchersItRides(entity, taken);
         }
         return true;
+    }
+
+    /**
+     * The word the hold began with gave the deck's speed as the body's own, which only its own player's client takes off as it lands on its
+     * copy of the deck. One that watches has the deck carry the body as well, so it would run ahead at twice the deck's speed until the next
+     * sync: it is told the speed over the deck.
+     */
+    private static void tellWatchersItRides(Entity entity, Hold taken) {
+        sync(entity, taken, false);
     }
 
     /** {@link #standOn(Entity, SubLevel, Direction)} in the frame {@code id}, set down clear of {@code under}'s blocks along its face {@code clear} where nothing holds it. */

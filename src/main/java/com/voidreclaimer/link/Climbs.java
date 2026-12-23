@@ -110,11 +110,11 @@ public final class Climbs {
 
     /**
      * Whether the two are aboard a ship that moves: the player's by the Uplink's own rule, or, for one who flies over a deck without having
-     * touched it, the ship the parked body stands held on.
+     * touched it, the ship the parked body stands held on, or the deck it rides held in the world's frame.
      */
     private static boolean onMovingShip(ServerPlayer player, BodyHost shell) {
         Links.HeldOn on = Links.HeldOn.of(shell);
-        return BodyUplink.onMovingShip(player) || on != null && Holds.ship(player.level(), on.ship()) instanceof ServerSubLevel ship
+        return BodyUplink.onMovingShip(player) || on != null && on.in(player.level()) instanceof ServerSubLevel ship
                 && ShipHistory.pointVelocity(ship, player.position()).length() >= BodyUplink.PARKED_SPEED;
     }
 
