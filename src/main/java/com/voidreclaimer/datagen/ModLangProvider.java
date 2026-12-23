@@ -1145,6 +1145,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.contact.opening", "%s %s b, opening %s");
         add("hud.void_reclaimer.contact.vessel", "Vessel");
         add("hud.void_reclaimer.contact.rock", "Rock");
+        add("hud.void_reclaimer.contact.body", "Body");
         add("message.void_reclaimer.holo.source", "Showing: %s");
         add("commands.void_reclaimer.holo.not_a_projector", "No Holo Projector there.");
         add("commands.void_reclaimer.holo.pin_out_of_reach", "Pin a block other than the projector, within the readout range.");

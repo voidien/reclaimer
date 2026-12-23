@@ -42,6 +42,8 @@ public final class MarkerShape {
     public static final MarkerShape STATION = RING;
     /** A vessel the HUD Link Mk II sees: a chevron. */
     public static final MarkerShape VESSEL = of("vessel", "..#..", ".###.", "##.##", "#...#", "#...#");
+    /** A body the HUD Link Mk II sees: a small figure, its arms out. */
+    public static final MarkerShape BODY = of("body", "..#..", "#####", "..#..", ".#.#.", "#...#");
     /** Where the body was lost. */
     public static final MarkerShape DEATH = CROSS;
     /** A relic the Relic Scanner heard. */
