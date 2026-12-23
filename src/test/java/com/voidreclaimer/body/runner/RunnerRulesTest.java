@@ -70,6 +70,16 @@ class RunnerRulesTest {
         assertEquals(RunnerStatus.NO_POWER, RunnerStatus.of(RunnerStatus.NO_POWER.ordinal()));
     }
 
+    /** A trip between two looks does not make a lasting reason new; having nothing left to do, or another reason, does. */
+    @Test
+    void aReasonIsToldAgainOnlyOnceItIsOver() {
+        assertEquals(RunnerStatus.NO_PLACE_HOME, RunnerStatus.NO_PLACE_HOME.told(RunnerStatus.IDLE));
+        assertEquals(RunnerStatus.NO_PLACE_HOME, RunnerStatus.READY.told(RunnerStatus.NO_PLACE_HOME), "a trip ended the reason");
+        assertEquals(RunnerStatus.IDLE, RunnerStatus.IDLE.told(RunnerStatus.NO_PLACE_HOME), "with nothing left to do it still stands");
+        assertEquals(RunnerStatus.IDLE, RunnerStatus.NO_FILTERS.told(RunnerStatus.NO_PLACE_HOME));
+        assertEquals(RunnerStatus.NO_POWER, RunnerStatus.NO_POWER.told(RunnerStatus.NO_PLACE_HOME));
+    }
+
     /** The storage's own reasons, so the Runner and the Fabricator's screen never tell two stories. */
     @Test
     void aStorageThatRefusesIsToldApartAsItTellsIt() {
