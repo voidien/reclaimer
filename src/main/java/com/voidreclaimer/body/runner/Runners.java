@@ -432,14 +432,16 @@ public final class Runners {
         Bodies.store(player, body.withSection(socket, pack));
     }
 
-    /** Keeps what a look found, and says it once when the bot stops being able to work. */
+    /** Keeps what a look found, and says it once when the bot stops being able to work ({@link RunnerStatus#told}). */
     private static void report(ServerPlayer player, RunnerStatus status) {
-        RunnerStatus last = player.getData(ModAttachments.RUNNER_STATUS);
-        if (status == last) {
+        if (status == player.getData(ModAttachments.RUNNER_STATUS)) {
             return;
         }
         player.setData(ModAttachments.RUNNER_STATUS, status);
-        if (status.blocked()) {
+        RunnerStatus told = player.getData(ModAttachments.RUNNER_TOLD);
+        RunnerStatus now = status.told(told);
+        player.setData(ModAttachments.RUNNER_TOLD, now);
+        if (status.blocked() && now != told) {
             player.displayClientMessage(Component.translatable("message.void_reclaimer.runner.says", text(status)).withStyle(ChatFormatting.GOLD), true);
         }
     }

@@ -174,6 +174,44 @@ public final class RunnerGameTests {
         });
     }
 
+    /**
+     * One half of its work can't be done (no place at home for the cobblestone) while the other goes on (torches to fetch): it says why
+     * once, not again after the trip, and its screen's reason still stands.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aReasonThatLastsIsSaidOnceAndNotAfterEachTrip(GameTestHelper helper) {
+        RunnerRig.at(helper, new BlockPos(1_717_728, 80, 8), rig -> {
+            RunnerRig.fill(rig.west(), 0);
+            RunnerRig.fill(rig.east(), 0);
+            // A label keeps the other containers to what they hold, so there is no place for cobblestone.
+            BlockPos label = rig.home.west().above();
+            rig.level.setBlock(label, Blocks.AIR.defaultBlockState(), 3);
+            rig.level.setBlock(label, ModBlocks.STORAGE_LABEL.get().defaultBlockState().setValue(StorageLabelBlock.FACING, Direction.UP), 3);
+            BlockEntityBehaviour.get(rig.level.getBlockEntity(label), FilteringBehaviour.TYPE).setFilter(new ItemStack(Items.IRON_INGOT));
+            rig.player.getInventory().items.set(10, new ItemStack(Items.COBBLESTONE, 64));
+            rig.filters(of(Items.TORCH), of(Items.COBBLESTONE));
+            rig.watch(Items.TORCH);
+            var chat = TestPlayers.recordPackets(rig.player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            GameTestSequence steps = helper.startSequence();
+            rig.until(steps, () -> Runners.status(rig.player) == RunnerStatus.NO_PLACE_HOME, () -> "it never said there is no place at home");
+            steps.thenExecute(() -> {
+                rig.east().setItem(4, new ItemStack(Items.TORCH, 64));
+                rig.watch(Items.TORCH);
+            });
+            rig.until(steps, () -> rig.trip() != null, () -> "it never left for the torches");
+            rig.until(steps, () -> rig.trip() == null, () -> "it never came back");
+            rig.until(steps, () -> Runners.status(rig.player) == RunnerStatus.NO_PLACE_HOME, () -> "after the trip it no longer knows there is no place at home");
+            steps.thenExecute(() -> {
+                TestPlayers.stopRecording(rig.player);
+                long said = chat.stream().filter(packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket line
+                        && line.overlay() && line.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents words
+                        && words.getKey().equals("message.void_reclaimer.runner.says")).count();
+                helper.assertTrue(said == 1, "it said why " + said + " times over one trip, not once");
+            });
+            rig.done(steps);
+        });
+    }
+
     /** A storage with no place for the item keeps the bot home, saying so; one with room for part of a stack is sent that part. */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aStorageWithNoPlaceKeepsTheStackOnTheBody(GameTestHelper helper) {
