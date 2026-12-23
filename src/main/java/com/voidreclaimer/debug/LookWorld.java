@@ -179,7 +179,7 @@ public final class LookWorld {
         return new Planned(name, blocks, key, null);
     }
 
-    /** A wreck names its crawlspace's cache and heavy parts, as {@code relic build} does; a shelf each block on it. With where each stands. */
+    /** A wreck names its crawlspace's cache, its locked room's cache and door, and its heavy parts, as {@code relic build} does; a shelf each block on it. With where each stands. */
     private static List<String> notes(Planned stop, List<Relics.Placed> moved) {
         List<String> notes = new ArrayList<>();
         if (stop.wreck() != null) {
@@ -187,7 +187,8 @@ public final class LookWorld {
                 notes.add("nothing built: the design has no shape");
             }
             for (Relics.Placed mark : Relics.landmarks(stop.wreck(), moved)) {
-                notes.add((mark.loot() != null ? "crawlspace cache" : "heavy part " + BuiltInRegistries.BLOCK.getKey(mark.state().getBlock()).getPath())
+                String what = Relics.landmarkName(stop.wreck(), mark);
+                notes.add((what != null ? what : "heavy part " + BuiltInRegistries.BLOCK.getKey(mark.state().getBlock()).getPath())
                         + " at " + mark.at().getX() + " " + mark.at().getY() + " " + mark.at().getZ());
             }
             return notes;

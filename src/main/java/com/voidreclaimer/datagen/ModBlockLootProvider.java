@@ -198,7 +198,9 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RICH_ASTEROID_METALLIC.get());
         dropSelf(ModBlocks.DENSE_CORE.get());
         for (Block block : getKnownBlocks()) {
-            if (block instanceof EntityBlock && !block.asItem().equals(net.minecraft.world.item.Items.AIR) && !keepingNames.contains(block)) {
+            // One that drops nothing (a wreck's door) has no name to keep.
+            boolean drops = !block.getLootTable().equals(net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY);
+            if (drops && block instanceof EntityBlock && !block.asItem().equals(net.minecraft.world.item.Items.AIR) && !keepingNames.contains(block)) {
                 throw new IllegalStateException(block + " has a block entity, but its drop does not keep its name: give it a table through"
                         + " dropSelf, dropSelfCarryingUnread or keepingName (cp-names-kept)");
             }

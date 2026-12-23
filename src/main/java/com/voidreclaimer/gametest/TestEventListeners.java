@@ -163,6 +163,14 @@ public final class TestEventListeners {
         }
     }
 
+    /** Every wreck that was woken ("<design> <its middle>"), in order, for the tests to read. */
+    public static final java.util.List<String> WOKEN = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onWreckWoken(com.voidreclaimer.api.event.WreckWokenEvent event) {
+        WOKEN.add(event.getDesign() + " " + event.getPos());
+    }
+
     /** The blocks whose sorted puts are kept, by their place, and what was kept, in order, for the tests to read. */
     public static final java.util.Set<net.minecraft.core.BlockPos> WATCH_SORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static final java.util.List<com.voidreclaimer.api.event.StorageSortedEvent> SORTED = new java.util.concurrent.CopyOnWriteArrayList<>();

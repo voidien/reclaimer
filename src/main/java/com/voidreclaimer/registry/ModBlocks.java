@@ -252,6 +252,13 @@ public final class ModBlocks {
             com.voidreclaimer.relic.WreckSparksBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(2.0f, 6.0f).sound(SoundType.COPPER_GRATE).lightLevel(state -> 4));
     /**
+     * The door of a wreck's locked room (wreck-locked-room): only waking the wreck opens it from outside. As hard as a heavy part and no
+     * tool's to salvage, and it drops nothing. Not {@code noOcclusion}: closed, it is a whole block and lets no light through.
+     */
+    public static final DeferredBlock<com.voidreclaimer.relic.WreckDoorBlock> WRECK_DOOR = BLOCKS.registerBlock("wreck_door",
+            com.voidreclaimer.relic.WreckDoorBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(50.0f, 1200.0f).sound(SoundType.NETHERITE_BLOCK).noLootTable());
+    /**
      * Heavy parts in ship wrecks (IDEA-008, rows n1207c-heavy-what and n1207c-heavy-gives): only the Heavy Salvage Tool cuts one free
      * ({@code #void_reclaimer:heavy_salvage}); it gives rare components and now and then an artifact part, dropped where it stood. As hard
      * as obsidian and as hard to blow up, so nothing but the cutter takes one apart.

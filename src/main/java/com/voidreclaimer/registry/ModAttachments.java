@@ -288,6 +288,11 @@ public final class ModAttachments {
             () -> AttachmentType.builder(() -> com.voidreclaimer.relic.RelicsCleared.NONE)
                     .serialize(com.voidreclaimer.relic.RelicsCleared.CODEC)
                     .build());
+    /** The wrecks that have been woken, by region (wreck-locked-room, {@code relic/WreckWake}). Server-only. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.relic.WrecksAwake>> WRECKS_AWAKE = ATTACHMENT_TYPES.register("wrecks_awake",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.relic.WrecksAwake.NONE)
+                    .serialize(com.voidreclaimer.relic.WrecksAwake.CODEC)
+                    .build());
     public static final Supplier<AttachmentType<com.voidreclaimer.monolith.MonolithList>> MONOLITHS = ATTACHMENT_TYPES.register("monoliths",
             () -> AttachmentType.builder(() -> com.voidreclaimer.monolith.MonolithList.EMPTY)
                     .serialize(com.voidreclaimer.monolith.MonolithList.CODEC)
