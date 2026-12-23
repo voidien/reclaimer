@@ -151,6 +151,50 @@ public final class AnchorHoldGameTests {
     }
 
     /**
+     * A pilot who presses a key at the Helm of a vessel its own Anchor holds is told why nothing moves, once a press; with the Anchor's Hold
+     * switched off, nothing is said.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "anchor_hold")
+    public static void aPilotIsToldTheirAnchorHoldsTheVessel(GameTestHelper helper) {
+        withAnchoredDeck(helper, new BlockPos(5_600, 230, 400), (deck, anchor) -> {
+            ServerLevel space = space(helper);
+            anchor.energy().receiveEnergy(anchor.energyCapacity(), false);
+            BlockPos at = anchor.getBlockPos().east();
+            space.setBlock(at, ModBlocks.HELM.get().defaultBlockState(), 3);
+            var helm = (com.voidreclaimer.ship.HelmBlockEntity) space.getBlockEntity(at);
+            Vec3 where = deck.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(at));
+            var player = com.voidreclaimer.gametest.TestPlayers.survivalInDeepSpace(helper, where.x, where.y + 1, where.z);
+            var said = com.voidreclaimer.gametest.TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSystemChatPacket.class);
+            var keys = com.voidreclaimer.registry.ModAttachments.PILOT_INPUT;
+            var forward = com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false);
+            boolean sat = helm.seat(player);
+            long[] told = new long[3];
+            helper.startSequence().thenExecuteAfter(5, () -> {
+                told[0] = heldLines(said);
+                player.setData(keys, forward);
+            }).thenExecuteAfter(10, () -> {
+                told[1] = heldLines(said);
+                player.setData(keys, com.voidreclaimer.ship.PilotInput.NONE);
+                anchor.setHoldSwitch(false);
+            }).thenExecuteAfter(5, () -> player.setData(keys, forward)).thenExecuteAfter(5, () -> {
+                told[2] = heldLines(said);
+                com.voidreclaimer.gametest.TestPlayers.remove(player);
+                deck.remove(space);
+                helper.assertTrue(sat, "the pilot could not sit");
+                helper.assertTrue(told[0] == 0 && told[1] == 1, "told " + told[0] + " times before a key, " + told[1] + " times by one held 10 ticks");
+                helper.assertTrue(told[2] == 1, "told again with the Hold switched off: " + told[2]);
+                helper.succeed();
+            });
+        });
+    }
+
+    private static long heldLines(List<net.minecraft.network.protocol.Packet<?>> said) {
+        return said.stream().filter(packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat && chat.overlay()
+                && chat.content().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents text
+                && text.getKey().equals("message.void_reclaimer.helm.anchor_holds")).count();
+    }
+
+    /**
      * Out of every black hole's reach and with nothing pushing it, a charged Anchor's hold costs nothing beyond its upkeep, and its goggles
      * and Jade lines say only what it is doing (black holes Phase 5, {@code bh5-anchor-goggles-line}): the hold-cost line is for a pull.
      */
