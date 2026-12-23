@@ -125,6 +125,39 @@ public final class HeldLoginGameTests {
     }
 
     /**
+     * A player in a Create seat aboard logs out; the deck flies on and unloads; at login they are in that seat out there, with a new seat
+     * under them and no ticket left (seat-back-at-login). Before, the saved seat was made again in the plot, found no block and went, and
+     * its rider was left in the plot, millions of blocks out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_create_seat")
+    public static void aPlayerInACreateSeatThatFlewOnSitsInItAgainAtLogin(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(333_000, 230, 21_000);
+        BlockPos[] seat = new BlockPos[1];
+        away(helper, pos, (level, top) -> level.setBlock(top, com.simibubi.create.AllBlocks.SEATS.get(net.minecraft.world.item.DyeColor.WHITE).getDefaultState(), 3), (space, deck) -> {
+            for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(space, deck.ship())) {
+                if (space.getBlockState(block).getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock) {
+                    seat[0] = block.immutable();
+                }
+            }
+            helper.assertTrue(seat[0] != null, "no seat aboard");
+            Vec3 spot = deck.ship().logicalPose().transformPosition(Vec3.atBottomCenterOf(seat[0]));
+            ServerPlayer rider = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y + 0.5, spot.z);
+            com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(space, seat[0], rider);
+            helper.assertTrue(rider.isPassenger() && !Ships.inPlots(space, rider.blockPosition()), "the rider is not seated in the world: " + rider.position());
+            return rider;
+        }, (back, flight) -> {
+            SubLevel ship = Holds.ship(flight.space, flight.ship);
+            Vec3 spot = ship == null ? null : ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(seat[0]));
+            String facts = String.format(Locale.ROOT, "riding %s, at %s, its seat in the world at %s", back.getVehicle(), back.position(), spot);
+            helper.assertTrue(!Ships.inPlots(flight.space, back.blockPosition()), "the login left the rider in the vessel's plot: " + facts);
+            helper.assertTrue(spot != null && back.getVehicle() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity cushion
+                    && cushion.blockPosition().equals(seat[0]), "the rider is not in their seat: " + facts);
+            helper.assertTrue(back.position().distanceTo(spot) < 1.5 && !com.voidreclaimer.ship.SeatBack.waiting(back.getUUID()),
+                    "the rider is not at their seat where it flew to: " + facts);
+        }, null, TestPlayers::clientTick);
+    }
+
+    /**
      * A deck unloads under a held player who is here: it waits, loading nothing (no login). It logs out and in: its login's wait holds a
      * ticket at the deck's last place, and since that place's chunks are loaded already (the test's area), Sable does not bring the deck
      * back and the wait cannot end; 55 ticks on, past the ticket's own lifetime, the ticket is still there. Moved off where it waits, it

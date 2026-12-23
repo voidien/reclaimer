@@ -1,0 +1,6 @@
+## 2026-12-23: a login in a Create seat aboard no longer throws you into the plots (`seat-back-at-login`)
+- Quitting the game while sitting in a Create seat on a ship lost the ship: the next login put the player at the seat's place in the ship's plot, about 20 million blocks out, and the next long teleport ended the connection ("Cannot drop chunks in plot"). The Helm's seat never did this. Now the player comes back beside their ship and is in the seat again as soon as the ship is loaded, wherever it flew.
+- `ship/SeatBack`, `mixin/PlayerListSeatBackMixin`. What is saved is unchanged; an older save made in a seat is put right at its next login. If the seat is broken or taken, or the ship is gone or does not load in 30 seconds, the player floats where they logged out. Row `n1223e-da-seat-back-at-login`.
+- Tests: `HeldLoginGameTests.aPlayerInACreateSeatThatFlewOnSitsInItAgainAtLogin`. Seen to fail: FAULTS_LINE
+- Client look: CLIENT_LINE
+- Not covered: a rider of a moving contraption aboard (a Create bearing or piston with a seat on it) is saved with the whole contraption, which must not be dropped; what a login does there is not known. A player who logs out again before the ship has loaded is not seated at the login after.
