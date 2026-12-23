@@ -1,18 +1,22 @@
 package com.voidreclaimer.gametest.replicator;
 
+import com.simibubi.create.foundation.blockEntity.IMultiBlockEntityContainer;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.control.LoadedNow;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.fabricator.FabricatorRules;
 import com.voidreclaimer.fabricator.StorageCrafting;
 import com.voidreclaimer.fabricator.StorageLinkCableBlock;
 import com.voidreclaimer.fabricator.StorageLinks;
+import com.voidreclaimer.fabricator.StoredContainer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -25,7 +29,9 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -59,6 +65,55 @@ public class FabricatorCableGameTests {
     private static void clear(ServerLevel level, BlockPos pos, int radius) {
         BlockPos.betweenClosed(pos.offset(-radius, -radius, -radius), pos.offset(radius, radius, radius))
                 .forEach(at -> level.setBlock(at, Blocks.AIR.defaultBlockState(), 2));
+    }
+
+    /**
+     * A double chest with its other half in a chunk that is not loaded, and a part of a vault with its controller there, are left out and
+     * load nothing; the chest counts, whole, once the chunk is there. The forced chunk's tickets load two chunks round it, so the third is
+     * not loaded.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aContainerThatReachesIntoAnUnloadedChunkIsLeftOut(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos forced = new BlockPos(1_736_000, 80, 0);
+        TestAreas.inLoadedArea(helper, forced, 1, () -> {
+            BlockPos half = new BlockPos(((forced.getX() >> 4) + 3) * 16 - 1, 80, 8);
+            BlockPos beyond = half.east();
+            space.getChunk(half);
+            helper.assertTrue(LoadedNow.loaded(space, half) && !LoadedNow.loaded(space, beyond), "the test needs its chest at the edge of what is loaded: "
+                    + LoadedNow.loaded(space, half) + ", " + LoadedNow.loaded(space, beyond));
+            // No word to the neighbours: a chest's own placing would read the chunk beyond.
+            BlockState left = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH).setValue(ChestBlock.TYPE, ChestType.LEFT);
+            helper.assertTrue(ChestBlock.getConnectedDirection(left) == Direction.EAST, "the test's half looks for its other half " + ChestBlock.getConnectedDirection(left));
+            space.setBlock(half, left, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            ((Container) space.getBlockEntity(half)).setItem(0, new ItemStack(Items.DIAMOND, 5));
+            int chests = StorageLinks.containers(space, half.west()).size();
+            boolean chestLoaded = LoadedNow.loaded(space, beyond);
+
+            // Four blocks in from the edge: a full block set down beside the chunk beyond has that chunk read by its placing alone.
+            BlockPos vault = half.offset(-4, 3, 0);
+            space.setBlock(vault, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "item_vault")).defaultBlockState(),
+                    Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_MOVE_BY_PISTON); // as moved: a vault placed looks for others beside it
+            boolean loadedByThePlacing = LoadedNow.loaded(space, beyond);
+            ((IMultiBlockEntityContainer) space.getBlockEntity(vault)).setController(beyond.above(3));
+            boolean loadedByTheController = LoadedNow.loaded(space, beyond);
+            int vaults = StorageLinks.containers(space, vault.west()).size();
+            boolean vaultLoaded = LoadedNow.loaded(space, beyond);
+            space.setBlock(vault, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+
+            space.getChunk(beyond);
+            space.setBlock(beyond, left.setValue(ChestBlock.TYPE, ChestType.RIGHT), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            List<StoredContainer> whole = StorageLinks.containers(space, half.west());
+            int slots = whole.isEmpty() ? 0 : whole.get(0).handler().getSlots();
+            space.setBlock(beyond, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            space.setBlock(half, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            helper.assertTrue(chests == 0 && !chestLoaded, "half a double chest: " + chests + " containers, its other half's chunk loaded " + chestLoaded);
+            helper.assertTrue(!loadedByThePlacing && !loadedByTheController, "the test's own work loaded the chunk beyond: placing the vault " + loadedByThePlacing
+                    + ", naming its controller " + loadedByTheController);
+            helper.assertTrue(vaults == 0 && !vaultLoaded, "a vault's part: " + vaults + " containers, its controller's chunk loaded " + vaultLoaded);
+            helper.assertTrue(whole.size() == 1 && slots == 54, "with all of it loaded: " + whole.size() + " containers, " + slots + " slots");
+            helper.succeed();
+        });
     }
 
     /**

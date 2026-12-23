@@ -1,11 +1,13 @@
 package com.voidreclaimer.fabricator;
 
 import com.simibubi.create.foundation.blockEntity.IMultiBlockEntityContainer;
+import com.voidreclaimer.control.LoadedNow;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,7 +25,38 @@ import net.neoforged.neoforge.items.IItemHandler;
  * @param handler its items, as asked for at the block and side it was first met at
  */
 public record StoredContainer(BlockPos at, List<BlockPos> cells, IItemHandler handler) {
-    /** The container whose block at {@code met} gave {@code handler}. Ask for the handler first: a double chest's loads its other half. */
+    /**
+     * Whether every block of the container at {@code met} is in a chunk that is loaded now. Asked before its handler is: a double chest's
+     * reads its other half, and a part of a Create vault its controller, and that read would load the chunk.
+     */
+    static boolean loaded(Level level, BlockPos met) {
+        BlockState state = level.getBlockState(met);
+        if (state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
+            return LoadedNow.loaded(level, met.relative(ChestBlock.getConnectedDirection(state)));
+        }
+        if (level.getBlockEntity(met) instanceof IMultiBlockEntityContainer part && part.getController() != null) {
+            if (!LoadedNow.loaded(level, part.getController())) {
+                return false;
+            }
+            if (level.getBlockEntity(part.getController()) instanceof IMultiBlockEntityContainer controller) {
+                BlockPos from = part.getController();
+                int along = controller.getHeight() - 1;
+                int across = controller.getWidth() - 1;
+                BlockPos to = from.offset(controller.getMainConnectionAxis() == Direction.Axis.X ? along : across, 0,
+                        controller.getMainConnectionAxis() == Direction.Axis.Z ? along : across);
+                for (int x = SectionPos.blockToSectionCoord(from.getX()); x <= SectionPos.blockToSectionCoord(to.getX()); x++) {
+                    for (int z = SectionPos.blockToSectionCoord(from.getZ()); z <= SectionPos.blockToSectionCoord(to.getZ()); z++) {
+                        if (level.getChunkSource().getChunkNow(x, z) == null) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The container whose block at {@code met} gave {@code handler}: one that is {@link #loaded}. */
     static StoredContainer of(Level level, BlockPos met, IItemHandler handler) {
         BlockPos other = otherHalf(level, met);
         if (other != null) {
