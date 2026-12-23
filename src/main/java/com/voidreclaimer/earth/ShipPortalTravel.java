@@ -405,6 +405,7 @@ public final class ShipPortalTravel {
             }
         }
         String name = ship.getName();
+        java.util.UUID was = ship.getUniqueId();
         CompoundTag userData = ship.getUserDataTag() == null ? null : ship.getUserDataTag().copy();
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         Vector3d velocity = body == null ? new Vector3d() : body.getLinearVelocity(new Vector3d());
@@ -459,6 +460,11 @@ public final class ShipPortalTravel {
         // Where the old centre block lies now: Sable puts the first block it is given at the new plot's centre. Loose, they stand in the world.
         Relaid world = new Relaid(centreBlock, origin, turns);
         Relaid plot = arrived == null ? world : new Relaid(centreBlock, arrived.getPlot().getCenterBlock().offset(origin.subtract(landing.get(0))), turns);
+        if (arrived != null) {
+            CompoundTag data = arrived.getUserDataTag();
+            FormerShips.crossed(data, was, arrived.getUniqueId(), plot);
+            arrived.setUserDataTag(data);
+        }
         com.voidreclaimer.ship.AboardEntities.setDown(to, carried, plot.now(), turns);
         // The crew, to their spots on the grid-aligned hull, each looking where it looked in the ship's frame; then the exact orientation and
         // the velocity, and the crew turned with the hull (turnCrew).
