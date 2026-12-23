@@ -2626,6 +2626,35 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * Known issue L82, a ship that rolled on after a crash with the RCS lock on: the same ship with both its jets for one way round shot
+     * off. The pair that is left can stop this roll, and does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theRcsLockStopsARollWithTheJetsForOneWayRoundGone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(89_875, 200, 3_000);
+        int[] gone = {0};
+        holdShip(helper, pos, true, (player, ship) -> {
+            ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+            org.joml.Vector3dc middle = ship.getMassTracker().getCenterOfMass();
+            for (var thruster : List.copyOf(com.voidreclaimer.ship.Ships.thrustersOf(space, ship))) {
+                var model = com.voidreclaimer.ship.HelmBlockEntity.modelOf(thruster);
+                double roll = new org.joml.Vector3d(model.at()).sub(middle).cross(new org.joml.Vector3d(model.push())).z;
+                if (Math.abs(model.push().y()) > 0.5 && roll > 0.5) {
+                    space.setBlock(thruster.getBlockPos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    gone[0]++;
+                }
+            }
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(), new org.joml.Vector3d(0, 0, 1.0));
+        }, log -> {
+            double spin = angularSpeed(log);
+            VoidReclaimer.LOGGER.info("ROLL lock, {} jets gone: spin {} after {} ticks", gone[0], spin, HOLD_TICKS);
+            helper.assertTrue(gone[0] == 2, "two roll jets should have gone: " + gone[0]);
+            helper.assertTrue(spin <= STOPPED_SPIN, "the RCS lock did not stop a roll its jets can stop: spin " + spin + "; " + log);
+            helper.succeed();
+        });
+    }
+
+    /**
      * A slow pitch on the holds ship is its jets' to stop, also while the dampener slows it. Its two engines push a hair off its middle,
      * and they used to answer the turn hold as if they were jets: one opened against the other, which the dampener had open, and the ship
      * drifted on between them at 0.19 blocks a second for good.

@@ -271,6 +271,46 @@ class AimControllerTest {
         assertEquals(0.5, authority.pitch(), 1e-6, "100 force, lever 1 along the axis, half open: 50 torque");
     }
 
+    /** A ship of inertia 1 with these jets, turned by what they really give: the spin after {@code ticks}, and the fastest it spun the other way. */
+    private static double[] rolled(double spinNow, String held, int ticks, Thruster... jets) {
+        List<Thruster> all = List.of(jets);
+        Vector3d spin = new Vector3d(0, 0, -spinNow);
+        double back = 0.0;
+        for (int i = 0; i < ticks; i++) {
+            Authority authority = Authority.of(all, FRAME, new Matrix3d().scale(0.01));
+            Vector3d torque = Direct.DEFAULT.torque(FRAME, new Request(keys(held), 0, 0, AHEAD, spin, true, authority, Math.toRadians(30.0)));
+            double[] throttles = opened(torque, jets);
+            for (int j = 0; j < jets.length; j++) {
+                Vector3d turn = new Vector3d(jets[j].at()).cross(new Vector3d(jets[j].push())).mul(throttles[j] * jets[j].maxForce() * 0.01 * AimController.TICK_SECONDS);
+                spin.z += turn.z;
+            }
+            back = Math.max(back, spin.z * Math.signum(spinNow));
+        }
+        return new double[] {-spin.z, back};
+    }
+
+    @Test
+    void aRollIsStoppedByTheOneJetLeftThatCan() {
+        // Rolling right with only the jet that lifts the right wing left: it rolls the ship left.
+        double[] end = rolled(0.5, "", 60, jet(3, 0, 0, 0, 1, 0));
+        assertEquals(0.0, end[0], 0.01, "the ship rolls on with the jet that stops it shut");
+        assertEquals(0.0, end[1], 0.01, "it went past still, which nothing aboard can take back");
+    }
+
+    @Test
+    void theStrongerWayRoundDoesNotOvershoot() {
+        Thruster weak = new Thruster(new Vector3d(3, 0, 0), ThrustAllocator.unit(0, -1, 0), 20);
+        double[] end = rolled(0.5, "", 60, jet(3, 0, 0, 0, 1, 0), weak);
+        assertEquals(0.0, end[0], 0.01);
+        assertEquals(0.0, end[1], 0.01, "the jet that is five times as strong threw the ship round the other way");
+    }
+
+    @Test
+    void aKeyOnAShipThatTurnsOneWayOnlyKeepsToTheKeysRate() {
+        double[] end = rolled(0.0, "Q", 100, jet(3, 0, 0, 0, 1, 0));
+        assertEquals(Math.toRadians(30.0), -end[0], 0.01, "it spins up for as long as the key is held");
+    }
+
     @Test
     void aOneWayShipCannotStopSoItHasNoAuthority() {
         Authority authority = Authority.of(List.of(jet(0, 0, -3, 0, 1, 0)), FRAME, new Matrix3d().scaling(0.01));
