@@ -17,8 +17,8 @@ final class SidePreview {
     static final int MIN_MARGIN = 96;
     private static final int MAX_WIDTH = 160;
     private static final int GUTTER = 4;
-    /** How much of the kit's frame shows round the body: its rim and the outer part of its circuits, as round the Probe's chart. */
-    static final int FRAME = 12;
+    /** How far the thin frame stands out round the body, as round any panel's content. */
+    static final int FRAME = Kit.THIN_MARGIN;
     private static final float FIT = 0.42f;
 
     private final AssemblyCamera camera = new AssemblyCamera(AssemblyScreen.START_YAW, AssemblyScreen.START_PITCH);
@@ -48,13 +48,12 @@ final class SidePreview {
         long now = Util.getMillis();
         camera.advance(lastFrame == 0L ? 0f : (now - lastFrame) / 1000f);
         lastFrame = now;
-        // The frame first: the inset covers its inner band, so only the rim and the outer circuits show.
         int left = leftEdge(frameLeft) + FRAME;
         int right = frameLeft - GUTTER - FRAME;
         int stageTop = top + FRAME;
         int stageBottom = bottom - FRAME;
-        Kit.frame(graphics, left, stageTop, right - left, stageBottom - stageTop, FRAME);
-        Kit.inset(graphics, left, stageTop, right, stageBottom);
+        Kit.panel(graphics, left, stageTop, right - left, stageBottom - stageTop, FRAME);
+        Kit.pane(graphics, left, stageTop, right, stageBottom);
         float radius = Math.max(0.1f, BodyBounds.radius(Bodies.view(player)) * player.getScale());
         BodyStage.draw(graphics, player, camera, left + 1, stageTop + 1, right - 1, stageBottom - 1,
                 Math.min(right - left, stageBottom - stageTop) * FIT / radius * camera.zoom());

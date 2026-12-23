@@ -12,20 +12,16 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 /**
- * The owner's GUI kit (kit 2 of the 2026-11-03 art drop, {@code docs/design/art.md}): the sprites in
- * {@code textures/gui/sprites/kit/} and the helpers screens draw them with. A brass version replaces the sprites at the same
- * sizes, so nothing here changes then.
+ * The one look of every screen of ours (kit 3, {@code docs/design/ui.md}): the sprites in {@code textures/gui/sprites/kit/} and the
+ * helpers screens draw them with, thin andesite frames with brass studs. Kit 2's circuit panel and button (the owner's art of
+ * 2026-11-03) lie beside them, drawn by nothing since 2026-12-23.
  */
 public final class Kit {
-    /** The frame, a nine-slice with a {@link #BORDER} px border round a plain middle. */
-    public static final ResourceLocation PANEL = VoidReclaimer.id("kit/panel");
-    /** The button bar, a nine-slice (6 px ends, 4 px top and bottom). */
-    public static final ResourceLocation BUTTON = VoidReclaimer.id("kit/button");
     public static final ResourceLocation SLOT = VoidReclaimer.id("kit/slot");
     public static final ResourceLocation SLOT_LIT = VoidReclaimer.id("kit/slot_lit");
     /**
      * Kit 3's thin frame (the UI redo, row n1202k-ui-art-kit): a 1 px dark outline, a 1 px andesite rim and brass corner studs round a
-     * see-through middle, a nine-slice with a {@link #THIN_BORDER} px border. Placeholder art; the owner's comes later at the same size.
+     * see-through middle, a nine-slice with a {@link #THIN_BORDER} px border, drawn in code.
      */
     public static final ResourceLocation THIN_PANEL = VoidReclaimer.id("kit/thin_panel");
     /** How far in the thin frame's corner studs reach. */
@@ -143,11 +139,6 @@ public final class Kit {
     public static void thin(GuiGraphics graphics, int x0, int y0, int x1, int y1, ThinLook look, int percent) {
         graphics.fill(x0, y0, x1, y1, ScreenOpacity.of(look.fill(), percent));
         graphics.renderOutline(x0, y0, x1 - x0, y1 - y0, look.edge());
-    }
-
-    /** The panel frame round content at x, y, reaching out by {@code margin}. */
-    public static void frame(GuiGraphics graphics, int x, int y, int width, int height, int margin) {
-        sprite(graphics, PANEL, x - margin, y - margin, width + 2 * margin, height + 2 * margin);
     }
 
     /** A box inside a panel: the kit's dark plum, edged in steel. */
