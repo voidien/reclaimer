@@ -4,7 +4,19 @@
   "icon": "void_reclaimer:drone_hull",
   "keys": [
     "key.void_reclaimer.body_tab",
-    "key.void_reclaimer.assembly"
+    "key.void_reclaimer.assembly",
+    "key.void_reclaimer.separate"
   ],
-  "order": 50
+  "order": 50,
+  "text": {
+    "translate": "codex.void_reclaimer.body.text",
+    "with": [
+      {
+        "keybind": "key.use"
+      },
+      {
+        "keybind": "key.void_reclaimer.separate"
+      }
+    ]
+  }
 }
