@@ -20,6 +20,7 @@ OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sp
              'gui/sprites/kit/slot.png', 'gui/sprites/kit/slot_lit.png',
              # Whole models the owner made in RD and committed with their animations (2026-10-29 on).
              'entity/titan.png', 'entity/shuttle.png', 'entity/station.png', 'entity/mining_probe.png',
+             'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
              'entity/mass_driver.png', 'entity/mech_suit.png'}
 
 def full(rel):
@@ -622,7 +623,7 @@ G = 'Entity and block models (GeckoLib)'
 whole_models = {
     'entity/titan': ('Titan frame: the whole capital ship as one model', 'In use (the Titan body); its sections show or hide parts of it.'),
     'entity/shuttle': ('Shuttle frame: the whole shuttle as one model', 'In use (the Shuttle body).'),
-    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: the Drone body wears it; holo-displays show it.'),
+    'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: holo-displays show it.'),
     'entity/cargo_crate': ("the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp", 'In use (a crate out in the world).'),
     'entity/debris_rock': ("a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break", 'In use (every other rock of a debris storm).'),
     'entity/debris_rock_long': ("a debris storm's rock, long: a split shard of dark cool stone, blunt at one end and pointed at the other", 'In use (every other rock of a debris storm).'),
@@ -631,9 +632,9 @@ whole_models = {
     'entity/station': ('space station hub with docking arms', 'Not used yet.'),
     'entity/mech_suit': ("humanoid mech suit, the owner's re-rig of the Mech", 'Not used yet (a later Mech body).'),
     'entity/drone_gyroscope_mk1': ("the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm",
-                                   "The owner's page model (drone-gyroscope-rig), not used yet."),
+                                   "In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity."),
     'entity/drone_gyroscope_mk2': ("the Drone's body, clean: the same gyroscope in andesite, iron, brass and copper",
-                                   "The owner's page model (drone-gyroscope-rig), not used yet."),
+                                   "In use (the Drone's body, from a Core Mk II on). The owner's page model; its spec is in tools/art/models/specs/entity."),
     'entity/spire_tower': ("the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter",
                            'In use: drawn over the 5 x 5 tower, 24 blocks tall.'),
     'block/helm': ("the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles",
@@ -658,6 +659,10 @@ for key, (prompt, note) in whole_models.items():
                      method='RD 3D blocky + animate (GeckoLib)', status=status(rel), phase='now', model=path,
                      prompt=prompt + '; boxy Minecraft-style model',
                      notes=note + ' Promote with --promote-as %s. Animations: %s.' % (key, ', '.join(names) or 'none')))
+    if os.path.exists(full('%s/%s_paint.png' % (sub, name))):
+        rows.append(dict(rows[-1], asset='%s (%s), paint layer' % (name, sub), file=full('%s/%s_paint.png' % (sub, name)), method='model kit',
+                         prompt='the painted plates of %s in light greys, to be multiplied by a colour' % name,
+                         notes='Written with the model: `coat` in its spec says which plates.'))
 
 # ---------- future phases ----------
 G = 'Future phases'
