@@ -12,6 +12,7 @@
   ],
   "grounded": true,
   "yaw": 180,
+  "first_person": {"right": "arm_r", "left": "arm_l", "scale": 1},
   "sockets": {
     "helmet": [
       "mount_crown"
