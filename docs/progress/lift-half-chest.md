@@ -1,0 +1,11 @@
+## 2026-12-22: the Lifter takes half a double chest (`lift-half-chest`)
+- Sneak-use one half of a double chest and the Lifter lifts that half with what it holds. The other half stays as a single chest with its own things (the owner's answer to n1222z-q-lifter-double-chest: "Lift one half; the other becomes a single chest"). Before, it refused.
+- The action bar says "Lifted: half of a double chest. The other half stays, as a single chest." Set down beside it again, they stay two chests.
+- Whoever has the double chest open is put out of it first. A half stays put when the other half is locked or not yours to change.
+- Only vanilla's chests and those built on them come apart. Another mod's pair may keep everything in one half, so it is still refused.
+- After a crash both halves are where they were, or the one is in the pack and the other stays single: across a chunk border both are written before the pack has the half, and again after (review).
+- A half whose other half lies beyond the world's border, or in a place you may not build, stays put.
+- Tests: `LifterGameTests.halfADoubleChestComesOff` and `whatItRefusesStaysAsItWas`; the crash test `aHalfLiftOutlivesACrash` (new in the CI list).
+- FAULTS
+- Not seen in a client: nothing new to look at but the line on the action bar.
+- Known issues: none.

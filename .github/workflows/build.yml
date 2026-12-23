@@ -228,6 +228,7 @@ jobs:
           - aRunnersTakeOutlivesACrash
           - aSavedTripBackOutlivesACrash
           - aLiftOutlivesACrash
+          - aHalfLiftOutlivesACrash
           - aSavedLiftOutlivesACrash
           - aLiftCutInTwoNeverHappened
           - aSetDownOutlivesACrash

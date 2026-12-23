@@ -28,6 +28,8 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -35,6 +37,7 @@ import net.minecraft.world.phys.Vec3;
 final class LifterRig {
     static final String BACK = "pack";
     static final int DIAMONDS = 77;
+    static final int EMERALDS = 5;
 
     final GameTestHelper helper;
     final ServerLevel level;
@@ -76,6 +79,30 @@ final class LifterRig {
         player.getInventory().clearContent();
         wear();
         return this;
+    }
+
+    /** Makes the chest the left half of a double one, with {@link #EMERALDS} in the other half, which stands north of it. */
+    BlockPos pair() {
+        BlockState left = level.getBlockState(home).setValue(ChestBlock.TYPE, ChestType.LEFT);
+        BlockPos other = home.north();
+        level.setBlock(home, left, 2);
+        level.setBlock(other, left.setValue(ChestBlock.TYPE, ChestType.RIGHT), 3);
+        ((Container) level.getBlockEntity(other)).setItem(5, new ItemStack(Items.EMERALD, EMERALDS));
+        helper.assertTrue(whole().getContainerSize() == 54 && whole().countItem(Items.EMERALD) == EMERALDS, "no double chest at " + home);
+        return other;
+    }
+
+    /** The chest at home as a screen or a funnel sees it, both halves of a double one. */
+    Container whole() {
+        BlockState state = level.getBlockState(home);
+        return ChestBlock.getContainer((ChestBlock) state.getBlock(), state, level, home, true);
+    }
+
+    /** Whether the chest at {@code pos} is a single one that holds just the other half's emeralds. */
+    boolean leftSingle(BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.is(Blocks.CHEST) && state.getValue(ChestBlock.TYPE) == ChestType.SINGLE && level.getBlockEntity(pos) instanceof Container chest
+                && chest.countItem(Items.EMERALD) == EMERALDS && chest.countItem(Items.DIAMOND) == 0;
     }
 
     /** Empties the place, chests first: one cleared by the next run with its contents in it would leave them lying about. */

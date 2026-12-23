@@ -2090,6 +2090,7 @@
   "message.void_reclaimer.lifter.left_at": "Set down: %s, at %s, %s, %s.",
   "message.void_reclaimer.lifter.left_in_wreck": "No free spot for %s: it is still in the Lifter, in the wreck.",
   "message.void_reclaimer.lifter.lifted": "Lifted: %s. Use an empty hand to set it down.",
+  "message.void_reclaimer.lifter.lifted_half": "Lifted: half of a double chest. The other half stays, as a single chest.",
   "message.void_reclaimer.lifter.locked": "That is locked.",
   "message.void_reclaimer.lifter.near_vessel": "A vessel is here. Aim at a surface to set it down.",
   "message.void_reclaimer.lifter.never_moved": "That block has to stay where it is.",

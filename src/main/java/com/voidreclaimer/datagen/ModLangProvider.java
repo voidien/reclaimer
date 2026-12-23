@@ -3935,6 +3935,7 @@ public final class ModLangProvider extends LanguageProvider {
     private void lifter() {
         add("tooltip.void_reclaimer.lifter.carries", "Holds: %s. Use it on a block to set it down.");
         add("message.void_reclaimer.lifter.lifted", "Lifted: %s. Use an empty hand to set it down.");
+        add("message.void_reclaimer.lifter.lifted_half", "Lifted: half of a double chest. The other half stays, as a single chest.");
         add("message.void_reclaimer.lifter.no_tools", "My tools don't work while I carry a block. Set it down first.");
         add("message.void_reclaimer.lifter.left_at", "Set down: %s, at %s, %s, %s.");
         add("message.void_reclaimer.lifter.left_in_wreck", "No free spot for %s: it is still in the Lifter, in the wreck.");
