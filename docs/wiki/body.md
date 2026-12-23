@@ -8,4 +8,9 @@ Two things catch new players. A part can never be of a higher tier than your cor
 
 A Diver's back takes one pack. The Runner is the first: a small bot that flies salvage home to the storage of one Fabricator, and brings back a stack of what you run short of. Sneak-use a Fabricator with the pack in your hand to make it the home, fit the pack on the Body tab, then choose "Set filters". It does nothing until you do.
 
+The Crew pack is an Uplink with a short reach. Press the Uplink key for the list of your other bodies and Helper Drones, and fly any of them within 64 blocks while the Diver waits where it stands. Go further and the picture breaks up; stay out for five seconds and you wake in the Diver. A lamp on the pack is lit while one of your bodies is in reach.
+
 The Lifter carries one chest, barrel or machine with everything in it. Sneak-use the block with an empty hand to lift it, and use an empty hand to set it down: against what you aim at, or in the open ahead. While you carry it you have half your push, and your tools don't work. It stays on your back when you log out; if you die, it is set down where you were.
+
+
+The Waker wakes a dead wreck. With both hands empty and no tool picked, or a drill, stay within 8 blocks of one and hold the use key for five seconds. Its lights come on, its sealed room opens if it has one, and you read a line of what happened there. Once awake, a wreck stays awake.
