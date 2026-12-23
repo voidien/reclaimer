@@ -34,7 +34,7 @@ class DescribedItemTextTest {
             "matter_harvester", "mechanical_drill", "cutting_torch", "mining_laser", "tractor_beam", "repair_arm", "wreck_finder", "ore_prospector", "relic_scanner",
             "storm_scanner", "gravimeter", "swarm_uplink", "minds_eye", "signal_mapper", "range_module", "uplink_module", "seed_vault", "cortex",
             "ion_shield_upgrade", "filter_cartridge", "probe_casing", "survey_probe", "launcher_coil", "shield_cell", "portal_igniter",
-            "running_lights", "drone_shell", "mech_shell", "colossus_shell");
+            "running_lights", "drone_shell", "diver_shell", "mech_shell", "colossus_shell");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */
     private static final int MOST = 170;
 

@@ -86,7 +86,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
 | Tools & modules | 78 | 64 | 0 | 12 | 2 | 0 | 0 |
-| Body sections | 21 | 5 | 0 | 16 | 0 | 0 | 0 |
+| Body sections | 26 | 10 | 0 | 16 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
@@ -183,7 +183,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hud_link_mk2 | `item/hud_link_mk2.png` | 16x16 | no | placeholder | small square chip in a dark plum frame with a glowing magenta core and a bright magenta visor bar along its top edge, a second thin bar under it | Placeholder: the HUD Link icon recoloured magenta (hud-link-mk2, 2026-12-15). Fitted in the core, it completes the HUD and draws AR. |
 | survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
 
-### Body sections (21)
+### Body sections (26)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -208,6 +208,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | colossus_head | `item/colossus_head.png` | 16x16 | no | placeholder | huge robot head with a wide visor slit glowing cyan and sensor lenses on top (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | colossus_hand | `item/colossus_hand.png` | 16x16 | no | placeholder | huge robot hand, thick rust-red fingers with a tool socket in the palm (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | colossus_back_frame | `item/colossus_back_frame.png` | 16x16 | no | placeholder | heavy robot back frame, a rust-red rack with two cargo pods and a thruster bell (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| diver_suit | `item/diver_suit.png` | 16x16 | no | placeholder | barrel of a deep-sea diving suit, andesite plates with a brass collar and a pump wheel at the back (item icon of a body part) | Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model. |
+| diver_helmet | `item/diver_helmet.png` | 16x16 | no | placeholder | round deep-sea diving helmet, andesite and brass, a big cyan window in front (item icon of a body part) | Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model. |
+| diver_arm | `item/diver_arm.png` | 16x16 | no | placeholder | thick diving suit arm, dark rubber sleeve, andesite cuff with a brass ring, a mitt (item icon of a body part) | Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model. |
+| diver_leg | `item/diver_leg.png` | 16x16 | no | placeholder | short diving suit leg, dark rubber, andesite shin plate, a heavy boot with a brass toe (item icon of a body part) | Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model. |
+| diver_tank | `item/diver_tank.png` | 16x16 | no | placeholder | brass bracket for an air tank with a dark strap (item icon of a body part) | Placeholder icon, the model drawn small. Icon only: this section is part of the Diver's one whole model. |
 
 ### Materials (36)
 
@@ -540,7 +545,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | tool_claw (section) | `geo/section/tool_claw.geo.json` | 64x64 tex | art drop 1 (redo optional) | small mechanical claw with three copper fingers; single body part, boxy Minecraft-style model | tool_claw, tool_claw_casing, tool_claw_frame, claw_left, claw_right, mount_tool_1, mount_tool_2 |
 | afterburner (module) | `geo/module/afterburner.geo.json` | 64x64 tex | made in code (model kit) | short flared brass nozzle with an orange glow in its throat; single body part, boxy Minecraft-style model | afterburner, afterburner_mount |
 | ark_cell (module) | `geo/module/ark_cell.geo.json` | 64x64 tex | made in code (model kit) | heavy pale cylinder battery with a small green lamp, old and scuffed; single body part, boxy Minecraft-style model | ark_cell, ark_cell_mount |
-| brass_trim (module) | `geo/module/brass_trim.geo.json` | 64x64 tex | made in code (model kit) | decorative curved brass trim plate with rivets (cosmetic part); single body part, boxy Minecraft-style model | brass_trim, brass_trim_mount, brass_trim_mech |
+| brass_trim (module) | `geo/module/brass_trim.geo.json` | 64x64 tex | made in code (model kit) | decorative curved brass trim plate with rivets (cosmetic part); single body part, boxy Minecraft-style model | brass_trim, brass_trim_mount, brass_trim_mech, brass_trim_diver |
 | cargo_hold (module) | `geo/module/cargo_hold.geo.json` | 64x64 tex | made in code (model kit) | a battered square cargo container with rust at its corners; single body part, boxy Minecraft-style model | cargo_hold, cargo_hold_mount |
 | cloud_collector (module) | `geo/module/cloud_collector.geo.json` | 64x64 tex | made in code (model kit) | wide grey steel intake funnel narrowing to a short brass spout; single body part, boxy Minecraft-style model | cloud_collector, cloud_collector_mount, cloud_collector_fan |
 | cogwheel_crown (module) | `geo/module/cogwheel_crown.geo.json` | 64x64 tex | art drop 1 (redo optional) | ring of small brass cogwheels forming a crown (cosmetic part); single body part, boxy Minecraft-style model | cogwheel_crown, cogwheel_crown_base, crown_cog |
@@ -636,9 +641,9 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | knight_mk1 (entity), paint layer | `entity/knight_mk1_paint.png` | 128x64 tex | no | made in code (model kit) | the painted plates of knight_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
 | knight_mk2 (entity) | `entity/knight_mk2.png` | 128x128 tex | no | made in code (model kit) | the knight, Mk II: the same walker clean, in andesite, iron and brass with copper hems | In use (the Mech, from a Core Mk III on). Made by the model kit. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, fly, fly_back, fly_left, fly_right, swing, seated. |
 | knight_mk2 (entity), paint layer | `entity/knight_mk2_paint.png` | 128x128 tex | no | made in code (model kit) | the painted plates of knight_mk2 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
-| diver_mk1 (entity) | `entity/diver_mk1.png` | 128x128 tex | no | made in code (model kit) | the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back | Not used yet (the Diver has no chassis yet). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, thrust, brake, low_power, back, strafe_left, strafe_right, swing_tool_arms. |
+| diver_mk1 (entity) | `entity/diver_mk1.png` | 128x128 tex | no | made in code (model kit) | the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back | In use (the Diver's body, below a Core Mk II). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, thrust, brake, low_power, back, strafe_left, strafe_right, swing_tool_arms. |
 | diver_mk1 (entity), paint layer | `entity/diver_mk1_paint.png` | 128x128 tex | no | made in code (model kit) | the painted plates of diver_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
-| diver_mk2 (entity) | `entity/diver_mk2.png` | 128x128 tex | no | made in code (model kit) | the Diver's body, clean: the same suit in andesite, iron, brass and copper | Not used yet (the Diver has no chassis yet). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, thrust, brake, low_power, back, strafe_left, strafe_right, swing_tool_arms. |
+| diver_mk2 (entity) | `entity/diver_mk2.png` | 128x128 tex | no | made in code (model kit) | the Diver's body, clean: the same suit in andesite, iron, brass and copper | In use (the Diver's body, from a Core Mk II on). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, thrust, brake, low_power, back, strafe_left, strafe_right, swing_tool_arms. |
 | diver_mk2 (entity), paint layer | `entity/diver_mk2_paint.png` | 128x128 tex | no | made in code (model kit) | the painted plates of diver_mk2 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
 | spire_tower (entity) | `entity/spire_tower.png` | 256x128 tex | no | made in code (model kit) | the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter | In use: drawn over the 5 x 5 tower, 24 blocks tall. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, charge, pulse. |
 | helm (block) | `block/helm.png` | 128x128 tex | no | made in code (model kit) | the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles | In use (the Helm block, which turns to face the pilot). Change the spec in tools/art/models/specs/entity, not the files. Animations: turn_180. |

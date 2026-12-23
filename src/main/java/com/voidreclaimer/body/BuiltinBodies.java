@@ -23,6 +23,8 @@ public final class BuiltinBodies {
     // ---- size classes -------------------------------------------------------------------------------------
 
     public static final ResourceKey<SizeClass> DRONE_SIZE = sizeKey("drone");
+    /** A diving suit between the Drone and the Mech, about 1.2 blocks tall (the owner, 2026-12-22; `docs/design/body.md`, "The Diver"). */
+    public static final ResourceKey<SizeClass> DIVER_SIZE = sizeKey("diver");
     public static final ResourceKey<SizeClass> MECH_SIZE = sizeKey("mech");
     /** The Mech's shape at scale 5, about 9 blocks tall; the owner's answers of 2026-11-11 and the Colossus Calls of 2026-11-19 (`docs/design/body.md`, "Colossus"). */
     public static final ResourceKey<SizeClass> COLOSSUS_SIZE = sizeKey("colossus");
@@ -36,18 +38,22 @@ public final class BuiltinBodies {
     private static final double COLOSSUS_STEP = 1.25;
     private static final double COLOSSUS_PACE = 1.5;
     /**
-     * A Drone's Tractor Beam drags vessels up to 50 mass, a Mech's up to 200; the bigger classes set none and take the Mech's (the owner's
-     * answer, row n1207c-more-min-size, asked in chat).
+     * A Drone's Tractor Beam drags vessels up to 50 mass, a Diver's up to 100, a Mech's up to 200; the bigger classes set none and take the
+     * Mech's (the owner's answers, row n1207c-more-min-size, asked in chat, and 2026-12-22 for the Diver).
      */
     public static final double DRONE_TRACTOR_MOST_MASS = 50.0;
+    public static final double DIVER_TRACTOR_MOST_MASS = 100.0;
     public static final double MECH_TRACTOR_MOST_MASS = 200.0;
 
     public static final Map<ResourceKey<SizeClass>, SizeClass> SIZE_CLASSES = Map.of(
             DRONE_SIZE, new SizeClass(0.4, 0).tractorPulling(DRONE_TRACTOR_MOST_MASS),
+            // 0.41 by 1.22: it goes through a doorway two blocks high and through no gap of one, as crouching (1.5 x scale) leaves it 1.02 tall. At
+            // two thirds it would crouch to 1.000 and fit the crawlspaces that are the Drone's alone.
+            DIVER_SIZE, new SizeClass(0.68, 1, 1.2).tractorPulling(DIVER_TRACTOR_MOST_MASS).turningWithWeight(false),
             // As tall as a player (the owner, 2026-12-22): a box 0.6 by 1.8, so it walks through a doorway two blocks high.
-            MECH_SIZE, new SizeClass(1.0, 1, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS).turningWithWeight(false),
+            MECH_SIZE, new SizeClass(1.0, 2, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS).turningWithWeight(false),
             // It walks as the Mech, so it never parks aboard. Too big for the portal: it stays in orbit (the owner, 2026-12-06).
-            COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE).walking(COLOSSUS_STEP, COLOSSUS_PACE).inOrbit().turningWithWeight(true));
+            COLOSSUS_SIZE, new SizeClass(5.0, 3, 2.0, COLOSSUS_STORAGE).walking(COLOSSUS_STEP, COLOSSUS_PACE).inOrbit().turningWithWeight(true));
 
     // ---- socket types (what sections are) -----------------------------------------------------------------
 
@@ -55,6 +61,13 @@ public final class BuiltinBodies {
     public static final ResourceLocation SENSOR_DOME = id("sensor_dome");
     public static final ResourceLocation ROTOR_ARM = id("rotor_arm");
     public static final ResourceLocation TOOL_CLAW = id("tool_claw");
+
+    /** The Diver's pieces (tier 1) are its own: no Mech limb fits it and none of its goes on a Mech. An arm, a leg and a tank each fit either side. */
+    public static final ResourceLocation DIVER_SUIT = id("diver_suit");
+    public static final ResourceLocation DIVER_HELMET = id("diver_helmet");
+    public static final ResourceLocation DIVER_ARM = id("diver_arm");
+    public static final ResourceLocation DIVER_LEG = id("diver_leg");
+    public static final ResourceLocation DIVER_TANK = id("diver_tank");
 
     public static final ResourceLocation MECH_TORSO = id("mech_torso");
     public static final ResourceLocation PELVIS = id("pelvis");
@@ -76,6 +89,7 @@ public final class BuiltinBodies {
     // ---- chassis ------------------------------------------------------------------------------------------
 
     public static final ResourceKey<Chassis> DRONE = chassisKey("drone");
+    public static final ResourceKey<Chassis> DIVER = chassisKey("diver");
     public static final ResourceKey<Chassis> MECH = chassisKey("mech");
     /** The Mech's 16 sockets at scale 5, each taking a heavy piece or the Mech's own (the Colossus Calls, row n1119m-colossus-sockets). */
     public static final ResourceKey<Chassis> COLOSSUS = chassisKey("colossus");
@@ -94,6 +108,18 @@ public final class BuiltinBodies {
                 socket("rotor_back_left", "hull", -4, 1, 4, "propulsion", ROTOR_ARM),
                 socket("rotor_back_right", "hull", 4, 1, 4, "propulsion", ROTOR_ARM),
                 socket("tool_claw", "hull", 0, -3, -2, "tools", TOOL_CLAW))).withoutTrim());
+
+        // Joints as its model has them, in model pixels from the hips. Its rig also names a "pack" socket, the hatch on its back: the packs' own PR adds it.
+        List<Socket> diver = new ArrayList<>();
+        diver.add(root("suit", DIVER_SUIT, "core"));
+        diver.add(socket("helmet", "suit", 0, 7, 0, "head", DIVER_HELMET));
+        for (String side : List.of("left", "right")) {
+            int x = side.equals("left") ? 1 : -1;
+            diver.add(socket(side + "_arm", "suit", x * 5.5, 4, 0, "arms", DIVER_ARM));
+            diver.add(socket(side + "_leg", "suit", x * 2.5, -1, 0, "legs", DIVER_LEG));
+            diver.add(socket(side + "_tank", "suit", x * 5, 5.5, 4.5, "back", DIVER_TANK));
+        }
+        map.put(DIVER, new Chassis(DIVER_SIZE, "suit", List.copyOf(diver)).withWalks(true));
 
         List<Socket> mech = new ArrayList<>();
         mech.add(root("torso", MECH_TORSO, "core"));

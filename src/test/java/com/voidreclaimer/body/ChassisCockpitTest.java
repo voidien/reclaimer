@@ -33,9 +33,9 @@ class ChassisCockpitTest {
     }
 
     @Test
-    void onlyTheMechAndTheColossusWalkAndTheFlagIsOptionalInTheCodec() {
+    void theDiverTheMechAndTheColossusWalkAndTheFlagIsOptionalInTheCodec() {
         for (var entry : BuiltinBodies.CHASSIS.entrySet()) {
-            assertEquals(entry.getKey().equals(BuiltinBodies.MECH) || entry.getKey().equals(BuiltinBodies.COLOSSUS), entry.getValue().walks(), entry.getKey().location().toString());
+            assertEquals(!entry.getKey().equals(BuiltinBodies.DRONE), entry.getValue().walks(), entry.getKey().location().toString());
         }
         Chassis mech = BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH);
         var json = Chassis.CODEC.encodeStart(JsonOps.INSTANCE, mech).getOrThrow().getAsJsonObject();

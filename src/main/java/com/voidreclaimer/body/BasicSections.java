@@ -28,6 +28,14 @@ public final class BasicSections {
                 put(sections, side + "_shin", ModItems.MECH_SHIN.get());
                 put(sections, side + "_foot", ModItems.MECH_FOOT.get());
             }
+        } else if (chassis.equals(BuiltinBodies.DIVER)) {
+            put(sections, "suit", ModItems.DIVER_SUIT.get());
+            put(sections, "helmet", ModItems.DIVER_HELMET.get());
+            for (String side : List.of("left", "right")) {
+                put(sections, side + "_arm", ModItems.DIVER_ARM.get());
+                put(sections, side + "_leg", ModItems.DIVER_LEG.get());
+                put(sections, side + "_tank", ModItems.DIVER_TANK.get());
+            }
         } else if (chassis.equals(BuiltinBodies.COLOSSUS)) {
             // The heavy pieces, with the Mech's limbs for the rest, and the back frame for the jetpack.
             put(sections, "torso", ModItems.COLOSSUS_TORSO.get());
