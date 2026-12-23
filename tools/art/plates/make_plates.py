@@ -56,6 +56,29 @@ STEPS = 14
 # Cover Frames, drawn here: a raised rim, a dark well and a brace across it, each in its grade's metal.
 FRAMES = {'light_cover_frame': 'metallic', 'cover_frame': 'andesite', 'armored_cover_frame': 'iron'}
 
+# The Plate Carver's icon, drawn here: a letter a texel, each a step of a metal ('.' is nothing).
+ITEMS = os.path.join(ROOT, 'src/main/resources/assets/void_reclaimer/textures/item')
+INK = {'k': ('iron', 0), 'a': ('metallic', 1), 'b': ('metallic', 3), 'c': ('metallic', 5), 'C': ('cyan', 2), 'x': ('brass', 2), 'y': ('brass', 3), 'z': ('brass', 5),
+       'g': ('iron', 3), 'h': ('iron', 5)}
+CARVER = '''
+............kk..
+...........kCck.
+..........kCbbk.
+.........kCbbak.
+........kCbbak..
+.......kCbbak...
+......kkbbak....
+.....kyykak.....
+....kyzyyk......
+....kxyyxk......
+...kghxxk.......
+..kghgkk........
+.kghgk..........
+.khgk...........
+.kkk............
+................
+'''.split()
+
 # The sheets: 4 x 4 blocks of plate that repeat over a hull (client/render/JoinedPlateModel). A panel is (its first block across and down,
 # its width and height in blocks); the seams between the blocks of one panel are painted over, so the plates join into bigger ones.
 SHEET = 4
@@ -197,6 +220,7 @@ def pictures():
 
 def main(args):
     pics = pictures()
+    items = {'plate_carver': [[(0, 0, 0, 0) if c == '.' else RAMPS[INK[c][0]][INK[c][1]] + (255,) for c in row] for row in CARVER]}
     if args[:1] == ['--sheets']:
         rows = []
         big = list(sheets().values())
@@ -220,8 +244,8 @@ def main(args):
         return 0
     pics.update(sheets())
     stale = []
-    for name, px in pics.items():
-        path = os.path.join(BLOCKS, name + '.png')
+    for name, px in [*pics.items(), *items.items()]:
+        path = os.path.join(ITEMS if name in items else BLOCKS, name + '.png')
         if args[:1] == ['--check']:
             if not os.path.exists(path) or png_read(open(path, 'rb').read()) != px:
                 stale.append(name)
@@ -231,7 +255,7 @@ def main(args):
     if stale:
         print('not what tools/art/plates/make_plates.py makes: ' + ', '.join(stale) + '; run it')
         return 1
-    print('%d plate textures %s' % (len(pics), 'checked' if args else 'written'))
+    print('%d plate textures %s' % (len(pics) + len(items), 'checked' if args else 'written'))
     return 0
 
 

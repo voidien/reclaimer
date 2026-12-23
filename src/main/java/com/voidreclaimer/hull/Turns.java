@@ -1,7 +1,11 @@
 package com.voidreclaimer.hull;
 
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -28,6 +32,11 @@ public final class Turns {
         };
     }
 
+    /** The way {@code player} looks across the ground, as the block at {@code aim} lies: aboard a ship turned in space that is not the world's way. */
+    static Direction look(Player player, BlockHitResult aim) {
+        return new UseOnContext(player, InteractionHand.MAIN_HAND, aim).getHorizontalDirection();
+    }
+
     /** A point of the block (0 to 1 each way), turned. */
     public static Vec3 turn(Vec3 at, Rotation by) {
         return switch (by) {
@@ -38,7 +47,7 @@ public final class Turns {
         };
     }
 
-    static VoxelShape turn(VoxelShape shape, Rotation by) {
+    public static VoxelShape turn(VoxelShape shape, Rotation by) {
         if (by == Rotation.NONE) {
             return shape;
         }

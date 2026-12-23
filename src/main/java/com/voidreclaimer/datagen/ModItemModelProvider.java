@@ -23,6 +23,7 @@ public final class ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.DATA_SHARD.get());
         basicItem(ModItems.RELIC_SCRAP.get());
         basicItem(ModItems.SENSOR_CARD.get());
+        handheldItem(ModItems.PLATE_CARVER.get());
         basicItem(ModItems.FEED_CARD.get());
         // A placeholder: the swarm satellite's picture until the relay has its own.
         withExistingParent(ModItems.CARGO_RELAY.getId().getPath(), "item/generated").texture("layer0", modLoc("item/dyson_swarm_satellite_payload"));

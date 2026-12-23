@@ -14,6 +14,7 @@ import com.voidreclaimer.client.screen.FabricatorScreen;
 import com.voidreclaimer.client.screen.GravityGeneratorScreen;
 import com.voidreclaimer.client.screen.MonolithScreen;
 import com.voidreclaimer.client.screen.ProbeScreen;
+import com.voidreclaimer.client.screen.CarveWheelScreen;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
 import com.voidreclaimer.client.screen.RunnerScreen;
 import com.voidreclaimer.client.screen.ShapeWheelScreen;
@@ -143,6 +144,7 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
             new Entry("jump_list", "the jump list aboard a vessel: ten places over two pages, ready, out of range, not charged, in a pull, a Backup Core, another mod's kind",
                     mc -> jumpList(mc, false)),
             new Entry("jump_list_spooling", "that list while the vessel spools for Home: every row waits, and a Cancel button", mc -> jumpList(mc, true)),
+            new Entry("carve_wheel", "the Plate Carver's wheel: every brush, as the pieces it cuts, open until Esc with no key held", mc -> new CarveWheelScreen(false)),
             new Entry("shape_wheel", "the shape wheel with a Hull Plate: every shape a plate can go in as, open until Esc with no key held",
                     mc -> new ShapeWheelScreen(com.voidreclaimer.hull.PlateFamily.of(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name())), false)),
             new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive, its archive line decoding", DebugScreens::monolith,

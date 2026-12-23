@@ -596,6 +596,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                             net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 1)),
                     DustCost.of(4, 0, 0, 0), 6f, 100, java.util.Optional.of(Milestones.EXPANSION)), null);
         }
+        // The Plate Carver (the owner's answer n1222b-q-price: covers and the carver from the Fabricator).
+        output.accept(VoidReclaimer.id("fabricator/plate_carver"), new com.voidreclaimer.fabricator.FabricatingRecipe(
+                List.of(new ItemStack(ModItems.PLATE_CARVER.get())),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:ingots/iron")), 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 2)),
+                DustCost.of(8, 4, 0, 2), 10f, 200, java.util.Optional.of(Milestones.EXPANSION)), null);
         for (var set : com.voidreclaimer.registry.ModBlocks.HULL.values()) {
             String name = set.grade().name();
             net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.slab().get(), 6)

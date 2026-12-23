@@ -111,6 +111,8 @@ item(G, 'cutting_torch', 'a long industrial cutting torch with a blue flame tip'
 item(G, 'minds_eye', 'a single round dark lens in a brass ring, a faint blue point at its centre')
 item(G, 'seed_vault', 'a sealed frosted steel canister with a small green seedling stamped on it')
 item(G, 'sensor_card', 'a flat dark card with a cyan circuit line and a brass contact strip')
+item(G, 'plate_carver', 'a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge',
+     notes='Placeholder: made in code (tools/art/plates/make_plates.py).')
 item(G, 'feed_card', 'a flat dark card with a small camera lens printed on it and a brass contact strip',
      notes='Placeholder: the Sensor Card texture copied.')
 item(G, 'probe_casing', 'a narrow dark capsule shell with fins, empty')
