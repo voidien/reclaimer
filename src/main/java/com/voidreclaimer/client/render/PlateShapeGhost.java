@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.hull.NextPlaced;
 import com.voidreclaimer.hull.PlateItem;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.PlateShapeChoice;
@@ -19,12 +20,16 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -34,7 +39,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /**
  * The outline of the shape a hull plate would go in as, where the player aims (hull-shape-wheel): with a shape picked on the wheel, a slope or a
  * corner shows which way round it will lie before the plate is spent. A whole plate shows its cube: the game's own outline is black and marks the
- * block aimed at, and on dark hull in space neither it nor the side of the block can be made out. A trim in hand shows the strip a click would add. The game's
+ * block aimed at, and on dark hull in space neither it nor the side of the block can be made out. A trim in hand shows the strip a click would add, and any
+ * other block of ours the block as it would go in, facing and all (part-outline). The game's
  * outline of a shape already placed is drawn here too, along its true edges.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
@@ -129,6 +135,7 @@ public final class PlateShapeGhost {
         }
         InteractionHand hand = Block.byItem(mc.player.getMainHandItem().getItem()) instanceof TrimBlock ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         if (!(Block.byItem(mc.player.getItemInHand(hand).getItem()) instanceof TrimBlock trim)) {
+            part(event, mc, hit);
             return;
         }
         BlockPlaceContext context = new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit);
@@ -136,6 +143,30 @@ public final class PlateShapeGhost {
         if (state != null) {
             BlockState there = mc.level.getBlockState(context.getClickedPos());
             outline(event, mc, context.getClickedPos(), STRIPS.computeIfAbsent(trim.next(state, there), PlateShapeGhost::edges), RED, GREEN, BLUE);
+        }
+    }
+
+    /** The last part outlined, and its edges: made again when it would go in elsewhere or another way round. */
+    @Nullable
+    private static NextPlaced lastPart;
+    private static float[] lastEdges = {};
+
+    /** With any other block of ours in hand: that block as a click would set it down, a door with its upper half. */
+    private static void part(RenderLevelStageEvent event, Minecraft mc, BlockHitResult hit) {
+        InteractionHand hand = mc.player.getMainHandItem().isEmpty() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        ItemStack stack = mc.player.getItemInHand(hand);
+        NextPlaced next = NextPlaced.shows(stack) ? NextPlaced.of(new BlockPlaceContext(mc.player, hand, stack, hit)) : null;
+        if (next == null) {
+            lastPart = null;
+            return;
+        }
+        if (!next.equals(lastPart)) {
+            lastPart = next;
+            lastEdges = edges(next.state().getShape(mc.level, next.pos(), CollisionContext.of(mc.player)));
+        }
+        outline(event, mc, next.pos(), lastEdges, RED, GREEN, BLUE);
+        if (next.state().getOptionalValue(BlockStateProperties.DOUBLE_BLOCK_HALF).filter(DoubleBlockHalf.LOWER::equals).isPresent()) {
+            outline(event, mc, next.pos().above(), lastEdges, RED, GREEN, BLUE);
         }
     }
 
