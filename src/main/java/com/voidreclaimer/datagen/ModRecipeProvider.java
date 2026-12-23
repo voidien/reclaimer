@@ -652,6 +652,15 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_TRUSS.get(), 8)
                 .define('#', ModItems.HULL_FRAME.get()).pattern("# #").pattern(" # ").pattern("# #").unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get()))
                 .save(output, VoidReclaimer.id("hull/hull_truss"));
+        // Trim at First Structure too, or cut from Create's sheets.
+        for (var trim : List.of(ModItems.BRASS_TRIM_STRIP, ModItems.COPPER_TRIM_STRIP)) {
+            String name = trim.getId().getPath();
+            replicator(output, name, trim.get(), 12, trim == ModItems.BRASS_TRIM_STRIP ? DustCost.of(3, 0, 0, 1) : DustCost.of(3, 1, 0, 0), Take.none().plates(1), 20,
+                    ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+            var sheets = net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/" + name.substring(0, name.indexOf('_'))));
+            net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, trim.get(), 16)
+                    .define('#', sheets).pattern("##").unlockedBy("has_sheet", has(sheets)).save(output, VoidReclaimer.id("hull/" + name));
+        }
         // Doors and hatches at First Structure, or crafted from plates as wooden ones are from planks.
         replicator(output, "hull_door", ModItems.HULL_DOOR.get(), 1, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_hatch", ModItems.HULL_HATCH.get(), 2, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);

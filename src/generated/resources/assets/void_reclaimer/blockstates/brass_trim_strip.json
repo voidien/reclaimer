@@ -1,0 +1,376 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_north",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_north"
+      },
+      "when": {
+        "facing": "up",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_north",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_north",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_north",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_north",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_east",
+        "x": 180
+      },
+      "when": {
+        "east": "true",
+        "facing": "down"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_east"
+      },
+      "when": {
+        "east": "true",
+        "facing": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_east",
+        "x": 90
+      },
+      "when": {
+        "east": "true",
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_east",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "east": "true",
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_east",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "east": "true",
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_east",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "east": "true",
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_south",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_south"
+      },
+      "when": {
+        "facing": "up",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_south",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_south",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_south",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_south",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_west",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_west"
+      },
+      "when": {
+        "facing": "up",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_west",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_west",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_west",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_west",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_across",
+        "x": 180
+      },
+      "when": {
+        "across": "true",
+        "facing": "down"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_across"
+      },
+      "when": {
+        "across": "true",
+        "facing": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_across",
+        "x": 90
+      },
+      "when": {
+        "across": "true",
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_across",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "across": "true",
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_across",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "across": "true",
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_across",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "across": "true",
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_along",
+        "x": 180
+      },
+      "when": {
+        "along": "true",
+        "facing": "down"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_along"
+      },
+      "when": {
+        "along": "true",
+        "facing": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_along",
+        "x": 90
+      },
+      "when": {
+        "along": "true",
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_along",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "along": "true",
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_along",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "along": "true",
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/brass_trim_strip_along",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "along": "true",
+        "facing": "east"
+      }
+    }
+  ]
+}

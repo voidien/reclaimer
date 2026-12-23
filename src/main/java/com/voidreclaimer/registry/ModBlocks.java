@@ -526,6 +526,12 @@ public final class ModBlocks {
     public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> HULL_TRUSS = BLOCKS.registerBlock("hull_truss",
             com.voidreclaimer.blockwear.WearingTransparent::new, seeThrough(1.0f, SoundType.CHAIN));
 
+    /** Thin strips along the edges or across the middle of a block's face, for a ship's lines: a look and no more. */
+    public static final DeferredBlock<com.voidreclaimer.hull.TrimBlock> BRASS_TRIM_STRIP = BLOCKS.registerBlock("brass_trim_strip",
+            com.voidreclaimer.hull.TrimBlock::new, trim(MapColor.GOLD));
+    public static final DeferredBlock<com.voidreclaimer.hull.TrimBlock> COPPER_TRIM_STRIP = BLOCKS.registerBlock("copper_trim_strip",
+            com.voidreclaimer.hull.TrimBlock::new, trim(MapColor.COLOR_ORANGE));
+
     /** A steel door two blocks tall, opened by hand, redstone or a script. */
     public static final DeferredBlock<com.voidreclaimer.hull.HullDoorBlock> HULL_DOOR = BLOCKS.registerBlock("hull_door",
             p -> new com.voidreclaimer.hull.HullDoorBlock(com.voidreclaimer.hull.HullDoors.HULL, p),
@@ -585,6 +591,11 @@ public final class ModBlocks {
     /** The Matter Extractor (black holes Phase 6 PR 5): the controller of a 3 x 3 x 3 casing of {@link #MATTER_EXTRACTOR_FRAME} blocks. */
     public static final DeferredBlock<com.voidreclaimer.blackhole.MatterExtractorBlock> MATTER_EXTRACTOR = BLOCKS.registerBlock("matter_extractor",
             com.voidreclaimer.blackhole.MatterExtractorBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PURPLE).strength(5.0f, 8.0f).sound(SoundType.NETHERITE_BLOCK));
+
+    /** Nothing bumps into a strip, and running water goes round it instead of washing it off. */
+    private static BlockBehaviour.Properties trim(MapColor color) {
+        return BlockBehaviour.Properties.of().mapColor(color).strength(0.5f, 6.0f).sound(SoundType.COPPER).noCollission().forceSolidOn();
+    }
 
     private static BlockBehaviour.Properties light() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f).sound(SoundType.GLASS)

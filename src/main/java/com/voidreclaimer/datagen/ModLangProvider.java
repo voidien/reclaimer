@@ -475,6 +475,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DECK_GRATING_SLAB.get(), "Deck Grating Slab");
         add(ModItems.HULL_FRAME.get(), "Hull Frame");
         add(ModItems.HULL_TRUSS.get(), "Hull Truss");
+        add(ModItems.BRASS_TRIM_STRIP.get(), "Brass Trim Strip");
+        add(ModItems.COPPER_TRIM_STRIP.get(), "Copper Trim Strip");
         add(ModItems.HULL_DOOR.get(), "Hull Door");
         add(ModItems.HULL_HATCH.get(), "Hull Hatch");
         add(ModItems.SLIDING_HATCH.get(), "Sliding Hatch");
@@ -3601,6 +3603,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wired_conduit", "Eight thin conduits that carry Forge Energy as a wired hull plate does, in a pipe the width of a post. It bends and branches to every plate, lamp, Relay or battery it touches, so a cable at one end can light a lamp through a gap a plate would not fit. It carries power and never drains a machine.");
         add("replicator.void_reclaimer.description.wired_hull_plate", "A hull plate with a wire in it. Forge Energy put into one from any side runs on through the plates it touches and into any lamp, Relay or battery that touches them, so one cable lights a whole hull. It carries power and never drains a machine. Four to a batch.");
         add("replicator.void_reclaimer.description.hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off. One cable lights a row. Four to a batch; three make six thin Light Strips.");
+        add("replicator.void_reclaimer.description.brass_trim_strip", "Twelve brass strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
+        add("replicator.void_reclaimer.description.copper_trim_strip", "Twelve copper strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.storage_link_cable", "A cable that carries a Fabricator's storage link to more chests. Four to a batch.");
         add("replicator.void_reclaimer.description.storage_label", "A plate on a container: a Fabricator's storage puts the item or filter it shows there first. A wrench flips it to overflow, for what has no other place. Four to a batch.");
@@ -3812,6 +3816,8 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("asteroid_tug", "Build it into a vessel face forward and fly into a rock. Powered or sneak-used, it grabs the rock and holds it; again lets it go.");
         blockLine("bio_engine", "A strong engine on Purified Water or Bio-Nutrient Slurry. It needs a shaft and a throttle, and fires only on ruined Earth.");
         blockLine("blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it.");
+        blockLine("brass_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
+        blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");
         blockLine("repair_bay", "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side.");
         blockLine("repair_bay_frame", "Build it along the 12 edges of a box, with a Repair Bay on one of them.");

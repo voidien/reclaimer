@@ -466,6 +466,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.HULL_FRAME.get(), models().getExistingFile(modLoc("block/hull_frame")));
         wearingCube(ModBlocks.HULL_TRUSS.get(), models().cubeAll("hull_truss", modLoc("block/hull_truss")).renderType("cutout"),
                 modLoc("block/hull_truss"));
+        trim(ModBlocks.BRASS_TRIM_STRIP.get(), "brass_trim_strip");
+        trim(ModBlocks.COPPER_TRIM_STRIP.get(), "copper_trim_strip");
         // Doors and hatches, cut out for the window.
         doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");
         itemModels().basicItem(ModItems.HULL_DOOR.get());
@@ -773,5 +775,30 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             case Z -> ConfiguredModel.builder().modelFile(lying).build();
         });
         simpleBlockItem(block, lying);
+    }
+
+    /** A trim's six strips, each a model of its own lying on a floor, turned with the face it is on; their ends share the texture's own places. */
+    private void trim(com.voidreclaimer.hull.TrimBlock block, String name) {
+        var texture = modLoc("block/" + name);
+        var parts = getMultipartBuilder(block);
+        for (com.voidreclaimer.hull.TrimLine line : com.voidreclaimer.hull.TrimLine.values()) {
+            int[] box = line.box();
+            var model = models().getBuilder(name + "_" + line.property().getName()).parent(models().getExistingFile(mcLoc("block/block")))
+                    .texture("particle", texture).texture("trim", texture)
+                    .element().from(box[0], 0, box[1]).to(box[2], 1, box[3])
+                    .allFaces((side, face) -> {
+                        face.texture("#trim");
+                        if (side == net.minecraft.core.Direction.DOWN) {
+                            face.cullface(side);
+                        }
+                    })
+                    .end();
+            for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.values()) {
+                parts.part().modelFile(model).rotationX(facing == net.minecraft.core.Direction.DOWN ? 180 : facing.getAxis().isHorizontal() ? 90 : 0)
+                        .rotationY(facing.getAxis().isVertical() ? 0 : ((int) facing.toYRot() + 180) % 360).addModel()
+                        .condition(com.voidreclaimer.hull.TrimBlock.FACING, facing).condition(line.property(), true).end();
+            }
+        }
+        itemModels().basicItem(block.asItem());
     }
 }

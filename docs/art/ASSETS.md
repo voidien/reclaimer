@@ -85,12 +85,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 79 | 65 | 0 | 12 | 2 | 0 | 0 |
+| Tools & modules | 81 | 67 | 0 | 12 | 2 | 0 | 0 |
 | Body sections | 30 | 14 | 0 | 16 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
-| Blocks | 209 | 137 | 0 | 2 | 24 | 0 | 46 |
+| Blocks | 211 | 139 | 0 | 2 | 24 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -100,7 +100,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Entity and block models (GeckoLib) | 22 | 0 | 0 | 0 | 0 | 4 | 18 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
-### Tools & modules (79)
+### Tools & modules (81)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -143,6 +143,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | minds_eye | `item/minds_eye.png` | 16x16 | no | placeholder | a single round dark lens in a brass ring, a faint blue point at its centre |  |
 | seed_vault | `item/seed_vault.png` | 16x16 | no | placeholder | a sealed frosted steel canister with a small green seedling stamped on it |  |
 | sensor_card | `item/sensor_card.png` | 16x16 | no | placeholder | a flat dark card with a cyan circuit line and a brass contact strip |  |
+| brass_trim_strip | `item/brass_trim_strip.png` | 16x16 | no | placeholder | two slanting brass strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
+| copper_trim_strip | `item/copper_trim_strip.png` | 16x16 | no | placeholder | two slanting copper strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
 | plate_carver | `item/plate_carver.png` | 16x16 | no | placeholder | a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge | Placeholder: made in code (tools/art/plates/make_plates.py). |
 | feed_card | `item/feed_card.png` | 16x16 | no | placeholder | a flat dark card with a small camera lens printed on it and a brass contact strip | Placeholder: the Sensor Card texture copied. |
 | probe_casing | `item/probe_casing.png` | 16x16 | no | placeholder | a narrow dark capsule shell with fins, empty |  |
@@ -286,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (209)
+### Blocks (211)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -348,6 +350,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | iris_blade | `block/iris_blade.png` | 16x16 | no | placeholder | one iris blade, drawn stretched along the blade: steel with a cyan lip at the inner edge and a seam along one side |  |
 | hull_frame | `block/hull_frame.png` | 16x16 | yes | placeholder | side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web |  |
 | hull_frame_end | `block/hull_frame_end.png` | 16x16 | yes | placeholder | the end of the same steel I-beam: an I profile on dark steel |  |
+| brass_trim_strip_face | `block/brass_trim_strip.png` | 16x16 | yes | placeholder | thin brass strips along the four edges and through the middle, a rivet every eight pixels | Made in code: tools/art/plates/make_plates.py. Each strip of the block shows its own two rows or columns. |
+| copper_trim_strip_face | `block/copper_trim_strip.png` | 16x16 | yes | placeholder | the same strips in copper | Made in code: tools/art/plates/make_plates.py. |
 | hull_truss | `block/hull_truss.png` | 16x16 | yes | placeholder | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |
 | gravity_generator_face | `block/gravity_generator_face.png` | 16x16 | no | placeholder | the emitter face of a gravity generator: a dark steel ring around a deep violet lens, unlit, four brass clamps at the edges |  |
 | gravity_generator_face_lit | `block/gravity_generator_face_lit.png` | 16x16 | no | placeholder | the same emitter face running: the violet lens glowing bright with a soft pale-violet ring around it |  |

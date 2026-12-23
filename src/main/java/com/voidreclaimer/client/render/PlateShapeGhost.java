@@ -8,6 +8,7 @@ import com.voidreclaimer.hull.PlateItem;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.PlateShapeChoice;
 import com.voidreclaimer.hull.ShapedBlock;
+import com.voidreclaimer.hull.TrimBlock;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.HashMap;
@@ -19,6 +20,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -30,7 +32,8 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
  * The outline of the shape a hull plate would go in as, where the player aims (hull-shape-wheel): with a shape picked on the wheel, a slope or a
- * corner shows which way round it will lie before the plate is spent. Nothing for whole blocks, whose place the game's own outline tells.
+ * corner shows which way round it will lie before the plate is spent. Nothing for whole blocks, whose place the game's own outline tells. A trim
+ * in hand shows the strip a click would add.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class PlateShapeGhost {
@@ -40,6 +43,8 @@ public final class PlateShapeGhost {
     private static final float ALPHA = 0.8f;
     /** The edges of each way a shape can lie, made when first shown: six numbers an edge. */
     private static final Map<Integer, float[]> EDGES = new HashMap<>();
+    /** The edges of a trim's strip, by the shape {@code TrimBlock} keeps for it. */
+    private static final Map<net.minecraft.world.phys.shapes.VoxelShape, float[]> STRIPS = new java.util.IdentityHashMap<>();
 
     static {
         com.voidreclaimer.client.ClientResets.register("plate shape picked", () -> PlateShapeChoice.client() == null ? 0 : 1, () -> PlateShapeChoice.setClient(null));
@@ -79,6 +84,7 @@ public final class PlateShapeGhost {
         Minecraft mc = Minecraft.getInstance();
         var next = next(mc);
         if (next == null) {
+            strip(event, mc);
             return;
         }
         BlockPos pos = next.getKey();
@@ -87,6 +93,30 @@ public final class PlateShapeGhost {
         float[] edges = EDGES.computeIfAbsent((shape.ordinal() * 4 + state.getValue(ShapedBlock.FACING).get2DDataValue()) * 2 + state.getValue(ShapedBlock.HALF).ordinal(),
                 key -> PlateShape.edges(shape.sides(state.getValue(ShapedBlock.FACING), state.getValue(ShapedBlock.HALF))));
         outline(event, mc, pos, edges, RED, GREEN, BLUE);
+    }
+
+    /** With a trim in hand: the strip a click would put on the face the player aims at. */
+    private static void strip(RenderLevelStageEvent event, Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui || !mc.player.mayBuild()
+                || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return;
+        }
+        InteractionHand hand = Block.byItem(mc.player.getMainHandItem().getItem()) instanceof TrimBlock ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        if (!(Block.byItem(mc.player.getItemInHand(hand).getItem()) instanceof TrimBlock trim)) {
+            return;
+        }
+        BlockPlaceContext context = new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit);
+        BlockState state = context.canPlace() ? trim.getStateForPlacement(context) : null;
+        if (state != null) {
+            BlockState there = mc.level.getBlockState(context.getClickedPos());
+            outline(event, mc, context.getClickedPos(), STRIPS.computeIfAbsent(trim.next(state, there), PlateShapeGhost::edges), RED, GREEN, BLUE);
+        }
+    }
+
+    private static float[] edges(net.minecraft.world.phys.shapes.VoxelShape shape) {
+        it.unimi.dsi.fastutil.floats.FloatArrayList all = new it.unimi.dsi.fastutil.floats.FloatArrayList();
+        shape.forAllEdges((x0, y0, z0, x1, y1, z1) -> all.addElements(all.size(), new float[] {(float) x0, (float) y0, (float) z0, (float) x1, (float) y1, (float) z1}));
+        return all.toFloatArray();
     }
 
     /** Draws {@code edges} (six numbers each, 0 to 1 within the block) round the place {@code pos}. */

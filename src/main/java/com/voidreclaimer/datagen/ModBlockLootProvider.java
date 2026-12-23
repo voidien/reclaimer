@@ -103,6 +103,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         // A frame six from three hull plating; a truss two cut from a frame.
         wearing(ModBlocks.HULL_FRAME.get(), 0.125f);
         wearing(ModBlocks.HULL_TRUSS.get(), 0.0625f);
+        trim(ModBlocks.BRASS_TRIM_STRIP.get());
+        trim(ModBlocks.COPPER_TRIM_STRIP.get());
         add(ModBlocks.HULL_DOOR.get(), createDoorTable(ModBlocks.HULL_DOOR.get()));
         dropSelf(ModBlocks.HULL_HATCH.get());
         dropSelf(ModBlocks.SLIDING_HATCH.get());
@@ -277,6 +279,16 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
                         .when(stages(block, BlockWearStage.WHOLE, BlockWearStage.WORN)))
                 .withPool(plate(block, plates, InvertedLootItemCondition.invert(isDouble)))
                 .withPool(plate(block, Math.min(1f, 2f * plates), isDouble)));
+    }
+
+    /** A strip for every line of a trim. */
+    private void trim(com.voidreclaimer.hull.TrimBlock block) {
+        var strips = LootItem.lootTableItem(block).apply(SetItemCountFunction.setCount(ConstantValue.exactly(0f)));
+        for (com.voidreclaimer.hull.TrimLine line : com.voidreclaimer.hull.TrimLine.values()) {
+            strips.apply(SetItemCountFunction.setCount(ConstantValue.exactly(1f), true).when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
+                    .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(line.property(), true))));
+        }
+        add(block, LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f)).add(applyExplosionDecay(block, strips))));
     }
 
     /** One plate by the chance {@code chance}, from a damaged or failing {@code block}, when {@code also} holds too (null: always). */

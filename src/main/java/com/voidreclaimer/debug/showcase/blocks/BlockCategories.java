@@ -13,7 +13,7 @@ public final class BlockCategories {
         HULL, ASTEROID, ORES, MACHINES, EARTH, RELIC, OTHER
     }
 
-    private static final Set<String> HULL = Set.of("viewport", "viewport_pane", "deck_grating", "deck_grating_slab", "hull_frame", "hull_truss",
+    private static final Set<String> HULL = Set.of("viewport", "viewport_pane", "deck_grating", "deck_grating_slab", "hull_frame", "hull_truss", "brass_trim_strip", "copper_trim_strip",
             "hull_door", "hull_hatch", "sliding_hatch", "iris_hatch", "hull_lamp", "light_strip");
     /** Every other block with a block entity, shown alone and idle. */
     private static final Set<String> MACHINES = Set.of("chemical_thruster", "ion_thruster", "reaction_wheel_gyroscope", "rcs_thruster", "helm",

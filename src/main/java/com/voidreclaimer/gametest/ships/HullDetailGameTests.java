@@ -1,0 +1,119 @@
+package com.voidreclaimer.gametest.ships;
+
+import com.simibubi.create.AllItems;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.hull.OnFace;
+import com.voidreclaimer.hull.TrimBlock;
+import com.voidreclaimer.hull.TrimLine;
+import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The blocks that only make a hull look better (the owner's answer n1222b-q-details): what a click puts where, what it costs and what comes back. */
+@GameTestHolder(VoidReclaimer.MOD_ID)
+@PrefixGameTestTemplate(false)
+public class HullDetailGameTests {
+    /** A click with what is in hand on the {@code face} of the block at {@code on}, at {@code x} and {@code z} of the face as if it were a floor. */
+    private static BlockHitResult hit(BlockPos on, Direction face, double x, double z) {
+        return new BlockHitResult(Vec3.atLowerCornerOf(on.relative(face)).add(OnFace.turned(face, new Vec3(x, 0, z))), face, on, false);
+    }
+
+    private static void click(ServerPlayer player, BlockPos on, Direction face, double x, double z) {
+        player.gameMode.useItemOn(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit(on, face, x, z));
+    }
+
+    private static int held(ServerPlayer player, Block block) {
+        return player.getInventory().countItem(block.asItem());
+    }
+
+    /**
+     * On each face of a block, a click by an edge puts a strip along it and a click nearer the middle one across, for one strip each, several on
+     * one face. The same place again puts and takes nothing, and a strip is no face for another. What was put is what a break, a print and a
+     * wrench deal in: a wrench takes the one it points at and the last with the block.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aStripGoesWhereTheClickPointsAndComesBack(GameTestHelper helper) {
+        BlockPos hull = new BlockPos(1_781_000, 80, 0);
+        TestAreas.inLoadedArea(helper, hull, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 2.5);
+            try {
+                Block brass = ModBlocks.BRASS_TRIM_STRIP.get();
+                level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
+                for (Direction face : Direction.values()) {
+                    BlockPos at = hull.relative(face);
+                    level.removeBlock(at, false);
+                    player.getInventory().clearContent();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(brass, 10));
+                    click(player, hull, face, 0.5, 0.1);
+                    BlockState one = level.getBlockState(at);
+                    helper.assertTrue(one.is(brass) && one.getValue(TrimBlock.FACING) == face && one.getValue(TrimLine.NORTH.property()) && TrimBlock.lines(one) == 1,
+                            "a click by an edge of the " + face + " face put " + one);
+                    click(player, hull, face, 0.5, 0.12);
+                    helper.assertTrue(level.getBlockState(at) == one && held(player, brass) == 9, "the same strip again: " + level.getBlockState(at) + ", " + held(player, brass) + " left");
+                    helper.assertTrue(!one.canBeReplaced(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, player.getMainHandItem(), hit(hull, face, 0.5, 0.12)))
+                            && one.canBeReplaced(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, player.getMainHandItem(), hit(hull, face, 0.9, 0.5))),
+                            "strips take a strip that is there, or not one that isn't: " + one);
+                    click(player, hull, face, 0.9, 0.5);
+                    click(player, hull, face, 0.3, 0.45);
+                    BlockState three = level.getBlockState(at);
+                    helper.assertTrue(three.getValue(TrimLine.EAST.property()) && three.getValue(TrimLine.ACROSS.property()) && TrimBlock.lines(three) == 3
+                            && held(player, brass) == 7, "three strips on the " + face + " face: " + three + ", " + held(player, brass) + " left");
+                    // On the strip itself: the edge strip is there, and one on top of it would hang in space.
+                    useOn(player, at, face, 0.5, 0.05);
+                    helper.assertTrue(level.getBlockState(at) == three && level.isEmptyBlock(at.relative(face)) && held(player, brass) == 7, "a strip went on a strip: "
+                            + level.getBlockState(at.relative(face)));
+                    helper.assertTrue(three.getCollisionShape(level, at).isEmpty() && three.blocksMotion(), "a strip is in the way, or water washes it off");
+                    List<ItemStack> drops = Block.getDrops(three, level, at, null);
+                    helper.assertTrue(drops.size() == 1 && drops.get(0).is(brass.asItem()) && drops.get(0).getCount() == 3, "three strips drop " + drops);
+                    var needs = ItemRequirement.of(three, null).getRequiredItems();
+                    helper.assertTrue(needs.size() == 1 && needs.get(0).stack.is(brass.asItem()) && needs.get(0).stack.getCount() == 3, "a print of three strips asks for something else");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.COPPER_TRIM_STRIP.get(), 5));
+                    click(player, hull, face, 0.5, 0.9);
+                    helper.assertTrue(level.getBlockState(at) == three && player.getMainHandItem().getCount() == 5, "copper went among brass: " + level.getBlockState(at));
+                    player.getInventory().clearContent();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+                    useOn(player, at, face, 0.5, 0.9);
+                    helper.assertTrue(level.getBlockState(at) == three && held(player, brass) == 0, "a wrench where no strip is took one");
+                    useOn(player, at, face, 0.95, 0.5);
+                    BlockState two = level.getBlockState(at);
+                    helper.assertTrue(two.is(brass) && !two.getValue(TrimLine.EAST.property()) && TrimBlock.lines(two) == 2 && held(player, brass) == 1,
+                            "a wrench on the east strip: " + two + ", " + held(player, brass) + " back");
+                    useOn(player, at, face, 0.5, 0.05);
+                    useOn(player, at, face, 0.3, 0.5);
+                    helper.assertTrue(level.isEmptyBlock(at) && held(player, brass) == 3, "the last strips: " + level.getBlockState(at) + ", " + held(player, brass) + " back");
+                }
+            } finally {
+                for (Direction face : Direction.values()) {
+                    level.removeBlock(hull.relative(face), false);
+                }
+                level.removeBlock(hull, false);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** What is in hand used on the strips at {@code at} themselves. */
+    private static void useOn(ServerPlayer player, BlockPos at, Direction face, double x, double z) {
+        player.gameMode.useItemOn(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atLowerCornerOf(at).add(OnFace.turned(face, new Vec3(x, 1 / 16.0, z))), face, at, false));
+    }
+}
