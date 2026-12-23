@@ -6,5 +6,5 @@
 - `hull/ShapedBlock` has what every shaped block shares, and `hull/PlateFamily` a block with its shapes, so the frames that wear another block's look can use both.
 - Tests: `HullShapeGameTests.aLampOrWindowTakesTheShapesItHas`, `aReshapedWireAndLampKeepTheirPower`; turning and mirroring now runs over all of them; `ShapeWheelScreenTest` over the short wheel too.
 - 6 of 6 faults caught.
-- Not seen in a client yet: the looks at the plates, shapes, wheel, sloped lamp and window and the First Ship are taken together from the top of the stack (`cover-frame`, whose note has them).
+- Client look: with the look at the whole stack (`cover-frame`).
 - Known issues: none.

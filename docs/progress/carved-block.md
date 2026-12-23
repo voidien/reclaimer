@@ -8,7 +8,7 @@
 - For computers: `carved_block` peripheral, `getPieces()` counts its pieces by block.
 - Tests: `CarvingTest`, `CarvedFacesTest`, `CarvedBlockGameTests` (its item, its light, a gone mod's pieces, a bearing's turn, a schematic's turn), `BayCopyGameTests` and `HelperRepairGameTests` with a broken one, and one in `RemovalPathsGameTests`. 25 planted faults, all caught.
 - The review (saved data, rule 9) found that a carved block broken in a crash was filled again for nothing; fixed here as above.
-- LOOK
+- Client look: carvings of one and two materials beside each other, glass and glowing ones among them, each piece with its block's own face.
 - Known issues: a carving that can't be read at all, which only a damaged save has, is lost when its block is broken.
 
 Decisions pending (for the owner):

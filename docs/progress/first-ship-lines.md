@@ -4,5 +4,5 @@
 - It asks for nothing new: a shape is its plate, lamp or viewport, so the same recipes, all open by Starship.
 - Only a new print has it. A ship already built, or a schematic already placed, stays as it is: a schematic in a pack reads the structure again, so an old First Ship schematic prints the new ship.
 - Tests: `FirstShipGameTests` (every block has an item and a recipe by Starship, 14 lights lit, red left and green right, it flies straight on its own sunlight, turns about all three axes and stops; the Blueprint Printer prints it shape for shape).
-- Not seen in a client yet: the looks at the plates, shapes, wheel, sloped lamp and window and the First Ship are taken together from the top of the stack (`cover-frame`, whose note has them).
+- Client look: with the look at the whole stack (`cover-frame`).
 - Known issues: none.

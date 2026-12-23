@@ -14,6 +14,11 @@ public final class ModBlockStateProvider extends BlockStateProvider {
     }
 
     /** A pod that sinks as its four petals fold out. */
+    /** One of the wreck plate's other faces. */
+    private net.neoforged.neoforge.client.model.generators.ModelFile wreckPlate(String face) {
+        return models().cubeAll("relic_hull_" + face, modLoc("block/relic_hull_" + face));
+    }
+
     private net.neoforged.neoforge.client.model.generators.ModelFile capsuleStage(int stage) {
         var texture = modLoc("block/probe_capsule");
         int pod = 14 - 4 * stage;
@@ -355,7 +360,11 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.PROBE_LAUNCHER.get(), cubeAll(ModBlocks.PROBE_LAUNCHER.get()));
         getVariantBuilder(ModBlocks.PROBE_CAPSULE.get()).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
                 .modelFile(capsuleStage(state.getValue(com.voidreclaimer.probe.ProbeCapsuleBlock.STAGE))).build());
-        simpleBlockWithItem(ModBlocks.RELIC_HULL.get(), cubeAll(ModBlocks.RELIC_HULL.get()));
+        // Four faces, one for each place: the rusty one is the item's and one block in six.
+        var rusty = cubeAll(ModBlocks.RELIC_HULL.get());
+        simpleBlock(ModBlocks.RELIC_HULL.get(), net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(rusty)
+                .nextModel().modelFile(wreckPlate("plain")).weight(3).nextModel().modelFile(wreckPlate("worn")).nextModel().modelFile(wreckPlate("patched")).build());
+        simpleBlockItem(ModBlocks.RELIC_HULL.get(), rusty);
         simpleBlockWithItem(ModBlocks.RELIC_CASING.get(), cubeAll(ModBlocks.RELIC_CASING.get()));
         simpleBlockWithItem(ModBlocks.RELIC_ARRAY.get(), cubeAll(ModBlocks.RELIC_ARRAY.get()));
         simpleBlockWithItem(ModBlocks.ENGINE_ASSEMBLY.get(), cubeAll(ModBlocks.ENGINE_ASSEMBLY.get()));

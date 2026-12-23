@@ -6,7 +6,7 @@
 - Made in code: both textures and icons (`tools/art/plates/make_plates.py`).
 - Tests: `TrimLineTest` (which line a click means, on every face; the outline is where the model is), `HullDetailGameTests.aStripGoesWhereTheClickPointsAndComesBack`.
 - Faults: 11 planted, all caught. One was missed at first: a strip that is already there refused a second one only because the game sets no block twice. The test now asks the strip itself.
-- LOOK
+- Client look: brass and copper strips along the edges of a wall, one unbroken line over many blocks.
 - Known issues: none.
 
 Decisions pending (for the owner):

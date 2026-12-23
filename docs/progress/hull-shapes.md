@@ -5,5 +5,5 @@
 - It is one more block for each grade and paint, `<grade>_shaped`, with the shape in its state, because a ship's physics reads collision and mass from the state. Nothing in an old save changes.
 - Defaults taken alone, on the Running Decisions page: a shape weighs a whole plate, as stairs do (n1222k-shape-weight); four shapes go beyond the page's picture: high slope, thin wall, floor panel and wing (n1222k-more-shapes).
 - Tests: `PlateShapeTest` (every shape is closed, faces outward, fills what its collision says, and turns by the placing rules), `HullShapeGameTests` (one plate a shape and one back, weight and strength, turning and mirroring with a ship), `WornDropsTest` (a worn shape drops what its plate would). 6 of 6 faults caught.
-- Not seen in a client: no way to place one by hand before the wheel; the look is taken with it.
+- Client look: with the look at the whole stack (`cover-frame`): every shape in two paints, and a wall with slopes on its corners in every paint; the joints run on over the slopes.
 - Known issues: none.

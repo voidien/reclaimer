@@ -6,7 +6,7 @@
 - The wheel's Stamp cell shows the block it remembers. A copy of a gone mod's block is kept but can't be built.
 - Tests: `CarveBrushTest.aStampStandsToTheLookAsTheCopyDid`, `PlateCarverGameTests.aCopiedBlockIsStampedAsItWasSeen`, and the thousand random clicks now copy and stamp as well.
 - 7 planted faults, all caught.
-- LOOK
+- Client look: the copy and stamp places on the wheel. The stamp's was blank until a block is copied; `look-touches` gives it an outline.
 - Known issues: none.
 
 Decisions pending (for the owner):

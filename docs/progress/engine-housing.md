@@ -6,5 +6,5 @@
 - Made in code: both textures (`tools/art/plates/make_plates.py`).
 - Tests: `HousingShapeTest` (the outline of every ring and row), `HullDetailGameTests.housingsMakeARingRoundAThruster`.
 - Faults: 6 planted, all caught.
-- LOOK
+- Client look: two housings, one closed and one wrapped round an opening, three high.
 - Known issues: none.
