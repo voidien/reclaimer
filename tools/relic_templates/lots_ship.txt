@@ -1,4 +1,4 @@
-# The lots ship: an evacuation transport. Forty seats in five rows of eight and the pilot's, a pod bay of eight cradles with every pod gone (The Lots), lockers and its data core by the bay.
+# The lots ship: an evacuation transport. Forty seats in five rows of eight and the pilot's, a pod bay of eight cradles with every pod gone (The Lots), lockers and its data core by the bay. Behind the bay a shut room: its door opens from outside only once the wreck is woken.
 h = void_reclaimer:relic_hull
 c = void_reclaimer:relic_casing
 a = void_reclaimer:relic_array
@@ -8,6 +8,8 @@ o = void_reclaimer:relic_core
 g = minecraft:tinted_glass
 i = void_reclaimer:relic_smashed_instruments
 p = void_reclaimer:relic_pod_cradle
+d = void_reclaimer:wreck_door[facing=north,open=false]
+k = void_reclaimer:relic_locker{LootTable=void_reclaimer:relic/locked_room}
 
 layer
 |     ccc     |
@@ -33,6 +35,9 @@ layer
 | hhhhhhhhhhh |
 | hhhhhhhhhhh |
 | hhhhhhhhhhh |
+| hhhhhhhhhhh |
+|  hhhhhhhhh  |
+|  hhhhhhhhh  |
 |  hhhhhhhhh  |
 |    ccccc    |
 layer
@@ -59,6 +64,9 @@ layer
 | h.........h |
 | hp.......ph |
 | hl...o...lh |
+| hhhdhhhhhhh |
+|  hh.....hh  |
+|  hh..k..hh  |
 |  hhhhhhhhh  |
 |    ccccc    |
 layer
@@ -85,6 +93,9 @@ layer
 | h.........h |
 | c.........c |
 | h.........h |
+| hhhdhhhhhhh |
+|  hh.....hh  |
+|  hh.....hh  |
 |  hhhhhhhhh  |
 |    c c c    |
 layer
@@ -111,6 +122,9 @@ layer
 | hhhhhhhhhhh |
 | hhhhhhhhhhh |
 | hhhhhhhhhhh |
+| hhhhhhhhhhh |
+|  hhhhhhhhh  |
+|  hhhhhhhhh  |
 |  hhhhhhhhh  |
 |             |
 layer
@@ -120,6 +134,9 @@ layer
 |             |
 |             |
 |      a      |
+|             |
+|             |
+|             |
 |             |
 |             |
 |             |

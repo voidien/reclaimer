@@ -1,4 +1,4 @@
-# The ore freighter: sent up to mine rock for the furnaces. Its drill heads seized at the bow, its open hold half loaded, racks of rock still clamped, the crew's cabin and its data core aft.
+# The ore freighter: sent up to mine rock for the furnaces. Its drill heads seized at the bow, its open hold half loaded, racks of rock still clamped, the crew's cabin and its data core aft, and behind that a shut room: its door opens from outside only once the wreck is woken.
 h = void_reclaimer:relic_hull
 c = void_reclaimer:relic_casing
 a = void_reclaimer:relic_array
@@ -11,6 +11,8 @@ i = void_reclaimer:relic_smashed_instruments
 r = void_reclaimer:relic_cargo_rack
 m = void_reclaimer:asteroid_metallic
 k = void_reclaimer:asteroid_silicate
+d = void_reclaimer:wreck_door[facing=north,open=false]
+q = void_reclaimer:relic_locker{LootTable=void_reclaimer:relic/locked_room}
 
 layer
 |  aaaaa  |
@@ -33,6 +35,9 @@ layer
 |hhhhhhhhh|
 |hhhhhhhhh|
 | hhhhhhh |
+| hhhhhhh |
+| hhhhhhh |
+| hhhhhhh |
 |  ccccc  |
 layer
 |  a a a  |
@@ -54,6 +59,9 @@ layer
 | hhhhhhh |
 | hl.o.lh |
 | h.....h |
+| hhhdhhh |
+| hh...hh |
+| hh.q.hh |
 | hhhhhhh |
 |  ccccc  |
 layer
@@ -76,6 +84,9 @@ layer
 | hhhhhhh |
 | h.....h |
 | h.....h |
+| hhhdhhh |
+| hh...hh |
+| hh...hh |
 | hhhhhhh |
 |  c c c  |
 layer
@@ -99,12 +110,18 @@ layer
 | hhhhhhh |
 | hhhhhhh |
 | hhhhhhh |
+| hhhhhhh |
+| hhhhhhh |
+| hhhhhhh |
 |         |
 layer
 |         |
 |         |
 |         |
 |    a    |
+|         |
+|         |
+|         |
 |         |
 |         |
 |         |
