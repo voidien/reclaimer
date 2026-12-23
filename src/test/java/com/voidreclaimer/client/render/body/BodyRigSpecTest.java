@@ -38,7 +38,7 @@ class BodyRigSpecTest {
 
     private static final java.util.Map<String, net.minecraft.resources.ResourceKey<com.voidreclaimer.api.body.Chassis>> RIGS = java.util.Map.of(
             "mech", BuiltinBodies.MECH, "titan", BuiltinBodies.TITAN, "drone", BuiltinBodies.DRONE, "drone_gyroscope_mk2", BuiltinBodies.DRONE, "shuttle", BuiltinBodies.SHUTTLE,
-            "colossus", BuiltinBodies.COLOSSUS);
+            "colossus", BuiltinBodies.COLOSSUS, "knight_mk1", BuiltinBodies.MECH, "knight_mk2", BuiltinBodies.MECH);
     private static final java.util.regex.Pattern MOUNT_NAME =
             java.util.regex.Pattern.compile("^(?:([a-z_]+)__)?mount_(core|thruster|storage|sensor|tool|cosmetic)_[1-9]$");
 
@@ -160,6 +160,7 @@ class BodyRigSpecTest {
     void theMechAndTheTitanStandOnTheirOriginTheOthersAreCentred() throws IOException {
         assertTrue(spec("mech").grounded());
         assertTrue(spec("titan").grounded());
+        assertTrue(spec("knight_mk1").grounded() && spec("knight_mk2").grounded());
         assertFalse(spec("drone").grounded());
         assertFalse(spec("shuttle").grounded());
     }
@@ -254,7 +255,10 @@ class BodyRigSpecTest {
             assertEquals("animation.void_reclaimer.mech_suit.menace_run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
         }
         for (String rig : RIGS.keySet()) {
-            if (!rig.equals("mech") && !rig.equals("colossus")) {
+            if (rig.startsWith("knight_")) {
+                assertEquals("animation.void_reclaimer." + rig + ".walk", spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " walks");
+                assertEquals("animation.void_reclaimer." + rig + ".run", spec(rig).animation(BodyLook.Pose.RUN.animation()), rig + " runs");
+            } else if (!rig.equals("mech") && !rig.equals("colossus")) {
                 assertNull(spec(rig).animation(BodyLook.Pose.WALK.animation()), rig + " has no walk: it falls back to idle");
             }
         }

@@ -97,7 +97,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 93 | 0 | 0 | 49 | 5 | 0 | 39 |
 | Body animations | 16 | 0 | 0 | 16 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 186 | 23 | 0 | 80 | 5 | 0 | 78 |
-| Entity and block models (GeckoLib) | 14 | 0 | 0 | 0 | 0 | 6 | 8 |
+| Entity and block models (GeckoLib) | 20 | 0 | 0 | 0 | 0 | 6 | 14 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (78)
@@ -665,7 +665,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Entity and block models (GeckoLib) (14)
+### Entity and block models (GeckoLib) (20)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -680,7 +680,13 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |
 | mech_suit (entity) | `entity/mech_suit.png` | 128x214 tex | no | owner art | humanoid mech suit, the owner's re-rig of the Mech; boxy Minecraft-style model | Not used yet (a later Mech body). Promote with --promote-as entity/mech_suit. Animations: menace_walk, swing_tool, zoom_flight, fly_back, fly_left, fly_right, menace_run, idle_ambient, idle_impatient, swing_tool_arms. |
 | drone_gyroscope_mk1 (entity) | `entity/drone_gyroscope_mk1.png` | 64x64 tex | no | made in code (model kit) | the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm | In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust. |
+| drone_gyroscope_mk1 (entity), paint layer | `entity/drone_gyroscope_mk1_paint.png` | 64x64 tex | no | made in code (model kit) | the painted plates of drone_gyroscope_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
 | drone_gyroscope_mk2 (entity) | `entity/drone_gyroscope_mk2.png` | 64x64 tex | no | made in code (model kit) | the Drone's body, clean: the same gyroscope in andesite, iron, brass and copper | In use (the Drone's body, from a Core Mk II on). The owner's page model; its spec is in tools/art/models/specs/entity. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust. |
+| drone_gyroscope_mk2 (entity), paint layer | `entity/drone_gyroscope_mk2_paint.png` | 64x64 tex | no | made in code (model kit) | the painted plates of drone_gyroscope_mk2 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
+| knight_mk1 (entity) | `entity/knight_mk1.png` | 128x64 tex | no | made in code (model kit) | the knight, Mk I: an armoured clockwork walker of 1.8 blocks in rust, scrap and primer, a shield on its left arm, a cape of iron plates | Not used yet: the next body of the Mech, with a rig in `body_rigs`. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, fly, fly_back, fly_left, fly_right, swing, seated. |
+| knight_mk1 (entity), paint layer | `entity/knight_mk1_paint.png` | 128x64 tex | no | made in code (model kit) | the painted plates of knight_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
+| knight_mk2 (entity) | `entity/knight_mk2.png` | 128x128 tex | no | made in code (model kit) | the knight, Mk II: the same walker clean, in andesite, iron and brass with copper hems | Not used yet: the next body of the Mech, with a rig in `body_rigs`. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, fly, fly_back, fly_left, fly_right, swing, seated. |
+| knight_mk2 (entity), paint layer | `entity/knight_mk2_paint.png` | 128x128 tex | no | made in code (model kit) | the painted plates of knight_mk2 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
 | spire_tower (entity) | `entity/spire_tower.png` | 256x128 tex | no | made in code (model kit) | the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter | In use: drawn over the 5 x 5 tower, 24 blocks tall. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, charge, pulse. |
 | helm (block) | `block/helm.png` | 128x128 tex | no | made in code (model kit) | the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles | In use (the Helm block, which turns to face the pilot). Change the spec in tools/art/models/specs/entity, not the files. Animations: turn_180. |
 

@@ -138,6 +138,8 @@ const P = {
   fill: col => c => c.rect(0, 0, c.w, c.h, col),
 };
 
+/** A paint layer's greys, by how far a texel lies from its metal's everyday step (3 darker to 2 lighter): the game multiplies them by the player's colour. */
+const COAT = [104, 140, 176, 208, 232, 250];
 const WEAR = { 1: 0.3, 2: 0, 3: 0 }, DENSITY = { module: 4, entity: 2, block: 1 };
 /** Runs a spec: { kind, id, tier, density, bones, cubes (each with faces painted), anim }. */
 function run(spec, id, kind) {
@@ -162,7 +164,7 @@ function run(spec, id, kind) {
   m.box = (bone, mat, o, size, opt = {}) => {
     bone = bone || root; if (!has(bone)) throw new Error("no bone " + bone); if (!m.mats[mat]) throw new Error(`no material "${mat}" (have ${Object.keys(m.mats).join(" ")})`);
     if (size.some(v => !(v > 0))) throw new Error(`a cube of ${mat} on ${bone} has a side of ${size}`);
-    const known = ["rot", "about", "grow", "paint", "mirror", "name", "seed", "skip", "plain", "tier", "free", "keep", "soft"]; for (const k in opt) if (!known.includes(k)) throw new Error(`unknown cube option "${k}" (have ${known.join(" ")})`);
+    const known = ["rot", "about", "grow", "paint", "mirror", "name", "seed", "skip", "plain", "tier", "free", "keep", "soft", "coat"]; for (const k in opt) if (!known.includes(k)) throw new Error(`unknown cube option "${k}" (have ${known.join(" ")})`);
     if (opt.tier && ![].concat(opt.tier).includes(m.tier)) return;
     const g = opt.grow || 0, c = { n: m.cubes.length, bone, mat, o: o.map(v => v - g), size: size.map(v => v + 2 * g), tex: size, rot: opt.rot && opt.rot.some(v => v) ? opt.rot : null, opt, name: opt.name || `${mat}#${m.cubes.length}` };
     c.pivot = opt.about || c.o.map((v, i) => v + c.size[i] / 2); m.cubes.push(c);
@@ -199,7 +201,8 @@ function run(spec, id, kind) {
       const todo = Object.keys(GROUP).filter(g => paint[g] && GROUP[g].includes(f)).flatMap(g => paint[g]).concat(paint[f] || []);
       if (!todo.length && !c.opt.plain && !c.opt.soft && Math.min(nu, nv) >= 8 && ["andesite", "iron", "tan"].includes(cv.M.r)) P.rivets()(cv);
       for (const fn of todo) fn(cv);
-      c.faces[f] = { w: nu, h: nv, t: cv.t.map(t => t && { rgb: [1, 3, 5].map(i => parseInt(RAMP[t.r][t.i].substr(i, 2), 16)), a: t.a, glow: m.mats[t.k].glow ? 1 : 0, accent: m.mats[t.k].accent ? (t.i >= 4 ? 255 : t.i >= 2 ? 120 : 60) : 0 }) };
+      const bare = !c.opt.coat || Array.isArray(c.opt.coat) && !c.opt.coat.includes(f); if (c.opt.coat && m.mats[c.mat].glow) throw new Error(`cube ${c.name}: a light takes no coat of paint`);
+      c.faces[f] = { w: nu, h: nv, t: cv.t.map(t => t && { coat: t.coat ? t.coat : bare || t.r !== cv.M.r ? 0 : COAT[clamp(t.i - cv.M.b + 3, 0, 5)], rgb: [1, 3, 5].map(i => parseInt(RAMP[t.r][t.i].substr(i, 2), 16)), a: t.a, glow: m.mats[t.k].glow ? 1 : 0, accent: m.mats[t.k].accent ? (t.i >= 4 ? 255 : t.i >= 2 ? 120 : 60) : 0 }) };
     }
   }
   m.anim = spec.anim || {};
