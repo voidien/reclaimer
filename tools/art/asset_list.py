@@ -637,6 +637,8 @@ whole_models = {
                                    "In use (the Drone's body, from a Core Mk II on). The owner's page model; its spec is in tools/art/models/specs/entity."),
     'entity/knight_mk1': ('the knight, Mk I: an armoured clockwork walker of 1.8 blocks in rust, scrap and primer, a shield on its left arm, a cape of iron plates', 'Not used yet: the next body of the Mech, with a rig in `body_rigs`.'),
     'entity/knight_mk2': ('the knight, Mk II: the same walker clean, in andesite, iron and brass with copper hems', 'Not used yet: the next body of the Mech, with a rig in `body_rigs`.'),
+    'entity/diver_mk1': ("the Diver's body, salvaged: a small deep-sea diving suit of rust, scrap and primer, a pincer for a left hand, an air line at its back", 'Not used yet (the Diver has no chassis yet).'),
+    'entity/diver_mk2': ("the Diver's body, clean: the same suit in andesite, iron, brass and copper", 'Not used yet (the Diver has no chassis yet).'),
     'entity/spire_tower': ("the Terraforming Spire's tower: buttressed foot, ribbed iron column, turning brass collars, copper coils, a crown of petals round a cyan emitter",
                            'In use: drawn over the 5 x 5 tower, 24 blocks tall.'),
     'block/helm': ("the pilot's station: a padded seat on a brass slew ring, a flight stick, a throttle and two small consoles",

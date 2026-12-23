@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.joml.Vector3d;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,6 +33,10 @@ class BodyRigMountsTest {
     private static final double MODULE_HALF_WIDTH = 1.95;
     /** Mounts closer than this have modules that sink into each other, in pixels. */
     private static final double MIN_SPACING = 2.8;
+    /** How far a pair may be from mirroring each other, across, up and along: a hair. */
+    private static final double[] PAIR = {0.3, 0.3, 0.3};
+    /** The salvaged Diver's halves come from two suits: one tank is bigger and hangs lower, and its left hand is a pincer. */
+    private static final double[] SALVAGED_PAIR = {0.3, 1.6, 4.4};
 
     private record Cube(double[] from, double[] to) {
         double distance(double[] point) {
@@ -44,7 +49,7 @@ class BodyRigMountsTest {
         }
     }
 
-    private record Bone(double[] pivot, List<Cube> cubes) {}
+    private record Bone(double[] pivot, double[] turn, List<Cube> cubes) {}
 
     private static JsonObject json(String path) throws Exception {
         var stream = BodyRigMountsTest.class.getResourceAsStream("/assets/void_reclaimer/" + path);
@@ -71,9 +76,25 @@ class BodyRigMountsTest {
                     cubes.add(new Cube(from, new double[] {from[0] + size[0], from[1] + size[1], from[2] + size[2]}));
                 }
             }
-            bones.put(bone.get("name").getAsString(), new Bone(bone.has("pivot") ? vector(bone.getAsJsonArray("pivot")) : new double[3], cubes));
+            bones.put(bone.get("name").getAsString(), new Bone(bone.has("pivot") ? vector(bone.getAsJsonArray("pivot")) : new double[3],
+                    bone.has("rotation") ? vector(bone.getAsJsonArray("rotation")) : new double[3], cubes));
         }
         return bones;
+    }
+
+    /** Which way a module on each mount grows, in the model file's axes: up, turned as its bone is at rest. */
+    private static Map<String, double[]> ups(JsonObject rig, Map<String, Bone> bones) {
+        Map<String, double[]> ups = new HashMap<>();
+        for (var entry : rig.getAsJsonObject("mounts").entrySet()) {
+            double[] turn = bones.get(entry.getValue().getAsJsonObject().get("bone").getAsString()).turn();
+            Vector3d up = new Vector3d(0, 1, 0).rotateX(Math.toRadians(turn[0])).rotateY(Math.toRadians(-turn[1])).rotateZ(Math.toRadians(-turn[2]));
+            ups.put(entry.getKey(), new double[] {up.x, up.y, -up.z});
+        }
+        return ups;
+    }
+
+    private static double[] along(double[] point, double[] up, double far) {
+        return new double[] {point[0] + up[0] * far, point[1] + up[1] * far, point[2] + up[2] * far};
     }
 
     /** Each mount's point in the model file's axes. */
@@ -90,14 +111,15 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void everyMountTouchesTheModel(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, Bone> bones = bones(rig);
+        Map<String, double[]> ups = ups(rig, bones);
         mounts(rig, bones).forEach((name, point) -> {
             double nearest = Double.MAX_VALUE;
             for (double up = 0; up <= MODULE_HEIGHT; up += 0.5) {
-                double[] along = {point[0], point[1] + up, point[2]};
+                double[] along = along(point, ups.get(name), up);
                 for (Bone bone : bones.values()) {
                     for (Cube cube : bone.cubes()) {
                         nearest = Math.min(nearest, cube.distance(along));
@@ -108,15 +130,18 @@ class BodyRigMountsTest {
         });
     }
 
+    /** Measured between the middles of the two modules, so that two which grow different ways from one place, as on a Diver's tank, are told apart. */
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void neighboursLeaveRoomForTheirModules(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
-        var points = new ArrayList<>(mounts(rig, bones(rig)).entrySet());
+        Map<String, Bone> bones = bones(rig);
+        Map<String, double[]> ups = ups(rig, bones);
+        var points = new ArrayList<>(mounts(rig, bones).entrySet());
         for (int i = 0; i < points.size(); i++) {
             for (int j = i + 1; j < points.size(); j++) {
-                double[] a = points.get(i).getValue();
-                double[] b = points.get(j).getValue();
+                double[] a = along(points.get(i).getValue(), ups.get(points.get(i).getKey()), MODULE_HEIGHT / 2);
+                double[] b = along(points.get(j).getValue(), ups.get(points.get(j).getKey()), MODULE_HEIGHT / 2);
                 double distance = Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2) + Math.pow(a[2] - b[2], 2));
                 assertTrue(distance >= MIN_SPACING, rigName + ": " + points.get(i).getKey() + " and " + points.get(j).getKey() + " are " + distance + " px apart");
             }
@@ -124,10 +149,11 @@ class BodyRigMountsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
+    @ValueSource(strings = {"diver_mk1", "diver_mk2", "drone", "drone_gyroscope_mk2", "knight_mk1", "knight_mk2", "mech", "shuttle", "titan"})
     void leftAndRightMountsMirrorEachOther(String rigName) throws Exception {
         JsonObject rig = json("body_rigs/" + rigName + ".json");
         Map<String, double[]> points = mounts(rig, bones(rig));
+        double[] off = rigName.equals("diver_mk1") ? SALVAGED_PAIR : PAIR;
         points.forEach((name, point) -> {
             String other = name.contains("left") ? name.replace("left", "right") : name.contains("storage_1") ? name.replace("storage_1", "storage_2")
                     : name.contains("sensor_1") ? name.replace("sensor_1", "sensor_2") : null;
@@ -135,9 +161,9 @@ class BodyRigMountsTest {
                 return;
             }
             double[] mirror = points.get(other);
-            assertEquals(point[0], -mirror[0], 0.3, rigName + " " + name + " and " + other + " across");
-            assertEquals(point[1], mirror[1], 0.3, rigName + " " + name + " and " + other + " up");
-            assertEquals(point[2], mirror[2], 0.3, rigName + " " + name + " and " + other + " along");
+            assertEquals(point[0], -mirror[0], off[0], rigName + " " + name + " and " + other + " across");
+            assertEquals(point[1], mirror[1], off[1], rigName + " " + name + " and " + other + " up");
+            assertEquals(point[2], mirror[2], off[2], rigName + " " + name + " and " + other + " along");
         });
     }
 
