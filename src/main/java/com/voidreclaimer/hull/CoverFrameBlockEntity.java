@@ -12,6 +12,7 @@ import com.voidreclaimer.registry.SavedStacks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -35,7 +36,7 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
  * one before removing it. A cover whose block or item can't be read (a gone mod's) is kept as saved until it can (extensibility rule 9), and
  * meanwhile the frame is bare. A schematic keeps the look and asks for the block beside the frame's own.
  */
-public final class CoverFrameBlockEntity extends BlockEntity implements KeepsUnread, Clearable, PartialSafeNBT, SpecialBlockEntityItemRequirement, TransformableBlockEntity {
+public final class CoverFrameBlockEntity extends BlockEntity implements KeepsUnread, Clearable, PartialSafeNBT, SpecialBlockEntityItemRequirement, TransformableBlockEntity, DropsWhole {
     /** The look, for the model; absent for a bare frame. */
     public static final ModelProperty<BlockState> COVER = new ModelProperty<>();
     private static final String SAVED = "cover";
@@ -99,6 +100,17 @@ public final class CoverFrameBlockEntity extends BlockEntity implements KeepsUnr
         item = ItemStack.EMPTY;
         light();
         kept = SavedStacks.dropKept(level, worldPosition, kept, entry -> entry.getCompound(ITEM), "A Cover Frame");
+    }
+
+    /** The cover, as {@link #dropCover} leaves it, also one of which only the item can be read; what can't be read is on the frame's own item. */
+    @Override
+    public void dropBeside(Consumer<ItemStack> drops) {
+        if (!item.isEmpty()) {
+            drops.accept(item.copy());
+        }
+        if (level != null) {
+            kept.forEach(entry -> SavedStacks.readWhole(level.registryAccess(), entry.getCompound(ITEM)).ifPresent(drops));
+        }
     }
 
     /** Emptied without a drop: its copy aboard a ship has it all. */

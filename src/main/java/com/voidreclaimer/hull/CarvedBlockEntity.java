@@ -38,7 +38,7 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
  * The pieces of a {@link CarvedBlock}. They leave it only in its own item, which carries them whole ({@link ModDataComponents#CARVING}), so it
  * drops nothing of itself. A schematic keeps them and asks for the blocks they are cut from, a block for every 128 pieces or part of them.
  */
-public final class CarvedBlockEntity extends BlockEntity implements PartialSafeNBT, SpecialBlockEntityItemRequirement, TransformableBlockEntity {
+public final class CarvedBlockEntity extends BlockEntity implements PartialSafeNBT, SpecialBlockEntityItemRequirement, TransformableBlockEntity, DropsWhole {
     /** The pieces, for the model. */
     public static final ModelProperty<Carving> CARVING = new ModelProperty<>();
     private static final String SAVED = "carving";
