@@ -96,6 +96,8 @@ public final class Links {
          * (the owner's idea n1117e-drone-results; it said {@link #NOT_A_SHELL} before).
          */
         CARGO_UNREADABLE,
+        /** A shell whose kind of body has gone with its mod or datapack ({@link Bodies#coreGone}): nobody could fly it, so it stays as it is. */
+        BODY_UNREADABLE,
         NOT_YOURS,
         /** The player may not go there, for instance a locked dimension. */
         CANNOT_REACH,
@@ -506,6 +508,9 @@ public final class Links {
         if (!player.getUUID().equals(shell.owner())) {
             return Result.NOT_YOURS;
         }
+        if (Bodies.coreGone(player.registryAccess(), Bodies.data(shell))) {
+            return Result.BODY_UNREADABLE;
+        }
         ServerLevel there = (ServerLevel) shell.level();
         if (!mayEnter(player, there)) {
             return Result.CANNOT_REACH;
@@ -703,6 +708,9 @@ public final class Links {
         }
         if (!player.getUUID().equals(shell != null ? shell.owner() : drone.owner())) {
             return Result.NOT_YOURS;
+        }
+        if (shell != null && Bodies.coreGone(player.registryAccess(), Bodies.data(shell))) {
+            return Result.BODY_UNREADABLE;
         }
         ServerLevel there = (ServerLevel) target.level();
         if (!mayEnter(player, there)) {
@@ -998,6 +1006,7 @@ public final class Links {
         tell(new ShellLinkEvent.Ended(player, link.shell(), why, gone, link.flyingADrone()));
         // Last: it asks the hold event, and a listener that throws must not stop the save or the end being told. A hold writes no level data.
         BodyUplink.standAboard(player, link);
+        GoneBodies.goOn(player);
         return Result.WOKEN;
     }
 

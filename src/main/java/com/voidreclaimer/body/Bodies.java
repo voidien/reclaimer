@@ -334,6 +334,19 @@ public final class Bodies {
     }
 
     /**
+     * Whether nobody can say what {@code body} is any more: it has no core section the game can read, or one of a chassis that has gone with
+     * its mod or datapack. {@link #chassis} reads it as a Drone, so that it loads, but it is not one: it is never fitted to that layout, and
+     * its player goes on in another body ({@code link.GoneBodies}).
+     */
+    public static boolean coreGone(RegistryAccess access, BodyData body) {
+        SectionStats core = Parts.section(body.core());
+        if (core == null || !core.isCore()) {
+            return true;
+        }
+        return core.chassis().filter(key -> !key.equals(BuiltinBodies.DRONE) && layouts(access).apply(key) == null).isPresent();
+    }
+
+    /**
      * The chassis {@code body}'s core section names, if it names one: what a frame's {@code docks} list is read against (the modular
      * body).
      */
@@ -646,6 +659,11 @@ public final class Bodies {
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             BodyData body = data(player);
+            if (coreGone(player.registryAccess(), body)) {
+                // Fitted to the Drone it is read as, it would come apart. It is left behind whole instead (link.GoneBodies).
+                apply(player);
+                return;
+            }
             BodyRules.Change normalized = BodyRules.normalize(body, chassis(player.registryAccess(), body));
             if (!normalized.returned().isEmpty()) {
                 store(player, normalized.body().plusPending(normalized.returned()));
