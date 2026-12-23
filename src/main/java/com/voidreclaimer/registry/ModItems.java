@@ -357,6 +357,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> DECK_GRATING_SLAB = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_GRATING_SLAB);
     public static final DeferredItem<BlockItem> HULL_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_FRAME);
     public static final DeferredItem<BlockItem> HULL_TRUSS = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_TRUSS);
+    public static final DeferredItem<BlockItem> BRASS_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.BRASS_TRIM_STRIP);
+    public static final DeferredItem<BlockItem> COPPER_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_TRIM_STRIP);
     public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> HULL_DOOR = ITEMS.register("hull_door",
             () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.HULL_DOOR.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> HULL_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_HATCH);

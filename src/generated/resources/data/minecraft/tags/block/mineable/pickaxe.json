@@ -115,6 +115,8 @@
     "void_reclaimer:matter_extractor",
     "void_reclaimer:hull_frame",
     "void_reclaimer:hull_truss",
+    "void_reclaimer:brass_trim_strip",
+    "void_reclaimer:copper_trim_strip",
     "void_reclaimer:vessel_sensor",
     "void_reclaimer:hull_door",
     "void_reclaimer:hull_hatch",

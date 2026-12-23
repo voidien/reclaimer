@@ -111,6 +111,10 @@ item(G, 'cutting_torch', 'a long industrial cutting torch with a blue flame tip'
 item(G, 'minds_eye', 'a single round dark lens in a brass ring, a faint blue point at its centre')
 item(G, 'seed_vault', 'a sealed frosted steel canister with a small green seedling stamped on it')
 item(G, 'sensor_card', 'a flat dark card with a cyan circuit line and a brass contact strip')
+item(G, 'brass_trim_strip', 'two slanting brass strips side by side with small rivets',
+     notes='Made in code: tools/art/plates/make_plates.py.')
+item(G, 'copper_trim_strip', 'two slanting copper strips side by side with small rivets',
+     notes='Made in code: tools/art/plates/make_plates.py.')
 item(G, 'plate_carver', 'a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge',
      notes='Placeholder: made in code (tools/art/plates/make_plates.py).')
 item(G, 'feed_card', 'a flat dark card with a small camera lens printed on it and a brass contact strip',
@@ -354,6 +358,9 @@ block('iris_hatch', 'block/iris_hatch.png', 'a shut steel iris seen face on: eig
 block('iris_blade', 'block/iris_blade.png', 'one iris blade, drawn stretched along the blade: steel with a cyan lip at the inner edge and a seam along one side', tile='no')
 block('hull_frame', 'block/hull_frame.png', 'side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web', tile='yes')
 block('hull_frame_end', 'block/hull_frame_end.png', 'the end of the same steel I-beam: an I profile on dark steel', tile='yes')
+block('brass_trim_strip_face', 'block/brass_trim_strip.png', 'thin brass strips along the four edges and through the middle, a rivet every eight pixels', tile='yes',
+      notes='Made in code: tools/art/plates/make_plates.py. Each strip of the block shows its own two rows or columns.')
+block('copper_trim_strip_face', 'block/copper_trim_strip.png', 'the same strips in copper', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_truss', 'block/hull_truss.png', 'an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts', tile='yes')
 block('gravity_generator_face', 'block/gravity_generator_face.png', 'the emitter face of a gravity generator: a dark steel ring around a deep violet lens, unlit, four brass clamps at the edges', tile='no')
 block('gravity_generator_face_lit', 'block/gravity_generator_face_lit.png', 'the same emitter face running: the violet lens glowing bright with a soft pale-violet ring around it', tile='no')

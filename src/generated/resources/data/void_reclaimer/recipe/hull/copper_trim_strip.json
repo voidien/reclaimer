@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "tag": "c:plates/copper"
+    }
+  },
+  "pattern": [
+    "##"
+  ],
+  "result": {
+    "count": 16,
+    "id": "void_reclaimer:copper_trim_strip"
+  }
+}

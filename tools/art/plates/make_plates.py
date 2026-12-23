@@ -79,6 +79,8 @@ CARVER = '''
 ................
 '''.split()
 
+# Trims, drawn here: strips two texels wide along the four edges and through the middle, each where the block's six models have it (TrimLine).
+TRIMS = {'brass_trim_strip': 'brass', 'copper_trim_strip': 'copper'}
 # The sheets: 4 x 4 blocks of plate that repeat over a hull (client/render/JoinedPlateModel). A panel is (its first block across and down,
 # its width and height in blocks); the seams between the blocks of one panel are painted over, so the plates join into bigger ones.
 SHEET = 4
@@ -198,6 +200,37 @@ def frame(ramp):
     return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
 
 
+def trim(ramp):
+    """A trim's texture: a bright outer line and a dark inner one, a rivet every eight texels, and plain metal in the four squares between."""
+    def strip(along, inner):
+        if along % 8 in (3, 4):
+            return ramp[5 if not inner else 1]
+        return ramp[4 if not inner else 2]
+
+    def one(x, y):
+        edge = min(x, y, 15 - x, 15 - y)
+        if edge < 2:
+            return strip(x if y in (edge, 15 - edge) else y, edge == 1)
+        if x in (7, 8) or y in (7, 8):
+            return strip(y, x == 8) if x in (7, 8) else strip(x, y == 8)
+        return ramp[3]
+    return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+
+
+def trim_icon(ramp):
+    """A trim in the hand: two strips side by side, slanting up to the right, with their rivets."""
+    def one(x, y):
+        at, across = (x - y + 15) // 2, x + y - 15
+        if not 2 <= at <= 13:
+            return (0, 0, 0, 0)
+        for middle in (-3, 3):
+            d = across - middle
+            if abs(d) <= 2:
+                return (RAMPS['iron'][1] if d == 2 or at in (2, 13) else ramp[5] if d == -1 and at % 4 == 0 else ramp[{-2: 1, -1: 4, 0: 3, 1: 2}[d]]) + (255,)
+        return (0, 0, 0, 0)
+    return [[one(x, y) for x in range(16)] for y in range(16)]
+
+
 def pictures():
     out = {}
     for name, (of, ramp, lo, hi) in PLATES.items():
@@ -215,12 +248,14 @@ def pictures():
                 px[y][x] = part[y][x]
         out[name] = px
     out.update({name: frame(RAMPS[ramp]) for name, ramp in FRAMES.items()})
+    out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
     return out
 
 
 def main(args):
     pics = pictures()
-    items = {'plate_carver': [[(0, 0, 0, 0) if c == '.' else RAMPS[INK[c][0]][INK[c][1]] + (255,) for c in row] for row in CARVER]}
+    items = {name: trim_icon(RAMPS[ramp]) for name, ramp in TRIMS.items()}
+    items['plate_carver'] = [[(0, 0, 0, 0) if c == '.' else RAMPS[INK[c][0]][INK[c][1]] + (255,) for c in row] for row in CARVER]
     if args[:1] == ['--sheets']:
         rows = []
         big = list(sheets().values())
@@ -244,8 +279,8 @@ def main(args):
         return 0
     pics.update(sheets())
     stale = []
-    for name, px in [*pics.items(), *items.items()]:
-        path = os.path.join(ITEMS if name in items else BLOCKS, name + '.png')
+    for folder, name, px in [*((BLOCKS, *one) for one in pics.items()), *((ITEMS, *one) for one in items.items())]:
+        path = os.path.join(folder, name + '.png')
         if args[:1] == ['--check']:
             if not os.path.exists(path) or png_read(open(path, 'rb').read()) != px:
                 stale.append(name)

@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:brass_trim_strip",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.02
+  }
+}
