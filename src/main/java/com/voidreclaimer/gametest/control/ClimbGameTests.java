@@ -350,6 +350,7 @@ public final class ClimbGameTests {
             BodyHost wreck = onlyShell(helper, player);
             player.setShiftKeyDown(true);
             wreck.interact(player, InteractionHand.MAIN_HAND);
+            wreck.interact(player, InteractionHand.MAIN_HAND);
             player.setShiftKeyDown(false);
             helper.assertTrue(wreck.role() == HostRole.WRECK && LeftDust.in(wreck).equals(waits), "the scrapped Mech lost its dust: " + LeftDust.in(wreck));
             // Everything but the dust is out: the wreck stays, for the dust there is no room for.
