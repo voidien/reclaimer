@@ -19,6 +19,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -47,7 +48,8 @@ public final class LiftRules {
         if (!listed(state) || block == null) {
             return LiftCheck.NOT_CARRIED;
         }
-        if (joined(state) || block instanceof IMultiBlockEntityContainer part
+        BlockPos half = otherHalf(level, pos, state);
+        if (joined(state) || half != null && !level.isLoaded(half) || block instanceof IMultiBlockEntityContainer part
                 && (!(part.isController() && part.getWidth() * part.getHeight() == 1) || partOf(level, pos))) {
             return LiftCheck.JOINED;
         }
@@ -55,14 +57,25 @@ public final class LiftRules {
         if (level instanceof ServerLevel server && Ships.shipAt(server, pos) instanceof ServerSubLevel ship && StationAssembly.countOf(server, ship) <= 1) {
             return LiftCheck.LAST_OF_VESSEL;
         }
+        CompoundTag saved = block.saveWithId(level.registryAccess());
+        LiftCheck kept = kept(player, block, saved);
+        BlockEntity other = half == null ? null : level.getBlockEntity(half);
+        if (kept == LiftCheck.OK && other != null) {
+            // One half's lock shuts both.
+            kept = kept(player, other, other.saveWithId(level.registryAccess()));
+        }
+        if (kept != LiftCheck.OK) {
+            return kept;
+        }
+        return KeepsUnread.keepsAny(block) || !comesBack(single(state), pos, saved, level.registryAccess()) ? LiftCheck.UNREADABLE : LiftCheck.OK;
+    }
+
+    /** Whether someone else owns {@code block}, or it is locked. */
+    private static LiftCheck kept(Player player, BlockEntity block, CompoundTag saved) {
         if (block instanceof OwnedBlock owned && owned.owner().filter(owner -> !owner.equals(player.getUUID())).isPresent()) {
             return LiftCheck.OWNED;
         }
-        CompoundTag saved = block.saveWithId(level.registryAccess());
-        if (saved.contains("Lock")) {
-            return LiftCheck.LOCKED;
-        }
-        return KeepsUnread.keepsAny(block) || !comesBack(state, pos, saved, level.registryAccess()) ? LiftCheck.UNREADABLE : LiftCheck.OK;
+        return saved.contains("Lock") ? LiftCheck.LOCKED : LiftCheck.OK;
     }
 
     /** Whether a block beside {@code pos} takes the one there for the head of the bigger block it is part of. */
@@ -90,9 +103,37 @@ public final class LiftRules {
         return false;
     }
 
-    /** Whether {@code state} is one half of a pair: a double chest, a door, a bed. */
+    /**
+     * Whether {@code state} is half of a double chest that comes apart: each half keeps its own 27 slots, and the one left behind is a single
+     * chest, as when the other is broken. True of vanilla's chests and those made from them; another pair may keep all it holds in one half.
+     */
+    static boolean half(BlockState state) {
+        return state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE;
+    }
+
+    /** Where the other half of the double chest at {@code pos} stands, loaded or not; null for any other block. */
+    @Nullable
+    static BlockPos otherHalf(Level level, BlockPos pos, BlockState state) {
+        if (!half(state)) {
+            return null;
+        }
+        BlockPos beside = pos.relative(ChestBlock.getConnectedDirection(state));
+        if (!level.isLoaded(beside)) {
+            return beside;
+        }
+        BlockState other = level.getBlockState(beside);
+        return other.is(state.getBlock()) && other.getValue(ChestBlock.TYPE) == state.getValue(ChestBlock.TYPE).getOpposite()
+                && other.getValue(ChestBlock.FACING) == state.getValue(ChestBlock.FACING) ? beside : null;
+    }
+
+    /** {@code state} as it is carried: half a double chest as a chest of its own. */
+    static BlockState single(BlockState state) {
+        return half(state) ? state.setValue(ChestBlock.TYPE, ChestType.SINGLE) : state;
+    }
+
+    /** Whether {@code state} is one half of a pair that stays together: a door, a bed, a double chest of another kind than {@link #half}. */
     static boolean joined(BlockState state) {
-        return state.hasProperty(BlockStateProperties.CHEST_TYPE) && state.getValue(BlockStateProperties.CHEST_TYPE) != ChestType.SINGLE
+        return !half(state) && state.hasProperty(BlockStateProperties.CHEST_TYPE) && state.getValue(BlockStateProperties.CHEST_TYPE) != ChestType.SINGLE
                 || state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) || state.hasProperty(BlockStateProperties.BED_PART);
     }
 

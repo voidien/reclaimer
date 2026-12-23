@@ -21,6 +21,7 @@ import com.voidreclaimer.registry.ModItems;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -40,6 +41,7 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
@@ -48,6 +50,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.ChunkDataEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -211,7 +215,7 @@ public final class LifterGameTests {
                 what + ": it says " + said + ", and the world has " + rig.level.getBlockState(rig.home));
     }
 
-    /** What it refuses stays exactly as it was: half a pair, someone else's, a locked chest, what must stay in its place, and what is not listed. */
+    /** What it refuses stays exactly as it was: someone else's, a locked chest and one whose other half is or may not be changed, what must stay in its place, and what is not listed. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void whatItRefusesStaysAsItWas(GameTestHelper helper) {
         LifterRig.at(helper, spot(3), rig -> {
@@ -220,8 +224,26 @@ public final class LifterGameTests {
             rig.level.getBlockEntity(rig.home).loadWithComponents(locked, rig.level.registryAccess());
             refused(rig, LiftCheck.LOCKED, "a locked chest");
             rig.build();
-            rig.level.setBlock(rig.home, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.LEFT), 2);
-            refused(rig, LiftCheck.JOINED, "half a double chest");
+            BlockPos other = rig.pair();
+            CompoundTag shut = rig.saved(other);
+            shut.putString("Lock", "key");
+            rig.level.getBlockEntity(other).loadWithComponents(shut, rig.level.registryAccess());
+            refused(rig, LiftCheck.LOCKED, "half a double chest whose other half is locked");
+            rig.build();
+            rig.pair();
+            // The world's border runs between the two halves, and the other is not the player's to change.
+            var border = rig.level.getWorldBorder();
+            double x = border.getCenterX();
+            double z = border.getCenterZ();
+            double wide = border.getSize();
+            border.setCenter(rig.home.getX(), rig.home.getZ() + 100);
+            border.setSize(200);
+            try {
+                refused(rig, LiftCheck.NOT_ALLOWED, "half a double chest whose other half may not be changed");
+            } finally {
+                border.setCenter(x, z);
+                border.setSize(wide);
+            }
             rig.build();
             rig.level.removeBlockEntity(rig.home);
             rig.level.setBlock(rig.home, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
@@ -242,6 +264,56 @@ public final class LifterGameTests {
             rig.level.removeBlockEntity(rig.home);
             rig.level.setBlock(rig.home, Blocks.STONE.defaultBlockState(), 3);
             refused(rig, LiftCheck.NOT_CARRIED, "stone");
+            rig.done();
+        });
+    }
+
+    /**
+     * Either half of a double chest comes off with what it held, and the other stays, a single chest with what it held. Who had both open is out.
+     * Set down beside it again, they stay two.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void halfADoubleChestComesOff(GameTestHelper helper) {
+        LifterRig.at(helper, spot(15), rig -> {
+            BlockPos other = rig.pair();
+            ServerPlayer guest = TestPlayers.survivalInDeepSpace(helper, rig.home.getX() + 0.5, rig.home.getY(), rig.home.getZ() - 2.5);
+            guest.getInventory().clearContent();
+            guest.openMenu(rig.level.getBlockState(rig.home).getMenuProvider(rig.level, rig.home));
+            int slots = guest.containerMenu.slots.size();
+            guest.containerMenu.clicked(5, 0, net.minecraft.world.inventory.ClickType.PICKUP, guest);
+            int cursor = guest.containerMenu.getCarried().getCount();
+            guest.containerMenu.clicked(5, 0, net.minecraft.world.inventory.ClickType.PICKUP, guest);
+            CompoundTag saved = rig.saved(rig.home);
+            // Out before it is written, not only once the block is gone: what each of the two has is settled by then.
+            List<Boolean> openAsWritten = new ArrayList<>();
+            Consumer<ChunkDataEvent.Save> written = event -> {
+                if (event.getLevel() == rig.level && event.getChunk().getPos().equals(new ChunkPos(rig.home))) {
+                    openAsWritten.add(guest.containerMenu != guest.inventoryMenu);
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(ChunkDataEvent.Save.class, written);
+            try {
+                rig.lift();
+            } finally {
+                NeoForge.EVENT_BUS.unregister(written);
+            }
+            boolean closed = guest.containerMenu == guest.inventoryMenu;
+            TestPlayers.remove(guest);
+            helper.assertTrue(!openAsWritten.isEmpty() && !openAsWritten.contains(true), "the double chest's screen as the chunk was written, open or not: " + openAsWritten);
+            helper.assertTrue(slots == 54 + 36 && cursor == LifterRig.EMERALDS && closed, "the double chest's screen: " + slots + " slots, " + cursor + " on the cursor, closed " + closed);
+            helper.assertTrue(rig.carried() == LifterRig.DIAMONDS && rig.leftSingle(other) && rig.loose() == 0, "the pack has " + rig.carried() + ", the other half is "
+                    + rig.level.getBlockState(other) + " with " + rig.saved(other) + ", loose " + rig.loose());
+            rig.click(other, false);
+            BlockState back = rig.level.getBlockState(rig.home);
+            helper.assertTrue(rig.load() == null && back.is(Blocks.CHEST) && back.getValue(ChestBlock.TYPE) == ChestType.SINGLE && back.getValue(ChestBlock.FACING) == Direction.WEST
+                    && rig.saved(rig.home).equals(saved) && rig.leftSingle(other) && rig.whole().getContainerSize() == 27, "set down beside the other: " + back + ", " + rig.saved(rig.home));
+            rig.build();
+            rig.pair();
+            // From the other side: from where the player stood, the left half is in the way.
+            rig.player.setPos(other.getX() + 0.5, other.getY(), other.getZ() - 2.5);
+            rig.click(other, true);
+            helper.assertTrue(rig.load() != null && rig.level.getBlockState(other).isAir() && rig.stored(rig.home) == LifterRig.DIAMONDS
+                    && rig.whole().getContainerSize() == 27 && rig.loose() == 0, "the right half: the pack has " + rig.load() + ", the left is " + rig.level.getBlockState(rig.home));
             rig.done();
         });
     }

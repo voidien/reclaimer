@@ -31,8 +31,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.CompoundContainer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -208,7 +211,9 @@ public final class Lifters {
         if (!Energy.canPowerSystems(player)) {
             return LiftCheck.NO_POWER;
         }
-        if (!MayBuild.at(player, level, pos)) {
+        // The half that stays is changed too.
+        BlockPos half = LiftRules.otherHalf(level, pos, level.getBlockState(pos));
+        if (!MayBuild.at(player, level, pos) || half != null && !MayBuild.at(player, level, half)) {
             return LiftCheck.NOT_ALLOWED;
         }
         LiftCheck check = LiftRules.lift(player, level, pos);
@@ -231,12 +236,15 @@ public final class Lifters {
             return LiftCheck.NEVER_MOVED;
         }
         BlockState state = level.getBlockState(pos);
+        half = LiftRules.otherHalf(level, pos, state);
         // The world with the block and its id, and the vessels, whose chests may have changed hands with this player since their last save.
-        if (!WorldWrites.vessels(level) || !WorldWrites.block(level, pos)) {
+        boolean apart = half != null && !Ships.inPlots(level, pos) && !new ChunkPos(half).equals(new ChunkPos(pos));
+        // Both halves of a double chest: what was moved from one to the other just now would be in neither file, or in both.
+        if (!WorldWrites.vessels(level) || !(apart ? WorldWrites.chunks(level, List.of(new ChunkPos(pos), new ChunkPos(half))) : WorldWrites.block(level, pos))) {
             return LiftCheck.NOT_SAVED;
         }
         Holder holder = Holder.worn(player, fitted.socket());
-        LifterLoad load = LifterLoad.of(dry(state), block.saveWithId(level.registryAccess()), id).withAt(GlobalPos.of(level.dimension(), pos));
+        LifterLoad load = LifterLoad.of(LiftRules.single(dry(state)), block.saveWithId(level.registryAccess()), id).withAt(GlobalPos.of(level.dimension(), pos));
         holder.store(load);
         Links.saveNow(player);
         SoundType sound = state.getSoundType(level, pos, player);
@@ -248,6 +256,13 @@ public final class Lifters {
         }
         closeStaleMenus(level);
         settle(player.server, holder);
+        if (half != null) {
+            level.updateNeighbourForOutputSignal(half, state.getBlock());
+            if (apart) {
+                // Written with the other, so that a crash leaves no half chest beside an empty cell. What it holds has not changed.
+                WorldWrites.block(level, half);
+            }
+        }
         if (load(holder.pack()) == null) {
             // It still stands, and the player's file says it may be in the pack.
             Links.saveNow(player);
@@ -258,7 +273,7 @@ public final class Lifters {
             Links.saveNow(player);
         }
         level.playSound(null, heard, sound.getHitSound(), SoundSource.PLAYERS, 0.8f, 0.7f);
-        player.displayClientMessage(Component.translatable("message.void_reclaimer.lifter.lifted", load.name()).withStyle(ChatFormatting.AQUA), true);
+        player.displayClientMessage(Component.translatable("message.void_reclaimer.lifter." + (half == null ? "lifted" : "lifted_half"), load.name()).withStyle(ChatFormatting.AQUA), true);
         NeoForge.EVENT_BUS.post(new LifterEvent.Lifted(player, holder.pack(), level, pos, state));
         return LiftCheck.OK;
     }
@@ -276,7 +291,8 @@ public final class Lifters {
     /** Closes the screens open on {@code block}, so that what a player was moving in it is settled, and a barrel's lid shut, before it is read. */
     private static void closeMenus(ServerLevel level, @Nullable BlockEntity block) {
         for (ServerPlayer other : List.copyOf(level.players())) {
-            if (other.containerMenu != other.inventoryMenu && other.containerMenu.slots.stream().anyMatch(slot -> slot.container == block)) {
+            if (other.containerMenu != other.inventoryMenu && other.containerMenu.slots.stream().anyMatch(slot -> slot.container == block
+                    || slot.container instanceof CompoundContainer both && block instanceof Container one && both.contains(one))) {
                 other.closeContainer();
             }
         }

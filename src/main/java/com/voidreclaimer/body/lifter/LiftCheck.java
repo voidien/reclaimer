@@ -10,7 +10,7 @@ public enum LiftCheck {
     NOT_CARRIED,
     /** In {@code #void_reclaimer:lifter_never_carries} or {@code #c:relocation_not_supported}. */
     NEVER_MOVED,
-    /** Half of a double chest, or part of a bigger tank, vault or machine. */
+    /** Part of a bigger tank, vault or machine, or half of a pair that does not come apart as a double chest does. */
     JOINED,
     /** The only block of its vessel, which would be gone with it. */
     LAST_OF_VESSEL,

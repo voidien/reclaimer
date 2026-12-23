@@ -26,6 +26,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class LifterRestartGameTests {
     private static final BlockPos HOME = new BlockPos(1_744_008, 80, 8);
+    /** The first block of its chunk: a chest's other half north of it is in the next. */
+    private static final BlockPos EDGE = new BlockPos(1_744_248, 80, 0);
     private static final UUID PLAYER = UUID.fromString("7a1c6c0e-52f1-4b0e-9d0b-3f8a7be11476");
 
     private LifterRestartGameTests() {}
@@ -94,6 +96,32 @@ public final class LifterRestartGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aSavedLiftOutlivesACrashAfterRestart(GameTestHelper helper) {
         after(helper, HOME, true);
+    }
+
+    /** Half of a double chest that stands on the border of two chunks: the half that stays is a single chest after the crash too. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aHalfLiftOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        crashAfter(helper, EDGE, rig -> {
+            rig.pair();
+            save(rig);
+            rig.lift();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aHalfLiftOutlivesACrashAfterRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, EDGE.north().above(40), 0, () -> TestAreas.inLoadedArea(helper, EDGE.above(40), 0, () -> {
+            ServerPlayer player = TestPlayers.joinAs(helper, PLAYER);
+            LifterRig rig = LifterRig.of(helper, player, EDGE);
+            int carried = rig.carried();
+            int standing = rig.standing(8, new ArrayList<>());
+            boolean single = rig.leftSingle(EDGE.north());
+            var other = rig.level.getBlockState(EDGE.north());
+            rig.level.removeBlockEntity(EDGE.north());
+            TestPlayers.remove(player);
+            helper.assertTrue(carried == LifterRig.DIAMONDS && standing == 0 && single, "the pack has " + carried + " diamonds and the world " + standing + "; the other half is " + other);
+            helper.succeed();
+        }));
     }
 
     /** The player is written with the chest in the pack, the world still with the chest in it: the chest stands, and the pack forgets it. */
