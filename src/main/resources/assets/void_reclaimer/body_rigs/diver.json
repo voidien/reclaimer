@@ -141,6 +141,7 @@
     "strafe_left": "strafe_left",
     "strafe_right": "strafe_right",
     "walk": "walk",
-    "run": "run"
+    "run": "run",
+    "seated": "seated"
   }
 }
