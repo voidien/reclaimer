@@ -35,7 +35,7 @@ public final class HudGate {
             "minecraft:player_health", "minecraft:food_level");
     /** Pieces that wait for the Link, whole. */
     static final Set<ResourceLocation> WAITS = ids("toggle_icons", "pilot", "held_down", "flight", "prograde", "drift", "docking", "planetary_grid",
-            "pinned_objective", "signal_bars", "black_hole_marks", "discovery_marks", "death_marker", "way_home", "station_markers", "contacts", "pinned_blocks", "orbit_burn", "program_panels",
+            "pinned_objective", "signal_bars", "black_hole_marks", "discovery_marks", "death_marker", "way_home", "station_markers", "contacts", "radar", "pinned_blocks", "orbit_burn", "program_panels",
             "minecraft:experience_bar");
     /** Clusters some of whose lines wait ({@link #LINES}). */
     static final Set<ResourceLocation> PART = ids("bottom_left", "right_of_hotbar");

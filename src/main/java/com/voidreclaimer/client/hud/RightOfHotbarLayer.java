@@ -12,7 +12,8 @@ import net.minecraft.world.entity.player.Player;
 /**
  * The vessel's cluster at the bottom right (the UI redo, row n1202k-ui-hud-layout: SE's clusters, the vessel bottom-right; docs/design/ui.md,
  * "HUD slots"), still the layer {@code right_of_hotbar}, lowest first: the pilot's rows while at a Helm (the vessel's black hole row among
- * them), the gravity felt, the ring-stop warning, and "ORBIT" while the orbit camera is on. The flight readout, the active tool
+ * them), the gravity felt, the ring-stop warning, and "ORBIT" while the orbit camera is on, and
+ * the HUD Link Mk II's radar disc ({@link RadarDisc}). The flight readout, the active tool
  * module, the G-force meter, a flying body's black hole row and the tether (in its warning band) moved to the body's cluster at the bottom left ({@link BodyClusterLayer}). Each sits on the one below
  * whatever shows, so none overlap, on one dim plate ({@link HudPlate}) as wide as its widest piece and against the screen's right edge
  * ({@link HudSlots#vesselClusterX}); a line longer than the room right of the hotbar is cut. The chat rises over it ({@link ChatClearance}),
@@ -53,6 +54,10 @@ public final class RightOfHotbarLayer {
             }
             RingStopHudLine.piece(player, room, out);
             OrbitHudLine.piece(room, out);
+            HudPiece radar = RadarDisc.piece(mc, player);
+            if (radar != null && RadarDisc.fits(out.stream().mapToInt(HudPiece::height).sum(), Math.round(guiHeight / scale.factor()))) {
+                out.add(radar);
+            }
             return out;
         });
         if (pieces.isEmpty()) {

@@ -61,8 +61,8 @@ class ContactTest {
         ContactLayer.Seen pebble = seen(10, 3, true, Double.POSITIVE_INFINITY);
         ContactLayer.Seen pebbleComing = seen(90, 3, true, 8);
         ContactLayer.Seen boulder = seen(30, 8, true, Double.POSITIVE_INFINITY);
-        assertEquals(List.of(pebbleComing, far, near, boulder), ContactLayer.nearest(List.of(near, far, pebble, pebbleComing, boulder), Vec3.ZERO));
+        assertEquals(List.of(pebbleComing, far, near, boulder), ContactLayer.nearest(List.of(near, far, pebble, pebbleComing, boulder), Vec3.ZERO, ContactLayer.MOST));
         List<ContactLayer.Seen> many = java.util.stream.IntStream.range(1, 9).mapToObj(i -> seen(10 * i, 6, false, Double.POSITIVE_INFINITY)).toList();
-        assertEquals(many.subList(0, ContactLayer.MOST), ContactLayer.nearest(many, Vec3.ZERO));
+        assertEquals(many.subList(0, ContactLayer.MOST), ContactLayer.nearest(many, Vec3.ZERO, ContactLayer.MOST));
     }
 }
