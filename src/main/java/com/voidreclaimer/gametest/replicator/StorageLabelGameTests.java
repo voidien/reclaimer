@@ -131,6 +131,20 @@ public final class StorageLabelGameTests {
             down.clearContent();
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             sweep(level, pos);
+
+            // A plain item it can't read was only ever a ghost: the label keeps it, to stay unread, and its item does not carry it.
+            CompoundTag ghost = KeptItemsGameTests.goneComponent("minecraft:iron_ingot");
+            CompoundTag haunted = set(level, pos, Direction.EAST).saveWithoutMetadata(registries);
+            haunted.put("Filter", ghost.copy());
+            StorageLabelBlockEntity unread = (StorageLabelBlockEntity) level.getBlockEntity(pos);
+            unread.loadWithComponents(haunted, registries);
+            helper.assertTrue(unread.filterUnread() && unread.saveWithoutMetadata(registries).getList("kept_filter", 10).equals(new net.minecraft.nbt.ListTag() {{ add(ghost); }}),
+                    "a plain item it can't read is not kept by the label: " + unread.saveWithoutMetadata(registries));
+            level.destroyBlock(pos, true);
+            items = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(6));
+            helper.assertTrue(items.size() == 1 && items.get(0).getItem().is(ModItems.STORAGE_LABEL.get()) && !items.get(0).getItem().has(ModDataComponents.KEPT_UNREAD.get()),
+                    "broken with a plain item it can't read, the label drops " + items.stream().map(item -> item.getItem() + " " + item.getItem().getComponentsPatch()).toList());
+            sweep(level, pos);
             helper.succeed();
         });
     }
@@ -198,6 +212,84 @@ public final class StorageLabelGameTests {
                 TestPlayers.remove(player);
                 sweep(level, pos);
             }
+            helper.succeed();
+        });
+    }
+
+    /** A sneaking wrench picks the plate up into the inventory, and leaves its List Filter once where the plate was, at rest: in zero-G a tossed one is gone. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSneakingWrenchPicksTheLabelUpAndLeavesItsFilterAtRest(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_694_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, TestPlayers.deepSpace(helper), pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            sweep(level, pos);
+            StorageLabelBlockEntity label = set(level, pos, Direction.EAST);
+            com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour.get(label,
+                    com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour.TYPE).setFilter(listFilter());
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 2.5, pos.getY(), pos.getZ() + 0.5);
+            try {
+                player.getInventory().clearContent();
+                player.setShiftKeyDown(true);
+                click(player, level, new ItemStack(AllItems.WRENCH.get()), new BlockHitResult(new Vec3(pos.getX() + 0.125, pos.getY() + 0.5, pos.getZ() + 0.5), Direction.EAST, pos, false));
+                List<ItemEntity> lying = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(6));
+                int labels = player.getInventory().countItem(ModItems.STORAGE_LABEL.get());
+                helper.assertTrue(level.getBlockState(pos).isAir() && labels == 1 && player.getInventory().countItem(AllItems.FILTER.get()) == 0,
+                        "picked up: " + level.getBlockState(pos) + ", " + labels + " labels in the pockets");
+                helper.assertTrue(lying.size() == 1 && isListFilter(lying.get(0).getItem()) && lying.get(0).getDeltaMovement().equals(Vec3.ZERO)
+                                && lying.get(0).position().distanceTo(Vec3.atCenterOf(pos)) < 0.01,
+                        "its filter should lie once, at rest: " + lying.stream().map(item -> item.getItem() + " moving " + item.getDeltaMovement() + " at " + item.position()).toList());
+            } finally {
+                TestPlayers.remove(player);
+                sweep(level, pos);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A bearing takes up a chest with a label on its side and puts them back a quarter turn on: the label is on the chest still, with its List Filter, and none dropped. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aContraptionCarriesALabelAndItsFilter(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_695_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, TestPlayers.deepSpace(helper), pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            sweep(level, pos);
+            BlockPos bearing = pos.below();
+            for (BlockPos at : List.of(pos.east(), pos.south(), pos, bearing)) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            sweep(level, pos);
+            level.setBlock(bearing, com.simibubi.create.AllBlocks.MECHANICAL_BEARING.getDefaultState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, Direction.UP), 3);
+            level.setBlock(pos, Blocks.CHEST.defaultBlockState(), 3);
+            StorageLabelBlockEntity label = set(level, pos.east(), Direction.EAST);
+            com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour.get(label,
+                    com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour.TYPE).setFilter(listFilter());
+            StorageLabelBlock.setOverflow(level, pos.east(), level.getBlockState(pos.east()), true);
+            var contraption = new com.simibubi.create.content.contraptions.bearing.BearingContraption(false, Direction.UP);
+            try {
+                helper.assertTrue(contraption.assemble(level, bearing), "the bearing took nothing up");
+            } catch (com.simibubi.create.content.contraptions.AssemblyException e) {
+                helper.fail("the bearing could not take the chest up: " + e.getMessage());
+            }
+            contraption.removeBlocksFromWorld(level, BlockPos.ZERO);
+            contraption.getStorage().initialize(); // what the bearing's contraption entity does as it is made
+            helper.assertTrue(level.getBlockState(pos.east()).isAir() && lying(level, pos, AllItems.FILTER.get()) == 0,
+                    "taken up it left " + level.getBlockState(pos.east()) + " and " + lying(level, pos, AllItems.FILTER.get()) + " filters");
+            contraption.addBlocksToWorld(level, new com.simibubi.create.content.contraptions.StructureTransform(contraption.anchor, Direction.Axis.Y,
+                    net.minecraft.world.level.block.Rotation.CLOCKWISE_90, net.minecraft.world.level.block.Mirror.NONE));
+            BlockState state = level.getBlockState(pos.south());
+            String was = state + (level.getBlockEntity(pos.south()) instanceof StorageLabelBlockEntity there ? " showing " + there.filter() : "") + ", " + lying(level, pos, AllItems.FILTER.get()) + " filters lying";
+            boolean ok = state.is(ModBlocks.STORAGE_LABEL.get()) && state.getValue(StorageLabelBlock.FACING) == Direction.SOUTH && state.getValue(StorageLabelBlock.OVERFLOW)
+                    && level.getBlockState(pos).is(Blocks.CHEST) && level.getBlockEntity(pos.south()) instanceof StorageLabelBlockEntity back && isListFilter(back.filter())
+                    && lying(level, pos, AllItems.FILTER.get()) == 0;
+            if (level.getBlockEntity(pos.south()) instanceof StorageLabelBlockEntity back) {
+                back.clearContent();
+            }
+            for (BlockPos at : List.of(pos.east(), pos.south(), pos, bearing)) {
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+            }
+            sweep(level, pos);
+            helper.assertTrue(ok, "set down a quarter turn on, the label is " + was);
             helper.succeed();
         });
     }
