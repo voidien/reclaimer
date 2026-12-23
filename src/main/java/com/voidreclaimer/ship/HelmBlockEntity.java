@@ -227,7 +227,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
          * because a pilot sits or a clamp holds the vessel (n1116z-ap-goggles-waits).
          */
         static final int NO_SCRIPT = 0, SCRIPT = 1, SCRIPT_LOST = 2, SCRIPT_WAITS = 3;
-        /** {@code power}: Forge Energy to charge a pilot with, charging the one in the chair now, or none. */
+        /** {@code power}: nothing to say of it, charging the one in the chair now, or none to charge a pilot with ({@link HelmPower#outOfPower()}). */
         static final int POWERED = 0, CHARGING = 1, NO_POWER = 2;
         static final Goggles NONE = new Goggles("", false, "", false, "", 0, false, NO_SCRIPT, "", 0, "", POWERED);
 
@@ -1641,7 +1641,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         return new Goggles(pilot == null ? "" : pilot.getName().getString(), ship != null, vessel, docked, dockedTo, thrusters, parked,
                 state.script() != null ? (scriptCanFly() ? Goggles.SCRIPT : Goggles.SCRIPT_WAITS) : state.holdsAfterLoss() ? Goggles.SCRIPT_LOST : Goggles.NO_SCRIPT,
-                standing, distance, band, power.charge() > 0f ? Goggles.CHARGING : power.getEnergyStored() == 0 ? Goggles.NO_POWER : Goggles.POWERED);
+                standing, distance, band, power.charge() > 0f ? Goggles.CHARGING : power.outOfPower() ? Goggles.NO_POWER : Goggles.POWERED);
     }
 
     @Override
