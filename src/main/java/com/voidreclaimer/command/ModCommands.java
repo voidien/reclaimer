@@ -473,6 +473,13 @@ public final class ModCommands {
         return lines.size();
     }
 
+    /** {@code debug lifter [player]}: read only, what each Lifter carries and where a move that was cut off left it ({@code LifterReadout}). */
+    private static int lifter(CommandSourceStack source, ServerPlayer player) {
+        var lines = com.voidreclaimer.body.lifter.LifterReadout.lines(player);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
+    }
+
     /** {@code debug held letgo [targets]}, read only: what letting each go now would lift it by ({@code Holds.letGoLines}). */
     private static int heldLetGo(CommandSourceStack source, java.util.Collection<? extends net.minecraft.world.entity.Entity> targets) {
         for (net.minecraft.world.entity.Entity entity : targets) {
@@ -1886,6 +1893,10 @@ public final class ModCommands {
                                                     }
                                                     return hold(ctx.getSource(), EntityArgument.getEntities(ctx, "targets"), up, false);
                                                 }))))
+                        .then(Commands.literal("lifter")
+                                .executes(ctx -> lifter(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> lifter(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("relief")
                                 .executes(ctx -> relief(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("player", EntityArgument.player())

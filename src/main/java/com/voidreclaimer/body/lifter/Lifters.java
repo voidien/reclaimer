@@ -443,7 +443,14 @@ public final class Lifters {
         level.updateNeighbourForOutputSignal(pos, state.getBlock());
     }
 
-    private static boolean stands(ServerLevel level, BlockPos pos, LifterLoad load) {
+    /** Where a block {@code player} set down stands while it waits to reach the disk, or null. */
+    @Nullable
+    static GlobalPos owed(ServerPlayer player) {
+        return OWED.get(player.getUUID());
+    }
+
+    /** Whether the very block of {@code load} stands at {@code pos}: one with its id. */
+    static boolean stands(ServerLevel level, BlockPos pos, LifterLoad load) {
         BlockEntity block = level.getBlockEntity(pos);
         return block != null && load.id().filter(id -> BlockIdentity.holds(block, id)).isPresent();
     }
