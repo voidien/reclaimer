@@ -79,6 +79,7 @@ public final class CCDisplayGameTests {
     private static final int REAL_POINT = 1_275_001;
     private static final int REAL_MIRROR = 1_283_001;
     private static final int REAL_FEED = 1_291_001;
+    private static final int REAL_LET_GO = 1_749_001;
     /** Notes each value a call gave, joined by spaces, as a line of {@code said}. */
     private static final String NOTE = """
             local said = {}
@@ -1203,6 +1204,110 @@ public final class CCDisplayGameTests {
                         level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
                         level.setBlock(top, Blocks.AIR.defaultBlockState(), 3);
                         level.setBlock(bottom, Blocks.AIR.defaultBlockState(), 3);
+                        rig.end();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /**
+     * {@code display.mirror} asks each built-in display whether it still keeps the layer (mirror-forgets-gone-layer): a public layer with no
+     * object yet on each of the projector below, the world, the HUD and the Video Screen on top mirrors and unmirrors. Then the Mk II leaves
+     * the core and comes back, and the projector and the screen are broken and set again, the computer on all the while: each display let its
+     * layer go, so mirroring any of the four is {@code no_such_layer} and shows nothing. Remade without {@code public = true}, the world's
+     * and the HUD's are private again and refused the public displays.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "cc_real_display")
+    public static void aLayerItsDisplayLetGoIsNoLayerToMirror(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_749_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            DisplayRigs.Rig rig = DisplayRigs.mk2(helper, at);
+            ServerLevel level = rig.level();
+            ServerPlayer player = rig.player();
+            BlockPos screen = at.above();
+            BlockPos projector = at.below();
+            Runnable away = () -> {
+                level.setBlock(screen, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(projector, Blocks.AIR.defaultBlockState(), 3);
+            };
+            Runnable place = () -> {
+                level.setBlock(screen, ModBlocks.VIDEO_SCREEN.get().defaultBlockState(), 3);
+                level.setBlock(projector, ModBlocks.HOLO_PROJECTOR.get().defaultBlockState(), 3);
+            };
+            away.run();
+            place.run();
+            WritableMount folder;
+            try {
+                CCRealComputerGameTests.forgetWhole(ComputerCraftAPI.createSaveDirMount(level.getServer(), "computer/" + REAL_LET_GO, 1_000_000L),
+                        "after.txt");
+                folder = realComputer(helper, level, at, REAL_LET_GO, player, NOTE + """
+                        local function err(ok, message) note(ok, (tostring(message):gsub("^[^:]*:%d+: ", ""))) end
+                        local function ready()
+                          for _, name in ipairs({ "top", "bottom", "world", "hud" }) do
+                            while not display.get(name) do sleep(0.05) end
+                          end
+                        end
+                        local mirrors = { p = { "bottom", "world" }, w = { "world", "bottom" }, h = { "hud", "top" }, v = { "top", "hud" } }
+                        local order = { "p", "w", "h", "v" }
+                        local fine, wrong = pcall(function()
+                          ready()
+                          for _, layer in ipairs(order) do
+                            note(layer, display.get(mirrors[layer][1]).setLayer(layer, { public = true }))
+                            note(layer, display.mirror(layer, mirrors[layer]))
+                            note(layer, display.unmirror(layer))
+                          end
+                        end)
+                        if not fine then said[#said + 1] = "error: " .. tostring(wrong) end
+                        writeWhole("drawn.txt", table.concat(said, "\\n"))
+                        while not fs.exists("go") do sleep(0.05) end
+                        said = {}
+                        fine, wrong = pcall(function()
+                          ready()
+                          for _, layer in ipairs(order) do note(layer, display.mirror(layer, mirrors[layer])) end
+                          for _, layer in ipairs({ "w", "h" }) do
+                            note(layer, display.get(mirrors[layer][1]).setLayer(layer, {}))
+                            err(pcall(display.mirror, layer, mirrors[layer]))
+                          end
+                        end)
+                        if not fine then said[#said + 1] = "error: " .. tostring(wrong) end
+                        writeWhole("after.txt", table.concat(said, "\\n"))
+                        """);
+            } catch (IOException e) {
+                helper.fail("setting up the computer: " + e);
+                return;
+            }
+            WritableMount written = folder;
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "drawn.txt"), "the program has not drawn yet");
+                    })
+                    .thenExecute(() -> {
+                        List<String> said = read(helper, written, "drawn.txt").lines().toList();
+                        helper.assertTrue(said.equals(List.of("p true", "p true", "p true", "w true", "w true", "w true", "h true", "h true", "h true",
+                                "v true", "v true", "v true")), "while each display kept its layer the calls said:\n" + String.join("\n", said));
+                        HudLinks.remove(player);
+                        away.run();
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(ProgramAr.scene(player.getUUID(), REAL_LET_GO) == null
+                            && ProgramHud.scene(player.getUUID(), REAL_LET_GO) == null, "the Mk II came out and the world or the HUD kept its layers"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(HudLinks.fit(player, new ItemStack(ModItems.HUD_LINK_MK2.get())) == HudLinks.Fit.OK, "the core took no Mk II back");
+                        place.run();
+                        write(helper, written, "go");
+                    })
+                    .thenWaitUntil(() -> {
+                        CCRealComputerGameTests.pace();
+                        helper.assertTrue(exists(helper, written, "after.txt"), "the program has not asked again yet");
+                    })
+                    .thenExecute(() -> {
+                        List<String> said = read(helper, written, "after.txt").lines().toList();
+                        helper.assertTrue(said.equals(List.of("p false no_such_layer", "w false no_such_layer", "h false no_such_layer",
+                                        "v false no_such_layer", "w true", "false layer 'w' is private and display 'bottom' is public", "h true",
+                                        "false layer 'h' is private and display 'top' is public")),
+                                "once each display let its layer go the calls said:\n" + String.join("\n", said));
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                        away.run();
                         rig.end();
                     })
                     .thenSucceed();

@@ -29,7 +29,7 @@ class DisplayMirrorsTest {
     private static final DisplayComputer COMPUTER = new DisplayComputer(null, 7, null, 1, null, BlockPos.ZERO);
 
     /** A display that keeps each layer's options and objects, takes at most {@code most} objects and {@code rate} counted changes. */
-    private static final class Kept implements DisplayTarget {
+    private static class Kept implements DisplayTarget {
         final DisplayCapabilities capabilities;
         final Map<String, Map<Object, Object>> options = new LinkedHashMap<>();
         final Map<String, Map<String, Map<?, ?>>> layers = new LinkedHashMap<>();
@@ -162,6 +162,20 @@ class DisplayMirrorsTest {
         }
     }
 
+    /** A display that says which layers it still keeps, as the built-in ones do, and lets one go on its own ({@link Program#letGo}). */
+    private static final class Holder extends Kept implements LayerHolder {
+        boolean reached = true;
+
+        Holder(int dimensions, boolean isPublic, String... frames) {
+            super(dimensions, isPublic, frames);
+        }
+
+        @Override
+        public boolean holds(DisplayComputer computer, String name, String layer) {
+            return !reached || layers.containsKey(layer);
+        }
+    }
+
     private static Map<Object, Object> table(Object... pairs) {
         Map<Object, Object> table = new HashMap<>();
         for (int i = 0; i < pairs.length; i += 2) {
@@ -182,6 +196,12 @@ class DisplayMirrorsTest {
         Kept add(String name, Kept display) {
             displays.put(name, display);
             return display;
+        }
+
+        /** The display lets {@code layer} go on its own, as the world does when the Mk II leaves the core. */
+        void letGo(String display, String layer) {
+            displays.get(display).layers.remove(layer);
+            displays.get(display).options.remove(layer);
         }
 
         DisplayMirrors.Display at(String name) {
@@ -224,10 +244,10 @@ class DisplayMirrorsTest {
     /** Two 3D displays the player alone sees ({@code world}, {@code other}), a public 3D one ({@code top}) and a 2D one ({@code hud}). */
     private static Program program() {
         Program program = new Program();
-        program.add("world", new Kept(3, false, "world", "body"));
-        program.add("other", new Kept(3, false, "world"));
-        program.add("top", new Kept(3, true, "projector"));
-        program.add("hud", new Kept(2, false, "cells"));
+        program.add("world", new Holder(3, false, "world", "body"));
+        program.add("other", new Holder(3, false, "world"));
+        program.add("top", new Holder(3, true, "projector"));
+        program.add("hud", new Holder(2, false, "cells"));
         return program;
     }
 
@@ -430,6 +450,96 @@ class DisplayMirrorsTest {
         assertThrows(DisplayMirrors.Refused.class, () -> program.put("world", "marks", "ball", table("kind", "sphere")));
         assertFalse(boxes.layers.containsKey("marks"));
         assertEquals(List.of(), program.mirrors.mirroredOn("world", "marks"));
+    }
+
+    @Test
+    void aLayerItsDisplayLetGoIsForgottenWithItsPublicOption() {
+        Program program = program();
+        program.setLayer("world", "marks", table("public", true));
+        program.put("world", "marks", "a", box());
+        program.letGo("world", "marks");
+        assertEquals(List.of(false, DisplayMirrors.NO_SUCH_LAYER), program.mirror("marks", "world", "top").values());
+        assertTrue(program.displays.get("top").layers.isEmpty(), "a layer its own display lost was shown");
+
+        // Remade without public, it is private again, whatever the lost one was: straight away too, with no mirror asked for between.
+        assertTrue(program.setLayer("world", "marks", null).done());
+        assertEquals("layer 'marks' is private and display 'top' is public",
+                assertThrows(DisplayMirrors.Refused.class, () -> program.mirror("marks", "world", "top")).getMessage());
+        program.setLayer("world", "marks", table("public", true));
+        program.letGo("world", "marks");
+        assertTrue(program.setLayer("world", "marks", table("x", 1.0)).done());
+        assertThrows(DisplayMirrors.Refused.class, () -> program.mirror("marks", "world", "top"));
+        assertTrue(program.mirror("marks", "world", "other").done());
+        assertEquals(table("x", 1.0), program.displays.get("other").options.get("marks"));
+        assertEquals(Set.of(), program.displays.get("other").layers.get("marks").keySet(), "an object of the lost layer came back");
+    }
+
+    @Test
+    void aLayerItsDisplayLetGoLeavesItsMirrorsAtTheNextCall() {
+        Program program = program();
+        Kept other = program.displays.get("other");
+        for (int call = 0; call < 6; call++) {
+            program.setLayer("world", "marks", null);
+            program.put("world", "marks", "a", box());
+            assertTrue(program.mirror("marks", "world", "other").done());
+            program.letGo("world", "marks");
+            DisplayMirrors.Answer answer = switch (call) {
+                case 0 -> program.put("world", "marks", "b", box());
+                case 1 -> program.putAll("world", "marks", new TreeMap<>(Map.of("b", box())));
+                case 2 -> program.remove("world", "marks", "a");
+                case 3 -> program.removeLayer("world", "marks");
+                case 4 -> program.setLayer("world", "marks", null);
+                default -> program.put("other", "marks", "b", box());
+            };
+            assertEquals(call == 4, answer.done(), "call " + call + " said " + answer.values());
+            assertFalse(other.layers.containsKey("marks"), "call " + call + " left the lost layer on its mirror");
+            assertEquals(List.of(), program.mirrors.mirroredOn("world", "marks"), "call " + call);
+        }
+    }
+
+    @Test
+    void aMirrorItsDisplayLetGoIsShownWholeWhenMirroredAgainAndNeverRemadeInPart() {
+        Program program = program();
+        Kept other = program.displays.get("other");
+        program.setLayer("world", "marks", table("x", 4.0));
+        program.put("world", "marks", "a", box());
+        program.mirror("marks", "world", "other");
+        program.letGo("other", "marks");
+        assertTrue(program.mirror("marks", "world", "other").done());
+        assertEquals(Set.of("a"), other.layers.get("marks").keySet());
+        assertEquals(table("x", 4.0), other.options.get("marks"));
+
+        // A change of the options would make an empty layer there: the mirror ends instead, and says so.
+        program.letGo("other", "marks");
+        DisplayMirrors.Refused refused = assertThrows(DisplayMirrors.Refused.class, () -> program.setLayer("world", "marks", table("x", 5.0)));
+        assertEquals("display 'other' refused layer 'marks' (no_such_layer), so it no longer mirrors it", refused.getMessage(),
+                "it says more: nothing stayed there");
+        assertFalse(other.layers.containsKey("marks"));
+        assertEquals(List.of(), program.mirrors.mirroredOn("world", "marks"));
+        // Nothing stayed there, so the layer can be mirrored again.
+        assertTrue(program.mirror("marks", "world", "other").done());
+        assertEquals(table("x", 5.0), other.options.get("marks"));
+    }
+
+    @Test
+    void aDisplayOutOfReachOrOneThatCanNotSayKeepsTheRecord() {
+        Program program = program();
+        program.setLayer("world", "marks", null);
+        program.put("world", "marks", "a", box());
+        Holder world = (Holder) program.displays.get("world");
+        world.reached = false;
+        program.put("world", "marks", "b", box());
+        world.reached = true;
+        assertTrue(program.mirror("marks", "world", "other").done());
+        assertEquals(Set.of("a", "b"), program.displays.get("other").layers.get("marks").keySet());
+
+        // An addon's display that is no LayerHolder is taken to keep every layer it took.
+        program.add("addon", new Kept(3, false, "world"));
+        program.setLayer("addon", "own", null);
+        program.put("addon", "own", "a", box());
+        program.letGo("addon", "own");
+        assertTrue(program.mirror("own", "addon", "other").done());
+        assertEquals(Set.of("a"), program.displays.get("other").layers.get("own").keySet());
     }
 
     @Test
