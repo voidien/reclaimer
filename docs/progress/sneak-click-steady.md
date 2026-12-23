@@ -3,4 +3,4 @@
 - The same rule the Plate Carver has since `carver-steady`. Pressed while aiming elsewhere, or with a block in hand, Shift flies down as before, and a press that began as a descent stays one.
 - `FlightSneakUse.sneakClicks`. No numbers, saves or networking changed. Decided alone: row `n1223e-da-sneak-click-steady`.
 - Tests: `LaunchComplexGameTests.anEmptyHandAtAStationAnchorSneaksAndDoesNotDive`. Seen to fail: 3 of 3 faults.
-- Not seen in a client yet.
+- Client look: play27-joined: two Shift + clicks on the Anchor, the preview and then the joined vessel, the body at the same place to the hundredth after each; without the change it was 4 blocks off after the first (play27-anchor).
