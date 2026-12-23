@@ -10,6 +10,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -109,6 +110,24 @@ public record MilestoneRewards(List<ResourceLocation> given) {
             player.sendSystemMessage(Component.translatable(line,
                     milestone.title(key.location()), ComponentUtils.formatList(names, Component.literal(", "))).withStyle(ChatFormatting.AQUA));
         }
+    }
+
+    /** What has become of {@code key}'s reward for {@code player}, in words for {@code milestone why}; empty when it gives none. Gives and rolls nothing. */
+    public static Optional<String> state(ServerPlayer player, ResourceKey<Milestone> key) {
+        Milestone milestone = player.registryAccess().registryOrThrow(VoidReclaimerRegistries.MILESTONE).get(key);
+        if (milestone == null || milestone.reward().isEmpty()) {
+            return Optional.empty();
+        }
+        String name = "reward " + milestone.reward().get().location() + ": ";
+        if (player.getData(ModAttachments.MILESTONE_REWARDS).given().contains(key.location())) {
+            return Optional.of(name + "given; what the inventory had no room for went to the Replicator's output");
+        }
+        if (player.server.reloadableRegistries().getLootTable(milestone.reward().get()) == LootTable.EMPTY) {
+            return Optional.of(name + "can't be given, no datapack has this loot table");
+        }
+        return Optional.of(name + (Replicator.data(player).isUnlocked(key)
+                ? "owed, tried again at each log-in; if it stays owed, the log names the structure its schematic asks for"
+                : "given when the milestone is reached"));
     }
 
     /** Puts {@code stack} in the inventory of the player's {@code ownBody} and the rest in the Replicator's output; whether all of it went in the inventory. */
