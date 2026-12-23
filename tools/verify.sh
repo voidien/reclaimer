@@ -59,6 +59,12 @@ side() { # name command...
     sides=$((sides + 1))
     { run "$@" && echo "$1" >> "$passed"; } &
 }
+# One with a time limit of its own that the others would slow past it: nothing of ours runs beside it.
+alone() { # name command...
+    wait
+    side "$@"
+    wait
+}
 settle() {
     wait
     [ "$(wc -l < "$passed")" -eq "$sides" ] || failed=1
@@ -235,7 +241,9 @@ if every_tool || touches '^tools/(install-mods|test_install_mods|mods_refusals|t
     # No refusal a mod makes is taken out or loosened without the owner's approved row (tools/mods_refusals.py), and the mods' own
     # tests pass, the one that holds every listed refusal among them.
     side mods-refusals bash -c 'python3 tools/test_mods_refusals.py && python3 tools/mods_refusals.py origin/main'
-    side mods-tests bash -c 'command -v claude >/dev/null || { echo "claude is not on the PATH: the mods tests cannot run"; exit 1; }
+    # Alone: claude plugin test stops a test at 5 s, and the one that tries every hidden command takes about 4 by itself (2026-12-23:
+    # 5.5 s beside three others, twice in two runs).
+    alone mods-tests bash -c 'command -v claude >/dev/null || { echo "claude is not on the PATH: the mods tests cannot run"; exit 1; }
         for mod in tools/claude-mods/*/; do claude plugin test "$mod" || exit 1; done'
 fi
 if every_tool || touches '^tools/(ci-lanes|test_ci_lanes|ci-local|restart-batch)'; then
