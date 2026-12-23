@@ -2,6 +2,29 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-23: 20 answers
+
+- `n1223d-da-target-label` How you label a target contact: **Keep** Kept as built.
+- `n1223d-idea-body-fitted` A command lists what is on a body: **Keep** Kept as built.
+- `n1223d-da-wrench-line` What the wrench says when you move too fast: **Keep** Kept as built.
+- `n1223d-da-sensor-most` Limits on the sensor's far contacts: **Keep** Kept as built.
+- `n1223d-da-target-words` How the target looks on the HUD: **Keep** Kept as built.
+- `n1223d-da-target-key` The target key is Ctrl+T: **Keep** Kept as built.
+- `n1223d-da-deployer-slab` A Deployer places whole plates when Slab is picked: **Keep** Kept as built.
+- `n1223d-da-module-idles-still` Where a module's parts move: **Keep** Kept as built.
+- `n1223d-da-jump-wording` A refused jump names the joint: **Keep** Kept as built.
+- `n1223d-idea-fault-group` Test faults that share a file run apart: **Build it** Built in fault-group-files (4ad858517).
+- `n1223d-q-pin-set-down-save` A guest's pins, when a ship is set down and the server then stops: **Leave it** Kept as built.
+- `n1223d-q-sensor-loaded-only` What the Vessel Sensor really adds to the Mk II: **Also list stored vessels, as last seen** To be built.
+- `n1223d-q-sensor-dust` Dust and the Vessel Sensor's wider contacts: **Keep** Kept as built.
+- `n1223d-q-wrench-covers` Covers, Carved Blocks and trim at speed: **Keep** Kept as built.
+- `n1223d-q-wrench-still` How still a body must be to pick a block up in flight: **Keep** Kept as built.
+- `n1223d-q-slab-worn` Cutting a damaged plate in two: **Keep: mend it first** Kept as built.
+- `n1223d-q-slab-pays` Making a placed slab a whole-plate shape: **Keep: it only turns** Kept as built.
+- `n1223d-q-small-models` New models and icons for the thrusters, Running Lights and Cogwheel Crown: **Keep: all four** Kept as built.
+- `n1223d-q-old-structures` Redraw the Mining probe, the Mass driver and the Station: **Redraw all three** To be drawn.
+- `n1223d-q-colossus-pick` Which draft becomes the new Colossus: **The Excavator** To be built.
+
 ## Moved 2026-12-23: 30 answers
 
 - `n1222k-da-light-memory` A light job waits for 5 GB of free memory while a heavy one runs: **Keep (recommended)** Kept as built.
