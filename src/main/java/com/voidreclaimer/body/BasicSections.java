@@ -1,11 +1,7 @@
 package com.voidreclaimer.body;
 
 import com.voidreclaimer.api.body.Chassis;
-import com.voidreclaimer.api.body.ModuleKind;
-import com.voidreclaimer.api.body.SectionStats;
-import com.voidreclaimer.api.body.Socket;
 import com.voidreclaimer.registry.ModItems;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,16 +9,12 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Bodies from before sections: a frame plus parts per kind. The frame item is now the chassis's core section (registry
- * alias), the body gets that chassis's basic Mk I sections, and the parts go onto matching mounts in layout order.
- * Parts that don't fit wait in {@link BodyData#pending()} and are handed back (or dropped) on the next tick.
- */
-public final class BodyMigration {
-    private BodyMigration() {}
+/** The plain sections each built-in chassis starts from, one for every socket a basic body fills. */
+public final class BasicSections {
+    private BasicSections() {}
 
-    /** The basic sections each built-in chassis comes with (core section included). */
-    public static Map<String, ItemStack> basicSections(ResourceKey<Chassis> chassis) {
+    /** The basic sections of {@code chassis}, its core section included; the Drone's for a chassis that is not built in. */
+    public static Map<String, ItemStack> of(ResourceKey<Chassis> chassis) {
         Map<String, ItemStack> sections = new LinkedHashMap<>();
         if (chassis.equals(BuiltinBodies.MECH)) {
             put(sections, "torso", ModItems.MECH_TORSO.get());
@@ -60,40 +52,6 @@ public final class BodyMigration {
             put(sections, "tool_claw", ModItems.TOOL_CLAW.get());
         }
         return sections;
-    }
-
-    static BodyData fromFrame(ItemStack frame, Map<ModuleKind, List<ItemStack>> parts, int activeTool, Cosmetics cosmetics) {
-        SectionStats core = Parts.section(frame);
-        ResourceKey<Chassis> key = core != null && core.chassis().isPresent() ? core.chassis().get() : BuiltinBodies.DRONE;
-        Chassis chassis = BuiltinBodies.CHASSIS.getOrDefault(key, BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE));
-        List<ItemStack> pending = new ArrayList<>();
-        Map<String, ItemStack> sections = basicSections(BuiltinBodies.CHASSIS.containsKey(key) ? key : BuiltinBodies.DRONE);
-        if (core != null && core.isCore()) {
-            sections.put(chassis.coreSocket(), frame.copy());
-        } else {
-            pending.add(frame.copy());
-        }
-        Map<BodyData.Mount, ItemStack> modules = new LinkedHashMap<>();
-        for (ModuleKind kind : ModuleKind.values()) {
-            List<BodyData.Mount> free = new ArrayList<>();
-            for (Socket socket : chassis.sockets()) {
-                SectionStats section = Parts.section(sections.getOrDefault(socket.id(), ItemStack.EMPTY));
-                for (int i = 0; section != null && i < section.mounts(kind); i++) {
-                    free.add(new BodyData.Mount(socket.id(), kind, i));
-                }
-            }
-            for (ItemStack part : parts.getOrDefault(kind, List.of())) {
-                if (part.isEmpty()) {
-                    continue;
-                }
-                if (free.isEmpty()) {
-                    pending.add(part.copy());
-                } else {
-                    modules.put(free.removeFirst(), part.copy());
-                }
-            }
-        }
-        return new BodyData(chassis.coreSocket(), sections, modules, activeTool, cosmetics, pending);
     }
 
     private static void put(Map<String, ItemStack> sections, String socket, Item item) {

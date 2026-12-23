@@ -40,11 +40,11 @@ class BlueprintKeptIdsTest {
                          {"mount": {"socket": "core", "kind": "thruster", "index": 1}, "item": "gone_mod:thruster"}]}""";
 
     /**
-     * A stand-in for the item registry's aliases, as the unit tests run without the game's registries: the old Drone Frame is the Drone
+     * A stand-in for the item registry's aliases, as the unit tests run without the game's registries: the old name `old_hull` is the Drone
      * Hull now ({@code ModItems}), and any other id is given back as it is. {@code SectionCareGameTests.aBlueprintReadsARenamedPartUnderItsNewName}
      * reads one through the real registry.
      */
-    private static final Map<ResourceLocation, ResourceLocation> ALIASES = Map.of(id("void_reclaimer:drone_frame"), id("void_reclaimer:drone_hull"));
+    private static final Map<ResourceLocation, ResourceLocation> ALIASES = Map.of(id("void_reclaimer:old_hull"), id("void_reclaimer:drone_hull"));
     private static final Codec<Blueprint> CODEC = Blueprint.codec(name -> ALIASES.getOrDefault(name, name));
 
     private static Blueprint read(String json) {
@@ -118,8 +118,8 @@ class BlueprintKeptIdsTest {
      */
     @Test
     void aRenamedPartIsReadAndWrittenUnderItsCurrentName() {
-        String old = TODAY.replace("\"void_reclaimer:drone_core\"", "\"void_reclaimer:drone_frame\"")
-                .replace("\"void_reclaimer:core_mk1\"", "\"drone_frame\"");
+        String old = TODAY.replace("\"void_reclaimer:drone_core\"", "\"void_reclaimer:old_hull\"")
+                .replace("\"void_reclaimer:core_mk1\"", "\"old_hull\"");
         Blueprint blueprint = read(old);
         assertEquals(id("void_reclaimer:drone_hull"), blueprint.sections().get("core"));
         assertEquals(id("void_reclaimer:drone_hull"), blueprint.modules().get(new BodyData.Mount("core", ModuleKind.CORE, 0)));

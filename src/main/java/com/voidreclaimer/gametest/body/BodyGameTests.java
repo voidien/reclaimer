@@ -46,7 +46,7 @@ import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** The modular body: sections and modules, install rules, chassis swap, save migration, inventory lock, Expansion. */
+/** The modular body: sections and modules, install rules, chassis swap, a chassis that is gone, inventory lock, Expansion. */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class BodyGameTests {
@@ -275,38 +275,86 @@ public final class BodyGameTests {
         });
     }
 
-    /** A body saved before sections (a Mech frame and parts per kind) loads as a Mech with its parts on mounts. */
+    /**
+     * A saved body whose chassis has left the game loads and flies as a Drone, whether its pieces are gone too or not. Pieces the game still
+     * knows are handed back, for the Drone has no such sockets; pieces it no longer knows are kept as saved, with their sockets, and written
+     * back. Here it is the Ship's (the Frigate, gone since 2026-12-22): its core named {@code void_reclaimer:ship}.
+     */
     @GameTest(template = "empty")
-    public static void preSectionBodiesMigrate(GameTestHelper helper) {
+    public static void aBodyWhoseChassisIsGoneStillLoads(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 63_500.5, 80, 0.5);
         try {
-            CompoundTag old = new CompoundTag();
-            old.put("frame", item("void_reclaimer:mech_frame"));
-            CompoundTag parts = new CompoundTag();
-            parts.put("core", list(item("void_reclaimer:core_mk2")));
-            parts.put("thruster", list(item("void_reclaimer:thruster_mk1"), item("void_reclaimer:thruster_mk2"), item("void_reclaimer:thruster_mk1")));
-            parts.put("tool", list(item("void_reclaimer:salvage_tool"), item("void_reclaimer:nanite_swarm"), item("void_reclaimer:salvage_tool")));
-            old.put("parts", parts);
-            old.putInt("active_tool", 1);
             RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, helper.getLevel().registryAccess());
-            BodyData body = BodyData.CODEC.parse(ops, old).getOrThrow();
-
-            helper.assertTrue(body.coreSocket().equals("torso"), "not migrated to a Mech: " + body.coreSocket());
-            helper.assertTrue(body.core().is(ModItems.MECH_TORSO.get()), "frame didn't become the torso");
-            helper.assertTrue(body.sections().size() == 15, "basic Mech sections: " + body.sections().size());
-            helper.assertTrue(body.module(new BodyData.Mount("torso", ModuleKind.CORE, 0)).is(ModItems.CORE_MK2.get()), "core not placed");
-            helper.assertTrue(body.modules().keySet().stream().filter(m -> m.kind() == ModuleKind.THRUSTER).count() == 3, "thrusters not placed");
-            // A basic Mech has two tool mounts (its hands): the third tool waits to be handed back.
-            helper.assertTrue(body.pending().size() == 1 && body.pending().get(0).is(ModItems.SALVAGE_TOOL.get()), "leftovers: " + body.pending());
-
-            player.setData(ModAttachments.BODY, body);
-            player.doTick();
-            helper.assertTrue(Bodies.data(player).pending().isEmpty(), "leftover not handed out");
-            helper.assertTrue(player.getInventory().contains(stack -> stack.is(ModItems.SALVAGE_TOOL.get())), "leftover not in the inventory");
+            for (boolean known : new boolean[] {true, false}) {
+                String what = known ? "the pieces known" : "the pieces gone too";
+                CompoundTag saved = goneShip(known);
+                BodyData body = BodyData.CODEC.parse(ops, saved).getOrThrow();
+                helper.assertTrue(body.sections().size() == (known ? 2 : 0) && body.unread().sections().size() == (known ? 0 : 2),
+                        what + ": read " + body.sections() + ", kept " + body.unread());
+                player.getInventory().clearContent();
+                player.setData(ModAttachments.BODY, body);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(
+                        new net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent(player));
+                player.doTick();
+                helper.assertTrue(Bodies.chassis(player.registryAccess(), Bodies.data(player)).coreSocket().equals("hull"), what + ": it is no Drone");
+                helper.assertTrue(Float.isFinite(player.getMaxHealth()) && player.getMaxHealth() > 0f && player.isAlive(), what + ": health " + player.getMaxHealth());
+                int keels = player.getInventory().countItem(Items.IRON_BLOCK);
+                int cores = player.getInventory().countItem(ModItems.CORE_MK3.get());
+                BodyData after = Bodies.data(player);
+                helper.assertTrue(keels == (known ? 2 : 0) && after.pending().isEmpty(), what + ": handed back " + keels + " of 2 pieces");
+                helper.assertTrue(cores == 1, what + ": its core is lost");
+                CompoundTag again = (CompoundTag) BodyData.CODEC.encodeStart(ops, after).getOrThrow();
+                helper.assertTrue(known || again.getList("sections", Tag.TAG_COMPOUND).equals(saved.getList("sections", Tag.TAG_COMPOUND)),
+                        what + ": not written back as saved: " + again);
+            }
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
         }
+    }
+
+    /**
+     * A Ship as it was saved: a keel and a bow, and a Mk III core in the keel. With {@code known} the two are items the game has, the keel's
+     * naming the gone chassis; else they are the items that went with it.
+     */
+    private static CompoundTag goneShip(boolean known) {
+        ListTag sections = new ListTag();
+        for (String socket : List.of("keel", "bow")) {
+            CompoundTag piece = item(known ? "minecraft:iron_block" : "void_reclaimer:ship_" + socket);
+            if (known) {
+                CompoundTag section = new CompoundTag();
+                section.putString("socket_type", "void_reclaimer:" + socket);
+                section.putInt("tier", 3);
+                section.putFloat("mass", 2f);
+                if (socket.equals("keel")) {
+                    CompoundTag mounts = new CompoundTag();
+                    mounts.putInt("core", 1);
+                    section.put("mounts", mounts);
+                    section.putFloat("mass_budget", 11f);
+                    section.putFloat("max_health", 14f);
+                    section.putString("chassis", "void_reclaimer:ship");
+                }
+                CompoundTag components = new CompoundTag();
+                components.put("void_reclaimer:section", section);
+                piece.put("components", components);
+            }
+            CompoundTag entry = new CompoundTag();
+            entry.putString("socket", socket);
+            entry.put("item", piece);
+            sections.add(entry);
+        }
+        CompoundTag mount = new CompoundTag();
+        mount.putString("socket", "keel");
+        mount.putString("kind", "core");
+        mount.putInt("index", 0);
+        CompoundTag core = new CompoundTag();
+        core.put("mount", mount);
+        core.put("item", item("void_reclaimer:core_mk3"));
+        CompoundTag body = new CompoundTag();
+        body.putString("core_socket", "keel");
+        body.put("sections", sections);
+        body.put("modules", list(core));
+        return body;
     }
 
     /**
