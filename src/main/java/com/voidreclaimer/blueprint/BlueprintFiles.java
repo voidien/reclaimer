@@ -62,7 +62,7 @@ public final class BlueprintFiles {
 
     /** {@code player}'s client asked for {@code owner}'s {@code file}: sends it if the player carries it, else says it won't. */
     public static void answer(ServerPlayer player, String owner, String file) {
-        if (inside(CreatePaths.UPLOADED_SCHEMATICS_DIR, owner, file) == null || !holds(player, owner, file)) {
+        if (PackSchematics.structure(owner, file) == null && inside(CreatePaths.UPLOADED_SCHEMATICS_DIR, owner, file) == null || !holds(player, owner, file)) {
             VoidReclaimer.LOGGER.debug("Not sending {} the blueprint {}/{}: not a schematic it carries", player.getGameProfile().getName(), owner, file);
             PacketDistributor.sendToPlayer(player, BlueprintFilePayload.Data.refused(owner, file));
             return;
@@ -72,11 +72,31 @@ public final class BlueprintFiles {
 
     /** Sends {@code player} {@code owner}'s schematic {@code file} as the server keeps it, or says it won't when it can't be read or is too big. */
     public static void send(ServerPlayer player, String owner, String file) {
-        PacketDistributor.sendToPlayer(player, read(owner, file));
+        PacketDistributor.sendToPlayer(player, read(player.server, owner, file));
+    }
+
+    /** The same for a schematic of a datapack's structure ({@link PackSchematics}), which is no file. */
+    private static BlueprintFilePayload.Data readStructure(net.minecraft.server.MinecraftServer server, net.minecraft.resources.ResourceLocation structure,
+                                                           String owner, String file) {
+        try {
+            byte[] bytes = PackSchematics.bytes(server, structure);
+            if (bytes != null && bytes.length <= BlueprintFilePayload.Data.MAX_BYTES) {
+                return new BlueprintFilePayload.Data(owner, file, bytes);
+            }
+            VoidReclaimer.LOGGER.info("Not sending the schematic of {}: {}", structure, bytes == null ? "no datapack has that structure"
+                    : bytes.length + " bytes, more than the " + BlueprintFilePayload.Data.MAX_BYTES + " sent to a client");
+        } catch (IOException e) {
+            VoidReclaimer.LOGGER.warn("Couldn't write the schematic of {} to send it", structure, e);
+        }
+        return BlueprintFilePayload.Data.refused(owner, file);
     }
 
     /** {@code owner}'s schematic {@code file} as the server keeps it, or a refusal when it can't be read or is too big to send. */
-    static BlueprintFilePayload.Data read(String owner, String file) {
+    static BlueprintFilePayload.Data read(net.minecraft.server.MinecraftServer server, String owner, String file) {
+        net.minecraft.resources.ResourceLocation structure = PackSchematics.structure(owner, file);
+        if (structure != null) {
+            return readStructure(server, structure, owner, file);
+        }
         Path path = inside(CreatePaths.UPLOADED_SCHEMATICS_DIR, owner, file);
         if (path == null || !Files.isRegularFile(path)) {
             return BlueprintFilePayload.Data.refused(owner, file);

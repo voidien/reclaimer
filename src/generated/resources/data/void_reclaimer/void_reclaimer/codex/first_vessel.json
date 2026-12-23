@@ -4,5 +4,13 @@
   "icon": "void_reclaimer:ion_thruster",
   "order": 105,
   "ponder": "void_reclaimer:station_anchor",
-  "recipes": "void_reclaimer:station_anchor"
+  "recipes": "void_reclaimer:station_anchor",
+  "text": {
+    "translate": "codex.void_reclaimer.first_vessel.text",
+    "with": [
+      {
+        "translate": "key.keyboard.left.control"
+      }
+    ]
+  }
 }

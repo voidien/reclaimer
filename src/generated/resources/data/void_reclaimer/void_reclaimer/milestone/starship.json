@@ -17,5 +17,6 @@
       }
     ]
   },
-  "order": 50
+  "order": 50,
+  "reward": "void_reclaimer:reward/starship"
 }
