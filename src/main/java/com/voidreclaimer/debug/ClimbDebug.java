@@ -38,8 +38,7 @@ public final class ClimbDebug {
         lines.add(who + " into shell " + shortId(entered) + ": " + result.name().toLowerCase(Locale.ROOT) + ", " + result.text().getString()
                 + (Double.isNaN(gate.measured()) ? "" : String.format(Locale.ROOT, " (%.2f, the most %.2f)", gate.measured(), gate.most())));
         if (result == Links.Result.CLIMBED) {
-            var shells = Links.state(player).shells();
-            UUID left = shells.get(shells.size() - 1).shell();
+            UUID left = Links.state(player).leftFor(entered).orElseThrow();
             float dust = player.serverLevel().getEntity(left) instanceof BodyHost host ? LeftDust.in(host).total() : 0f;
             lines.add("  the old body is shell " + shortId(left) + String.format(Locale.ROOT, ", with %.1f dust left in it", dust));
         }
