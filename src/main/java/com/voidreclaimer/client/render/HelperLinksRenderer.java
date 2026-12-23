@@ -231,7 +231,7 @@ public final class HelperLinksRenderer {
             case WORKING -> OK;
             case BLOCKED, GOING_HOME, WORKING_LOW, SHIP_GONE -> CAUTION;
             case CHARGING -> ACCENT;
-            case WAITING, IDLE, SHIP_FAST -> DIM_TEXT;
+            case WAITING, IDLE, SHIP_FAST, LINKS_AWAY -> DIM_TEXT;
         };
     }
 
@@ -241,7 +241,7 @@ public final class HelperLinksRenderer {
             case WORKING, WORKING_LOW -> "✓";
             case BLOCKED, GOING_HOME, SHIP_GONE -> "▲";
             case CHARGING -> "+";
-            case WAITING, SHIP_FAST -> "…";
+            case WAITING, SHIP_FAST, LINKS_AWAY -> "…";
             case IDLE -> "-";
         };
     }
