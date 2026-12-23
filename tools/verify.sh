@@ -279,6 +279,9 @@ fi
 if every_tool || touches '^tools/(client-test/quick|test_quick_gui)'; then
     side quick-gui python3 tools/test_quick_gui.py
 fi
+if every_tool || touches '^tools/(client-test/quick|test_quick_leftovers)'; then
+    side quick-leftovers python3 tools/test_quick_leftovers.py
+fi
 if every_tool || touches '^tools/(client-test/quick|test_quick_measure)'; then
     side quick-measure python3 tools/test_quick_measure.py
 fi
