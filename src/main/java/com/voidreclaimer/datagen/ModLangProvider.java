@@ -3124,6 +3124,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.layer.pilot", "Helm readout");
         add("hud.void_reclaimer.layer.held_down", "Held-down mark");
         add("hud.void_reclaimer.layer.prograde", "Prograde marker");
+        add("hud.void_reclaimer.layer.drift", "Drift marks (HUD Link Mk II)");
         add("hud.void_reclaimer.layer.docking", "Docking guide");
         add("hud.void_reclaimer.layer.planetary_grid", "Planetary grid");
         add("hud.void_reclaimer.layer.top_centre", "Top centre lines");
