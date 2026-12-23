@@ -4,6 +4,7 @@ import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.schematics.SchematicInstances;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
@@ -21,6 +22,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
 import com.voidreclaimer.replicator.ReplicatorData;
+import com.voidreclaimer.replicator.ReplicatorLogic;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -320,6 +322,30 @@ public final class MilestoneRewardGameTests {
             helper.assertTrue(Boolean.FALSE.equals(ship.get(AllDataComponents.SCHEMATIC_DEPLOYED)), "it is placed already");
             helper.assertTrue(new Vec3i(11, 4, 10).equals(ship.get(AllDataComponents.SCHEMATIC_BOUNDS)), "its size is " + ship.get(AllDataComponents.SCHEMATIC_BOUNDS));
             helper.assertTrue(ship.getHoverName().getString().equals("First Ship"), "it is named " + ship.getHoverName().getString());
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** The Replicator's recipe for a lost one makes the very schematic Starship gives, its size as the structure is in the packs loaded now. */
+    @GameTest(template = "empty")
+    public static void theReplicatorMakesAnotherFirstShipSchematic(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_689_500.5, 80, 1100.5);
+        try {
+            player.getInventory().clearContent();
+            Replicator.grant(player, Milestones.STARSHIP);
+            ItemStack gift = player.getInventory().items.stream().filter(stack -> stack.is(AllItems.SCHEMATIC.get())).findFirst().orElseThrow().copy();
+            player.getInventory().clearContent();
+            player.setData(ModAttachments.DUST, DustData.of(0, 2, 0, 4));
+            var queued = Replicator.queue(player, VoidReclaimer.id("replicator/first_ship_schematic"));
+            helper.assertTrue(queued == ReplicatorLogic.QueueResult.QUEUED, "the recipe was not queued: " + queued);
+            ReplicatorData data = Replicator.data(player);
+            Replicator.store(player, data.withJobs(List.of(data.jobs().get(0).withProgress(data.jobs().get(0).total() - 1))));
+            player.doTick();
+            player.doTick();
+            ItemStack made = player.getInventory().items.stream().filter(stack -> stack.is(AllItems.SCHEMATIC.get())).findFirst().orElse(ItemStack.EMPTY);
+            helper.assertTrue(ItemStack.matches(gift, made), "Starship gave " + gift.getComponentsPatch() + " and the Replicator made " + made.getComponentsPatch());
             helper.succeed();
         } finally {
             TestPlayers.remove(player);

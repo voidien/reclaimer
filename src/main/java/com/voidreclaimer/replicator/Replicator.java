@@ -334,7 +334,8 @@ public final class Replicator {
             List<ItemStack> outputs = new ArrayList<>(finished.getOutputs());
             // A job that took the core's HUD Link fits the Link it makes there (n1215l-mk2-core-fit).
             boolean fitted = refitLink(player, outputs, CoreLinkPay.home(job, currentBody(player)));
-            for (ItemStack output : outputs) {
+            for (ItemStack made : outputs) {
+                ItemStack output = com.voidreclaimer.blueprint.PackSchematics.sized(player.server, made);
                 putIn(player.getInventory(), output);
                 updated = ReplicatorLogic.toBuffer(updated, output);
             }

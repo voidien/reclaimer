@@ -748,6 +748,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.milestone_reward.waits", "Reached %s. For you: %s. Your inventory is full, so it waits in the Replicator: press Collect output there");
         add("message.void_reclaimer.milestone_reward.waits_for_body", "Reached %s. For you: %s. It waits in the Replicator until you are in your own body: press Collect output there");
         add("schematic.void_reclaimer.first_ship", "First Ship");
+        add("replicator.void_reclaimer.description.first_ship_schematic", "Another copy of the plan Starship gave. A Schematicannon uses its copy up as it prints.");
         add("schematic.void_reclaimer.first_ship.what", "The plan of a small vessel. You make its blocks.");
         add("schematic.void_reclaimer.first_ship.place", "Right-click to place its outline. Hold %s to aim in open space.");
         add("schematic.void_reclaimer.first_ship.print", "Then use it on a Blueprint Printer with the blocks in a chest beside it.");

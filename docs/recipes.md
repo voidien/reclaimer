@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-207 rows, with the 16 envelope colours as one and shells at the default price. 121 open in survival today.
+208 rows, with the 16 envelope colours as one and shells at the default price. 121 open in survival today.
 
 ## Replicator
 
@@ -256,6 +256,7 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `landing_module` | Landing Module | parts | 28 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 40 / 30 / 20 / 20 | 1 |  |
 | `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 30 / 20 | 1 |  |
 | `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |  |
+| `first_ship_schematic` | Schematic | tools | 0 / 2 / 0 / 4 | 10 s |  |  |  |  |
 
 ### Dyson Tier 1 (locked in survival)
 
