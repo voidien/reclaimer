@@ -19,8 +19,7 @@ promoted = set(open(PROMOTED).read().split()) if os.path.exists(PROMOTED) else s
 OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sprites/kit/button.png',
              'gui/sprites/kit/slot.png', 'gui/sprites/kit/slot_lit.png',
              # Whole models the owner made in RD and committed with their animations (2026-10-29 on).
-             'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
-             'entity/mech_suit.png'}
+             'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png'}
 
 # Drawn in code, with no art run behind it: change the script, never the picture.
 sys.path.insert(0, os.path.join('tools', 'art', 'faces'))
@@ -33,8 +32,7 @@ CODE_ART |= {'gui/sprites/hud/%s.png' % name for name in DUSTS}
 CODE_ART |= {'block/%s_sheet.png' % name for name in (*PLATES, *PAINTS)}
 # Drawn once by a script that was not kept, and good as they are.
 CODE_ART |= {'gui/sprites/kit/thin_panel.png', 'gui/sprites/icon/ai_core.png', 'holo/panel.png', 'holo/glow.png'}
-CODE_ART |= {'item/%s.png' % name for name in ('colossus_torso', 'colossus_pelvis', 'colossus_head', 'colossus_hand', 'colossus_back_frame',
-                                               'runner_pack', 'lifter_pack', 'crew_pack', 'waker_pack')}
+CODE_ART |= {'item/%s.png' % name for name in ('runner_pack', 'lifter_pack', 'crew_pack', 'waker_pack')}
 
 def full(rel):
     """A row's file: under textures/, unless the row gives a path from the repo root (the mod logo)."""
@@ -201,11 +199,11 @@ for k, v in sections.items():
 # The Colossus is drawn as one whole model (the Mech's at scale 5); its sections are
 # items that show or hide parts of it, so they need icons but no models of their own.
 whole = {
-    'colossus_torso': 'huge robot torso, thick rust-red plating, brass trims, a big glowing cyan core window',
-    'colossus_pelvis': 'huge robot hip block, rust-red plating with heavy brass joints',
-    'colossus_head': 'huge robot head with a wide visor slit glowing cyan and sensor lenses on top',
-    'colossus_hand': 'huge robot hand, thick rust-red fingers with a tool socket in the palm',
-    'colossus_back_frame': 'heavy robot back frame, a rust-red rack with two cargo pods and a thruster bell',
+    'colossus_torso': 'the house of a walking excavator: andesite plate under a brass roof, a cyan core window, a brass slewing ring below',
+    'colossus_pelvis': 'the undercarriage of a walking excavator: a brass slewing ring over an andesite block with two brass hip joints',
+    'colossus_head': 'the cab of a walking excavator: a brass box with two tall cyan windows and two amber lamps on its roof',
+    'colossus_hand': 'the drum cutter of a walking excavator: an iron drum with steel teeth on an andesite wrist',
+    'colossus_back_frame': 'the engine of a walking excavator: an andesite block with louvres and two copper stacks',
 }
 for k, v in whole.items():
     item(G, k, v + ' (item icon of a body part)',
@@ -672,7 +670,7 @@ whole_models = {
     'entity/helper_drone': ('the helper drone: a small courier with four ducted fans, a brass cradle, a two-finger claw and a tank', 'In use (the Helper Drone).'),
     'entity/mass_driver': ('an electromagnetic launcher on a stepped andesite pad: a barrel of copper coils between square brass collars, an iron breech in two yokes, lattice towers, cranes and dishes', "In use: the launch complex's Mass Driver."),
     'entity/station': ('a ring station: an andesite hub under a copper dome, three rings with lit windows and brass rails, glass sun wings, three pairs of curved docking arms', 'Only on holo-displays, by its id.'),
-    'entity/mech_suit': ("humanoid mech suit, the owner's re-rig, worn by the Mech until the knight", 'In use (the Colossus body).'),
+    'entity/colossus': ('the Colossus: a walking excavator of 9 blocks, a glazed cab on a slewing house, two copper stacks, a drum cutter and a clamshell grab, in andesite, iron and brass', 'In use (the Colossus). Made by the model kit.'),
     'entity/drone_gyroscope_mk1': ("the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm",
                                    "In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity."),
     'entity/drone_gyroscope_mk2': ("the Drone's body, clean: the same gyroscope in andesite, iron, brass and copper",

@@ -3,7 +3,7 @@
 
     python3 tools/art/anim_slice.py FILE.animation.json SOURCE NEW [options]
 
-SOURCE is the animation to start from (its full id, e.g. animation.void_reclaimer.mech_suit.swing_tool, or just the last part);
+SOURCE is the animation to start from (its full id, e.g. animation.void_reclaimer.knight_mk1.swing, or just the last part);
 NEW is the name of the result (same prefix is added when it has no dots). The result is written into the same file unless --into
 names another. Options, applied in this order:
   --start S --end E     keep only seconds S to E (keys at the edges are interpolated), time restarts at 0
