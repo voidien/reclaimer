@@ -51,7 +51,9 @@ final class BodyStage {
         graphics.enableScissor(left, top, right, bottom);
         BodyRenderer.setExplode(camera.explode());
         BodyRenderer.setPosed(true);
+        BodyRenderer.setModulesMoveOnScreen(true);
         InventoryScreen.renderEntityInInventory(graphics, (left + right) / 2f, (top + bottom) / 2f, pixelsPerBlock, shift, pose, turn, player);
+        BodyRenderer.setModulesMoveOnScreen(false);
         BodyRenderer.setPosed(false);
         BodyRenderer.setExplode(0f);
         graphics.disableScissor();
