@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
-"""Makes the hull plate textures from the picked takes of the hull art run (2026-12-22) and the colour ramps below.
+"""Makes the hull plate textures, drawn from nothing: looks.py has the plates' painters, this file their metals and every smaller piece.
 
     python3 tools/art/plates/make_plates.py            # writes the textures
     python3 tools/art/plates/make_plates.py --check    # says whether the files are what this makes (exit 1 if not)
     python3 tools/art/plates/make_plates.py --sheet OUT.png   # one picture of them all, five times their size, to look at
     python3 tools/art/plates/make_plates.py --sheets OUT.png  # the same of the joined sheets (NAME_sheet.png), each twice across
 
-A take (`takes/NAME.png`) is six 16 x 16 faces under each other, as they were drawn: north, east, south, west, up, down. Only its light
-and dark is used: each texel's brightness picks a place along a ramp, so another look is another ramp here and one run of this script.
-Three of the paints have no take: looks.py draws them.
+Another look of a plate is another ramp here and one run of this script.
 """
 import os
 import sys
@@ -21,7 +19,6 @@ import looks  # noqa: E402
 from pngutil import png_read, png_write  # noqa: E402
 
 BLOCKS = os.path.join(ROOT, 'src/main/resources/assets/void_reclaimer/textures/block')
-FACES = ('north', 'east', 'south', 'west', 'up', 'down')
 
 # Six steps a metal, dark to light. The first five are the model kit's (tools/art/models/kit/kit.js, RAMP); the paints are ours here.
 RAMPS = {
@@ -38,24 +35,19 @@ RAMPS = {
 }
 RAMPS = {k: [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in v.split()] for k, v in RAMPS.items()}
 
-# The texture: (the take, its ramp, where on the ramp its darkest and lightest texels go).
+
+# The texture: (its painter in looks.py, its ramp, and how much lighter than the painter's own).
 PLATES = {
-    'light_alloy_plating': ('light', 'metallic', .9, 4.2),
-    'hull_plating': ('plate', 'andesite', .4, 4.3),
-    'armored_plating': ('armored', 'iron', .6, 5),
-    'plum_hull_plating': ('plate', 'plum', .4, 4.3),
-    'cyan_hull_plating': ('plate', 'teal', .4, 4.3),
-    'pale_hull_plating': ('plate', 'white', .3, 4.4),
-    'dark_hull_plating': ('plate', 'black', .4, 4.6),
-    'hazard_plating': ('plate', 'yellow', .4, 4.4),
-}
-# A Hull Plate with a part of another take set into it: (the take, its face, its ramps, the part's columns and rows).
-INLAID = {
-    'wired_hull_plate': ('wired', 'north', ('iron', 'andesite', 'copper', 'cyan'), range(16), range(5, 10)),
-    'wired_hull_plate_end': ('wired', 'up', ('iron', 'andesite', 'copper', 'cyan'), range(4, 12), range(4, 12)),
+    'light_alloy_plating': (looks.alloy, 'metallic'),
+    'hull_plating': (looks.plate, 'andesite'),
+    'armored_plating': (looks.armour, 'iron'),
+    'plum_hull_plating': (looks.plate, 'plum'),
+    'cyan_hull_plating': (looks.plate, 'teal'),
+    'pale_hull_plating': (looks.plate, 'white'),
+    'dark_hull_plating': (looks.plate, 'black', .4),
+    'hazard_plating': (looks.plate, 'yellow'),
 }
 RAMPS['cyan'] = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in '#1A86A6 #2FC0E0 #5AD8F0 #8BE8F7 #C4F4FD #E6FBFF'.split()]
-STEPS = 14
 # Cover Frames, drawn here: a raised rim, a dark well and a brace across it, each in its grade's metal.
 FRAMES = {'light_cover_frame': 'metallic', 'cover_frame': 'andesite', 'armored_cover_frame': 'iron'}
 
@@ -84,46 +76,6 @@ CARVER = '''
 
 # Trims, drawn here: strips two texels wide along the four edges and through the middle, each where the block's six models have it (TrimLine).
 TRIMS = {'brass_trim_strip': 'brass', 'copper_trim_strip': 'copper'}
-# The sheets: 4 x 4 blocks of plate that repeat over a hull (client/render/JoinedPlateModel). A panel is (its first block across and down,
-# its width and height in blocks); the seams between the blocks of one panel are painted over, so the plates join into bigger ones.
-SHEET = 4
-BRICK = ((0, 0, 2, 1), (2, 0, 2, 1), (1, 1, 2, 1), (3, 1, 2, 1), (0, 2, 2, 1), (2, 2, 2, 1), (1, 3, 2, 1), (3, 3, 2, 1))
-PANELS = {
-    'light': ((0, 0, 3, 1), (3, 0, 1, 1), (0, 1, 1, 1), (1, 1, 3, 1), (0, 2, 2, 1), (2, 2, 2, 1), (0, 3, 1, 1), (1, 3, 3, 1)),
-    'plate': BRICK,
-    'armored': ((0, 0, 2, 2), (2, 0, 2, 2), (1, 2, 2, 2), (3, 2, 2, 2)),
-}
-
-
-def take(name):
-    with open(os.path.join(HERE, 'takes', name + '.png'), 'rb') as f:
-        px = png_read(f.read())
-    return {face: px[16 * i:16 * i + 16] for i, face in enumerate(FACES)}
-
-
-def light(p):
-    return .3 * p[0] + .59 * p[1] + .11 * p[2]
-
-
-def shade(px, ramp, lo, hi):
-    """The picture's light and dark in one metal: from the darkest fiftieth to the lightest, along the ramp in STEPS steps."""
-    order = sorted(light(p) for row in px for p in row)
-    a, b = order[len(order) // 50], order[-len(order) // 50]
-
-    def one(p):
-        t = round(min(1, max(0, (light(p) - a) / max(1, b - a))) * STEPS) / STEPS
-        v = lo + (hi - lo) * t
-        k = min(4, int(v))
-        return tuple(round(ramp[k][c] * (1 - v + k) + ramp[k + 1][c] * (v - k)) for c in range(3)) + (255,)
-    return [[one(p) for p in row] for row in px]
-
-
-def cut(px, ramps):
-    """The picture in our own metals, its hues kept: each texel takes the nearest colour of the ramps."""
-    colours = [c for r in ramps for c in RAMPS[r]]
-    return [[min(colours, key=lambda c: 3 * (c[0] - p[0]) ** 2 + 4 * (c[1] - p[1]) ** 2 + 2 * (c[2] - p[2]) ** 2) + (255,)
-             for p in row] for row in px]
-
 
 def copper_band(px, y):
     """Armored plate's mark: a copper strip three texels high, light on top."""
@@ -136,54 +88,47 @@ def stripes(px, plain):
     return [[px[y][x] if (x + y) % 16 < 8 else plain[y][x] for x in range(len(px[0]))] for y in range(len(px))]
 
 
-def level(px):
-    """The face without its slow fade from one edge to the other, which would show as a step where two blocks of a panel meet."""
-    inner = range(3, 13)
-    mid = sum(inner) / len(inner)
-    spread = sum((i - mid) ** 2 for i in inner) * len(inner)
-    across = sum((x - mid) * light(px[y][x]) for y in inner for x in inner) / spread
-    down = sum((y - mid) * light(px[y][x]) for y in inner for x in inner) / spread
-    return [[tuple(c - across * (x - mid) - down * (y - mid) for c in p[:3]) for x, p in enumerate(row)] for y, row in enumerate(px)]
-
-
-def sheet(faces, panels):
-    """A sheet of 4 x 4 blocks: a seam inside a panel is painted over with the plate beside it, mirrored, so its blotches run on."""
-    size, n = 16 * SHEET, 0
-    out = [[None] * size for _ in range(size)]
-    for bx, by, w, h in panels:
-        for y in range(h):
-            for x in range(w):
-                q = [list(row) for row in faces[n % len(faces)]]
-                n += 1
-                for row in q:
-                    if x > 0:
-                        row[0:5] = row[5:10][::-1]
-                    if x < w - 1:
-                        row[11:16] = row[6:11][::-1]
-                if y > 0:
-                    q[0:5] = [list(row) for row in q[5:10][::-1]]
-                if y < h - 1:
-                    q[11:16] = [list(row) for row in q[6:11][::-1]]
-                left, top = (bx + x) % SHEET * 16, (by + y) % SHEET * 16
-                for i in range(16):
-                    out[top + i][left:left + 16] = q[i]
-    return out
+def plate(name, alone):
+    """One plate's picture: the face of a block alone, or the sheet of 4 x 4 blocks that repeats over a hull (client/render/JoinedPlateModel)."""
+    painter, ramp, *lift = PLATES[name]
+    px = painter(RAMPS[ramp], alone, *lift)
+    if name == 'armored_plating':
+        for y in (7,) if alone else (15, 47):
+            copper_band(px, y)
+    if name == 'hazard_plating':
+        px = stripes(px, painter(RAMPS['black'], alone, .4))
+    return px
 
 
 def sheets():
-    """Each plate's sheet, from the four sides of its take, so no two blocks beside each other are the same."""
-    out = {}
-    for name, (of, ramp, lo, hi) in PLATES.items():
-        sides = [level(take(of)[side]) for side in FACES[:4]]
-        px = sheet([shade(q, RAMPS[ramp], lo, hi) for q in sides], PANELS[of])
-        if name == 'armored_plating':
-            copper_band(px, 15)
-            copper_band(px, 47)
-        if name == 'hazard_plating':
-            px = stripes(px, sheet([shade(q, RAMPS['black'], .4, 4.6) for q in sides], PANELS[of]))
-        out[name + '_sheet'] = px
+    out = {name + '_sheet': plate(name, False) for name in PLATES}
     out.update({name + '_sheet': paint(False) for name, paint in looks.PAINTS.items()})
     return out
+
+
+def wired(px):
+    """The Wired Hull Plate's side: a glowing cable in a channel across the middle, a copper clip on it every eight texels."""
+    iron, steel, cyan, copper = (RAMPS[r] for r in ('iron', 'andesite', 'cyan', 'copper'))
+    px = [list(row) for row in px]
+    for x in range(16):
+        clip = x % 8 in (3, 4)
+        for y, c in ((5, iron[1]), (6, iron[3]), (7, copper[4 if x % 8 == 3 else 3] if clip else cyan[2]), (8, copper[2 if x % 8 == 3 else 1] if clip else cyan[0]),
+                     (9, iron[2]), (10, steel[4])):
+            px[y][x] = c + (255,)
+    return px
+
+
+def wired_end(px):
+    """Its top and foot: a round socket, a dark collar lit at its lower right, a copper ring and the cable's end in it."""
+    iron, steel, cyan, copper = (RAMPS[r] for r in ('iron', 'andesite', 'cyan', 'copper'))
+    px = [list(row) for row in px]
+    for y in range(3, 13):
+        for x in range(3, 13):
+            far, low = (x - 7.5) ** 2 + (y - 7.5) ** 2, x + y > 15
+            if far < 21:
+                px[y][x] = (cyan[2 if x + y < 15 else 1] if far < 1 else copper[3 if low else 4] if far < 5 else iron[0] if far < 9 else iron[3 if low else 1] if far < 15
+                            else steel[4 if low else 1]) + (255,)
+    return px
 
 
 def frame(ramp):
@@ -300,7 +245,7 @@ def trim_icon(ramp):
 
 
 def drawn():
-    """The block textures with no take behind them: drawn here from nothing."""
+    """The smaller pieces' block textures, and the three paints with metals of their own."""
     out = {name: frame(RAMPS[ramp]) for name, ramp in FRAMES.items()}
     out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
     out.update(engine_housing=housing(), engine_housing_end=housing_end())
@@ -316,21 +261,8 @@ def icons():
 
 
 def pictures():
-    out = {}
-    for name, (of, ramp, lo, hi) in PLATES.items():
-        face = take(of)['north']
-        px = shade(face, RAMPS[ramp], lo, hi)
-        if name == 'armored_plating':
-            copper_band(px, 7)
-        if name == 'hazard_plating':
-            px = stripes(px, shade(face, RAMPS['black'], .4, 4.6))
-        out[name] = px
-    for name, (of, face, ramps, columns, rows) in INLAID.items():
-        px, part = [list(row) for row in out['hull_plating']], cut(take(of)[face], ramps)
-        for y in rows:
-            for x in columns:
-                px[y][x] = part[y][x]
-        out[name] = px
+    out = {name: plate(name, True) for name in PLATES}
+    out.update(wired_hull_plate=wired(out['hull_plating']), wired_hull_plate_end=wired_end(out['hull_plating']))
     out.update(drawn())
     return out
 

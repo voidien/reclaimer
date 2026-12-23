@@ -23,18 +23,15 @@ OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sp
              'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
              'entity/mass_driver.png', 'entity/mech_suit.png'}
 
-# Takes of an RD run drawn again in our own colours by tools/art/plates/make_plates.py: run it, never edit or promote over them.
-from plates.make_plates import INLAID, PLATES
-PLATE_ART = {'block/%s.png' % name for name in [*PLATES, *INLAID, *(name + '_sheet' for name in PLATES)]}
 # Drawn in code, with no art run behind it: change the script, never the picture.
 sys.path.insert(0, os.path.join('tools', 'art', 'faces'))
 from make_faces import FACES  # noqa: E402
 from make_icons import DUSTS, ICONS  # noqa: E402
-from plates.make_plates import drawn, icons  # noqa: E402
+from plates.make_plates import PLATES, icons, pictures  # noqa: E402
 from plates.looks import PAINTS  # noqa: E402
-CODE_ART = {'block/%s.png' % name for name in (*FACES, *drawn())} | {'item/%s.png' % name for name in (*ICONS, *icons())}
+CODE_ART = {'block/%s.png' % name for name in (*FACES, *pictures())} | {'item/%s.png' % name for name in (*ICONS, *icons())}
 CODE_ART |= {'gui/sprites/hud/%s.png' % name for name in DUSTS}
-CODE_ART |= {'block/%s_sheet.png' % name for name in PAINTS}
+CODE_ART |= {'block/%s_sheet.png' % name for name in (*PLATES, *PAINTS)}
 # Drawn once by a script that was not kept, and good as they are.
 CODE_ART |= {'gui/sprites/kit/thin_panel.png', 'gui/sprites/icon/ai_core.png', 'holo/panel.png', 'holo/glow.png',
              'entity/body/running_lights.png', 'entity/body/running_lights_accent.png'}
@@ -57,8 +54,6 @@ def size_of(rel):
     return '%dx%d' % struct.unpack('>II', d[16:24])
 
 def status(rel):
-    if rel in PLATE_ART:
-        return 'RD art (plate script)'
     if rel in CODE_ART:
         return 'made in code'
     if rel in promoted:

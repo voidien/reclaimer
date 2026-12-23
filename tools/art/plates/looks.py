@@ -1,5 +1,6 @@
-"""Three hull paints drawn from nothing, after the looks the owner liked in the style test of 2026-12-22 (Working steel, Worn freighter,
-Brass age). make_plates.py writes them: each a 16 x 16 face for a block alone and a sheet of 4 x 4 blocks for joined plates.
+"""The hull plates' painters. make_plates.py writes what they draw: each a 16 x 16 face for a block alone and a sheet of 4 x 4 blocks for
+joined plates. Three are the paints after the looks the owner liked in the style test of 2026-12-22 (Working steel, Worn freighter, Brass
+age), with metals of their own; alloy, plate and armour draw every other plate, in the metal they are given (make_plates.py, RAMPS).
 
 A picture is made of light: every texel names a metal of its look and a place along that metal's six steps, and only the last step turns
 it into a colour.
@@ -40,8 +41,8 @@ def noise(u, v, cell, size, seed):
 
 
 class Picture:
-    def __init__(self, look, size, light):
-        self.look, self.size = look, size
+    def __init__(self, metals, size, light):
+        self.metals, self.size = metals, size
         self.texels = [[['s', light] for _ in range(size)] for _ in range(size)]
 
     def at(self, u, v):
@@ -82,7 +83,7 @@ class Picture:
 
     def rows(self):
         def colour(metal, light):
-            ramp = METALS[self.look][metal]
+            ramp = self.metals[metal]
             v = min(5, max(0, round(light * STEPS) / STEPS))
             k = min(4, int(v))
             return tuple(round(ramp[k][c] + (ramp[k + 1][c] - ramp[k][c]) * (v - k)) for c in range(3)) + (255,)
@@ -95,7 +96,7 @@ def panels(of):
 
 def steel(alone):
     """A shipyard's: broad plain steel, a crisp bevel, a bolt near each corner and one line of yellow marks."""
-    p = Picture('steel', 16 if alone else 64, 2.9)
+    p = Picture(METALS['steel'], 16 if alone else 64, 2.9)
     for _, u, v, w, h in panels(ALONE if alone else WIDE):
         p.seam(u, v, w, h, 's', .6)
         p.bevel(u + 1, v + 1, w - 1, h - 1, 0, 1.6, -1.1)
@@ -119,7 +120,7 @@ def steel(alone):
 
 def freighter(alone):
     """A hauler forty years in service: olive paint, odd patches, stains under the bolts, and rust where the paint has gone."""
-    p = Picture('freighter', 16 if alone else 64, 2.6)
+    p = Picture(METALS['freighter'], 16 if alone else 64, 2.6)
     for n, u, v, w, h in panels(ALONE if alone else MIXED):
         metal, light = {3: ('c', 2.2), 6: ('d', 3.6)}.get(n, ('s', 2.6 + (0, .4, -.4, 0, .3, -.2, 0, .3)[n]))
         for y in range(h):
@@ -150,7 +151,7 @@ def freighter(alone):
 
 def brass(alone):
     """Create's workshop turned all the way up: bronze plate in courses, with rows of bright rivets."""
-    p = Picture('brass', 16 if alone else 64, 2.3)
+    p = Picture(METALS['brass'], 16 if alone else 64, 2.3)
     for n, u, v, w, h in panels(ALONE if alone else BRICK):
         for y in range(h):
             for x in range(w):
@@ -163,6 +164,74 @@ def brass(alone):
                 p.put(u + x, v + y + 1, 'd', 1.8)
     p.blotch(.55, 9, 4, 's')
     p.grain(.25, 6)
+    return p.rows()
+
+
+LONG = ((0, 0, 3, 1), (3, 0, 1, 1), (0, 1, 1, 1), (1, 1, 3, 1), (0, 2, 2, 1), (2, 2, 2, 1), (0, 3, 1, 1), (1, 3, 3, 1))
+SQUARE = ((0, 0, 2, 2), (2, 0, 2, 2), (1, 2, 2, 2), (3, 2, 2, 2))
+
+
+def bolt(p, u, v, lit, dark):
+    """A round head, lit from the top left, with its shadow on the plate."""
+    p.put(u, v, 's', lit)
+    p.add(u + 1, v, dark * .5)
+    p.add(u, v + 1, dark * .5)
+    p.add(u + 1, v + 1, dark)
+
+
+def alloy(ramp, alone):
+    """Light Alloy: thin skin, smooth and pale, in long sheets with a fine sheen and flush rivets along the ends."""
+    p = Picture({'s': ramp}, 16 if alone else 64, 3.5)
+    for n, u, v, w, h in panels(ALONE if alone else LONG):
+        for y in range(h):
+            for x in range(w):
+                p.add(u + x, v + y, (0, .3, .22, -.12, -.2, .15, .28, -.05)[n] + .3 - .045 * y)
+        p.seam(u, v, w, h, 's', 1.3)
+        p.bevel(u + 1, v + 1, w - 1, h - 1, 0, .8, -.55)
+        for y in (4, h - 5):
+            for x in (3, w - 3):
+                p.add(u + x, v + y, -.75)
+                p.add(u + x, v + y + 1, .3)
+    p.blotch(.14, 16, 3, 's')
+    return p.rows()
+
+
+def plate(ramp, alone, lift=0):
+    """The Hull Plate and its paints: brick courses with a crisp bevel, a bolt in each corner, and soft wear that gathers at the lower edge."""
+    p = Picture({'s': ramp}, 16 if alone else 64, 2.75 + lift)
+    for n, u, v, w, h in panels(ALONE if alone else BRICK):
+        for y in range(h):
+            for x in range(w):
+                p.add(u + x, v + y, (0, -.22, .2, -.1, .14, -.18, .08, -.05)[n] - (.3 if y > h - 5 else 0) * noise(u + x, v + y, 4, p.size, 11) * 2)
+        p.seam(u, v, w, h, 's', .35)
+        p.bevel(u + 1, v + 1, w - 1, h - 1, 0, 1.35, -1)
+        p.bevel(u + 1, v + 1, w - 1, h - 1, 1, .3, -.3)
+        for x in (4, w - 4):
+            for y in (4, h - 4):
+                bolt(p, u + x, v + y, 4.4, -1.1)
+    p.blotch(.3, 13, 4, 's')
+    p.blotch(.18, 4, 7, 's')
+    return p.rows()
+
+
+def armour(ramp, alone):
+    """The Armored Plate: thick dark iron with a wide chamfer, a second step inside it and big studs."""
+    p = Picture({'s': ramp}, 16 if alone else 64, 2.3)
+    for _, u, v, w, h in panels(ALONE if alone else SQUARE):
+        p.seam(u, v, w, h, 's', .2)
+        p.bevel(u + 1, v + 1, w - 1, h - 1, 0, 2.2, -1.4)
+        p.bevel(u + 1, v + 1, w - 1, h - 1, 1, 1.3, -.9)
+        if w > 16:
+            p.bevel(u + 1, v + 1, w - 1, h - 1, 5, -1, .9)
+        for x in (4, w - 5) if w < 17 else (8, w - 9):
+            for y in (4, h - 5) if w < 17 else (8, h - 9):
+                for i, j, light in ((0, 0, 5), (1, 0, 3.8), (0, 1, 3.8), (1, 1, 2)):
+                    p.put(u + x + i, v + y + j, 's', light)
+                p.add(u + x + 2, v + y + 1, -1)
+                p.add(u + x + 1, v + y + 2, -1)
+                p.add(u + x + 2, v + y + 2, -1)
+    p.blotch(.35, 11, 5, 's')
+    p.grain(.16, 6)
     return p.rows()
 
 
