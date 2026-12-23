@@ -10,6 +10,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.flight.FlightInput;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.api.KeptItemsGameTests;
 import com.voidreclaimer.hull.CarvedBlock;
 import com.voidreclaimer.hull.CarvedBlockEntity;
 import com.voidreclaimer.hull.Carving;
@@ -21,10 +22,13 @@ import java.util.List;
 import java.util.function.IntPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -314,6 +318,65 @@ public class CarvedBlockGameTests {
             }
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
             level.setBlock(bearing, Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /** What a contraption can't set down where it stops, as at bedrock (it breaks any other block to make room), drops with what it held, once: a carved block's pieces, a frame's cover, also one it can't read. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void whatABearingHasNoRoomForDropsWhole(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_889_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos bearing = pos.below();
+            BlockState frame = ModBlocks.COVER_FRAMES.values().iterator().next().block().get().defaultBlockState();
+            Carving carving = stoneAndALog();
+            ItemStack named = new ItemStack(Items.STONE);
+            named.set(DataComponents.CUSTOM_NAME, Component.literal("keepsake"));
+            for (String what : new String[] {"a carved block", "a covered frame", "a frame whose cover left its item", "a frame with a gone mod's cover"}) {
+                level.setBlock(bearing, AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
+                if (what.equals("a carved block")) {
+                    put(level, pos, carving);
+                } else {
+                    level.setBlock(pos, frame, 3);
+                    CompoundTag cover = new CompoundTag();
+                    cover.put("state", NbtUtils.writeBlockState(Blocks.STONE.defaultBlockState()));
+                    cover.put("item", named.save(level.registryAccess()));
+                    if (what.startsWith("a frame")) {
+                        cover.getCompound("state").putString("Name", "gone_mod:marble");
+                    }
+                    if (what.endsWith("mod's cover")) {
+                        cover.put("item", KeptItemsGameTests.gone("gone_mod:marble"));
+                    }
+                    CompoundTag saved = new CompoundTag();
+                    saved.put("cover", cover);
+                    level.getBlockEntity(pos).loadWithComponents(saved, level.registryAccess());
+                }
+                BearingContraption contraption = new BearingContraption(false, Direction.UP);
+                try {
+                    helper.assertTrue(contraption.assemble(level, bearing), "the bearing took nothing up");
+                } catch (AssemblyException e) {
+                    helper.fail("the bearing could not take it up: " + e.getMessage());
+                }
+                contraption.removeBlocksFromWorld(level, BlockPos.ZERO);
+                contraption.getStorage().initialize();
+                helper.assertTrue(dropped(level, pos).isEmpty(), what + " dropped " + dropped(level, pos) + " as it was taken up");
+                level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), 3);
+                contraption.addBlocksToWorld(level, new StructureTransform(contraption.anchor, Direction.Axis.Y, Rotation.NONE, Mirror.NONE));
+                helper.assertTrue(level.getBlockState(pos).is(Blocks.BEDROCK), what + " took the place of the bedrock");
+                List<ItemStack> fell = dropped(level, pos).stream().map(ItemEntity::getItem).toList();
+                switch (what) {
+                    case "a carved block" -> helper.assertTrue(fell.size() == 1 && fell.get(0).getCount() == 1 && carving.equals(fell.get(0).get(ModDataComponents.CARVING.get())),
+                            what + " dropped as " + fell);
+                    case "a covered frame", "a frame whose cover left its item" -> helper.assertTrue(fell.size() == 2 && fell.stream().filter(s -> ItemStack.matches(s, named)).count() == 1
+                            && fell.stream().filter(s -> s.is(frame.getBlock().asItem()) && s.getCount() == 1).count() == 1, what + " dropped as " + fell);
+                    default -> helper.assertTrue(fell.size() == 1 && fell.get(0).is(frame.getBlock().asItem())
+                            && fell.get(0).has(ModDataComponents.KEPT_UNREAD.get()), what + " dropped as " + fell);
+                }
+                dropped(level, pos).forEach(Entity::discard);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(bearing, Blocks.AIR.defaultBlockState(), 3);
+            }
             helper.succeed();
         });
     }
