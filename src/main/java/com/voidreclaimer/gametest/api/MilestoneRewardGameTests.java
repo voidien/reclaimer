@@ -100,9 +100,9 @@ public final class MilestoneRewardGameTests {
         }
     }
 
-    /** A save whose milestone was reached before it gave anything: the log-in gives it. */
+    /** A save whose milestone was reached before it gave anything gets nothing at a log-in, and the reward when it is reached again. */
     @GameTest(template = "empty")
-    public static void aLogInGivesWhatAnEarlierMilestoneOwes(GameTestHelper helper) {
+    public static void aMilestoneReachedBeforeItsRewardGivesNone(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_689_500.5, 80, 100.5);
         try {
             player.getInventory().clearContent();
@@ -110,8 +110,46 @@ public final class MilestoneRewardGameTests {
             String before = count(player.getInventory().items, BOX);
             player = TestPlayers.rejoin(helper, player);
             String after = count(player.getInventory().items, BOX);
-            helper.assertTrue(before.equals("0 shards, 0 schematics"), "before the log-in the player had " + before);
+            List<String> why = whyReward(player, REWARDED);
+            revoke(player, REWARDED);
+            Replicator.grant(player, REWARDED);
+            String again = count(player.getInventory().items, BOX);
+            helper.assertTrue(before.equals("0 shards, 0 schematics") && after.equals(before), "with an old save's milestone the player had " + before + ", after a log-in " + after);
+            helper.assertTrue(why.size() == 1 && why.get(0).contains(": not given, "), "the readout says " + why);
+            helper.assertTrue(again.equals("3 shards, 1 schematics"), "reached from now on it gave " + again);
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** What the packs could not give as a milestone was reached is saved as owed: a log-in gives it once they can, only while the milestone is held, and once. */
+    @GameTest(template = "empty")
+    public static void aLogInGivesWhatWasOwed(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_689_500.5, 80, 1000.5);
+        try {
+            player.getInventory().clearContent();
+            // As it is saved once the reward's loot table was missing: the table is there now.
+            var owes = new com.voidreclaimer.replicator.MilestoneRewards(List.of(), List.of(REWARDED.location()));
+            player.setData(ModAttachments.MILESTONE_REWARDS, owes);
+            player = TestPlayers.rejoin(helper, player);
+            String taken = count(player.getInventory().items, BOX);
+            Replicator.store(player, Replicator.data(player).withUnlocked(REWARDED));
+            List<String> why = whyReward(player, REWARDED);
+            player = TestPlayers.rejoin(helper, player);
+            String after = count(player.getInventory().items, BOX);
+            var had = player.getData(ModAttachments.MILESTONE_REWARDS);
+            player = TestPlayers.rejoin(helper, player);
+            String later = count(player.getInventory().items, BOX);
+            helper.assertTrue(taken.equals("0 shards, 0 schematics"), "a milestone taken away gave " + taken);
+            helper.assertTrue(why.size() == 1 && why.get(0).contains(": owed, "), "the readout says " + why);
             helper.assertTrue(after.equals("3 shards, 1 schematics"), "the log-in gave " + after);
+            helper.assertTrue(had.owed().isEmpty() && had.given().equals(List.of(REWARDED.location())), "saved after it: " + had);
+            helper.assertTrue(later.equals(after), "the next log-in left " + later);
+            var list = new net.minecraft.nbt.ListTag();
+            list.add(net.minecraft.nbt.StringTag.valueOf(REWARDED.location().toString()));
+            var old = com.voidreclaimer.replicator.MilestoneRewards.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, list).getOrThrow();
+            helper.assertTrue(old.given().equals(List.of(REWARDED.location())) && old.owed().isEmpty(), "a bare list is read as " + old);
             helper.succeed();
         } finally {
             TestPlayers.remove(player);
@@ -219,6 +257,8 @@ public final class MilestoneRewardGameTests {
                 List<ResourceLocation> given = player.getData(ModAttachments.MILESTONE_REWARDS).given();
                 helper.assertTrue(player.getInventory().isEmpty() && Replicator.data(player).buffer().isEmpty(), owed + " gave " + player.getInventory().items);
                 helper.assertTrue(!given.contains(id), owed + " counts as given: " + given);
+                List<ResourceLocation> owes = player.getData(ModAttachments.MILESTONE_REWARDS).owed();
+                helper.assertTrue(owes.contains(id), owed + " is not owed: " + owes);
             }
             Replicator.grant(player, REWARDED);
             helper.assertTrue(player.getData(ModAttachments.MILESTONE_REWARDS).given().equals(List.of(REWARDED.location())), "given is "

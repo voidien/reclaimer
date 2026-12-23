@@ -3140,7 +3140,7 @@ public final class ModCommands {
         com.voidreclaimer.replicator.MilestoneAdvancements.catchUp(player);
         if (grant) {
             // Its reward too, once a player: a pack author sees here what the milestone gives.
-            com.voidreclaimer.replicator.MilestoneRewards.catchUp(player);
+            com.voidreclaimer.replicator.MilestoneRewards.give(player, milestone);
         }
         source.sendSuccess(() -> Component.translatable(grant ? "commands.void_reclaimer.milestone.granted"
                 : "commands.void_reclaimer.milestone.revoked", Milestones.title(source.registryAccess(), milestone), player.getDisplayName()), true);
