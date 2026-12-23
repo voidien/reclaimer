@@ -25,7 +25,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Dust as a fluid (the owner's answers of 2026-12-21, rows n1221c-*): one fluid carrying its kind, 100 mB a dust; a Dust Tank both ways, a
  * Matter Extractor out only; a real Create pump moves it into a Create tank with its kind, and an open pipe end pours a bucket of it as one
- * pool of that kind and drains the pool back (n1221h-fluid-blocks-which).
+ * pool of that kind and drains the pool back (n1221h-fluid-blocks-which). The hose pulley's tests are {@link DustHoseGameTests}.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -132,66 +132,6 @@ public final class DustFluidGameTests {
                 helper.assertTrue(level.getBlockState(out).isAir(), "the drained pool left " + level.getBlockState(out));
             }).thenSucceed();
         });
-    }
-
-    /** Create's hose pulley knows a fluid by its block alone, so it would lose a pool's kind both ways: it lets no dust out and leaves a pool be. */
-    @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aHosePulleyNeitherPoursDustNorDrainsAPool(GameTestHelper helper) {
-        BlockPos dustPulley = AREA.offset(0, 0, 60);
-        BlockPos waterPulley = dustPulley.east(4);
-        BlockPos pool = dustPulley.below();
-        BlockPos water = waterPulley.below();
-        TestAreas.inLoadedArea(helper, dustPulley, 6, () -> {
-            ServerLevel level = TestPlayers.deepSpace(helper);
-            Runnable clear = () -> BlockPos.betweenClosed(dustPulley.offset(-2, -3, -2), waterPulley.offset(2, 1, 2))
-                    .forEach(at -> level.setBlock(at, Blocks.AIR.defaultBlockState(), 2));
-            clear.run();
-            // Each hose hangs one block down into a one-block stone cup.
-            for (BlockPos in : List.of(pool, water)) {
-                for (Direction side : Direction.values()) {
-                    if (side != Direction.UP) {
-                        level.setBlock(in.relative(side), Blocks.STONE.defaultBlockState(), 3);
-                    }
-                }
-            }
-            IFluidHandler dustHose = hosePulley(level, dustPulley);
-            IFluidHandler waterHose = hosePulley(level, waterPulley);
-            helper.assertTrue(waterHose.fill(new FluidStack(Fluids.WATER, 1000), IFluidHandler.FluidAction.SIMULATE) > 0, "a hose pulley over an empty cup takes no water");
-            int taken = dustHose.fill(DustFluid.stack(DustKinds.METALLIC, 10f), IFluidHandler.FluidAction.SIMULATE);
-            helper.assertTrue(taken == 0, "a hose pulley took " + taken + " mB of dust");
-            level.setBlock(water, Blocks.WATER.defaultBlockState(), 3);
-            com.voidreclaimer.dust.DustPour.pour(level, pool, DustFluid.stack(DustKinds.METALLIC, 10f), false);
-            helper.startSequence()
-                    // Its search runs over a few ticks: the pulley over water says when one has had time to find its block.
-                    .thenWaitUntil(() -> {
-                        FluidStack dust = dustHose.drain(1000, IFluidHandler.FluidAction.EXECUTE);
-                        helper.assertTrue(dust.isEmpty(), "a hose pulley drained " + dust.getAmount() + " mB of dust, kind " + DustFluid.kindOf(dust));
-                        helper.assertTrue(waterHose.drain(1000, IFluidHandler.FluidAction.EXECUTE).getAmount() == 1000, "the other hose pulley has drained no water yet");
-                    })
-                    .thenExecuteFor(20, () -> {
-                        FluidStack dust = dustHose.drain(1000, IFluidHandler.FluidAction.EXECUTE);
-                        helper.assertTrue(dust.isEmpty(), "a hose pulley drained " + dust.getAmount() + " mB of dust, kind " + DustFluid.kindOf(dust));
-                    })
-                    .thenExecute(() -> {
-                        helper.assertTrue(level.getBlockEntity(pool) instanceof com.voidreclaimer.dust.DustPoolBlockEntity left && DustKinds.METALLIC.equals(left.kind()),
-                                "under the hose pulley the pool is " + level.getBlockState(pool));
-                        clear.run();
-                    })
-                    .thenSucceed();
-        });
-    }
-
-    /** A Create hose pulley at {@code at} with its hose one block down, and what a pump at it fills and drains. */
-    private static IFluidHandler hosePulley(ServerLevel level, BlockPos at) {
-        level.setBlock(at, com.simibubi.create.AllBlocks.HOSE_PULLEY.getDefaultState(), 3);
-        var pulley = level.getBlockEntity(at);
-        net.minecraft.nbt.CompoundTag tag = pulley.saveWithoutMetadata(level.registryAccess());
-        net.minecraft.nbt.CompoundTag offset = tag.getCompound("Offset");
-        offset.putFloat("Value", 1f);
-        offset.putFloat("Target", 1f);
-        tag.put("Offset", offset);
-        pulley.loadWithComponents(tag, level.registryAccess());
-        return level.getCapability(Capabilities.FluidHandler.BLOCK, at, null);
     }
 
     /** A real pump carries a tank's dust into a Create Fluid Tank, kind and all; pumped at an open pipe end, one bucket comes out as a pool. */

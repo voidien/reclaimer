@@ -13,7 +13,7 @@ import net.minecraft.world.level.material.FluidState;
  * A bucket of dust poured into the world by an open Create pipe end (the owner's answer of 2026-12-21, n1221h-fluid-blocks-which: all
  * eight fluids get a world block, dust included): one still block, 10 dust of the kind its block entity keeps, drawn by the fluid renderer
  * in that kind's colour. It never spreads or falls, in deep space or on Earth (dust is a powder held where it was let out), and an open pipe
- * end facing it drains it back with its kind ({@link DustPour}). As water's block: no collision, no drop, anything placed replaces it. Dust
+ * end facing it or a hose pulley over it drains it back with its kind ({@link DustPour}, {@link DustHose}). As water's block: no collision, no drop, anything placed replaces it. Dust
  * has no bucket, so a bucket neither pours nor takes one.
  */
 public class DustPoolBlock extends BaseEntityBlock {

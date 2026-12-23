@@ -27,8 +27,8 @@ import net.neoforged.neoforge.registries.DeferredHolder;
  * Dust as a fluid (the owner's answers of 2026-12-21, rows {@code n1221c-*}): one fluid, {@code void_reclaimer:dust}, that carries its kind
  * as the {@code void_reclaimer:dust_kind} component, so Create's pipes, pumps and tanks move any kind, an addon's too, without a fluid each.
  * {@link #MB_PER_DUST} millibuckets are one dust ("a bucket is 10 dust"). It has no bucket. In the world it stands as a {@link DustPoolBlock}
- * (the owner's answer of 2026-12-21, n1221h-fluid-blocks-which), poured by an open Create pipe end a bucket at a time and drained back by
- * one, its kind kept by the pool's block entity ({@link DustPour}). It is a plain {@link Fluid}, not a flowing one: a pool never spreads or
+ * (the owner's answer of 2026-12-21, n1221h-fluid-blocks-which), poured by an open Create pipe end or a hose pulley a bucket at a time and
+ * drained back by one, its kind kept by the pool's block entity ({@link DustPour}, {@link DustHose}). It is a plain {@link Fluid}, not a flowing one: a pool never spreads or
  * falls, and Create's own pour, which takes only a flowing fluid, never sees it. A stack with no kind is no dust and is refused everywhere.
  */
 public final class DustFluid {
@@ -93,8 +93,8 @@ public final class DustFluid {
             return 8f / 9f;
         }
 
-        // No block of its own, though a pool stands in the world: whatever builds a block from the fluid alone (Create's hose pulley) would
-        // set down a pool with no kind, its dust lost, so it must find none and refuse. DustPour sets the pool, which knows the kind.
+        // No block of its own, though a pool stands in the world: whatever builds a block from the fluid alone would set down a pool with no
+        // kind, its dust lost, so it must find none and refuse. DustPour and DustHose set the pool, which knows the kind.
         @Override
         protected BlockState createLegacyBlock(FluidState state) {
             return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
