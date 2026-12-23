@@ -36,19 +36,20 @@ class KeyDefaultsTest {
             Map.entry("7", "key.hotbar.7"), Map.entry("8", "key.hotbar.8"), Map.entry("9", "key.hotbar.9"));
 
     /** Shares that are meant, each "first + second" in the order the test prints them, with why it is safe. */
-    private static final Map<String, String> KNOWN = Map.of(
-            "fly_roll_left + key.drop", "ClientFlightRoll makes vanilla's drop step aside while thrusters are on",
-            "fly_roll_right + key.inventory", "ClientFlightRoll makes vanilla's inventory key step aside while thrusters are on",
-            "roll_left + key.drop", "at the Helm Q rolls; ClientPilotController keeps vanilla's drop from firing there",
-            "roll_right + key.inventory", "at the Helm E rolls; ClientPilotController keeps vanilla's inventory key from firing there",
-            "helm_cameras + key.saveToolbarActivator", "vanilla's C only acts in creative together with a number key",
-            "toggle_rcs_lock + key.loadToolbarActivator", "vanilla's X only acts in creative together with a number key",
-            "toggle_thrusters + key.loadToolbarActivator", "vanilla's X only acts in creative together with a number key",
-            "toggle_parking_hold + key.socialInteractions", "vanilla's P opens a multiplayer screen; this mod is singleplayer",
-            "fly_free_look + nanite_range", "meant (n1118g-nanite-scroll): the Swarm's scroll runs first and takes the wheel from Free Look's"
-                    + " zoom; whether to keep Left Alt is the Running page's row n1119e-nanite-alt",
-            "free_look + nanite_range", "meant, as fly_free_look's: at the Helm the Swarm's scroll acts only with the Swarm active in"
-                    + " hand, and then takes the wheel first (n1119e-nanite-alt)");
+    private static final Map<String, String> KNOWN = Map.ofEntries(
+            Map.entry("fly_roll_left + key.drop", "ClientFlightRoll makes vanilla's drop step aside while thrusters are on"),
+            Map.entry("fly_roll_right + key.inventory", "ClientFlightRoll makes vanilla's inventory key step aside while thrusters are on"),
+            Map.entry("roll_left + key.drop", "at the Helm Q rolls; ClientPilotController keeps vanilla's drop from firing there"),
+            Map.entry("roll_right + key.inventory", "at the Helm E rolls; ClientPilotController keeps vanilla's inventory key from firing there"),
+            Map.entry("helm_cameras + key.saveToolbarActivator", "vanilla's C only acts in creative together with a number key"),
+            Map.entry("toggle_rcs_lock + key.loadToolbarActivator", "vanilla's X only acts in creative together with a number key"),
+            Map.entry("toggle_thrusters + key.loadToolbarActivator", "vanilla's X only acts in creative together with a number key"),
+            Map.entry("toggle_parking_hold + key.socialInteractions", "vanilla's P opens a multiplayer screen; this mod is singleplayer"),
+            Map.entry("fly_free_look + nanite_range", "meant (n1118g-nanite-scroll): the Swarm's scroll runs first and takes the wheel from Free Look's"
+                    + " zoom; whether to keep Left Alt is the Running page's row n1119e-nanite-alt"),
+            Map.entry("free_look + nanite_range", "meant, as fly_free_look's: at the Helm the Swarm's scroll acts only with the Swarm active in"
+                    + " hand, and then takes the wheel first (n1119e-nanite-alt)"),
+            Map.entry("module_wheel + shape_wheel", "the shape wheel opens only with a hull plate in hand, and never while the main hand is empty and a tool works from it"));
 
     private record Key(String name, String context, String modifier, String key) {}
 

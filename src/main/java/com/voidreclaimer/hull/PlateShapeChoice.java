@@ -30,6 +30,12 @@ public final class PlateShapeChoice {
         }
     }
 
+    /** This client's own choice; null for the whole block. */
+    @Nullable
+    public static PlateShape client() {
+        return client;
+    }
+
     /** This client's choice, set with the message that tells the server; null for the whole block, and when it leaves a world. */
     public static void setClient(@Nullable PlateShape shape) {
         client = shape;

@@ -1,0 +1,63 @@
+package com.voidreclaimer.client.screen;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.voidreclaimer.hull.PlateShape;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** The shape wheel's places: the mouse over a cell points at that cell's shape, and every shape has a cell that fits the smallest window. */
+class ShapeWheelScreenTest {
+    private static double[] middle(int place) {
+        double a = -Math.PI / 2 + place * Math.PI * 2 / ShapeWheelScreen.places();
+        return new double[] {Math.cos(a) * ShapeWheelScreen.RADIUS, Math.sin(a) * ShapeWheelScreen.RADIUS};
+    }
+
+    @Test
+    void theMouseOnACellPointsAtItsShape() {
+        for (int place = 0; place < ShapeWheelScreen.places(); place++) {
+            double[] at = middle(place);
+            assertEquals(place, ShapeWheelScreen.placeAt(at[0], at[1]), "the middle of cell " + place);
+            // Halfway in, and just short of the line to the next cell on both sides.
+            assertEquals(place, ShapeWheelScreen.placeAt(at[0] / 2, at[1] / 2), "halfway to cell " + place);
+            double edge = Math.PI / ShapeWheelScreen.places() * 0.98;
+            for (double turn : new double[] {edge, -edge}) {
+                assertEquals(place, ShapeWheelScreen.placeAt(at[0] * Math.cos(turn) - at[1] * Math.sin(turn), at[0] * Math.sin(turn) + at[1] * Math.cos(turn)),
+                        "cell " + place + ", turned by " + turn);
+            }
+        }
+        assertEquals(-1, ShapeWheelScreen.placeAt(3, -4), "the middle points at none");
+    }
+
+    @Test
+    void theWheelHoldsTheWholeBlockAndEveryShapeOnce() {
+        assertNull(ShapeWheelScreen.shapeAt(0), "the whole block is at the top");
+        Set<PlateShape> seen = new HashSet<>();
+        for (int place = 1; place < ShapeWheelScreen.places(); place++) {
+            seen.add(ShapeWheelScreen.shapeAt(place));
+        }
+        assertEquals(Set.of(PlateShape.values()), seen);
+    }
+
+    @Test
+    void theCellsDoNotOverlapAndFitTheSmallestWindow() {
+        assertTrue(2 * ShapeWheelScreen.RADIUS + ShapeWheelScreen.CELL <= 240, "the game's smallest window is 240 high");
+        for (int place = 0; place < ShapeWheelScreen.places(); place++) {
+            double[] a = middle(place);
+            double[] b = middle((place + 1) % ShapeWheelScreen.places());
+            assertTrue(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) >= ShapeWheelScreen.CELL, "cells " + place + " and the next overlap");
+        }
+    }
+
+    /** With the plates in the other hand and the main hand empty, a tool is in use: the shared key goes on opening the Module Wheel. */
+    @Test
+    void aPlateInTheOtherHandLeavesTheSharedKeyToTheTools() {
+        assertTrue(ShapeWheelScreen.comesFirst(false, true, true), "a plate in the main hand: no tool works");
+        assertTrue(!ShapeWheelScreen.comesFirst(true, true, true), "an empty main hand works a tool");
+        assertTrue(ShapeWheelScreen.comesFirst(true, false, true), "a body with no tools has no Module Wheel");
+        assertTrue(ShapeWheelScreen.comesFirst(true, true, false), "on a key of its own it always opens");
+    }
+}

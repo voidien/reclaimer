@@ -8,9 +8,11 @@ import com.voidreclaimer.hull.HullGrade;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.PlateShapeChoice;
 import com.voidreclaimer.hull.ShapedPlateBlock;
+import com.voidreclaimer.network.PlateShapePayload;
 import com.voidreclaimer.registry.ModBlocks;
 import dev.ryanhcode.sable.physics.config.block_properties.PhysicsBlockPropertyHelper;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -152,5 +154,81 @@ public class HullShapeGameTests {
     private static void check(GameTestHelper helper, BlockState from, String how, BlockState to, VoxelShape wanted) {
         VoxelShape got = to.getValue(ShapedPlateBlock.SHAPE).boxes(to.getValue(ShapedPlateBlock.FACING), to.getValue(ShapedPlateBlock.HALF));
         helper.assertTrue(!Shapes.joinIsNotEmpty(got, wanted, net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME), from + " " + how + " became " + to);
+    }
+
+    private static void ask(ServerPlayer player, PlateShape shape, BlockPos at) {
+        PlateShapePayload.take(player, new PlateShapePayload(Optional.ofNullable(shape),
+                Optional.of(new BlockHitResult(new Vec3(at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5), Direction.UP, at, false))));
+    }
+
+    /**
+     * The wheel gives a placed plate another shape for nothing, its wear kept: the shape it has already turns it, and the whole block is a shape
+     * too. The server refuses a plate out of reach, a hand without a plate, a player who may not build, a block that is no plate, and a shape
+     * that would close on a body.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theWheelReshapesAPlacedPlateForNothing(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_752_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ModBlocks.HullSet set = ModBlocks.HULL.get(HullGrade.ARMORED.name());
+            BlockState worn = set.block().get().defaultBlockState().setValue(BlockWearStage.STAGE, 1);
+            BlockPos far = at.offset(9, 0, 0);
+            BlockPos slab = at.above(2);
+            level.setBlock(at, worn, 3);
+            level.setBlock(far, worn, 3);
+            level.setBlock(slab, set.slab().get().defaultBlockState(), 3);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
+            try {
+                // Any plate in hand will do: the placed one keeps its own grade.
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get(), 5));
+                ask(player, PlateShape.SLOPE, at);
+                BlockState slope = level.getBlockState(at);
+                helper.assertTrue(slope.is(set.shaped().get()) && slope.getValue(ShapedPlateBlock.SHAPE) == PlateShape.SLOPE && slope.getValue(BlockWearStage.STAGE) == 1,
+                        "a worn armored plate asked to be a slope is " + slope);
+                ask(player, PlateShape.SLOPE, at);
+                helper.assertTrue(level.getBlockState(at).equals(ShapedPlateBlock.turned(slope)), "the shape it has should turn it: " + level.getBlockState(at));
+                ask(player, PlateShape.LOW_SLOPE, at);
+                BlockState low = level.getBlockState(at);
+                helper.assertTrue(low.getValue(ShapedPlateBlock.SHAPE) == PlateShape.LOW_SLOPE && low.getValue(ShapedPlateBlock.FACING) == ShapedPlateBlock.turned(slope).getValue(ShapedPlateBlock.FACING),
+                        "a low slope from a slope should lie the same way: " + low);
+                ask(player, null, at);
+                helper.assertTrue(level.getBlockState(at).equals(worn), "asked to be whole again it is " + level.getBlockState(at));
+                helper.assertTrue(player.getMainHandItem().getCount() == 5, "reshaping took or gave plates: " + player.getMainHandItem());
+
+                ask(player, PlateShape.SLOPE, far);
+                helper.assertTrue(level.getBlockState(far).equals(worn), "a plate out of reach was reshaped: " + level.getBlockState(far));
+                BlockState slabState = level.getBlockState(slab);
+                ask(player, PlateShape.SLOPE, slab);
+                helper.assertTrue(level.getBlockState(slab).equals(slabState), "a slab, half a plate, was reshaped: " + level.getBlockState(slab));
+                player.getAbilities().mayBuild = false;
+                ask(player, PlateShape.SLOPE, at);
+                helper.assertTrue(level.getBlockState(at).equals(worn), "a player who may not build reshaped a plate: " + level.getBlockState(at));
+                player.getAbilities().mayBuild = true;
+                ItemStack plates = player.getMainHandItem();
+                player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                ask(player, PlateShape.SLOPE, at);
+                helper.assertTrue(level.getBlockState(at).equals(worn), "a hand with no plate reshaped one: " + level.getBlockState(at));
+                player.setItemInHand(InteractionHand.MAIN_HAND, plates);
+
+                // A panel on the far side leaves room for the body, which the whole block would close on.
+                BlockState panel = set.shaped().get().defaultBlockState().setValue(ShapedPlateBlock.SHAPE, PlateShape.PANEL).setValue(ShapedPlateBlock.FACING, Direction.SOUTH);
+                level.setBlock(at, panel, 3);
+                player.moveTo(at.getX() + 0.5, at.getY() + 0.1, at.getZ() + 0.2, 0f, 0f);
+                ask(player, null, at);
+                helper.assertTrue(level.getBlockState(at).equals(panel), "a plate closed on a body: " + level.getBlockState(at));
+
+                PlateShapePayload.take(player, new PlateShapePayload(Optional.of(PlateShape.FIN), Optional.empty()));
+                helper.assertTrue(PlateShapeChoice.of(player) == PlateShape.FIN && level.getBlockState(at).equals(panel), "picking a shape for the next plates: "
+                        + PlateShapeChoice.of(player) + ", the plate aimed at " + level.getBlockState(at));
+            } finally {
+                PlateShapeChoice.set(player, null);
+                TestPlayers.remove(player);
+            }
+            level.removeBlock(at, false);
+            level.removeBlock(far, false);
+            level.removeBlock(slab, false);
+            helper.succeed();
+        });
     }
 }

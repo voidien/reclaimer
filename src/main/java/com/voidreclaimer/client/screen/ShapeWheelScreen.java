@@ -1,0 +1,218 @@
+package com.voidreclaimer.client.screen;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.voidreclaimer.ClientConfig;
+import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.hull.PlateItem;
+import com.voidreclaimer.hull.PlateShape;
+import com.voidreclaimer.hull.PlateShapeChoice;
+import com.voidreclaimer.hull.Reshape;
+import com.voidreclaimer.hull.ShapedPlateBlock;
+import com.voidreclaimer.network.PlateShapePayload;
+import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
+import java.util.Optional;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * The shape wheel (the owner's answer n1222b-q-pick, 2026-12-22): hold its key with a hull plate in hand, point at a shape and release (or click) to
+ * have the next plates go in as it. A right-click gives the shape to the placed plate the crosshair is on instead, and leaves the wheel open: on
+ * the shape that plate has, it turns it. Doesn't pause the game.
+ */
+public final class ShapeWheelScreen extends Screen {
+    /** From the middle to the middle of a cell; with the cells it fits the smallest window the game gives, 240 high. */
+    static final int RADIUS = 100;
+    static final int CELL = 26;
+    /** Nothing is pointed at within this of the middle, where the name and the large picture are. */
+    static final int DEAD_ZONE = 24;
+    /** The widest a line of words in the middle may be. */
+    private static final int INNER = 2 * (RADIUS - CELL / 2) - 16;
+
+    private final ModBlocks.HullSet plate;
+    /** Whether letting go of the key picks and closes; the look at it with no key held ({@code /vrphoto screen shape_wheel}) stays open. */
+    private final boolean untilRelease;
+    private int hovered = -1;
+    /** Whether this wheel was used on a placed plate: letting go of the key then closes it and picks nothing. */
+    private boolean reshaped;
+
+    public ShapeWheelScreen(ModBlocks.HullSet plate, boolean untilRelease) {
+        super(Component.translatable("screen.void_reclaimer.shape_wheel"));
+        this.plate = plate;
+        this.untilRelease = untilRelease;
+    }
+
+    /**
+     * Whether its key opens it for a player who holds a plate: on the Module Wheel's key it leaves the key to that wheel when the main hand is
+     * empty (the plate is in the other, as for the Nanite Swarm) and the body has tools to pick, for a tool works from an empty main hand.
+     */
+    public static boolean comesFirst(boolean mainHandEmpty, boolean hasTools, boolean sharedKey) {
+        return !sharedKey || !mainHandEmpty || !hasTools;
+    }
+
+    /** How many places the wheel has: the whole block, then every shape. */
+    static int places() {
+        return PlateShape.values().length + 1;
+    }
+
+    /** The shape at a place of the wheel, clockwise from the top; null for the first, the whole block. */
+    @Nullable
+    static PlateShape shapeAt(int place) {
+        return place == 0 ? null : PlateShape.values()[place - 1];
+    }
+
+    /** The place the mouse points at, by its way from the middle; -1 near the middle. */
+    static int placeAt(double dx, double dy) {
+        if (dx * dx + dy * dy <= DEAD_ZONE * DEAD_ZONE) {
+            return -1;
+        }
+        double each = Math.PI * 2 / places();
+        return Math.floorMod((int) Math.floor((Math.atan2(dy, dx) + Math.PI / 2 + each / 2) / each), places());
+    }
+
+    private static Component nameOf(@Nullable PlateShape shape) {
+        return Component.translatable(shape == null ? "plate_shape.void_reclaimer.whole" : shape.nameKey());
+    }
+
+    /** The placed plate under the crosshair, which a right-click reshapes; null when there is none in reach. */
+    @Nullable
+    private static BlockHitResult aimed(Minecraft mc) {
+        return mc.level != null && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                && Reshape.plate(mc.level.getBlockState(hit.getBlockPos())) != null ? hit : null;
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void tick() {
+        long started = FrameCost.start();
+        tickTimed();
+        FrameCost.end(FrameCost.SHAPE_WHEEL_SCREEN_TICK, started);
+    }
+
+    private void tickTimed() {
+        if (!untilRelease) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || PlateItem.held(mc.player) == null) {
+            onClose();
+            return;
+        }
+        InputConstants.Key key = ModKeyMappings.SHAPE_WHEEL.getKey();
+        if (key.getType() == InputConstants.Type.KEYSYM && !InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue())) {
+            if (!reshaped) {
+                choose();
+            }
+            onClose();
+        }
+    }
+
+    /** The shape pointed at becomes the one the next plates go in as, here and on the server. */
+    private void choose() {
+        if (hovered < 0) {
+            return;
+        }
+        PlateShape shape = shapeAt(hovered);
+        PlateShapeChoice.setClient(shape);
+        PacketDistributor.sendToServer(new PlateShapePayload(Optional.ofNullable(shape), Optional.empty()));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
+            BlockHitResult aim = aimed(Minecraft.getInstance());
+            if (aim != null && hovered >= 0) {
+                PacketDistributor.sendToServer(new PlateShapePayload(Optional.ofNullable(shapeAt(hovered)), Optional.of(aim)));
+                reshaped = true;
+            }
+            return true;
+        }
+        choose();
+        onClose();
+        return true;
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        long started = FrameCost.start();
+        renderTimed(graphics, mouseX, mouseY, partialTick);
+        FrameCost.end(FrameCost.SHAPE_WHEEL_SCREEN, started);
+    }
+
+    private void renderTimed(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.render(graphics, mouseX, mouseY, partialTick);
+        Minecraft mc = Minecraft.getInstance();
+        int cx = width / 2;
+        int cy = height / 2;
+        hovered = placeAt(mouseX - cx, mouseY - cy);
+        PlateShape chosen = mc.player == null ? null : PlateShapeChoice.of(mc.player);
+        for (int i = 0; i < places(); i++) {
+            double a = -Math.PI / 2 + i * Math.PI * 2 / places();
+            int x = cx + (int) Math.round(Math.cos(a) * RADIUS);
+            int y = cy + (int) Math.round(Math.sin(a) * RADIUS);
+            Kit.thin(graphics, x - CELL / 2, y - CELL / 2, x + CELL / 2, y + CELL / 2, ModuleWheelScreen.cellLook(shapeAt(i) == chosen, i == hovered),
+                    ClientConfig.SCREEN_OPACITY.get());
+            draw(graphics, shapeAt(i), x, y, 20);
+        }
+        // The middle: the shape pointed at, or the one picked, large, with its name over it and what a click does under it.
+        PlateShape shown = hovered >= 0 ? shapeAt(hovered) : chosen;
+        Component name = nameOf(shown);
+        Kit.label(graphics, font, name, cx - font.width(name) / 2, cy - 46, hovered >= 0 ? Kit.ACCENT : Kit.TEXT);
+        draw(graphics, shown, cx, cy - 6, 40);
+        BlockHitResult aim = aimed(mc);
+        if (aim != null) {
+            boolean same = Reshape.shape(mc.level.getBlockState(aim.getBlockPos())) == shown;
+            Component says = Component.translatable(same ? shown == null ? "screen.void_reclaimer.shape_wheel.placed_whole" : "screen.void_reclaimer.shape_wheel.turn"
+                    : "screen.void_reclaimer.shape_wheel.reshape");
+            List<FormattedCharSequence> lines = font.split(says, INNER);
+            for (int i = 0; i < lines.size(); i++) {
+                graphics.drawString(font, lines.get(i), cx - font.width(lines.get(i)) / 2, cy + 24 + i * (font.lineHeight + 1), Kit.TEXT);
+            }
+        }
+    }
+
+    /** The held plate in a shape (null for the whole block), {@code size} pixels, as an item's picture of a block is turned. */
+    private void draw(GuiGraphics graphics, @Nullable PlateShape shape, int x, int y, int size) {
+        BlockState state = shape == null ? plate.block().get().defaultBlockState()
+                : plate.shaped().get().defaultBlockState().setValue(ShapedPlateBlock.SHAPE, shape).setValue(ShapedPlateBlock.FACING, Direction.EAST);
+        PoseStack poses = graphics.pose();
+        poses.pushPose();
+        poses.translate(x, y, 100);
+        poses.scale(size, -size, size);
+        poses.mulPose(Axis.XP.rotationDegrees(30));
+        poses.mulPose(Axis.YP.rotationDegrees(135));
+        poses.scale(0.625f, 0.625f, 0.625f);
+        poses.translate(-0.5, -0.5, -0.5);
+        Lighting.setupFor3DItems();
+        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(state, poses, graphics.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                ModelData.EMPTY, null);
+        graphics.flush();
+        poses.popPose();
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // Keep the world visible, and the plate a right-click changes; no blur or dimming.
+    }
+}
