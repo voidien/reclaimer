@@ -87,6 +87,21 @@ final class DeckRide {
     }
 
     /**
+     * Has {@code hold}, a new hold in the world's frame, ride {@code deck} from its next tick, standing on it, as a body that stood where it
+     * now stands did when the deck was at {@code then}: {@code velocity} is its speed over the deck, which the deck's carry adds to. With it
+     * goes the tick of pull a standing body keeps, which presses it onto the deck: a player's move comes before that tick's pull, so without
+     * it the first move met no deck, and the body was off it and slid.
+     */
+    static void goOn(Hold hold, UUID deck, Pose3dc then, Vec3 velocity) {
+        hold.deck = deck;
+        hold.deckPose = new Pose3d(then);
+        hold.deckArrived = false;
+        hold.inherited = Vec3.ZERO;
+        hold.grounded = true;
+        hold.velocity = velocity.subtract(hold.exactUp.scale(hold.pull));
+    }
+
+    /**
      * Notes the deck a body held to the world's blocks stands on after its move ({@code under}, with its pose now, {@code underPose};
      * both null for none), for {@link #carry} at its next tick. One that left a deck into the air (a jump, a walk off its edge) keeps the
      * deck's last carry ({@link Hold#inherited}), as a body jumping off a moving deck does. One that came onto a deck, from the air, the

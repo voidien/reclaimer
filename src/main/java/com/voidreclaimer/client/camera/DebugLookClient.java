@@ -6,6 +6,7 @@ import com.voidreclaimer.debug.DebugLook;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.network.DebugLookPayload;
 import com.voidreclaimer.space.hold.AimLook;
+import com.voidreclaimer.ship.Ships;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
@@ -122,6 +123,12 @@ public final class DebugLookClient {
         return null;
     }
 
+    /** How far what {@code hit} landed on is from {@code eyes}: a hit aboard a ship is told in the ship's plot, millions of blocks off. */
+    private static double away(LocalPlayer player, HitResult hit, Vec3 eyes) {
+        Vec3 at = hit instanceof BlockHitResult block ? Ships.inWorld(player.level(), block.getBlockPos(), hit.getLocation()) : hit.getLocation();
+        return (at == null ? hit.getLocation() : at).distanceTo(eyes);
+    }
+
     /** The bare look: nothing turns. With nothing in reach it names the first block along the eyes' view within {@link ToolReach#FAR}. */
     private static void sayOnly(Minecraft mc, LocalPlayer player, Camera camera) {
         Vec3 from = camera.isDetached() ? player.getEyePosition() : camera.getPosition();
@@ -130,14 +137,14 @@ public final class DebugLookClient {
         double bodyReach = player.entityInteractionRange();
         double reach = mc.hitResult instanceof EntityHitResult ? bodyReach : player.blockInteractionRange();
         String on = pick(player, mc.hitResult);
-        double away = on == null ? 0 : mc.hitResult.getLocation().distanceTo(eyes);
+        double away = on == null ? 0 : away(player, mc.hitResult, eyes);
         String ahead = null;
         double aheadAway = 0;
         if (on == null) {
             BlockHitResult far = player.level().clip(new net.minecraft.world.level.ClipContext(eyes, eyes.add(player.getViewVector(1f).scale(ToolReach.FAR)),
                     net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, player));
             ahead = pick(player, far);
-            aheadAway = far.getLocation().distanceTo(eyes);
+            aheadAway = away(player, far, eyes);
         }
         String line = DebugLook.reportLine(from, player.getYRot(), player.getXRot(), on, away, reach, bodyReach, ahead, aheadAway);
         mc.gui.getChat().addMessage(Component.literal(line));

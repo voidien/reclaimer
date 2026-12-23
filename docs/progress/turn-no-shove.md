@@ -1,0 +1,12 @@
+## 2026-12-23: turning a ship no longer pushes it ahead (`turn-no-shove`)
+- At the Helm a full pitch opened the main engines about a sixth, so the ship crept ahead while its nose came up and the dampener fought it. The turn leaves them shut now, and the jets give it.
+- Two causes. An engine a hair off the middle was opened in proportion to its lever, which on a ship whose jets have short levers too was a sixth (known issue L86). And a pair of engines side by side has a long lever, but nearly all of it is for a yaw; the whole of it was counted. A thruster is now opened by its lever about the axis asked for, and under half the best one by the square (`ThrustAllocator.leverCount`).
+- Turns about two axes at once are worked out one axis at a time. Before, a pitch jet ten blocks out set the bar for a roll jet one block out, which got a fifth of its roll while the ship pitched; it gets 0.71 now, its fair part of the two.
+- An engine the keys opened is still held back in proportion where it turns the ship the wrong way: that is what keeps a ship straight whose engines miss its middle.
+- What changed in numbers: a thruster with half the lever that counts in full takes a quarter of a turn, not half; one with a sixth takes none, not a sixth. At half the best lever or more nothing changed.
+- The price: a ship with many engines and few jets turns slower where the engines helped from a short lever. In a model, four chemical engines a side one block off the middle with one jet cluster at each end lost a third of their yaw. And a short jet at one end that balanced a long one at the other opens less, so a pitch may push such a ship sideways a little more. A ship that turns only by its engines turns as before.
+- Closes the first half of known issue L86; the rest is `engines-only-pitch`.
+- Decided alone, on the owner's word to tune flight numbers freely this stretch: row `n1223e-da-turn-no-shove`.
+- Reviewer: two must-fix findings, both fixed in the branch (the engines held back, and two axes at once).
+- Tests: `ThrustAllocatorTest.aFullPitchLeavesMainEnginesNearTheMiddleShut`, `enginesOffTheMiddleAreHeldBackSoTheJetsKeepTheShipStraight`, `twoTurnsAskedAtOnceEachGetTheirJets`, and `aThrusterWithHalfTheBestLeverCountsInFull` with the new share. Seen to fail: 4 of 4 faults.
+- Client look: the scene ship at rest, pitched up, pitched down and yawed by a key held for two seconds: 90, 90 and 84 degrees a second, 0.00 blocks a second gained while turning and after, and no spin left once the key was up.

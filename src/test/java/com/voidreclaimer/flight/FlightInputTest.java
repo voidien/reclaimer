@@ -19,6 +19,15 @@ class FlightInputTest {
     }
 
     @Test
+    void theSneakAloneIsHeldAndPushesNowhere() {
+        FlightInput sneak = FlightInput.NONE.withSneakOnly();
+        assertTrue(sneak.down());
+        assertEquals(0, sneak.verticalAxis());
+        assertFalse(sneak.isThrusting(), "the dampener would let go of a body that only sneaks");
+        assertEquals(1, FlightInput.of(true, false, false, false, false, false).withSneakOnly().forwardAxis(), "the other keys still push");
+    }
+
+    @Test
     void noneIsNotThrusting() {
         assertFalse(FlightInput.NONE.isThrusting());
         assertEquals(FlightInput.NONE, FlightInput.of(false, false, false, false, false, false));

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.hull.NextPlaced;
 import com.voidreclaimer.hull.PlateItem;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.PlateShapeChoice;
@@ -19,21 +20,28 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
  * The outline of the shape a hull plate would go in as, where the player aims (hull-shape-wheel): with a shape picked on the wheel, a slope or a
- * corner shows which way round it will lie before the plate is spent. Nothing for whole blocks, whose place the game's own outline tells. A trim
- * in hand shows the strip a click would add.
+ * corner shows which way round it will lie before the plate is spent. A whole plate shows its cube: the game's own outline is black and marks the
+ * block aimed at, and on dark hull in space neither it nor the side of the block can be made out. A trim in hand shows the strip a click would add, and any
+ * other block of ours the block as it would go in, facing and all (part-outline). The game's
+ * outline of a shape already placed is drawn here too, along its true edges.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class PlateShapeGhost {
@@ -59,21 +67,43 @@ public final class PlateShapeGhost {
         FrameCost.end(FrameCost.PLATE_SHAPE_GHOST_STAGE, started);
     }
 
-    /** Where the plate in {@code mc}'s player's hand would go and as what; null when it would go nowhere or whole. */
+    /** The game's black outline of the shape aimed at, along its own edges: its hit box is made of steps, which drew a staircase over a smooth slope. */
+    @SubscribeEvent
+    static void onHighlight(RenderHighlightEvent.Block event) {
+        long started = FrameCost.start();
+        Minecraft mc = Minecraft.getInstance();
+        BlockPos pos = event.getTarget().getBlockPos();
+        float[] edges = mc.level == null || !mc.level.getWorldBorder().isWithinBounds(pos) ? null : trueEdges(mc.level.getBlockState(pos));
+        if (edges != null) {
+            // From the real camera: aboard a ship Sable hands the event one of its own, in the ship's plot.
+            outline(new PoseStack(), mc.gameRenderer.getMainCamera().getPosition(), event.getDeltaTracker().getGameTimeDeltaPartialTick(false), mc, pos, edges, 0f, 0f, 0f, 0.4f);
+            event.setCanceled(true);
+        }
+        FrameCost.end(FrameCost.PLATE_SHAPE_GHOST_STAGE, started);
+    }
+
+    /** The edges of a placed shape as it is drawn; null for any other block, whose own outline is right. */
+    @Nullable
+    static float[] trueEdges(BlockState state) {
+        PlateShape shape = ShapedBlock.shape(state);
+        return shape == null ? null : EDGES.computeIfAbsent((shape.ordinal() * 4 + state.getValue(ShapedBlock.FACING).get2DDataValue()) * 2 + state.getValue(ShapedBlock.HALF).ordinal(),
+                key -> PlateShape.edges(shape.sides(state.getValue(ShapedBlock.FACING), state.getValue(ShapedBlock.HALF))));
+    }
+
+    /** Where the plate in {@code mc}'s player's hand would go and as what; null when it would go nowhere. */
     @Nullable
     private static Map.Entry<BlockPos, BlockState> next(Minecraft mc) {
-        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui || PlateShapeChoice.client() == null
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui
                 || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             return null;
         }
         PlateItem plate = PlateItem.held(mc.player);
-        PlateShape shape = plate == null ? null : plate.family().next(PlateShapeChoice.client());
-        if (shape == null || !mc.player.mayBuild()) {
+        if (plate == null || !mc.player.mayBuild()) {
             return null;
         }
         InteractionHand hand = mc.player.getMainHandItem().getItem() == plate ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         BlockPlaceContext context = new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit);
-        BlockState state = context.canPlace() ? plate.family().placed(context, shape) : null;
+        BlockState state = context.canPlace() ? plate.family().placed(context, plate.family().next(PlateShapeChoice.client())) : null;
         return state == null ? null : Map.entry(context.getClickedPos(), state);
     }
 
@@ -89,14 +119,11 @@ public final class PlateShapeGhost {
         }
         BlockPos pos = next.getKey();
         BlockState state = next.getValue();
-        PlateShape shape = ShapedBlock.shape(state);
-        if (shape == null) {
-            // Stairs, a block of their own: as they join those beside them.
-            outline(event, mc, pos, STRIPS.computeIfAbsent(state.getShape(mc.level, pos), PlateShapeGhost::edges), RED, GREEN, BLUE);
-            return;
+        float[] edges = trueEdges(state);
+        if (edges == null) {
+            // The whole plate's cube, or stairs, a block of their own: as they join those beside them.
+            edges = STRIPS.computeIfAbsent(state.getShape(mc.level, pos), PlateShapeGhost::edges);
         }
-        float[] edges = EDGES.computeIfAbsent((shape.ordinal() * 4 + state.getValue(ShapedBlock.FACING).get2DDataValue()) * 2 + state.getValue(ShapedBlock.HALF).ordinal(),
-                key -> PlateShape.edges(shape.sides(state.getValue(ShapedBlock.FACING), state.getValue(ShapedBlock.HALF))));
         outline(event, mc, pos, edges, RED, GREEN, BLUE);
     }
 
@@ -108,6 +135,7 @@ public final class PlateShapeGhost {
         }
         InteractionHand hand = Block.byItem(mc.player.getMainHandItem().getItem()) instanceof TrimBlock ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         if (!(Block.byItem(mc.player.getItemInHand(hand).getItem()) instanceof TrimBlock trim)) {
+            part(event, mc, hit);
             return;
         }
         BlockPlaceContext context = new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit);
@@ -115,6 +143,30 @@ public final class PlateShapeGhost {
         if (state != null) {
             BlockState there = mc.level.getBlockState(context.getClickedPos());
             outline(event, mc, context.getClickedPos(), STRIPS.computeIfAbsent(trim.next(state, there), PlateShapeGhost::edges), RED, GREEN, BLUE);
+        }
+    }
+
+    /** The last part outlined, and its edges: made again when it would go in elsewhere or another way round. */
+    @Nullable
+    private static NextPlaced lastPart;
+    private static float[] lastEdges = {};
+
+    /** With any other block of ours in hand: that block as a click would set it down, a door with its upper half. */
+    private static void part(RenderLevelStageEvent event, Minecraft mc, BlockHitResult hit) {
+        InteractionHand hand = mc.player.getMainHandItem().isEmpty() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        ItemStack stack = mc.player.getItemInHand(hand);
+        NextPlaced next = NextPlaced.shows(stack) ? NextPlaced.of(new BlockPlaceContext(mc.player, hand, stack, hit)) : null;
+        if (next == null) {
+            lastPart = null;
+            return;
+        }
+        if (!next.equals(lastPart)) {
+            lastPart = next;
+            lastEdges = edges(next.state().getShape(mc.level, next.pos(), CollisionContext.of(mc.player)));
+        }
+        outline(event, mc, next.pos(), lastEdges, RED, GREEN, BLUE);
+        if (next.state().getOptionalValue(BlockStateProperties.DOUBLE_BLOCK_HALF).filter(DoubleBlockHalf.LOWER::equals).isPresent()) {
+            outline(event, mc, next.pos().above(), lastEdges, RED, GREEN, BLUE);
         }
     }
 
@@ -126,13 +178,15 @@ public final class PlateShapeGhost {
 
     /** Draws {@code edges} (six numbers each, 0 to 1 within the block) round the place {@code pos}. */
     static void outline(RenderLevelStageEvent event, Minecraft mc, BlockPos pos, float[] edges, float red, float green, float blue) {
-        Vec3 eye = event.getCamera().getPosition();
-        PoseStack poses = event.getPoseStack();
+        outline(event.getPoseStack(), event.getCamera().getPosition(), event.getPartialTick().getGameTimeDeltaPartialTick(false), mc, pos, edges, red, green, blue, ALPHA);
+    }
+
+    private static void outline(PoseStack poses, Vec3 eye, float partialTick, Minecraft mc, BlockPos pos, float[] edges, float red, float green, float blue, float alpha) {
         poses.pushPose();
         // Aboard a ship the place is in the ship's plot: drawn through the ship's pose as it is shown.
         Vec3 middle = Vec3.atCenterOf(pos);
         if (Ships.shipAt(mc.level, pos) instanceof ClientSubLevel ship) {
-            var pose = ship.renderPose(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            var pose = ship.renderPose(partialTick);
             Vec3 at = pose.transformPosition(middle).subtract(eye);
             poses.translate(at.x, at.y, at.z);
             poses.mulPose(new org.joml.Quaternionf().set(pose.orientation()));
@@ -149,7 +203,7 @@ public final class PlateShapeGhost {
             float dz = edges[i + 5] - edges[i + 2];
             float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             for (int end = 0; end < 6; end += 3) {
-                lines.addVertex(last, edges[i + end] - 0.5f, edges[i + end + 1] - 0.5f, edges[i + end + 2] - 0.5f).setColor(red, green, blue, ALPHA)
+                lines.addVertex(last, edges[i + end] - 0.5f, edges[i + end + 1] - 0.5f, edges[i + end + 2] - 0.5f).setColor(red, green, blue, alpha)
                         .setNormal(last, dx / length, dy / length, dz / length);
             }
         }

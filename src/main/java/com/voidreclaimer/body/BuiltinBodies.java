@@ -170,8 +170,8 @@ public final class BuiltinBodies {
     }
 
     /**
-     * A Colossus arm section with its box, measured off the Mech's model (mech_suit.geo.json: arm_*, elbow_*, hand_* in its rest pose,
-     * a model pixel being a sixteenth of a block at scale 1, its x right and z forward): the arms stand out of the vanilla box, which a
+     * A Colossus arm section with its box, in model pixels (a sixteenth of a block at scale 1), x right and z forward. Measured off the model it
+     * had first; the Excavator it is now is shaped to these boxes ({@code ColossusRigTest}). The arms stand out of the vanilla box, which a
      * walker keeps, so they stop it in flight and ram (the Calls, rows n1119m-colossus-arms and -ram, Colossus PR 3b). Its other sections
      * have none: the vanilla box is theirs.
      */

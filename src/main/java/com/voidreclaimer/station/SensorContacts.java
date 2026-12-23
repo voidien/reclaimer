@@ -8,6 +8,8 @@ import com.voidreclaimer.flight.InteriorSpeedLimit;
 import com.voidreclaimer.network.SensorContactsPayload;
 import com.voidreclaimer.ship.Aboard;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.motion.ShipResume;
+import com.voidreclaimer.ship.motion.ShipSpeeds;
 import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -38,7 +40,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * ({@link SensorContactsPayload}). A vessel is every hull joined to it, by Sable's own chain ({@code SubLevelHelper.getConnectedChain}: a
  * turret on a swivel bearing, a hull on a docking connector). The sensor that holds the most energy pays, so a computer that reads another
  * one is not starved; with less than a scan's in that one, nothing is sent and the wearers see as far as the Mk II alone. With no wearer
- * aboard anything no sensor is looked for. It sees what {@link VesselContacts} does: only vessels Sable has loaded, and it loads no
+ * aboard anything no sensor is looked for. It sees what {@link VesselContacts} does, vessels Sable has loaded, and those it has put away in
+ * the same reach where they were last seen ({@link ShipResume#stored}, the owner's answer n1223d-q-sensor-loaded-only); it loads no
  * chunks. It names no CC class: it works without CC: Tweaked.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -99,6 +102,9 @@ public final class SensorContacts {
                 seen.add(new Reading(contact(vessel, contact), vessel.getTrackingPlayers()::contains));
             }
         }
+        for (ShipSpeeds.Stored away : ShipResume.stored(level, from, Config.VESSEL_SENSOR_RANGE.get())) {
+            seen.add(new Reading(lastSeen(away), player -> false));
+        }
         for (ServerPlayer wearer : wearers) {
             PacketDistributor.sendToPlayer(wearer, new SensorContactsPayload(Config.VESSEL_SENSOR_RANGE.get(),
                     unheard(seen, wearer.getUUID(), wearer.getEyePosition())));
@@ -119,7 +125,12 @@ public final class SensorContacts {
         Vec3 middle = new Vec3((box.minX() + box.maxX()) / 2, (box.minY() + box.maxY()) / 2, (box.minZ() + box.maxZ()) / 2);
         Vec3 size = contact.size();
         return new SensorContactsPayload.Far(vessel.getUniqueId(), middle, contact.velocity(), (float) Math.max(size.x, Math.max(size.y, size.z)),
-                InteriorSpeedLimit.isRock(contact.name()));
+                InteriorSpeedLimit.isRock(contact.name()), false);
+    }
+
+    /** A vessel that is put away, standing where it was last seen. */
+    private static SensorContactsPayload.Far lastSeen(ShipSpeeds.Stored away) {
+        return new SensorContactsPayload.Far(away.ship(), new Vec3(away.x(), away.y(), away.z()), Vec3.ZERO, away.look().across(), away.look().rock(), true);
     }
 
     // ---- pure ------------------------------------------------------------------------------------------------
@@ -127,9 +138,9 @@ public final class SensorContacts {
     /** A vessel the sensor saw, and whether a player's client hears of it anyway. */
     record Reading(SensorContactsPayload.Far far, Predicate<UUID> heardBy) {}
 
-    /** What {@code player}'s client does not hear of itself, or may stop hearing of ({@link #HAND_OVER}), nearest {@code eyes} first, at most {@link #MOST}. */
+    /** What {@code player}'s client does not hear of itself, or may stop hearing of ({@link #HAND_OVER}), at most {@link #MOST}: the loaded ones first, then those last seen, each nearest {@code eyes} first. */
     static List<SensorContactsPayload.Far> unheard(List<Reading> seen, UUID player, Vec3 eyes) {
         return seen.stream().filter(reading -> !reading.heardBy().test(player) || reading.far().at().distanceTo(eyes) > HAND_OVER).map(Reading::far)
-                .sorted(Comparator.comparingDouble(far -> far.at().distanceToSqr(eyes))).limit(MOST).toList();
+                .sorted(Comparator.comparing(SensorContactsPayload.Far::lastSeen).thenComparingDouble(far -> far.at().distanceToSqr(eyes))).limit(MOST).toList();
     }
 }

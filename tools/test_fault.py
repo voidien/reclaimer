@@ -587,25 +587,26 @@ assert [fault.tests_of(t) for t in (['main', 'LinkGameTests'], ['main', 'aTest,L
 with tempfile.TemporaryDirectory() as root:
     code, other = pathlib.Path(root, 'Code.java'), pathlib.Path(root, 'Other.java')
     code.write_text('a = 1; b = 2; c = 3; d = 4;\n')
-    other.write_text('e = 5;\n')
+    other.write_text('b = 2;\n')
+    many = [pathlib.Path(root, f'Many{i}.java') for i in range(20)]
+    for path in many:
+        path.write_text('x;\n')
 
     def f(tests, *edits, suite='main'):
         return [suite, tests], [(path, old, new) for path, old, new in edits]
 
-    a, b = f('aTest', (code, 'a = 1', 'a = 0')), f('bTest', (code, 'b = 2', 'b = 0'))
-    assert fault.groups([a, b]) == [[0, 1]], 'two tests, two places: one run'
-    assert fault.groups([a, f('aTest,bTest', (code, 'b = 2', 'b = 0'))]) == [[0], [1]], 'a test that both name could not say which fault it met'
-    assert fault.groups([a, f('bTest', (code, 'b = 2', 'b = 0'), suite='aero')]) == [[0], [1]], 'two suites are two servers'
-    assert fault.groups([a, f('bTest', (code, '= 1; b', '= 1; bb'))]) == [[0], [1]], "one fault takes the other's old text away"
-    assert fault.groups([a, f('bTest', (code, 'b = 2', 'b = 2; e = 5;')), f('cTest', (code, 'c = 3', 'b = 2'))]) == [[0, 1, 2]], 'new text does not matter once the old is gone'
-    assert fault.groups([f('aTest', (code, 'a = 1', 'b = 2')), b]) == [[0], [1]], "one fault's new text holds the other's old text"
+    a, b = f('aTest', (code, 'a = 1', 'a = 0')), f('bTest', (other, 'b = 2', 'b = 0'))
+    assert fault.groups([a, b]) == [[0, 1]], 'two tests, two files: one run'
+    assert fault.groups([a, f('aTest,bTest', (other, 'b = 2', 'b = 0'))]) == [[0], [1]], 'a test that both name could not say which fault it met'
+    assert fault.groups([a, f('bTest', (other, 'b = 2', 'b = 0'), suite='aero')]) == [[0], [1]], 'two suites are two servers'
+    assert fault.groups([a, f('bTest', (code, 'b = 2', 'b = 0')), b]) == [[0, 2], [1]], 'two places of one file: apart, and the next still shares'
+    assert fault.groups([b, f('cTest', (many[0], 'x', 'y'), (pathlib.Path(root, '.', 'Other.java'), 'b = 2', 'b = 3'))]) == [[0], [1]], \
+        'any file of a fault counts, however its path is written'
     assert fault.groups([f('LinkGameTests', (code, 'a = 1', 'a = 0')), b, a]) == [[0], [1, 2]], 'a class runs alone, whatever comes after it'
-    assert fault.groups([f(f't{i}', (code, 'a = 1' if i % 2 else 'b = 2', 'z')) for i in range(4)]) == [[0, 1], [2, 3]], 'the first group with room'
-    many = pathlib.Path(root, 'Many.java')
-    many.write_text(''.join(f'x{i};\n' for i in range(20)))
-    sizes = [len(g) for g in fault.groups([f(f't{i}', (many, f'x{i};', '')) for i in range(20)])]
+    assert fault.groups([f(f't{i}', (code if i % 2 else other, 'b = 2', 'z')) for i in range(4)]) == [[0, 1], [2, 3]], 'the first group with room'
+    sizes = [len(g) for g in fault.groups([f(f't{i}', (many[i], 'x;', '')) for i in range(20)])]
     assert sizes == [8, 8, 4], sizes
-    sizes = [len(g) for g in fault.groups([f(f't{i},u{i},v{i}', (many, f'x{i};', '')) for i in range(6)])]
+    sizes = [len(g) for g in fault.groups([f(f't{i},u{i},v{i}', (many[i], 'x;', '')) for i in range(6)])]
     assert sizes == [3, 3], f'more tests than the run prints lines for: {sizes}'
     assert fault.group_baselines([a, b, a, f('LinkGameTests'), f('LinkGameTests'), f('zTest', suite='aero')]) == [
         ['main', 'aTest,bTest'], ['aero', 'zTest'], ['main', 'LinkGameTests']], 'each test once, one run a suite'
@@ -621,7 +622,7 @@ with tempfile.TemporaryDirectory() as root:
     line = '[17:04:41] [Server thread/ERROR] [minecraft/LogTestReporter]: %s failed at 1, -60, 2! %s'
     both = fault.grouped([0, 1], [a, b], answers(line % ('atest', 'a is 0'), line % ('btest', 'b is 0')))
     assert both == [0, 1], both
-    assert ran[-1] == (['tools/gametest.sh', 'main', 'aTest,bTest'], {'Code.java': 'a = 0; b = 0; c = 3; d = 4;\n'}), ran[-1]
+    assert ran[-1] == (['tools/gametest.sh', 'main', 'aTest,bTest'], {'Code.java': 'a = 0; b = 2; c = 3; d = 4;\n', 'Other.java': 'b = 0;\n'}), ran[-1]
     assert fault.grouped([0, 1], [a, b], answers(line % ('btest', 'b is 0'))) == [1], 'a test that failed says nothing of a fault that names another'
 
     # A fault that names several tests is caught by one: the others are named, for nothing showed that they need its code (2026-12-22).
@@ -646,7 +647,7 @@ with tempfile.TemporaryDirectory() as root:
     # What a group missed shares the next run, until a run catches none.
     def rounds(*catches):
         runs, alone, left = [], [], list(catches)
-        codes = fault.run_groups([f(f't{i}', (many, f'x{i};', '')) for i in range(5)],
+        codes = fault.run_groups([f(f't{i}', (many[i], 'x;', '')) for i in range(5)],
                                  run_group=lambda numbers, faults: runs.append(list(numbers)) or left.pop(0),
                                  run_alone=lambda number, target, edits: alone.append(number) or 0)
         assert codes == [0] * 5, codes
