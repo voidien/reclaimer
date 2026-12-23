@@ -97,7 +97,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Body models (GeckoLib) | 85 | 0 | 0 | 20 | 0 | 0 | 65 |
 | Body animations | 11 | 0 | 0 | 11 | 0 | 0 | 0 |
 | Body skins (GeckoLib) | 170 | 0 | 0 | 40 | 0 | 0 | 130 |
-| Entity and block models (GeckoLib) | 22 | 0 | 0 | 0 | 0 | 4 | 18 |
+| Entity and block models (GeckoLib) | 23 | 0 | 0 | 0 | 0 | 3 | 20 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
 ### Tools & modules (81)
@@ -206,11 +206,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | mech_shin | `item/mech_shin.png` | 16x16 | no | art drop 1 (redo optional) | robot shin segment, andesite with a piston (item icon of a body part) |  |
 | mech_shin_mk2 | `item/mech_shin_mk2.png` | 16x16 | no | art drop 1 (redo optional) | heavier robot shin, brass armor and twin pistons (item icon of a body part) |  |
 | mech_foot | `item/mech_foot.png` | 16x16 | no | art drop 1 (redo optional) | flat robot foot with small thruster vents (item icon of a body part) |  |
-| colossus_torso | `item/colossus_torso.png` | 16x16 | no | made in code | huge robot torso, thick rust-red plating, brass trims, a big glowing cyan core window (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
-| colossus_pelvis | `item/colossus_pelvis.png` | 16x16 | no | made in code | huge robot hip block, rust-red plating with heavy brass joints (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
-| colossus_head | `item/colossus_head.png` | 16x16 | no | made in code | huge robot head with a wide visor slit glowing cyan and sensor lenses on top (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
-| colossus_hand | `item/colossus_hand.png` | 16x16 | no | made in code | huge robot hand, thick rust-red fingers with a tool socket in the palm (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
-| colossus_back_frame | `item/colossus_back_frame.png` | 16x16 | no | made in code | heavy robot back frame, a rust-red rack with two cargo pods and a thruster bell (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| colossus_torso | `item/colossus_torso.png` | 16x16 | no | made in code | the house of a walking excavator: andesite plate under a brass roof, a cyan core window, a brass slewing ring below (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| colossus_pelvis | `item/colossus_pelvis.png` | 16x16 | no | made in code | the undercarriage of a walking excavator: a brass slewing ring over an andesite block with two brass hip joints (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| colossus_head | `item/colossus_head.png` | 16x16 | no | made in code | the cab of a walking excavator: a brass box with two tall cyan windows and two amber lamps on its roof (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| colossus_hand | `item/colossus_hand.png` | 16x16 | no | made in code | the drum cutter of a walking excavator: an iron drum with steel teeth on an andesite wrist (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
+| colossus_back_frame | `item/colossus_back_frame.png` | 16x16 | no | made in code | the engine of a walking excavator: an andesite block with louvres and two copper stacks (item icon of a body part) | Icon only: this section is part of the Colossus's one whole model. |
 | diver_suit | `item/diver_suit.png` | 16x16 | no | made in code | barrel of a deep-sea diving suit, andesite plates with a brass collar and a pump wheel at the back (item icon of a body part) | Icon only: this section is part of the Diver's one whole model. |
 | diver_helmet | `item/diver_helmet.png` | 16x16 | no | made in code | round deep-sea diving helmet, andesite and brass, a big cyan window in front (item icon of a body part) | Icon only: this section is part of the Diver's one whole model. |
 | diver_arm | `item/diver_arm.png` | 16x16 | no | made in code | thick diving suit arm, dark rubber sleeve, andesite cuff with a brass ring, a mitt (item icon of a body part) | Icon only: this section is part of the Diver's one whole model. |
@@ -665,7 +665,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 The ones marked art drop 1 came from it and are UV-mapped to their models. If you regenerate a model with RD 3D, its base texture comes with it. The `_accent` masks are painted by hand in Blockbench (white where the accent color shows). A model made in code (`tools/art/models`) paints both itself. Sizes: 128x128 for the Ship rig and ship parts, 64x64 for the rest. Full list in `assets.csv`.
 
-### Entity and block models (GeckoLib) (22)
+### Entity and block models (GeckoLib) (23)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -676,7 +676,8 @@ The ones marked art drop 1 came from it and are UV-mapped to their models. If yo
 | helper_drone (entity) | `entity/helper_drone.png` | 64x64 tex | no | made in code (model kit) | the helper drone: a small courier with four ducted fans, a brass cradle, a two-finger claw and a tank | In use (the Helper Drone). Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust, claw_open, claw_close, carry. |
 | mass_driver (entity) | `entity/mass_driver.png` | 1024x1408 tex | no | owner art | long electromagnetic launch rail with copper coils and brass rings; boxy Minecraft-style model | In use: the launch complex's Mass Driver. Promote with --promote-as entity/mass_driver. Animations: idle. |
 | station (entity) | `entity/station.png` | 512x683 tex | no | owner art | space station hub with docking arms; boxy Minecraft-style model | Not used yet. Promote with --promote-as entity/station. Animations: none. |
-| mech_suit (entity) | `entity/mech_suit.png` | 128x214 tex | no | owner art | humanoid mech suit, the owner's re-rig, worn by the Mech until the knight; boxy Minecraft-style model | In use (the Colossus body). Promote with --promote-as entity/mech_suit. Animations: menace_walk, swing_tool, zoom_flight, fly_back, fly_left, fly_right, menace_run, idle_ambient, idle_impatient, swing_tool_arms. |
+| colossus (entity) | `entity/colossus.png` | 128x64 tex | no | made in code (model kit) | the Colossus: a walking excavator of 9 blocks, a glazed cab on a slewing house, two copper stacks, a drum cutter and a clamshell grab, in andesite, iron and brass | In use (the Colossus). Made by the model kit. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, idle_long, walk, run, fly, fly_back, fly_left, fly_right, swing. |
+| colossus (entity), paint layer | `entity/colossus_paint.png` | 128x64 tex | no | made in code (model kit) | the painted plates of colossus in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
 | drone_gyroscope_mk1 (entity) | `entity/drone_gyroscope_mk1.png` | 64x64 tex | no | made in code (model kit) | the Drone's body, salvaged: a rusty nested gyroscope round a cyan core, four thruster pods and a claw arm | In use (the Drone's body, below a Core Mk II). The owner's page model; its spec is in tools/art/models/specs/entity. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust. |
 | drone_gyroscope_mk1 (entity), paint layer | `entity/drone_gyroscope_mk1_paint.png` | 64x64 tex | no | made in code (model kit) | the painted plates of drone_gyroscope_mk1 in light greys, to be multiplied by a colour | Written with the model: `coat` in its spec says which plates. |
 | drone_gyroscope_mk2 (entity) | `entity/drone_gyroscope_mk2.png` | 64x64 tex | no | made in code (model kit) | the Drone's body, clean: the same gyroscope in andesite, iron, brass and copper | In use (the Drone's body, from a Core Mk II on). The owner's page model; its spec is in tools/art/models/specs/entity. Change the spec in tools/art/models/specs/entity, not the files. Animations: idle, thrust. |

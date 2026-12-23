@@ -116,7 +116,7 @@ META = {
 KEEP = {
     'drone': 'idle, thrust, rotor_spin', 'mech': 'idle, thrust, module_work',
     'mining_probe (entity)': 'idle, thrust', 'mass_driver (entity)': 'idle, then launch when the launch gets its look',
-    'station (entity)': 'none until it is used', 'mech_suit (entity)': 'trim to 3 when it becomes a body',
+    'station (entity)': 'none until it is used',
     'spire_tower (entity)': 'idle, pulse (the Genesis Pulse)',
     'helm (block)': 'turn_180',
 }
