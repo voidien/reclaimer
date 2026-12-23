@@ -80,10 +80,11 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
      * @param rigMountBones module mounts that have a bone in the rig, by bone name
      * @param inRigMounts  the mounts that are drawn on rig bones (the others sit inside their section's model)
      * @param specMounts   for a whole-model rig: the installed modules to draw, by the bone they follow
+     * @param uplinkLamp   what the lamp of a short-range Uplink it wears shows ({@link com.voidreclaimer.link.UplinkLamp})
      */
     public record Frame(BodyView view, BodyRigs.Rig drawn, ResourceLocation rigTexture, Map<String, BodyData.Mount> rigMountBones,
                         Set<BodyData.Mount> inRigMounts, Map<String, List<PlacedMount>> specMounts,
-                        java.util.Optional<com.voidreclaimer.api.body.LightPattern> lights) {
+                        java.util.Optional<com.voidreclaimer.api.body.LightPattern> lights, int uplinkLamp) {
         /** The rig's id. */
         public ResourceLocation rig() {
             return drawn.id();
@@ -361,7 +362,8 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         }
         ResourceLocation texture = spec != null ? BodyTextures.INSTANCE.coloured(spec, cosmetics.tint())
                 : BodyTextures.INSTANCE.painted(drawn.id(), entity.registryAccess(), cosmetics.casing(view.data().coreSocket()));
-        frame = new Frame(view, drawn, texture, rigMountBones, inRig, specMounts, com.voidreclaimer.body.BodyLights.of(view.data()));
+        frame = new Frame(view, drawn, texture, rigMountBones, inRig, specMounts, com.voidreclaimer.body.BodyLights.of(view.data()),
+                entity.getData(com.voidreclaimer.registry.ModAttachments.UPLINK_LAMP));
         if (explode > 0f) {
             measureSpread(rigModel, view, spec);
         }
