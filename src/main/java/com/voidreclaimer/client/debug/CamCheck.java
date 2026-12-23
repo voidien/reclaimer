@@ -836,7 +836,7 @@ public final class CamCheck {
                 return;
             }
             noteHull(r, helmShip(mc, player), partial);
-            Vec3 eye = player.getEyePosition(partial).add(ShipCamera.seatGap(player, partial));
+            Vec3 eye = player.getPosition(partial).add(0.0, player.getEyeHeight(), 0.0).add(ShipCamera.seatGap(player, partial, player.getEyeHeight()));
             vesselRoll = CamCheckMath.angles(vessel[0], vessel[1]).roll();
             r.rolls.add(vesselRoll, CamCheckMath.angles(forward, up).roll());
             Vec3 expectedPos = r.c.thirdPerson() ? behindAboard(r, eye, vessel[0], at) : cockpit(r, player, eye, at);

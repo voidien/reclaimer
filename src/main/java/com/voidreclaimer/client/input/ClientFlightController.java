@@ -105,11 +105,11 @@ public final class ClientFlightController {
         player.setSprinting(false);
     }
 
-    /** Whether {@code player} aims at a block in reach with an item in hand whose sneaking use on a block is its own ({@code #void_reclaimer:sneak_use}). */
+    /** Whether {@code player} aims at a block in reach that a sneaking click is for, by what is in hand or by the block ({@link com.voidreclaimer.flight.FlightSneakUse#sneakClicks}). */
     private static boolean aimsToSneakUse(LocalPlayer player) {
         return Minecraft.getInstance().hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
                 && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-                && player.isHolding(stack -> stack.is(com.voidreclaimer.registry.ModTags.SNEAK_USE_ITEMS));
+                && com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, player.level().getBlockState(hit.getBlockPos()));
     }
 
     /**

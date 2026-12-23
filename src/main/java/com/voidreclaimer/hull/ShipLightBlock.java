@@ -1,6 +1,7 @@
 package com.voidreclaimer.hull;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.control.ReadoutClick;
 import com.voidreclaimer.registry.ModBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -112,6 +113,9 @@ public class ShipLightBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (ReadoutClick.standsAside(player)) {
+            return InteractionResult.PASS;
+        }
         // An empty main hand with a dye in the off hand: the game tries the off hand only when the main hand's click passes, so the
         // readout waits and the dye goes on.
         if (takesDye(state, player.getOffhandItem(), player)) {

@@ -1991,6 +1991,7 @@
   "message.void_reclaimer.held.stuck_rock.off": "Held by the rock: %s turns the thrusters on",
   "message.void_reclaimer.held.stuck_vessel": "Held by the vessel: tap %s, then fly off",
   "message.void_reclaimer.held.stuck_vessel.off": "Held by the vessel: %s turns the thrusters on",
+  "message.void_reclaimer.helm.anchor_holds": "The Station Anchor holds this vessel still. Switch off its Hold to fly.",
   "message.void_reclaimer.helm.no_push.back": "No thruster pushes this vessel back",
   "message.void_reclaimer.helm.no_push.down": "No thruster pushes this vessel down",
   "message.void_reclaimer.helm.no_push.forward": "No thruster pushes this vessel forward",

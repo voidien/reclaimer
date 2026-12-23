@@ -539,4 +539,50 @@ public class HullShapeGameTests {
         List<ItemStack> drops = Block.getDrops(state, level, at, null, player, new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE));
         helper.assertTrue(drops.size() == 1 && drops.get(0).is(wanted.asItem()) && drops.get(0).getCount() == 1, state + " drops " + drops + ", not one " + wanted);
     }
+
+    /**
+     * A plate goes in against a block whose own click only prints its readout, no sneak needed, from either hand (build-against-readouts); with both hands
+     * empty the click is still the readout's, and a hatch still opens at a click, plate in hand or not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPlateGoesInAgainstABlockThatOnlyReadsOut(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(1_750_000, 80, 128);
+        TestAreas.inLoadedArea(helper, floor, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos at = floor.above();
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
+            Block plate = ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get();
+            try {
+                List<Block> readers = List.of(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.HULL_LAMP.get(), ModBlocks.SOLAR_PANEL.get(), ModBlocks.SWARM_DISH.get(),
+                        ModBlocks.RELAY.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.GREENHOUSE.get(), ModBlocks.VIDEO_SCREEN.get(), ModBlocks.HULL_CAMERA.get(),
+                        ModBlocks.MAG_CLAMP.get(), ModBlocks.BLUEPRINT_PRINTER.get());
+                for (Block reader : readers) {
+                    level.setBlock(floor, reader.defaultBlockState(), 3);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(plate, 2));
+                    clickTop(level, player, floor);
+                    helper.assertTrue(level.getBlockState(at).is(plate) && player.getMainHandItem().getCount() == 1, "a plate clicked on " + reader + " left " + level.getBlockState(at));
+                    level.removeBlock(at, false);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(plate));
+                    BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false);
+                    var offHand = level.getBlockState(floor).useWithoutItem(level, player, hit);
+                    helper.assertTrue(!offHand.consumesAction(), "an empty main hand on " + reader + " kept the off hand's plate from it: " + offHand);
+                    player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                    var empty = level.getBlockState(floor).useWithoutItem(level, player, hit);
+                    helper.assertTrue(empty.consumesAction() && level.getBlockState(at).isAir(), "empty hands no longer read " + reader + ": " + empty);
+                    level.removeBlock(floor, false);
+                }
+                level.setBlock(floor, ModBlocks.HULL_HATCH.get().defaultBlockState(), 3);
+                BlockState shut = level.getBlockState(floor);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(plate));
+                clickTop(level, player, floor);
+                helper.assertTrue(!level.getBlockState(floor).equals(shut) && player.getMainHandItem().getCount() == 1, "a plate clicked on a hatch no longer works the hatch: " + level.getBlockState(floor));
+            } finally {
+                TestPlayers.remove(player);
+                level.removeBlock(at, false);
+                level.removeBlock(floor, false);
+            }
+            helper.succeed();
+        });
+    }
 }
