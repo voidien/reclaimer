@@ -369,8 +369,10 @@ class ReplicatorLogicTest {
 
     @Test
     void builtinCriteria() {
-        assertFalse(reached(Milestones.EXPANSION, new MilestoneContext(DustData.of(199, 0, 0, 0), 0, 200)));
-        assertTrue(reached(Milestones.EXPANSION, new MilestoneContext(DustData.of(0, 0, 200, 0), 0, 200)));
+        java.util.Set<ResourceLocation> based = java.util.Set.of(Milestones.FIRST_STRUCTURE.location());
+        assertFalse(reached(Milestones.EXPANSION, new MilestoneContext(DustData.of(199, 0, 0, 0), 0, 200).withReached(based)));
+        assertTrue(reached(Milestones.EXPANSION, new MilestoneContext(DustData.of(0, 0, 200, 0), 0, 200).withReached(based)));
+        assertFalse(reached(Milestones.EXPANSION, new MilestoneContext(DustData.of(0, 0, 200, 0), 0, 200)), "200 gathered, no first base yet");
 
         MilestoneContext some = MilestoneContext.of(DustData.of(5, 3, 0, 0));
         assertTrue(new MilestoneCriteria.DustCollected(Optional.empty(), 8).isReached(some), "total of all kinds");
@@ -380,7 +382,7 @@ class ReplicatorLogicTest {
                 new MilestoneContext(DustData.of(200, 0, 0, 0), 0, 200)), "full of the wrong kind");
 
         // The owner's answers of 2026-11-02: Expansion is 200 gathered of one kind, not of all together, and Diversified is two kinds.
-        assertFalse(reached(Milestones.EXPANSION, MilestoneContext.of(DustData.of(150, 100, 0, 0))), "200 spread over two kinds");
+        assertFalse(reached(Milestones.EXPANSION, MilestoneContext.of(DustData.of(150, 100, 0, 0)).withReached(based)), "200 spread over two kinds");
         assertTrue(new MilestoneCriteria.DustCollected(Optional.empty(), 200).isReached(MilestoneContext.of(DustData.of(150, 100, 0, 0))),
                 "without of_one_kind it is still the total");
         assertTrue(reached(Milestones.DIVERSIFIED, MilestoneContext.of(DustData.of(1, 1, 0, 0))), "two kinds");
@@ -403,7 +405,8 @@ class ReplicatorLogicTest {
     void whyExplainsEachPart() {
         MilestoneContext some = MilestoneContext.of(DustData.of(143, 20, 0, 0));
         List<String> expansion = MilestoneWhy.explain(Milestones.BUILTIN.get(Milestones.EXPANSION).criterion(), some);
-        assertEquals(List.of("[ ]   dust gathered, the most of one kind: 143/200"), expansion);
+        assertEquals(List.of("[ ]   all of these:", "  [ ]   milestone void_reclaimer:first_structure not reached yet",
+                "  [ ]   dust gathered, the most of one kind: 143/200"), expansion);
         List<String> starship = MilestoneWhy.explain(Milestones.BUILTIN.get(Milestones.STARSHIP).criterion(),
                 some.withReached(java.util.Set.of(Milestones.EXPANSION.location())));
         assertEquals(3, starship.size(), "all of, then its two parts: " + starship);
