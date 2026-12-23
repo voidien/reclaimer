@@ -3,7 +3,7 @@
 # again on the same world, and check the player wakes in the same shell. Singleplayer loads its player from level.dat, which no GameTest
 # can reach, so this is the check that a link move writes level.dat (docs/design/plans.md, "Remote control").
 #
-#   tools/client-test/crash_link.sh [body]   body is one of `link spawn`'s: drone, mech (the default), ship, shuttle, titan
+#   tools/client-test/crash_link.sh [body]   body is any of `link spawn`'s: mech (the default), drone, colossus, ...
 #
 # Each run starts a new world, vrcrash, from vrtest's settings (fresh_world.py, creative), so nothing an earlier check left can change it,
 # and stops the game at the end. Run it inside tools/heavy.sh: a client beside a verify runs the machine out of memory.

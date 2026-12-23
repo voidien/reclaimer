@@ -75,8 +75,7 @@ neoforge: mcsrc.sh
 body: preset body
 mech: preset
 drone: preset drone
-shuttle: preset
-titan: preset
+colossus: preset
 module: fit remove preset
 part: fit remove preset
 setup: preset scene

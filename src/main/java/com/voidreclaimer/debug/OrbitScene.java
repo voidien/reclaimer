@@ -555,7 +555,7 @@ public final class OrbitScene {
     /** {@link #standAboard(ServerLevel, ServerSubLevel, Vec3, float, ServerPlayer, TestScenes.View)} on a deck whose field reaches {@code field} blocks (the wake's flat deck: {@link OrbitWake#FIELD}). */
     static List<Component> standAboard(ServerLevel level, ServerSubLevel deck, Vec3 feet, float yaw, ServerPlayer player, TestScenes.View view, int field) {
         List<Component> said = new ArrayList<>();
-        // The body it stands, as body get says it, first: a hold that fails for the body worn (the test world's scale-1.2 body) is
+        // The body it stands, as body get says it, first: a hold that fails for the body worn (the test world's Mech) is
         // explained by this line, not a second run (n1201d-scene-body-check).
         said.add(Component.literal("Standing aboard: ").append(com.voidreclaimer.command.ModCommands.bodyLine(player)).withStyle(ChatFormatting.GRAY));
         if (player.getAbilities().flying) {

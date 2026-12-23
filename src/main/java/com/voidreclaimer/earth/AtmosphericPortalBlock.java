@@ -31,7 +31,7 @@ public class AtmosphericPortalBlock extends Block implements Portal {
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
     /**
      * Ticks a body must have spent in the pane before the tick that sends it: none. Vanilla counts ticks in a row inside the pane's block,
-     * and a body flying at it is there for one or two (a Mech at 10 blocks a second crosses its 1.72 blocks in under four): with 5 here it
+     * and a body flying at it is there for one or two (a Mech at 10 blocks a second crosses its 1.6 blocks in under four): with 5 here it
      * came out of the far side of the frame, still in deep space (the playtest's eighth leg, 2026-11-23).
      */
     public static final int TRAVEL_TICKS = 0;

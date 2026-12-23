@@ -108,12 +108,12 @@ public final class PerfScenes {
     /** How far round the items' middle the scene's loose things lie (the rocks and the spinner's items reach 39). */
     public static final int ITEMS_REACH = 48;
 
-    /** The parked scene: as {@code TickCostBench.parkedBigBodiesBench}, two Titans, three Ships and three Shuttles, each on a deck of its own. */
-    public static final int PARKED = 8;
-    /** How far past its half-width a Ship's or Shuttle's deck is cleared each way, as the bench's decks are. */
+    /** The bodies scene: five Colossi and three Mechs, each on a deck of its own, on the decks of {@code TickCostBench.parkedBigBodiesBench}. */
+    public static final int BODIES = 8;
+    /** How far past its half-width one of the smaller decks is cleared each way. */
     public static final int DECK_CLEAR = 4;
-    /** The chunks each way round the parked scene's middle to wait for: its farthest deck corner is 98 blocks out. */
-    public static final int PARKED_RADIUS = 7;
+    /** The chunks each way round the bodies scene's middle to wait for: its farthest deck corner is 98 blocks out. */
+    public static final int BODIES_RADIUS = 7;
     /** The chunks each way round the all-in-one scene's middle to wait for: its farthest blocks are 78 blocks out. */
     public static final int ALL_RADIUS = 5;
 
@@ -179,7 +179,7 @@ public final class PerfScenes {
     /** Whether {@code scene} makes ships, so the {@code scene} command takes its old ones away and waits for them to settle first. */
     public static boolean hasShips(Scene scene) {
         return switch (scene) {
-            case PERF_HATCHES, PERF_HOLO, PERF_ITEMS, PERF_PARKED, PERF_ALL, PERF_COLLIDE, PERF_FLYBY, PERF_CAMERAS -> true;
+            case PERF_HATCHES, PERF_HOLO, PERF_ITEMS, PERF_BODIES, PERF_ALL, PERF_COLLIDE, PERF_FLYBY, PERF_CAMERAS -> true;
             default -> false;
         };
     }
@@ -187,7 +187,7 @@ public final class PerfScenes {
     /** The chunks each way round {@code scene}'s middle the {@code scene} command waits for. */
     public static int chunkRadius(Scene scene) {
         return switch (scene) {
-            case PERF_PARKED -> PARKED_RADIUS;
+            case PERF_BODIES -> BODIES_RADIUS;
             case PERF_ALL -> ALL_RADIUS;
             case PERF_COLLIDE -> COLLIDE_RADIUS;
             case PERF_FLYBY -> FLYBY_RADIUS;
@@ -215,8 +215,8 @@ public final class PerfScenes {
                 items(level, origin, scene);
                 yield look(origin.offset(0, 18, -48), Vec3.atCenterOf(origin.offset(0, 2, 0)));
             }
-            case PERF_PARKED -> {
-                parked(level, origin, scene);
+            case PERF_BODIES -> {
+                bodies(level, origin, scene);
                 yield look(origin.offset(0, 40, 100), Vec3.atCenterOf(origin));
             }
             case PERF_CLOUD -> cloudView(level, origin);
@@ -628,37 +628,42 @@ public final class PerfScenes {
         }
     }
 
-    // ---- parked ----
+    // ---- bodies ----
 
-    /** A big body's deck: its middle from the scene's, its size and clearing, its generator and field, and the body's place on it. */
+    /** A body's deck: its middle from the scene's, its size and clearing, its generator and field, and the body's place on it. */
     public record Parking(ResourceKey<Chassis> size, BlockPos middle, int half, int clear, BlockPos generator, int field, double x, double z) {}
 
     /**
-     * The parked scene's decks round {@code at}, as {@code TickCostBench.parkedBigBodiesBench} parks them: two Titans on decks 61 blocks
-     * square cleared 14 past, with a field of 56 (as {@code HeldBigLetGoGameTests} parks one), three Ships on decks of 41 and three
-     * Shuttles on decks of 21.
+     * Eight decks round {@code at}, one body each: two {@code large} on decks 61 blocks square cleared 14 past, with a field of 56 (as
+     * {@code HeldBigLetGoGameTests} parks one), three {@code medium} on decks of 41 and three {@code small} on decks of 21. The bodies
+     * scene stands the mod's own walkers on them, {@code TickCostBench.parkedBigBodiesBench} the test pack's big flying bodies.
      */
-    public static List<Parking> parkings(BlockPos at) {
+    public static List<Parking> parkings(BlockPos at, ResourceKey<Chassis> large, ResourceKey<Chassis> medium, ResourceKey<Chassis> small) {
         List<Parking> parkings = new ArrayList<>();
         for (int x : new int[] {-46, 46}) {
-            parkings.add(new Parking(BuiltinBodies.TITAN, at.offset(x, 0, -46), 30, 14, new BlockPos(7, 0, -2), 56, 0.0, 0.0));
+            parkings.add(new Parking(large, at.offset(x, 0, -46), 30, 14, new BlockPos(7, 0, -2), 56, 0.0, 0.0));
         }
         for (int x : new int[] {-78, -26, 26}) {
-            parkings.add(new Parking(BuiltinBodies.SHIP, at.offset(x, 0, 36), 20, DECK_CLEAR, new BlockPos(0, 0, -12), 40, -6.0, -6.0));
+            parkings.add(new Parking(medium, at.offset(x, 0, 36), 20, DECK_CLEAR, new BlockPos(0, 0, -12), 40, -6.0, -6.0));
         }
         for (int z : new int[] {16, 46, 76}) {
-            parkings.add(new Parking(BuiltinBodies.SHUTTLE, at.offset(78, 0, z), 10, DECK_CLEAR, new BlockPos(0, 0, -8), 20, 0.0, 0.0));
+            parkings.add(new Parking(small, at.offset(78, 0, z), 10, DECK_CLEAR, new BlockPos(0, 0, -8), 20, 0.0, 0.0));
         }
         return parkings;
     }
 
+    /** The bodies scene's decks round {@code at}: five Colossi, the biggest body there is, and three Mechs. */
+    public static List<Parking> bodyDecks(BlockPos at) {
+        return parkings(at, BuiltinBodies.COLOSSUS, BuiltinBodies.COLOSSUS, BuiltinBodies.MECH);
+    }
+
     /**
-     * Each of {@link #parkings} as a deck of iron with its Gravity Generator, an endless FE source under it so its field never goes dark,
-     * and a shell of its body a block over the deck, which falls onto it and is parked by the hold rule (config {@code gravity.holdBodies}).
+     * Each of {@link #bodyDecks} as a deck of iron with its Gravity Generator, an endless FE source under it so its field never goes dark,
+     * and a shell of its body a block over the deck, which falls onto it and is held by the hold rule (config {@code gravity.holdBodies}).
      */
-    static void parked(ServerLevel level, BlockPos at, Scene scene) {
+    static void bodies(ServerLevel level, BlockPos at, Scene scene) {
         BlockState iron = Blocks.IRON_BLOCK.defaultBlockState();
-        for (Parking parking : parkings(at)) {
+        for (Parking parking : bodyDecks(at)) {
             BlockPos middle = parking.middle();
             int reach = parking.half() + parking.clear();
             clear(level, middle, reach, reach, reach);
@@ -953,18 +958,18 @@ public final class PerfScenes {
         return switch (scene) {
             case PERF_HATCHES -> List.of(String.format(Locale.ROOT, "Built a hangar ship with %d shut %d x %d Sliding Hatch doors (%d hatch blocks) and %d shut %d x %d Iris Hatch airlocks (%d segments): each iris draws its blades each frame from one of its segments; a shut, still Sliding Hatch door is in the chunk mesh, and draws each frame only while it moves or stands open (open one by hand to compare).",
                     DOORS, DOOR, DOOR, DOORS * DOOR * DOOR, AIRLOCKS, AIRLOCK, AIRLOCK, AIRLOCKS * AIRLOCK * AIRLOCK), frames + ".");
-            case PERF_HOLO -> List.of(String.format(Locale.ROOT, "Built a lattice ship of %d blocks and %d Holo Projectors in front of you: %d show the ship, %d your body (a bigger body costs more: /void_reclaimer body preset @s titan).",
+            case PERF_HOLO -> List.of(String.format(Locale.ROOT, "Built a lattice ship of %d blocks and %d Holo Projectors in front of you: %d show the ship, %d your body (a bigger body costs more: /void_reclaimer body preset @s colossus).",
                     latticeBlocks(), SHIP_PROJECTORS + BODY_PROJECTORS, SHIP_PROJECTORS, BODY_PROJECTORS), frames + "; stand within 48 blocks of the projectors.");
             case PERF_SOLAR -> List.of(String.format(Locale.ROOT, "Built %d Solar Panels (%d of them in sunlight) and %d Solar Trackers under open sky: each panel looks up at the sky once a second, at a tick of its own by where it stands.",
                     PANELS, sunlit(level, panels(origin)), TRACKERS), ticks + " 200; " + frames + " (the trackers' rotors).");
             case PERF_ITEMS -> List.of(String.format(Locale.ROOT, "Built the loose-things bench's case (%d loose items, %d still rocks kept at %d), %d items over a deck spinning at %.0f rad/s and %d in %d Gravity Generators' fields.",
                     LOOSE_ITEMS, LOOSE_ROCKS, LOOSE_ROCKS, SPIN_ITEMS, SPIN, FIELD_ITEMS, FIELD_GENERATORS), ticks + " (the bench's tick was 2.14 ms); " + frames + ".");
-            case PERF_PARKED -> {
+            case PERF_BODIES -> {
                 List<String> lines = new ArrayList<>();
-                lines.add(String.format(Locale.ROOT, "Built %d decks with a Gravity Generator each and a body shell over each, 2 Titans, 3 Ships and 3 Shuttles: the hold rule parks them in a few seconds.", PARKED));
+                lines.add(String.format(Locale.ROOT, "Built %d decks with a Gravity Generator each and a body shell over each, 5 Colossi and 3 Mechs: the hold rule holds them standing in a few seconds.", BODIES));
                 lines.add(ticks + "; " + frames + "; /void_reclaimer debug held @e[tag=" + tag(scene) + "] reads how each is held.");
                 if (!Config.HOLD_BODIES.get()) {
-                    lines.add("Holding bodies is off, so none is parked: /void_reclaimer debug holdbodies on, then build it again.");
+                    lines.add("Holding bodies is off, so none is held: /void_reclaimer debug holdbodies on, then build it again.");
                 }
                 yield lines;
             }

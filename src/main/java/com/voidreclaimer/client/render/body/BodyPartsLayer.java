@@ -7,6 +7,7 @@ import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.debug.FrameCost;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -53,6 +54,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             probe(poseStack, bone, frame);
         }
         if (frame.spec() != null) {
+            renderSpecSections(poseStack, animatable, bone, frame, bufferSource, partialTick, packedLight, packedOverlay);
             renderSpecMounts(poseStack, animatable, bone, frame, bufferSource, partialTick, packedLight, packedOverlay);
             return;
         }
@@ -101,11 +103,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             }
             BodyRigSpec.Mount place = entry.place();
             poseStack.pushPose();
-            moveToPivot(poseStack, bone);
-            // Offsets use the axes of the pivots in the .geo.json file, where x is mirrored against the rendered model.
-            poseStack.translate(-place.x() / 16f, place.y() / 16f, place.z() / 16f);
-            poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(place.yaw()));
-            poseStack.scale(place.scale(), place.scale(), place.scale());
+            moveToPlace(poseStack, bone, place);
             BakedGeoModel shapes = place.part().isPresent() ? model("module", module) : null;
             java.util.List<GeoBone> hidden = shapes == null ? java.util.List.of() : BodyLook.hideOtherShapes(shapes.topLevelBones(), place.part().get());
             shape = hidden.isEmpty() ? "" : place.part().get();
@@ -115,6 +113,23 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
                 shape = "";
                 hidden.forEach(other -> other.setHidden(false));
             }
+            poseStack.popPose();
+        }
+    }
+
+    /** Sections with a model of their own on a whole-model rig (the Diver's packs): at the bone the spec places their socket's section on. */
+    private void renderSpecSections(PoseStack poseStack, BodyAnimatable animatable, GeoBone bone, BodyRenderer.Frame frame,
+                                    MultiBufferSource bufferSource, float partialTick, int light, int overlay) {
+        for (Map.Entry<String, BodyRigSpec.Mount> entry : frame.spec().sectionPlaces().entrySet()) {
+            String socket = entry.getKey();
+            ItemStack section = frame.view().data().section(socket);
+            if (section.isEmpty() || !entry.getValue().bone().equals(bone.getName())) {
+                continue;
+            }
+            poseStack.pushPose();
+            moveToPlace(poseStack, bone, entry.getValue());
+            drawPart("section", section, socket, BodyRenderer.isGhost(socket), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
+            drawInnerModules(socket, section, frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
             poseStack.popPose();
         }
     }
@@ -186,6 +201,14 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
 
     private static void moveToPivot(PoseStack poseStack, GeoBone bone) {
         poseStack.translate(bone.getPivotX() / 16f, bone.getPivotY() / 16f, bone.getPivotZ() / 16f);
+    }
+
+    /** To the bone's pivot, then by the place's offset, turn and scale. Offsets use the axes of the pivots in the .geo.json file, where x is mirrored against the rendered model. */
+    private static void moveToPlace(PoseStack poseStack, GeoBone bone, BodyRigSpec.Mount place) {
+        moveToPivot(poseStack, bone);
+        poseStack.translate(-place.x() / 16f, place.y() / 16f, place.z() / 16f);
+        poseStack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(place.yaw()));
+        poseStack.scale(place.scale(), place.scale(), place.scale());
     }
 
     private static String path(ItemStack stack) {

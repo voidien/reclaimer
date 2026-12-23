@@ -199,7 +199,7 @@ class BodyLookTest {
     void bigBodiesGetTheCameraFurtherBackSmallOnesKeepTheirs() {
         // Vanilla multiplies the distance by the body scale after this: result * scale is what the camera really gets.
         assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 0.4f, 1.2f), "a Drone keeps vanilla's distance");
-        assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 1.2f, 1.1f), "so does a Mech");
+        assertEquals(4f, BodyRenderEvents.cameraDistance(4f, 1f, 1.1f), "so does a Mech");
         assertEquals(BodyRenderEvents.CAMERA_FIT * 2.4f, BodyRenderEvents.cameraDistance(4f, 3f, 2.4f), 1e-4f, "a ship: by its own size");
         float ship = BodyRenderEvents.cameraDistance(4f, 3f, 2.4f) * 3f;
         float titan = BodyRenderEvents.cameraDistance(4f, 8f, 4.8f) * 8f;

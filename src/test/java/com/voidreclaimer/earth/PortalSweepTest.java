@@ -7,11 +7,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
-/** Which moves go through a portal's pane between two ticks ({@link PortalSweep#sweeps}): a Mech's box, 0.72 wide and 2.16 tall. */
+/** Which moves go through a portal's pane between two ticks ({@link PortalSweep#sweeps}): a Mech's box, 0.6 wide and 1.8 tall. */
 class PortalSweepTest {
     private static final BlockPos PANE = new BlockPos(0, 64, 0);
-    private static final double WIDTH = 0.72;
-    private static final double HEIGHT = 2.16;
+    private static final double WIDTH = 0.6;
+    private static final double HEIGHT = 1.8;
 
     @Test
     void aMoveThatJumpsThePaneGoesThroughIt() {
@@ -24,12 +24,12 @@ class PortalSweepTest {
 
     @Test
     void theBoxCountsNotJustTheFeet() {
-        // Feet a block and a half under the pane: the box, 2.16 tall, still passes through it.
+        // Feet a block and a half under the pane: the box, 1.8 tall, still passes through it.
         assertTrue(PortalSweep.sweeps(new Vec3(0.5, 62.5, -1.5), new Vec3(0.5, 62.5, 2.5), PANE, WIDTH, HEIGHT));
         // Feet above it, or the box's side clear of it, do not.
         assertFalse(PortalSweep.sweeps(new Vec3(0.5, 65.01, -1.5), new Vec3(0.5, 65.01, 2.5), PANE, WIDTH, HEIGHT));
-        assertFalse(PortalSweep.sweeps(new Vec3(1.37, 64, -1.5), new Vec3(1.37, 64, 2.5), PANE, WIDTH, HEIGHT));
-        assertTrue(PortalSweep.sweeps(new Vec3(1.35, 64, -1.5), new Vec3(1.35, 64, 2.5), PANE, WIDTH, HEIGHT));
+        assertFalse(PortalSweep.sweeps(new Vec3(1.31, 64, -1.5), new Vec3(1.31, 64, 2.5), PANE, WIDTH, HEIGHT));
+        assertTrue(PortalSweep.sweeps(new Vec3(1.29, 64, -1.5), new Vec3(1.29, 64, 2.5), PANE, WIDTH, HEIGHT));
     }
 
     @Test

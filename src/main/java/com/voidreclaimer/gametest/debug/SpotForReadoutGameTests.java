@@ -25,8 +25,9 @@ public final class SpotForReadoutGameTests {
     private SpotForReadoutGameTests() {}
 
     /**
-     * Under a ceiling three blocks up, a drone gets the spot above and a Mech (a bare id) the one north, both fitting; walled in on
-     * every side, the Mech's line says no spot fits it and names the two-block spot above it falls back to.
+     * Under a ceiling two blocks up, a drone gets the spot above and a Mech (a bare id) the one north, both fitting; with the ceiling a
+     * block higher and walls on every side, the Mech gets the spot above and the line of a bigger size (the test pack's barge, 3.6 tall)
+     * says no spot fits it and names the two-block spot above it falls back to.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSpotReadoutNamesEachSizesSpot(GameTestHelper helper) {
@@ -40,20 +41,25 @@ public final class SpotForReadoutGameTests {
                 CommandSourceStack stack = space.getServer().createCommandSourceStack().withLevel(space).withPermission(Commands.LEVEL_GAMEMASTERS);
                 String at = " " + pos.getX() + " " + pos.getY() + " " + pos.getZ();
                 space.setBlock(pos, Blocks.STONE.defaultBlockState(), 3);
-                space.setBlock(pos.above(3), Blocks.STONE.defaultBlockState(), 3);
+                space.setBlock(pos.above(2), Blocks.STONE.defaultBlockState(), 3);
                 List<String> drone = TestCommands.run(stack, "void_reclaimer debug spotfor void_reclaimer:drone" + at);
                 helper.assertTrue(drone.size() == 2 && drone.get(0).startsWith("Spots beside minecraft:stone at " + pos.toShortString()),
                         "a header and one line for the drone: " + drone);
                 helper.assertTrue(drone.get(1).endsWith(": " + pos.above().toShortString() + ", above, 1.0 blocks off"), "the drone's spot: " + drone);
                 List<String> mech = TestCommands.run(stack, "void_reclaimer debug spotfor mech" + at);
-                helper.assertTrue(mech.size() == 2 && mech.get(1).startsWith("  void_reclaimer:mech (scale 1.20")
+                helper.assertTrue(mech.size() == 2 && mech.get(1).startsWith("  void_reclaimer:mech (scale 1.00, 0.60 x 1.80)")
                         && mech.get(1).endsWith(": " + pos.north().toShortString() + ", north, 1.0 blocks off"), "the Mech's spot: " + mech);
+                space.setBlock(pos.above(2), Blocks.AIR.defaultBlockState(), 3);
+                space.setBlock(pos.above(3), Blocks.STONE.defaultBlockState(), 3);
                 for (BlockPos wall : new BlockPos[] {pos.north(), pos.south(), pos.east(), pos.west(), pos.below(3), pos.below(2)}) {
                     space.setBlock(wall, Blocks.STONE.defaultBlockState(), 3);
                 }
-                List<String> walled = TestCommands.run(stack, "void_reclaimer debug spotfor mech" + at);
+                List<String> under = TestCommands.run(stack, "void_reclaimer debug spotfor mech" + at);
+                helper.assertTrue(under.size() == 2 && under.get(1).endsWith("): " + pos.above().toShortString() + ", above, 1.0 blocks off"),
+                        "the Mech's spot under a ceiling three blocks up: " + under);
+                List<String> walled = TestCommands.run(stack, "void_reclaimer debug spotfor void_reclaimer_test:barge" + at);
                 helper.assertTrue(walled.size() == 2 && walled.get(1).endsWith(": none fits it; the two-block spot " + pos.above().toShortString()
-                        + ", above, 1.0 blocks off"), "the walled-in Mech's line: " + walled);
+                        + ", above, 1.0 blocks off"), "the walled-in barge's line: " + walled);
                 helper.succeed();
             } finally {
                 clear.run();

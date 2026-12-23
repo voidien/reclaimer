@@ -54,7 +54,7 @@ class PerfScenesTest {
     @Test
     void thePerfScenesHaveAnAreaOfTheirOwn() {
         List<Scene> perf = List.of(Scene.values()).stream().filter(Scene::perf).toList();
-        assertEquals(11, perf.size(), "hatches, holo, solar, items, parked, cloud, all, display, collide, flyby and cameras");
+        assertEquals(11, perf.size(), "hatches, holo, solar, items, bodies, cloud, all, display, collide, flyby and cameras");
         for (Scene scene : Scene.values()) {
             for (Scene other : Scene.values()) {
                 if (scene == other || !scene.perf()) {
@@ -74,7 +74,7 @@ class PerfScenesTest {
 
     @Test
     void theScenesThatMakeShipsTakeThemAwayFirst() {
-        for (Scene scene : List.of(Scene.PERF_HATCHES, Scene.PERF_HOLO, Scene.PERF_ITEMS, Scene.PERF_PARKED, Scene.PERF_ALL, Scene.PERF_COLLIDE, Scene.PERF_FLYBY, Scene.PERF_CAMERAS)) {
+        for (Scene scene : List.of(Scene.PERF_HATCHES, Scene.PERF_HOLO, Scene.PERF_ITEMS, Scene.PERF_BODIES, Scene.PERF_ALL, Scene.PERF_COLLIDE, Scene.PERF_FLYBY, Scene.PERF_CAMERAS)) {
             assertEquals(PerfScenes.prefix(scene), TestScenes.replacedShipsPrefix(scene));
         }
         Set<String> prefixes = new HashSet<>();
@@ -122,13 +122,13 @@ class PerfScenesTest {
     }
 
     @Test
-    void theParkedDecksDoNotOverlapAndLieInTheChunksWaitedFor() {
-        BlockPos at = PerfScenes.origin(Scene.PERF_PARKED);
-        List<PerfScenes.Parking> parkings = PerfScenes.parkings(at);
-        assertEquals(PerfScenes.PARKED, parkings.size());
-        assertEquals(List.of("titan", "titan", "ship", "ship", "ship", "shuttle", "shuttle", "shuttle"),
+    void theBodyDecksDoNotOverlapAndLieInTheChunksWaitedFor() {
+        BlockPos at = PerfScenes.origin(Scene.PERF_BODIES);
+        List<PerfScenes.Parking> parkings = PerfScenes.bodyDecks(at);
+        assertEquals(PerfScenes.BODIES, parkings.size());
+        assertEquals(List.of("colossus", "colossus", "colossus", "colossus", "colossus", "mech", "mech", "mech"),
                 parkings.stream().map(parking -> parking.size().location().getPath()).toList());
-        int reach = PerfScenes.PARKED_RADIUS * 16;
+        int reach = PerfScenes.BODIES_RADIUS * 16;
         for (PerfScenes.Parking parking : parkings) {
             BlockPos middle = parking.middle();
             assertTrue(Math.abs(middle.getX() - at.getX()) + parking.half() < reach && Math.abs(middle.getZ() - at.getZ()) + parking.half() < reach,
@@ -153,7 +153,7 @@ class PerfScenesTest {
                     "a part of the all-in-one scene lies past its chunks: " + box);
         }
         assertEquals(SceneArrival.RADIUS, SceneArrival.radiusFor("perf_hatches"));
-        assertEquals(PerfScenes.PARKED_RADIUS, SceneArrival.radiusFor("perf_parked"));
+        assertEquals(PerfScenes.BODIES_RADIUS, SceneArrival.radiusFor("perf_bodies"));
         assertEquals(PerfScenes.ALL_RADIUS, SceneArrival.radiusFor("perf_all"));
     }
 

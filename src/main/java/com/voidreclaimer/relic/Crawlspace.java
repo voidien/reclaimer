@@ -14,7 +14,7 @@ import net.minecraft.util.RandomSource;
 
 /**
  * A crawlspace only a Drone fits (IDEA-008, row n1207c-crawlspaces): a one-block hole in a wreck's floor, a one-block shaft down, and a
- * tunnel one block high and wide under the floor to a cache at its end. A Mech, two blocks tall, can't crawl along it. Pure: the same cells
+ * tunnel one block high and wide under the floor to a cache at its end. A Mech, 1.8 blocks tall, can't crawl along it. Pure: the same cells
  * and random give the same crawlspace.
  */
 public final class Crawlspace {

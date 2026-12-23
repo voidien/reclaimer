@@ -1207,7 +1207,7 @@ public final class Config {
                 .define("holdBodies", true);
         BOOTS_ENERGY_COST = BUILDER.comment("Energy per second a body's Mag Boots use while they hold it to a magnetic block (#void_reclaimer:magnetic) where no field does. 0: they use none.")
                 .defineInRange("bootsEnergyCost", 0.25, 0.0, 1000.0);
-        BOOTS_DRAW_REACH = BUILDER.comment("How far under a Drone's feet, in blocks, its Mag Boots reach a magnetic block and draw the body gently down onto it. A bigger body reaches further, by its size: a Mech three times as far. 0: no pull-in, boots take hold only a third of a block from the surface.")
+        BOOTS_DRAW_REACH = BUILDER.comment("How far under a Drone's feet, in blocks, its Mag Boots reach a magnetic block and draw the body gently down onto it. A bigger body reaches further, by its size: a Mech two and a half times as far. 0: no pull-in, boots take hold only a third of a block from the surface.")
                 .defineInRange("bootsDrawReach", 1.25, 0.0, 16.0);
         DENSE_CORE_RADIUS = BUILDER.comment("How far a Dense Core's own field reaches, in blocks: the small free field of the block from the middle of a big asteroid, wherever it stands. 0: it makes none.")
                 .defineInRange("denseCoreRadius", 8.0, 0.0, 64.0);

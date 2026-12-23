@@ -11,8 +11,8 @@ class PortalWhyBoxTest {
 
     @Test
     void aBoxFlushOnTheNextBlocksFaceIsNotInsideIt() {
-        // the flyer-look case: a Mech's box (0.72 wide) whose face rests on the pane's plane at z 20000
-        AABB box = new AABB(29735.64, 199.5, 19999.28, 29736.36, 200.15, 20000.0);
+        // the flyer-look case: a Mech's box (0.6 wide) whose face rests on the pane's plane at z 20000
+        AABB box = new AABB(29735.7, 199.5, 19999.4, 29736.3, 200.15, 20000.0);
         BlockPos[] inside = ShipPortalTravel.blocksInside(box);
         assertEquals(new BlockPos(29735, 199, 19999), inside[0]);
         assertEquals(new BlockPos(29736, 200, 19999), inside[1], "a face flush on z 20000 only touches the pane's block, as vanilla's inset finds");

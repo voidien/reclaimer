@@ -19,6 +19,7 @@ import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.dyson.DysonSphereData;
 import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.gametest.ships.JumpGoGameTests;
 import com.voidreclaimer.link.BodyHost;
@@ -187,8 +188,9 @@ public final class TickCostBench {
     }
 
     /**
-     * Known issue L45: a parked big body's boxes are built anew at each place that asks for them ({@code Holds.bigBody}). Two Titans,
-     * three Ships and three Shuttles, each on a deck of its own with a Gravity Generator, as {@code HeldBigLetGoGameTests} parks them, are
+     * Known issue L45: a parked big body's boxes are built anew at each place that asks for them ({@code Holds.bigBody}). Two of
+     * the test pack's leviathans, three freighters and three skiffs ({@link TestBodies}, with the boxes and numbers of the Titan, the
+     * Frigate and the Shuttle this bench was first measured with), each on a deck of its own with a Gravity Generator, as {@code HeldBigLetGoGameTests} parks them, are
      * parked by the hold rule. Logs their held ticks' cost ({@code Holds.cost}), how many times their boxes were built a tick and what one
      * build costs, how many of their sweeps were answered at rest ({@code RestSweep}, known issue {@code measure-tick-costs}), the hold
      * rule's own look for each ({@code Holds.decide}), then the window's tick costs.
@@ -199,8 +201,8 @@ public final class TickCostBench {
         ServerLevel space = JumpGoGameTests.space(helper);
         BlockPos at = new BlockPos(353_000, 230, 31_000);
         List<ChunkPos> held = ShipCostBench.hold(space, at, 6);
-        // The decks the perf scene `perf_parked` builds too, so the scene's tick is this case's.
-        List<PerfScenes.Parking> parkings = PerfScenes.parkings(at);
+        // The perf scene `perf_bodies` stands walkers on the same decks.
+        List<PerfScenes.Parking> parkings = PerfScenes.parkings(at, TestBodies.LEVIATHAN, TestBodies.FREIGHTER, TestBodies.SKIFF);
         untilTicking(helper, space, parkings.stream().map(PerfScenes.Parking::middle).toList(), 0, () -> {
             List<HeldDecks.Deck> decks = new ArrayList<>();
             for (PerfScenes.Parking parking : parkings) {
@@ -210,7 +212,7 @@ public final class TickCostBench {
             helper.runAfterDelay(5, () -> {
                 List<BodyHost> bodies = new ArrayList<>();
                 for (int i = 0; i < parkings.size(); i++) {
-                    bodies.add(shell(space, decks.get(i), parkings.get(i).size(), parkings.get(i).x(), parkings.get(i).z()));
+                    bodies.add(shell(helper, space, decks.get(i), parkings.get(i).size(), parkings.get(i).x(), parkings.get(i).z()));
                 }
                 boolean[] done = {false};
                 List<GravityGeneratorBlockEntity> generators = decks.stream().map(deck -> HeldDecks.generatorAboard(space, deck)).filter(java.util.Objects::nonNull).toList();
@@ -231,9 +233,9 @@ public final class TickCostBench {
                     log(name, String.format(Locale.ROOT, "%d of %d bodies parked big, %d by the hold rule; %d generators kept running", parked.size(), bodies.size(), byRule,
                             generators.size()));
                     bodies.forEach(body -> log(name, "  " + sizeOf(body) + ": " + readout(body)));
-                    if (parked.isEmpty()) {
+                    if (parked.size() < bodies.size()) {
                         tidy.run();
-                        helper.fail("no body was parked, so no boxes are built");
+                        helper.fail("only " + parked.size() + " of " + bodies.size() + " bodies were parked, so this is not the case its baseline measured");
                         return;
                     }
                     Holds.resetCost();
@@ -280,7 +282,7 @@ public final class TickCostBench {
     }
 
     /**
-     * Fills each of {@code generators} every ten ticks until {@code done}: a field as wide as a Titan's (56) burns about 320 FE a tick, so
+     * Fills each of {@code generators} every ten ticks until {@code done}: a field as wide as a leviathan's (56) burns about 320 FE a tick, so
      * a full buffer lasts some 60 ticks, and a body is let go when its field goes.
      */
     private static void keepPowered(GameTestHelper helper, List<GravityGeneratorBlockEntity> generators, boolean[] done) {
@@ -627,8 +629,8 @@ public final class TickCostBench {
     }
 
     /** A shell of a body of {@code size} a block over the deck at {@code x}, {@code z} from its middle, to fall onto it and be parked. */
-    private static BodyHost shell(ServerLevel space, HeldDecks.Deck deck, ResourceKey<Chassis> size, double x, double z) {
-        return BodyHost.spawn(space, deck.world(deck.local(x, 1.0, z)), HostRole.SHELL, Bodies.preset(size), null);
+    private static BodyHost shell(GameTestHelper helper, ServerLevel space, HeldDecks.Deck deck, ResourceKey<Chassis> size, double x, double z) {
+        return BodyHost.spawn(space, deck.world(deck.local(x, 1.0, z)), HostRole.SHELL, TestBodies.of(helper, size), null);
     }
 
     /** A parked big body's boxes, built as {@code Holds.bigBody} builds them. */
