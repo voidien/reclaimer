@@ -240,6 +240,19 @@ public final class BoxCollision {
         return SableCompanion.INSTANCE.getAllIntersecting(body.level(), new BoundingBox3d(body.getBoundingBox().inflate(reach))).iterator().hasNext();
     }
 
+    /** Whether {@code ship} is the only one anywhere {@code body} could reach. */
+    public static boolean onlyShipNear(LivingEntity body, SubLevelAccess ship) {
+        double reach = longestReach(body.level().registryAccess());
+        boolean near = false;
+        for (SubLevelAccess other : SableCompanion.INSTANCE.getAllIntersecting(body.level(), new BoundingBox3d(body.getBoundingBox().inflate(reach)))) {
+            if (other != ship) {
+                return false;
+            }
+            near = true;
+        }
+        return near;
+    }
+
     /** The blocks of the ships near {@code body}, out to {@code margin}. */
     static List<BodyBoxes.Box> shipsNear(Level level, List<BodyBoxes.Box> body, double margin) {
         List<BodyBoxes.Box> blocks = new ArrayList<>();
