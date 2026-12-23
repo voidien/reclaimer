@@ -7,6 +7,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.body.TestBigBodies;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -30,9 +31,10 @@ class TractorRulesTest {
 
     @Test
     void theBiggerClassesTakeTheMechsNumber() {
-        for (var key : List.of(BuiltinBodies.SHIP_SIZE, BuiltinBodies.SHUTTLE_SIZE, BuiltinBodies.COLOSSUS_SIZE, BuiltinBodies.TITAN_SIZE)) {
-            assertTrue(BuiltinBodies.SIZE_CLASSES.get(key).tractorMostMass().isEmpty(), key + " sets its own number");
-            assertEquals(200.0, TractorRules.mostMass(BuiltinBodies.SIZE_CLASSES.get(key), BUILT_IN, 999.0), key.location().toString());
+        for (SizeClass size : List.of(BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.COLOSSUS_SIZE), TestBigBodies.SKIFF.size, TestBigBodies.FREIGHTER.size,
+                TestBigBodies.LEVIATHAN.size)) {
+            assertTrue(size.tractorMostMass().isEmpty(), size + " sets its own number");
+            assertEquals(200.0, TractorRules.mostMass(size, BUILT_IN, 999.0), size.toString());
         }
     }
 

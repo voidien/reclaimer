@@ -24,7 +24,7 @@ class BodyBoxesTurnTest {
     private static final double EPS = 1e-9;
     private static final Vec3 FEET = new Vec3(12.5, 64, -3.25);
     /** A Mech-like body: a tall box over the feet and a shorter one ahead of it. */
-    private static final Chassis BODY = new Chassis(BuiltinBodies.SHIP_SIZE, "root", List.of(
+    private static final Chassis BODY = new Chassis(TestBigBodies.FREIGHTER.chassis.sizeClass(), "root", List.of(
             new Socket("torso", List.of(), false, Optional.empty(), Vec3.ZERO, "body").withBoxes(new HitBox(new Vec3(0, 1.5, 0), new Vec3(1, 3, 1))),
             new Socket("nose", List.of(), false, Optional.empty(), Vec3.ZERO, "body").withBoxes(new HitBox(new Vec3(0.25, 1, 1.5), new Vec3(0.5, 0.5, 2)))));
 

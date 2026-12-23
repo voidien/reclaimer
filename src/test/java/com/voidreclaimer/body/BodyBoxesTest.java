@@ -36,7 +36,7 @@ class BodyBoxesTest {
     private static final Vec3 FEET = new Vec3(100, 64, -30);
 
     private static Chassis chassis(Socket... sockets) {
-        return new Chassis(BuiltinBodies.SHIP_SIZE, "root", List.of(sockets));
+        return new Chassis(TestBigBodies.FREIGHTER.chassis.sizeClass(), "root", List.of(sockets));
     }
 
     private static Socket socket(String id, HitBox... boxes) {
@@ -190,20 +190,20 @@ class BodyBoxesTest {
 
     @Test
     void theBigBodiesHaveTheirBoxesAndTheOthersNone() {
-        assertEquals(19, boxes(BuiltinBodies.TITAN));
-        assertEquals(14, boxes(BuiltinBodies.SHUTTLE));
-        assertEquals(29, boxes(BuiltinBodies.SHIP));
-        assertEquals(0, boxes(BuiltinBodies.DRONE));
-        assertEquals(0, boxes(BuiltinBodies.MECH));
+        assertEquals(19, boxes(TestBigBodies.LEVIATHAN.chassis));
+        assertEquals(14, boxes(TestBigBodies.SKIFF.chassis));
+        assertEquals(29, boxes(TestBigBodies.FREIGHTER.chassis));
+        assertEquals(0, boxes(BuiltinBodies.CHASSIS.get(BuiltinBodies.DRONE)));
+        assertEquals(0, boxes(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH)));
     }
 
-    private static int boxes(net.minecraft.resources.ResourceKey<Chassis> key) {
-        return BuiltinBodies.CHASSIS.get(key).sockets().stream().mapToInt(socket -> socket.boxes().size()).sum();
+    private static int boxes(Chassis chassis) {
+        return chassis.sockets().stream().mapToInt(socket -> socket.boxes().size()).sum();
     }
 
     @Test
     void aLeftSectionMirrorsItsRight() {
-        for (Chassis chassis : List.of(BuiltinBodies.CHASSIS.get(BuiltinBodies.TITAN), BuiltinBodies.CHASSIS.get(BuiltinBodies.SHUTTLE))) {
+        for (Chassis chassis : List.of(TestBigBodies.LEVIATHAN.chassis, TestBigBodies.SKIFF.chassis)) {
             for (Socket socket : chassis.sockets()) {
                 if (socket.id().contains("_l") && !socket.boxes().isEmpty()) {
                     Socket right = chassis.socket(socket.id().replace("_l", "_r"));
@@ -289,9 +289,9 @@ class BodyBoxesTest {
         assertEquals(BodyBoxes.Kind.VANILLA, BodyBoxes.kind(chassis(bare)), "no boxes: its vanilla box alone");
         assertEquals(BodyBoxes.Kind.BOXES, BodyBoxes.kind(chassis(bare, arm)), "boxes and no legs: a big body");
         assertEquals(BodyBoxes.Kind.BOXES, BodyBoxes.kind(chassis(arm, bare)), "boxes on the first socket only: still a big body");
-        Chassis walker = new Chassis(BuiltinBodies.SHIP_SIZE, "root", List.of(bare, arm), Optional.empty(), Optional.empty(), true);
+        Chassis walker = new Chassis(TestBigBodies.FREIGHTER.chassis.sizeClass(), "root", List.of(bare, arm), Optional.empty(), Optional.empty(), true);
         assertEquals(BodyBoxes.Kind.EXTRA, BodyBoxes.kind(walker), "boxes and legs: extra boxes beside its vanilla box");
-        Chassis legs = new Chassis(BuiltinBodies.SHIP_SIZE, "root", List.of(bare), Optional.empty(), Optional.empty(), true);
+        Chassis legs = new Chassis(TestBigBodies.FREIGHTER.chassis.sizeClass(), "root", List.of(bare), Optional.empty(), Optional.empty(), true);
         assertEquals(BodyBoxes.Kind.VANILLA, BodyBoxes.kind(legs), "legs and no boxes: the Mech");
     }
 
@@ -306,6 +306,6 @@ class BodyBoxesTest {
         assertTrue(BodyBoxes.place(colossus, id -> true, Vec3.ZERO, 0f, 0f, 1.0).stream().anyMatch(box -> Math.abs(box.middle().x()) > 0.3),
                 "no arm box reaches past the Colossus's vanilla box");
         assertEquals(BodyBoxes.Kind.VANILLA, BodyBoxes.kind(BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH)), "the Mech has no boxes");
-        assertEquals(BodyBoxes.Kind.BOXES, BodyBoxes.kind(BuiltinBodies.CHASSIS.get(BuiltinBodies.SHIP)), "a Ship is all boxes");
+        assertEquals(BodyBoxes.Kind.BOXES, BodyBoxes.kind(TestBigBodies.FREIGHTER.chassis), "a freighter is all boxes");
     }
 }
