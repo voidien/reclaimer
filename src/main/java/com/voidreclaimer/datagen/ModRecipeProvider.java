@@ -397,6 +397,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         // The Crew pack: a locker at a tank's price, a mast at a Rotor Arm's, its lamps and its ring aerial at a Sensor Dome's each, and a circuit.
         replicator(output, "crew_pack", ModItems.CREW_PACK.get(), 1, DustCost.of(21, 13, 1, 1), Take.none().circuits(1), 45, parts, Milestones.FIRST_STRUCTURE);
 
+        // The Waker: a frame at a tank's price, a boom of two Rotor Arms with a Tool Claw at its end, and a coil at a motor's worth of dust.
+        replicator(output, "waker_pack", ModItems.WAKER_PACK.get(), 1, DustCost.of(31, 12, 1, 1), Take.none().plates(2), 45, parts, Milestones.FIRST_STRUCTURE);
+
         // Mech sections: a whole Mech costs about what the Mech frame did.
         replicator(output, "mech_torso", ModItems.MECH_TORSO.get(), 1, DustCost.of(40, 30, 10, 20), Take.none().motors(1).circuits(1).plates(2), 120, parts, Milestones.EXPANSION);
         replicator(output, "mech_head", ModItems.MECH_HEAD.get(), 1, DustCost.of(8, 6, 2, 4), 30, parts, Milestones.EXPANSION);

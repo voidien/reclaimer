@@ -90,6 +90,7 @@ public class SectionItem extends Item {
         if (uplink != null) {
             tooltip.add(Component.translatable("tooltip.void_reclaimer.uplink.range", ModuleItem.fmt((float) uplink.range())).withStyle(ChatFormatting.DARK_AQUA));
         }
+        com.voidreclaimer.body.waker.Wakers.describe(stack, tooltip);
         com.voidreclaimer.relic.Artifacts.describe(stack, tooltip);
         SectionStats stats = Parts.section(stack);
         if (stats == null) {

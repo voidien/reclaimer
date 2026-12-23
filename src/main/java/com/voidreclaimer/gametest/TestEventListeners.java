@@ -171,6 +171,25 @@ public final class TestEventListeners {
         WOKEN.add(event.getDesign() + " " + event.getPos());
     }
 
+    /** A player with this tag is kept from waking a wreck with its Waker: the charge never starts. */
+    public static final String NO_WAKER = "vr_test_no_waker";
+    /** Every Waker's charge that began ("start <player> <design> <middle>") or ended ("end ... <woken>"), in order, for the tests to read. */
+    public static final java.util.List<String> WAKER_CHARGES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    static void onWakerStarts(com.voidreclaimer.api.event.WakerChargeEvent.Start event) {
+        if (event.getEntity().getTags().contains(NO_WAKER)) {
+            event.setCanceled(true);
+            return;
+        }
+        WAKER_CHARGES.add("start " + event.getEntity().getUUID() + " " + event.getDesign() + " " + event.getWreck());
+    }
+
+    @SubscribeEvent
+    static void onWakerEnds(com.voidreclaimer.api.event.WakerChargeEvent.End event) {
+        WAKER_CHARGES.add("end " + event.getEntity().getUUID() + " " + event.getDesign() + " " + event.getWreck() + " " + event.isWoken());
+    }
+
     /** The blocks whose sorted puts are kept, by their place, and what was kept, in order, for the tests to read. */
     public static final java.util.Set<net.minecraft.core.BlockPos> WATCH_SORTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static final java.util.List<com.voidreclaimer.api.event.StorageSortedEvent> SORTED = new java.util.concurrent.CopyOnWriteArrayList<>();

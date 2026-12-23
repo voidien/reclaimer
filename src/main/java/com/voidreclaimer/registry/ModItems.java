@@ -179,6 +179,11 @@ public final class ModItems {
             .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
             .component(ModDataComponents.LIFTER.get(), new com.voidreclaimer.api.body.LifterStats(0.5f))));
 
+    /** The Diver's second pack: a coil and a boom that wake a wreck, 40 energy over five seconds. */
+    public static final DeferredItem<SectionItem> WAKER_PACK = ITEMS.register("waker_pack", () -> new SectionItem(new Item.Properties().stacksTo(1)
+            .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
+            .component(ModDataComponents.WAKER.get(), new com.voidreclaimer.api.body.WakerStats(8f, 5f, 8f))));
+
     // ---- Mech sections (tier 2) ---------------------------------------------------------------------------
 
     /** The Mech's core section; was the Mech frame. A full Mech adds up to about the old frame's stats. */
