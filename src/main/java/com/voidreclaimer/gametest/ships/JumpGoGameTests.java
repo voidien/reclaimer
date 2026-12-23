@@ -132,6 +132,8 @@ public final class JumpGoGameTests {
                             VoidReclaimer.LOGGER.info("JUMPGO: {}", seen);
                             try {
                                 helper.assertTrue(now.distanceTo(target) < 2.0, "the deck is not at the mark: " + seen);
+                                helper.assertTrue(List.of(id).equals(TestEventListeners.JUMP_HULLS.get(id)), "the event of a vessel that jumped alone lists the hulls "
+                                        + TestEventListeners.JUMP_HULLS.get(id));
                                 helper.assertTrue(speedBefore.length() > 0.3 && Math.abs(speedAfter.length() - speedBefore.length()) < 0.05,
                                         "the jump changed the deck's drift: " + seen);
                                 helper.assertTrue(pilot.getVehicle() instanceof HelmSeat && Math.abs(pilot.position().subtract(pilotBefore).z - 900) < 2.0,

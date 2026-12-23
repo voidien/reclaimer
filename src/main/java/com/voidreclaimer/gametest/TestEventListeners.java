@@ -578,6 +578,9 @@ public final class TestEventListeners {
     /** Each vessel's jumps, oldest first, by its Sable id: the FE paid and the riders moved, from {@code ShipJumpEvent.Post}. */
     public static final Map<UUID, List<String>> JUMPS = new ConcurrentHashMap<>();
 
+    /** The hulls each vessel's last jump took along, itself first, by its Sable id, from {@code ShipJumpEvent.Post#getHulls}. */
+    public static final Map<UUID, List<UUID>> JUMP_HULLS = new ConcurrentHashMap<>();
+
     @SubscribeEvent
     static void onJumpPre(com.voidreclaimer.api.event.ShipJumpEvent.Pre event) {
         if (event.getPilot() != null && event.getPilot().getTags().contains(REFUSE_JUMP)) {
@@ -589,6 +592,7 @@ public final class TestEventListeners {
     static void onJumpPost(com.voidreclaimer.api.event.ShipJumpEvent.Post event) {
         JUMPS.computeIfAbsent(event.getShip(), id -> new java.util.concurrent.CopyOnWriteArrayList<>())
                 .add("paid " + event.getCost() + " riders " + event.getRiders());
+        JUMP_HULLS.put(event.getShip(), event.getHulls());
     }
 
     /** Why each vessel's spools stopped with no jump, oldest first, by its Sable id, from {@code ShipJumpEvent.Stopped}. */

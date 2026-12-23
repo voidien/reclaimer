@@ -426,7 +426,8 @@ public final class Jumps {
         int riders = jump(level, chain, from, spot);
         ARRIVED.add(arrived);
         ServerPlayer pilot = spool.pilot() == null ? null : level.getServer().getPlayerList().getPlayer(spool.pilot());
-        ShipEvents.ask(new ShipJumpEvent.Post(level, spool.ship(), pilot, from, spot, spool.place(), cost, riders), "the jump stands");
+        ShipEvents.ask(new ShipJumpEvent.Post(level, spool.ship(), pilot, from, spot, spool.place(), cost, riders,
+                chain.hulls().stream().map(ServerSubLevel::getUniqueId).toList()), "the jump stands");
         tell(level.getServer(), spool, Component.translatable("message.void_reclaimer.jump.jumped", Math.round(from.distanceTo(spot)), spool.place()));
         return null;
     }
