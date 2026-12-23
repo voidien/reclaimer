@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Makes the hull plate textures from the picked takes of the hull art run (2026-12-22) and the colour ramps below.
+
+    python3 tools/art/plates/make_plates.py            # writes the textures
+    python3 tools/art/plates/make_plates.py --check    # says whether the files are what this makes (exit 1 if not)
+    python3 tools/art/plates/make_plates.py --sheet OUT.png   # one picture of them all, eight times their size, to look at
+
+A take (`takes/NAME.png`) is six 16 x 16 faces under each other, as they were drawn: north, east, south, west, up, down. Only its light
+and dark is used: each texel's brightness picks a place along a ramp, so another look is another ramp here and one run of this script.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, '..', '..', '..')
+sys.path.insert(0, os.path.join(HERE, '..'))
+from pngutil import png_read, png_write  # noqa: E402
+
+BLOCKS = os.path.join(ROOT, 'src/main/resources/assets/void_reclaimer/textures/block')
+FACES = ('north', 'east', 'south', 'west', 'up', 'down')
+
+# Six steps a metal, dark to light. The first five are the model kit's (tools/art/models/kit/kit.js, RAMP); the paints are ours here.
+RAMPS = {
+    'metallic': '#3C444C #5F6A74 #8A949D #B8C2CC #CBD3DB #DCE3EA',
+    'andesite': '#2E3236 #43484D #5B6166 #767C80 #959A9C #B6BAB9',
+    'iron': '#0E0F13 #16181E #20232B #2C3039 #3A3F4A #4C5260',
+    'brass': '#4A3214 #6E4B1C #96682A #BF8B3A #E0B054 #F5D88A',
+    'copper': '#3B1E14 #5E2E1D #8A4428 #B65E36 #D98250 #F0A97A',
+    'plum': '#22152B #38233F #53365F #6E4C7B #8C6A98 #B396BC',
+    'teal': '#0F2A32 #1A434D #28626E #3A8290 #5CA5B0 #93CBD1',
+    'white': '#56585A #85878A #B0B1AF #D2D1CB #E4E2DB #F6F4EC',
+    'black': '#08090B #101215 #181A1F #22252B #30343C #474C56',
+    'yellow': '#4A3209 #7A5711 #AF801A #DDA728 #EFC24A #FAE08C',
+}
+RAMPS = {k: [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in v.split()] for k, v in RAMPS.items()}
+
+# The texture: (the take, its ramp, where on the ramp its darkest and lightest texels go).
+PLATES = {
+    'light_alloy_plating': ('light', 'metallic', .9, 4.2),
+    'hull_plating': ('plate', 'andesite', .4, 4.3),
+    'armored_plating': ('armored', 'iron', .6, 5),
+    'plum_hull_plating': ('plate', 'plum', .4, 4.3),
+    'cyan_hull_plating': ('plate', 'teal', .4, 4.3),
+    'pale_hull_plating': ('plate', 'white', .3, 4.4),
+    'dark_hull_plating': ('plate', 'black', .4, 4.6),
+    'hazard_plating': ('plate', 'yellow', .4, 4.4),
+}
+# A Hull Plate with a part of another take set into it: (the take, its face, its ramps, the part's columns and rows).
+INLAID = {
+    'wired_hull_plate': ('wired', 'north', ('iron', 'andesite', 'copper', 'cyan'), range(16), range(5, 10)),
+    'wired_hull_plate_end': ('wired', 'up', ('iron', 'andesite', 'copper', 'cyan'), range(4, 12), range(4, 12)),
+}
+RAMPS['cyan'] = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in '#1A86A6 #2FC0E0 #5AD8F0 #8BE8F7 #C4F4FD #E6FBFF'.split()]
+STEPS = 14
+
+
+def take(name):
+    with open(os.path.join(HERE, 'takes', name + '.png'), 'rb') as f:
+        px = png_read(f.read())
+    return {face: px[16 * i:16 * i + 16] for i, face in enumerate(FACES)}
+
+
+def light(p):
+    return .3 * p[0] + .59 * p[1] + .11 * p[2]
+
+
+def shade(px, ramp, lo, hi):
+    """The picture's light and dark in one metal: from the darkest fiftieth to the lightest, along the ramp in STEPS steps."""
+    order = sorted(light(p) for row in px for p in row)
+    a, b = order[len(order) // 50], order[-len(order) // 50]
+
+    def one(p):
+        t = round(min(1, max(0, (light(p) - a) / max(1, b - a))) * STEPS) / STEPS
+        v = lo + (hi - lo) * t
+        k = min(4, int(v))
+        return tuple(round(ramp[k][c] * (1 - v + k) + ramp[k + 1][c] * (v - k)) for c in range(3)) + (255,)
+    return [[one(p) for p in row] for row in px]
+
+
+def cut(px, ramps):
+    """The picture in our own metals, its hues kept: each texel takes the nearest colour of the ramps."""
+    colours = [c for r in ramps for c in RAMPS[r]]
+    return [[min(colours, key=lambda c: 3 * (c[0] - p[0]) ** 2 + 4 * (c[1] - p[1]) ** 2 + 2 * (c[2] - p[2]) ** 2) + (255,)
+             for p in row] for row in px]
+
+
+def copper_band(px, y):
+    """Armored plate's mark: a copper strip three texels high, light on top."""
+    for k, step in ((0, 4), (1, 3), (2, 1)):
+        px[(y + k) % len(px)] = [RAMPS['copper'][step] + (255,)] * len(px[0])
+
+
+def stripes(px, plain):
+    """Hazard paint: slanting stripes of the yellow plate and the dark one, the rim and the bolts showing through both."""
+    return [[px[y][x] if (x + y) % 16 < 8 else plain[y][x] for x in range(len(px[0]))] for y in range(len(px))]
+
+
+def pictures():
+    out = {}
+    for name, (of, ramp, lo, hi) in PLATES.items():
+        face = take(of)['north']
+        px = shade(face, RAMPS[ramp], lo, hi)
+        if name == 'armored_plating':
+            copper_band(px, 7)
+        if name == 'hazard_plating':
+            px = stripes(px, shade(face, RAMPS['black'], .4, 4.6))
+        out[name] = px
+    for name, (of, face, ramps, columns, rows) in INLAID.items():
+        px, part = [list(row) for row in out['hull_plating']], cut(take(of)[face], ramps)
+        for y in rows:
+            for x in columns:
+                px[y][x] = part[y][x]
+        out[name] = px
+    return out
+
+
+def main(args):
+    pics = pictures()
+    if args[:1] == ['--sheet']:
+        rows = []
+        for name, px in pics.items():
+            line = [row * 3 for row in px] * 2
+            rows += [[p for p in row for _ in range(5)] for row in line for _ in range(5)]
+        half = len(rows) // 2 // 160 * 160
+        a, b = rows[:half], rows[half:]
+        gap = [(30, 32, 40, 255)] * 10
+        b += [[(30, 32, 40, 255)] * len(b[0])] * (len(a) - len(b))
+        a += [[(30, 32, 40, 255)] * len(a[0])] * (len(b) - len(a))
+        with open(args[1], 'wb') as f:
+            f.write(png_write([p + gap + q for p, q in zip(a, b)]))
+        return 0
+    stale = []
+    for name, px in pics.items():
+        path = os.path.join(BLOCKS, name + '.png')
+        if args[:1] == ['--check']:
+            if not os.path.exists(path) or png_read(open(path, 'rb').read()) != px:
+                stale.append(name)
+        else:
+            with open(path, 'wb') as f:
+                f.write(png_write(px))
+    if stale:
+        print('not what tools/art/plates/make_plates.py makes: ' + ', '.join(stale) + '; run it')
+        return 1
+    print('%d plate textures %s' % (len(pics), 'checked' if args else 'written'))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

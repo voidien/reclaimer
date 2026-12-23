@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
-| Blocks | 197 | 143 | 0 | 2 | 6 | 0 | 46 |
+| Blocks | 198 | 134 | 0 | 2 | 16 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -285,7 +285,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (197)
+### Blocks (198)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -320,14 +320,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | blueprint_printer_side | `block/blueprint_printer_side.png` | 16x16 | no | placeholder | steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets |  |
 | blueprint_printer_top | `block/blueprint_printer_top.png` | 16x16 | no | placeholder | blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines |  |
 | dust_tank | `block/dust_tank.png` | 16x16 | no | placeholder | riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it |  |
-| light_alloy_plating | `block/light_alloy_plating.png` | 16x16 | yes | placeholder | pale silver-blue hull plate, two panels with a thin seam across the middle, small cyan corner rivets |  |
-| hull_plating | `block/hull_plating.png` | 16x16 | yes | placeholder | steel grey hull plate, two panels with a dark seam across the middle, brass rivets down both edges |  |
-| armored_plating | `block/armored_plating.png` | 16x16 | yes | placeholder | heavy dark plum-grey armor plate with a cross brace and big brass bolts at the corners and edges |  |
-| plum_hull_plating | `block/plum_hull_plating.png` | 16x16 | yes | placeholder | the Hull Plate recoloured plum: two panels with a dark seam, rivets down both edges |  |
-| cyan_hull_plating | `block/cyan_hull_plating.png` | 16x16 | yes | placeholder | the Hull Plate recoloured teal cyan |  |
-| pale_hull_plating | `block/pale_hull_plating.png` | 16x16 | yes | placeholder | the Hull Plate recoloured pale grey-white, like an ark panel |  |
-| dark_hull_plating | `block/dark_hull_plating.png` | 16x16 | yes | placeholder | the Hull Plate recoloured near-black |  |
-| hazard_plating | `block/hazard_plating.png` | 16x16 | yes | placeholder | a hull plate painted in diagonal yellow and black hazard stripes, dark steel rim |  |
+| light_alloy_plating | `block/light_alloy_plating.png` | 16x16 | yes | RD art (plate script) | smooth pale silver plate, a thin dark seam around its edge |  |
+| hull_plating | `block/hull_plating.png` | 16x16 | yes | RD art (plate script) | medium grey riveted steel plate, soft darker blotches, a thin dark seam around its edge and a rivet in each corner |  |
+| armored_plating | `block/armored_plating.png` | 16x16 | yes | RD art (plate script) | thick dark iron plate with a raised edge and bolts, a thin copper band across the middle |  |
+| plum_hull_plating | `block/plum_hull_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted plum |  |
+| cyan_hull_plating | `block/cyan_hull_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted teal |  |
+| pale_hull_plating | `block/pale_hull_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted warm white |  |
+| dark_hull_plating | `block/dark_hull_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted near-black |  |
+| hazard_plating | `block/hazard_plating.png` | 16x16 | yes | RD art (plate script) | the Hull Plate painted in slanting yellow and black stripes |  |
 | viewport | `block/viewport.png` | 16x16 | yes | placeholder | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty |  |
 | viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | placeholder | the edge of a thin viewport: steel frame seen end on |  |
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | placeholder | open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open |  |
@@ -348,7 +348,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | artificial_mass_lit | `block/artificial_mass_lit.png` | 16x16 | no | placeholder | the same casing running: the window glows deep violet with a pale ring, as if something very heavy sits inside |  |
 | hull_lamp | `block/hull_lamp.png` | 16x16 | yes | placeholder | a ship lamp, dark: steel frame with brass corner rivets around a dim plum-grey glass panel |  |
 | hull_lamp_on | `block/hull_lamp_on.png` | 16x16 | yes | placeholder | the same ship lamp lit: the panel glows pale cyan-white |  |
-| wired_hull_plate | `block/wired_hull_plate.png` | 16x16 | yes | placeholder | a dark hull plate with a copper wire laid in a groove across the middle and a lit dot at each end (a placeholder: dark_hull_plating with the wire drawn on) |  |
+| wired_hull_plate | `block/wired_hull_plate.png` | 16x16 | yes | RD art (plate script) | the Hull Plate with a glowing cyan cable in a channel across the middle |  |
+| wired_hull_plate_end | `block/wired_hull_plate_end.png` | 16x16 | yes | RD art (plate script) | the Hull Plate with a round copper socket in the middle: the top and foot of the wired plate |  |
 | wired_conduit | `block/wired_conduit.png` | 16x16 | yes | placeholder | dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on) |  |
 | storage_link_cable | `block/storage_link_cable.png` | 16x16 | yes | placeholder | a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable (a placeholder drawn by hand with PIL) |  |
 | storage_label | `block/storage_label.png` | 16x16 | no | placeholder | a dark steel plate with a thin cyan rim and a darker square in the middle where the filter item is drawn: the face of the Storage Label (a placeholder drawn by hand with PIL) |  |

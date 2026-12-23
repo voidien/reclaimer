@@ -23,6 +23,10 @@ OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sp
              'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
              'entity/mass_driver.png', 'entity/mech_suit.png'}
 
+# Takes of an RD run drawn again in our own colours by tools/art/plates/make_plates.py: run it, never edit or promote over them.
+from plates.make_plates import INLAID, PLATES
+PLATE_ART = {'block/%s.png' % name for name in [*PLATES, *INLAID]}
+
 def full(rel):
     """A row's file: under textures/, unless the row gives a path from the repo root (the mod logo)."""
     return rel if rel.startswith('src/') else T + rel
@@ -35,6 +39,8 @@ def size_of(rel):
     return '%dx%d' % struct.unpack('>II', d[16:24])
 
 def status(rel):
+    if rel in PLATE_ART:
+        return 'RD art (plate script)'
     if rel in promoted:
         return 'RD art (promoted)'
     if rel in drop:
@@ -324,14 +330,14 @@ block('heater_top', 'block/heater_top.png', 'dark steel plate seen from above wi
 block('blueprint_printer_side', 'block/blueprint_printer_side.png', 'steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets', tile='no')
 block('blueprint_printer_top', 'block/blueprint_printer_top.png', 'blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines', tile='no')
 block('dust_tank', 'block/dust_tank.png', 'riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it', tile='no')
-block('light_alloy_plating', 'block/light_alloy_plating.png', 'pale silver-blue hull plate, two panels with a thin seam across the middle, small cyan corner rivets', tile='yes')
-block('hull_plating', 'block/hull_plating.png', 'steel grey hull plate, two panels with a dark seam across the middle, brass rivets down both edges', tile='yes')
-block('armored_plating', 'block/armored_plating.png', 'heavy dark plum-grey armor plate with a cross brace and big brass bolts at the corners and edges', tile='yes')
-block('plum_hull_plating', 'block/plum_hull_plating.png', 'the Hull Plate recoloured plum: two panels with a dark seam, rivets down both edges', tile='yes')
-block('cyan_hull_plating', 'block/cyan_hull_plating.png', 'the Hull Plate recoloured teal cyan', tile='yes')
-block('pale_hull_plating', 'block/pale_hull_plating.png', 'the Hull Plate recoloured pale grey-white, like an ark panel', tile='yes')
-block('dark_hull_plating', 'block/dark_hull_plating.png', 'the Hull Plate recoloured near-black', tile='yes')
-block('hazard_plating', 'block/hazard_plating.png', 'a hull plate painted in diagonal yellow and black hazard stripes, dark steel rim', tile='yes')
+block('light_alloy_plating', 'block/light_alloy_plating.png', 'smooth pale silver plate, a thin dark seam around its edge', tile='yes')
+block('hull_plating', 'block/hull_plating.png', 'medium grey riveted steel plate, soft darker blotches, a thin dark seam around its edge and a rivet in each corner', tile='yes')
+block('armored_plating', 'block/armored_plating.png', 'thick dark iron plate with a raised edge and bolts, a thin copper band across the middle', tile='yes')
+block('plum_hull_plating', 'block/plum_hull_plating.png', 'the Hull Plate painted plum', tile='yes')
+block('cyan_hull_plating', 'block/cyan_hull_plating.png', 'the Hull Plate painted teal', tile='yes')
+block('pale_hull_plating', 'block/pale_hull_plating.png', 'the Hull Plate painted warm white', tile='yes')
+block('dark_hull_plating', 'block/dark_hull_plating.png', 'the Hull Plate painted near-black', tile='yes')
+block('hazard_plating', 'block/hazard_plating.png', 'the Hull Plate painted in slanting yellow and black stripes', tile='yes')
 block('viewport', 'block/viewport.png', 'steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty', tile='yes')
 block('viewport_pane_top', 'block/viewport_pane_top.png', 'the edge of a thin viewport: steel frame seen end on', tile='yes')
 block('deck_grating', 'block/deck_grating.png', 'open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open', tile='yes')
@@ -352,7 +358,8 @@ block('artificial_mass', 'block/artificial_mass.png', 'a heavy dark steel cube c
 block('artificial_mass_lit', 'block/artificial_mass_lit.png', 'the same casing running: the window glows deep violet with a pale ring, as if something very heavy sits inside', tile='no')
 block('hull_lamp', 'block/hull_lamp.png', 'a ship lamp, dark: steel frame with brass corner rivets around a dim plum-grey glass panel', tile='yes')
 block('hull_lamp_on', 'block/hull_lamp_on.png', 'the same ship lamp lit: the panel glows pale cyan-white', tile='yes')
-block('wired_hull_plate', 'block/wired_hull_plate.png', 'a dark hull plate with a copper wire laid in a groove across the middle and a lit dot at each end (a placeholder: dark_hull_plating with the wire drawn on)', tile='yes')
+block('wired_hull_plate', 'block/wired_hull_plate.png', 'the Hull Plate with a glowing cyan cable in a channel across the middle', tile='yes')
+block('wired_hull_plate_end', 'block/wired_hull_plate_end.png', 'the Hull Plate with a round copper socket in the middle: the top and foot of the wired plate', tile='yes')
 block('wired_conduit', 'block/wired_conduit.png', 'dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on)', tile='yes')
 block('storage_link_cable', 'block/storage_link_cable.png', 'a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable (a placeholder drawn by hand with PIL)', tile='yes')
 block('storage_label', 'block/storage_label.png', 'a dark steel plate with a thin cyan rim and a darker square in the middle where the filter item is drawn: the face of the Storage Label (a placeholder drawn by hand with PIL)', tile='no')
@@ -757,7 +764,7 @@ for g in order:
     rs = [r['status'] for r in rows if r['group'] == g]
     counts.append('| %s | %d | %d | %d | %d | %d | %d | %d |' % (
         g, len(rs), rs.count('placeholder'), sum('missing' in st for st in rs), sum(st.startswith('art drop') for st in rs),
-        rs.count('RD art (promoted)'), rs.count('owner art'), rs.count('made in code (model kit)')))
+        sum(st.startswith('RD art') for st in rs), rs.count('owner art'), rs.count('made in code (model kit)')))
 open('docs/art/ASSETS.md', 'w').write(header + '\n' + '\n'.join(counts) + '\n\n' + '\n'.join(out) + '\n')
 from collections import Counter
 print(len(rows), Counter(r['status'] for r in rows))

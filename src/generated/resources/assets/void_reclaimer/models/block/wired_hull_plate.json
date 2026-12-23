@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:block/cube_all",
+  "parent": "minecraft:block/cube_column",
   "textures": {
-    "all": "void_reclaimer:block/wired_hull_plate"
+    "end": "void_reclaimer:block/wired_hull_plate_end",
+    "side": "void_reclaimer:block/wired_hull_plate"
   }
 }
