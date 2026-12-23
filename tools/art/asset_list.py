@@ -25,7 +25,7 @@ OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sp
 
 # Takes of an RD run drawn again in our own colours by tools/art/plates/make_plates.py: run it, never edit or promote over them.
 from plates.make_plates import INLAID, PLATES
-PLATE_ART = {'block/%s.png' % name for name in [*PLATES, *INLAID]}
+PLATE_ART = {'block/%s.png' % name for name in [*PLATES, *INLAID, *(name + '_sheet' for name in PLATES)]}
 
 def full(rel):
     """A row's file: under textures/, unless the row gives a path from the repo root (the mod logo)."""
@@ -338,6 +338,9 @@ block('cyan_hull_plating', 'block/cyan_hull_plating.png', 'the Hull Plate painte
 block('pale_hull_plating', 'block/pale_hull_plating.png', 'the Hull Plate painted warm white', tile='yes')
 block('dark_hull_plating', 'block/dark_hull_plating.png', 'the Hull Plate painted near-black', tile='yes')
 block('hazard_plating', 'block/hazard_plating.png', 'the Hull Plate painted in slanting yellow and black stripes', tile='yes')
+for _plate in PLATES:
+    add('Blocks', _plate + '_sheet', 'block/%s_sheet.png' % _plate, '64x64', 'yes', 'RD image',
+        BLOCK + 'four by four blocks of the same plate, the seams inside each bigger panel painted over', 'Drawn over a hull by client/render/JoinedPlateModel.')
 block('viewport', 'block/viewport.png', 'steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty', tile='yes')
 block('viewport_pane_top', 'block/viewport_pane_top.png', 'the edge of a thin viewport: steel frame seen end on', tile='yes')
 block('deck_grating', 'block/deck_grating.png', 'open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open', tile='yes')
