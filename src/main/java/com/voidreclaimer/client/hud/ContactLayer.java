@@ -2,6 +2,7 @@ package com.voidreclaimer.client.hud;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.ClientResets;
+import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.flight.InteriorSpeedLimit;
 import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.link.BodyHost;
@@ -33,13 +34,15 @@ import net.minecraft.world.phys.Vec3;
  * The HUD Link Mk II's contacts (docs/design/ui.md, "HUD Link Mk II: navigation"): the nearest {@link #MOST} vessels, loose rocks and
  * bodies this client sees within {@link #RANGE} blocks, each with its distance and how fast it closes, coloured by the time to impact
  * ({@link Contact}). A rock or a body counts from its {@link Kind}'s size, or when it is on the way to hit. Not the vessel the body is
- * aboard, nor anything it is right beside, nor a body inside a vessel's box: the vessel is the contact. A mark moves with its thing between
- * ticks.
+ * aboard, nor anything it is right beside, nor a body inside a vessel's box: the vessel is the contact. Dust
+ * shortens the range ({@link #sight}). A mark moves with its thing between ticks.
  */
 public final class ContactLayer implements MarkSource {
     public static final ResourceLocation ID = VoidReclaimer.id("contacts");
     /** How far the Mk II alone sees contacts, in blocks (the owner's page, n1215b-contacts-range). */
     static final double RANGE = 256.0;
+    /** How far a contact is seen through the thickest dust, in blocks. */
+    static final double DUST_RANGE = 32.0;
     /** The most contacts marked. */
     static final int MOST = 5;
     /** Nothing whose hull is nearer than this is marked: you are there. */
@@ -162,7 +165,23 @@ public final class ContactLayer implements MarkSource {
                     Contact.seconds(offset, velocity, across / 2 + player.getBbWidth() / 2)));
         }
         tracks.keySet().retainAll(here);
+        DustField dust = DustField.of(mc.level);
+        if (dust != null && !seen.isEmpty()) {
+            double around = dust.sample(eyes).density();
+            seen.removeIf(one -> {
+                double distance = one.at().distanceTo(eyes);
+                return distance > DUST_RANGE && distance > sight(Math.max(around, dust.sample(one.at()).density()));
+            });
+        }
         return seen;
+    }
+
+    /**
+     * How many blocks off a contact is still seen when the dust round the eyes or round the contact, whichever is thicker, has {@code density}
+     * (0 to 1): the whole {@link #RANGE} in clear space, down to {@link #DUST_RANGE} (the owner's page, n1215b-contacts-dust).
+     */
+    static double sight(double density) {
+        return Math.max(DUST_RANGE, RANGE * (1.0 - density));
     }
 
     /** Whether {@code at} is inside one of the vessels' boxes: what is aboard a vessel is no contact of its own. */
