@@ -1,9 +1,12 @@
 ---
 name: art
-description: Work on Void Reclaimer's art: Retro Diffusion generation and promotion, models and animations through bbgeo, the style guide, placeholder textures and the art-staging courier branch. Use for any texture, model, animation or art-tool work.
+description: Work on Void Reclaimer's art: block faces, icons and models drawn in code (the way for all new art), Retro Diffusion promotion, models and animations through bbgeo, the style guide, placeholder textures and the art-staging courier branch. Use for any texture, model, animation or art-tool work.
 ---
 
 Read `docs/design/art.md` too. Every placeholder is listed at the end of its phase (`CLAUDE.md`, workflow rule 3).
+
+## New art is drawn in code (the owner, 2026-12-22)
+Settled: andesite and brass, drawn by our scripts, icons too; no new paid run is prepared and nothing waits for one (`docs/design/art.md`, top). Add a face to `tools/art/faces/make_faces.py`, an icon to `make_icons.py`, a plate or paint to `tools/art/plates/`, a model to `tools/art/models/`; run the script, look at its `--sheet`, then `python3 tools/art/asset_list.py`. The section below is for the art that came from Retro Diffusion before, and for a run the owner asks for themself.
 
 ## Art workflow (the owner works on a phone in Termux and on a PC)
 - **Generate and pick:** the owner runs `tools/art/rd_generate.py` with their own Retro Diffusion key (never ask for it, store it or commit it; it lives only in their environment). Results stage in `art/rd/` (gitignored). `art/rd/index.html` is a single self-contained page: tap a variant to promote it, or mark Keep current or Redo, add notes, and copy the commands it builds. With the RD MCP server attached, show the free estimate and ask before every paid call.
