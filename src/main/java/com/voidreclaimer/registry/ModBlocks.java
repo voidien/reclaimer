@@ -475,6 +475,12 @@ public final class ModBlocks {
     public record FrameSet(com.voidreclaimer.hull.HullGrade grade, String name, String title, DeferredBlock<com.voidreclaimer.hull.CoverFrameBlock> block,
                            DeferredBlock<com.voidreclaimer.hull.ShapedCoverFrameBlock> shaped) {}
 
+    /** A block cut into pieces with the Plate Carver, of the pieces of any blocks ({@code hull/CarvedBlock}): it weighs and holds as a Hull Plate. */
+    public static final DeferredBlock<com.voidreclaimer.hull.CarvedBlock> CARVED_BLOCK = BLOCKS.registerBlock("carved_block", com.voidreclaimer.hull.CarvedBlock::new,
+            BlockBehaviour.Properties.of().mapColor(com.voidreclaimer.hull.HullGrade.STANDARD.color())
+                    .strength(com.voidreclaimer.hull.HullGrade.STANDARD.hardness(), com.voidreclaimer.hull.HullGrade.STANDARD.blast())
+                    .sound(com.voidreclaimer.hull.HullGrade.STANDARD.sound()).noOcclusion().isSuffocating((state, level, pos) -> false).isViewBlocking((state, level, pos) -> false));
+
     /** The Cover Frames, by block id, lightest first. */
     public static final java.util.Map<String, FrameSet> COVER_FRAMES = coverFrames();
 

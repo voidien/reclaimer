@@ -186,5 +186,9 @@ public final class ModDataComponents {
             "tool_module", builder -> builder.persistent(ModCodecs.key(VoidReclaimerRegistries.TOOL_MODULE_TYPE))
                     .networkSynchronized(ResourceKey.streamCodec(VoidReclaimerRegistries.TOOL_MODULE_TYPE)));
 
+    /** The pieces a Carved Block's item is made of, to set down again ({@code hull/Carving}). */
+    public static final Supplier<DataComponentType<com.voidreclaimer.hull.Carving>> CARVING = COMPONENTS.registerComponentType("carving",
+            builder -> builder.persistent(com.voidreclaimer.hull.Carving.CODEC).networkSynchronized(com.voidreclaimer.hull.Carving.STREAM_CODEC).cacheEncoding());
+
     private ModDataComponents() {}
 }

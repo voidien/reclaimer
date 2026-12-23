@@ -279,6 +279,11 @@ public final class VoidReclaimerClient {
             return layer != 1 || level == null || kind == null ? 0xFFFFFFFF
                     : 0xFF000000 | com.voidreclaimer.dust.DustKinds.color(level.registryAccess(), kind);
         }, com.voidreclaimer.registry.ModItems.DUST_BUCKET.get());
+        // A Carved Block's pieces, in the colours their own blocks have where no place is asked for.
+        event.register((stack, layer) -> {
+            var of = com.voidreclaimer.client.render.CarvedModel.tinted(stack.get(com.voidreclaimer.registry.ModDataComponents.CARVING.get()), net.minecraft.core.Direction.NORTH, layer);
+            return of == null ? -1 : 0xFF000000 | event.getBlockColors().getColor(of, null, null, com.voidreclaimer.client.render.CarvedModel.ownTint(layer));
+        }, com.voidreclaimer.registry.ModItems.CARVED_BLOCK.get());
     }
 
     /** A ship light's face takes its dye's colour, brighter while it shines ({@link com.voidreclaimer.hull.LightTint}); the models carry tint index 0 on it. */
@@ -288,6 +293,12 @@ public final class VoidReclaimerClient {
         event.register((state, level, pos, tintIndex) -> com.voidreclaimer.hull.LightTint.of(
                 state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR), state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), lamp,
                 com.voidreclaimer.registry.ModBlocks.HULL_LAMP_SHAPED.get(), strip);
+        // A Carved Block's pieces take the colours their own blocks would have there.
+        event.register((state, level, pos, tintIndex) -> {
+            var carving = level != null && pos != null && level.getBlockEntity(pos) instanceof com.voidreclaimer.hull.CarvedBlockEntity carved ? carved.carving() : null;
+            var of = com.voidreclaimer.client.render.CarvedModel.tinted(carving, state.getValue(com.voidreclaimer.hull.CarvedBlock.FACING), tintIndex);
+            return of == null ? -1 : event.getBlockColors().getColor(of, level, pos, com.voidreclaimer.client.render.CarvedModel.ownTint(tintIndex));
+        }, com.voidreclaimer.registry.ModBlocks.CARVED_BLOCK.get());
         // A Cover Frame's look takes the colours the covering block would have there: grass its biome's, a lamp its dye's.
         event.register((state, level, pos, tintIndex) -> {
             var cover = level == null || pos == null ? null : com.voidreclaimer.hull.CoverFrame.coverAt(level, pos);

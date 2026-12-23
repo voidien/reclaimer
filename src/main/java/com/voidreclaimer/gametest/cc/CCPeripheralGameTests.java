@@ -1395,6 +1395,25 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Carved Block says how many pieces it has of each block, logs lying either way together. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theCarvedBlockIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_772_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.CarvedBlockPeripheral();
+            var carved = place(level, pos, ModBlocks.CARVED_BLOCK.get(), com.voidreclaimer.hull.CarvedBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Carved Block", "getPieces");
+            helper.assertTrue(lua.getPieces(carved).isEmpty(), "with no pieces it says " + lua.getPieces(carved));
+            var log = net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState();
+            carved.carve(com.voidreclaimer.hull.Carving.full(net.minecraft.core.Direction.Axis.Z, log).with(i -> i < 20, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState())
+                    .with(i -> i > 120, log.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, net.minecraft.core.Direction.Axis.X)));
+            helper.assertTrue(java.util.Map.of("minecraft:stone", 20, "minecraft:oak_log", 108).equals(lua.getPieces(carved)), "it says " + lua.getPieces(carved));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A Cover Frame says which block it looks like, and nil while it is bare. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theCoverFrameIsAPeripheral(GameTestHelper helper) {

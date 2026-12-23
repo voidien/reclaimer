@@ -204,7 +204,7 @@ final class BayWork {
             }
             if (ghosts.get() == null) {
                 ghosts.set(Ghosts.of(level, ship.getUniqueId()));
-                reached.set(reached(level, ghosts.get(), landsWrong));
+                reached.set(reached(level, ship.getUniqueId(), ghosts.get(), landsWrong));
             }
             return ghosts.get().containsKey(place) && !reached.get().contains(place);
         };
@@ -214,11 +214,11 @@ final class BayWork {
      * The ghosts the bay can put back, now or once others are: each placeable, loaded, landing right, and beside a block of the vessel or
      * beside another such ghost, found outward from the hull.
      */
-    private static Set<BlockPos> reached(ServerLevel level, Map<BlockPos, BlockState> ghosts, Predicate<BlockPos> landsWrong) {
+    private static Set<BlockPos> reached(ServerLevel level, java.util.UUID vessel, Map<BlockPos, BlockState> ghosts, Predicate<BlockPos> landsWrong) {
         Set<BlockPos> can = new HashSet<>();
         for (Map.Entry<BlockPos, BlockState> ghost : ghosts.entrySet()) {
             BlockPos place = ghost.getKey();
-            if (level.isLoaded(place) && level.getBlockState(place).isAir() && RepairWork.placeable(ghost.getValue()) && !landsWrong.test(place)) {
+            if (level.isLoaded(place) && level.getBlockState(place).isAir() && RepairWork.placeable(level, vessel, place, ghost.getValue()) && !landsWrong.test(place)) {
                 can.add(place);
             }
         }

@@ -277,6 +277,58 @@ public final class HelperRepairGameTests {
         Config.HELPER_HOME_RANGE.set(128.0);
     }
 
+    /**
+     * A Carved Block broken aboard keeps its pieces in its ghost: a drone's or a bay's fill puts it back as it was, for a block of each kind it
+     * is cut from, and not for less. One whose pieces are not known is not put back at all, rather than for nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBrokenCarvedBlockIsPutBackWithItsPieces(GameTestHelper helper) {
+        BlockPos pad = new BlockPos(1_782_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pad, 4, () -> {
+            BlockPos chest = pad.east();
+            BlockPos near = pad.north(8);
+            space.setBlock(pad, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            space.setBlock(near, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            var carving = com.voidreclaimer.hull.Carving.empty(net.minecraft.core.Direction.Axis.Y).with(i -> i < 40, Blocks.STONE.defaultBlockState()).with(i -> i == 100, Blocks.OAK_LOG.defaultBlockState());
+            space.setBlock(near.east(), com.voidreclaimer.hull.CarvedBlock.of(ModBlocks.CARVED_BLOCK.get().defaultBlockState(), carving), 2);
+            ((com.voidreclaimer.hull.CarvedBlockEntity) space.getBlockEntity(near.east())).carve(carving);
+            ServerSubLevel ship = assemble(space, near);
+            BlockPos at = StationAssembly.blocksOf(space, ship).stream().filter(pos -> space.getBlockState(pos).is(ModBlocks.CARVED_BLOCK.get())).findFirst().orElseThrow();
+            BlockState stood = space.getBlockState(at);
+            ChestBlockEntity store = (ChestBlockEntity) space.getBlockEntity(chest);
+            try {
+                Ghosts.breakLeaving(space, at, false, null);
+                store.setItem(0, new ItemStack(Blocks.STONE, 3));
+                var needs = Ghosts.needs(space, ship.getUniqueId(), at, stood).getRequiredItems();
+                helper.assertTrue(space.getBlockState(at).isAir() && needs.size() == 2 && needs.stream().allMatch(need -> need.stack.getCount() == 1),
+                        "its ghost asks for " + needs.stream().map(need -> need.stack).toList());
+                helper.assertTrue(com.voidreclaimer.helper.RepairWork.placeable(space, ship.getUniqueId(), at, stood), "a drone counts it as one it can't put back");
+                helper.assertTrue(!com.voidreclaimer.helper.RepairWork.fill(space, pad, at, null) && space.getBlockState(at).isAir() && store.getItem(0).getCount() == 3, "it was put back with no log to pay for it");
+                store.setItem(1, new ItemStack(Blocks.OAK_LOG));
+                boolean filled = com.voidreclaimer.helper.RepairWork.fill(space, pad, at, null);
+                helper.assertTrue(filled && space.getBlockState(at) == stood && space.getBlockEntity(at) instanceof com.voidreclaimer.hull.CarvedBlockEntity back && carving.equals(back.carving())
+                        && store.getItem(0).getCount() == 2 && store.getItem(1).isEmpty(), "put back it is " + space.getBlockState(at) + ", and the chest has " + store.getItem(0) + " and " + store.getItem(1));
+
+                // A ghost with the state alone, as one left before its pieces were kept.
+                store.setItem(1, new ItemStack(Blocks.OAK_LOG));
+                space.removeBlock(at, false);
+                Ghosts.leave(space, ship.getUniqueId(), at, stood);
+                helper.assertTrue(!com.voidreclaimer.helper.RepairWork.fill(space, pad, at, null) && space.getBlockState(at).isAir()
+                        && !com.voidreclaimer.helper.RepairWork.placeable(space, ship.getUniqueId(), at, stood), "with no pieces known it was put back as " + space.getBlockState(at));
+            } finally {
+                Ghosts.forget(space, ship.getUniqueId());
+                ship.markRemoved();
+                store.clearContent();
+                space.removeBlock(chest, false);
+                space.removeBlock(pad, false);
+            }
+            helper.succeed();
+        });
+    }
+
     private static ServerSubLevel assemble(ServerLevel space, BlockPos at) {
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, space, 100, null);
         return SubLevelAssemblyHelper.assembleBlocks(space, at, gathered.blocks(), gathered.boundingBox());

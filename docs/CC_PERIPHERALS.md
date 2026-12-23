@@ -663,6 +663,13 @@ A hull plate with a wire in it, and the thin conduit that is the same wire in a 
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyPerStep()` | the most it hands on to each touching block in one step (4 ticks) |
 
+## Carved Block (`CarvedBlockPeripheral`)
+A block cut into 128 flat pieces with the Plate Carver, each of any block.
+
+| Function | Returns |
+|---|---|
+| `getPieces()` | table by block id of how many pieces it has of each (`{["void_reclaimer:hull_plating"] = 64}`); 128 make a whole block. A block of a mod that is gone is there by its old id |
+
 ## Cover Frame (`CoverFramePeripheral`)
 A frame of a hull plate's weight and strength that wears the look of one full block a player puts in it, whole or in any of the plates' shapes.
 

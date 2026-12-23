@@ -224,7 +224,7 @@ public final class RepairWork {
         }
         int ghosts = 0;
         for (Map.Entry<BlockPos, BlockState> ghost : Ghosts.of(level, ship.getUniqueId()).entrySet()) {
-            if (!leftOut.test(ghost.getKey()) && fromItems(ItemRequirement.of(ghost.getValue(), null))) {
+            if (!leftOut.test(ghost.getKey()) && fromItems(Ghosts.needs(level, ship.getUniqueId(), ghost.getKey(), ghost.getValue()))) {
                 ghosts++;
             }
         }
@@ -261,7 +261,7 @@ public final class RepairWork {
             if (leftOut.test(ghost.getKey())) {
                 continue;
             }
-            ItemRequirement needs = ItemRequirement.of(ghost.getValue(), null);
+            ItemRequirement needs = Ghosts.needs(level, ship.getUniqueId(), ghost.getKey(), ghost.getValue());
             if (!fromItems(needs)) {
                 notFromItems++;
                 continue;
@@ -305,9 +305,9 @@ public final class RepairWork {
         return new Bill(items, itemsHeld, dust, dustHeld, ghosts, unloaded, notFromItems, cracks, stages);
     }
 
-    /** Whether Create places {@code state} from items alone: a ghost of it can be put back from storage. */
-    public static boolean placeable(BlockState state) {
-        return fromItems(ItemRequirement.of(state, null));
+    /** Whether Create places {@code vessel}'s ghost of {@code state} at {@code pos} from items alone: it can be put back from storage. */
+    public static boolean placeable(ServerLevel level, java.util.UUID vessel, BlockPos pos, BlockState state) {
+        return fromItems(Ghosts.needs(level, vessel, pos, state));
     }
 
     /** Whether Create places a block of {@code needs} from items alone: one it can place, that only uses up items (not a tool's wear). */
@@ -337,7 +337,7 @@ public final class RepairWork {
             if (ghost.isEmpty() || aPlayerIn(level, job.pos(), ghost.get())) {
                 return Optional.empty();
             }
-            ItemRequirement needs = ItemRequirement.of(ghost.get(), null);
+            ItemRequirement needs = Ghosts.needs(level, Ships.idAt(level, job.pos()), job.pos(), ghost.get());
             if (!fromItems(needs)) {
                 return Optional.empty();
             }
@@ -391,7 +391,7 @@ public final class RepairWork {
         }
         if (job.ghost()) {
             Optional<BlockState> ghost = Ghosts.fillable(level, job.pos());
-            return ghost.isPresent() && storage.holds(ItemRequirement.of(ghost.get(), null)) && !aPlayerIn(level, job.pos(), ghost.get());
+            return ghost.isPresent() && storage.holds(Ghosts.needs(level, Ships.idAt(level, job.pos()), job.pos(), ghost.get())) && !aPlayerIn(level, job.pos(), ghost.get());
         }
         BlockState state = level.getBlockState(job.pos());
         return SwarmMend.worn(state) && DustPay.canPay(storage.dust(), SwarmMend.cost(level, state));

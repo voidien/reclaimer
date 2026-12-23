@@ -453,6 +453,7 @@ public final class ModLangProvider extends LanguageProvider {
             add(ModItems.HULL.get(grade.stairs()).get(), grade.title() + " Stairs");
             add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).shaped().get(), "Shaped " + grade.title());
         });
+        add(com.voidreclaimer.registry.ModBlocks.CARVED_BLOCK.get(), "Carved Block");
         com.voidreclaimer.registry.ModBlocks.COVER_FRAMES.values().forEach(set -> {
             add(set.block().get(), set.title());
             add(set.shaped().get(), "Shaped " + set.title());

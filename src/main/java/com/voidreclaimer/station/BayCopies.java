@@ -261,7 +261,7 @@ public final class BayCopies {
      * block's old place are left out, so a block put back never takes the id another block still has ({@code control/BlockIdentity}).
      */
     @javax.annotation.Nullable
-    static CompoundTag blockData(ServerLevel level, BlockPos pos) {
+    public static CompoundTag blockData(ServerLevel level, BlockPos pos) {
         net.minecraft.world.level.block.entity.BlockEntity entity = level.getBlockEntity(pos);
         if (entity == null || entity instanceof net.minecraft.world.Container) {
             return null;

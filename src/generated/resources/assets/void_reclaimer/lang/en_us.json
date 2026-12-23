@@ -116,6 +116,7 @@
   "block.void_reclaimer.cargo_crane": "Cargo Crane",
   "block.void_reclaimer.cargo_railgun": "Cargo Railgun",
   "block.void_reclaimer.cargo_railgun.tooltip": "Fires a crate of up to 27 stacks at a Railgun Catcher. It is slow, and reaches further with each Dyson tier.",
+  "block.void_reclaimer.carved_block": "Carved Block",
   "block.void_reclaimer.charging_pad": "Charging Pad",
   "block.void_reclaimer.charging_pad.tooltip": "Charges Helper Drones nearby, and a body standing on it, on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.",
   "block.void_reclaimer.chemical_thruster": "Chemical Thruster",
