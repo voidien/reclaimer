@@ -15,7 +15,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 /**
  * The collision warning on the client (crash damage PR 4): the last {@link ClosingWarningPayload}, kept while the server keeps sending it,
  * and the alarm under {@link ClosingMath#ALARM_SECONDS} for everyone aboard, HUD Link or not, with the HUD hidden too. A warning not
- * renewed within {@link #STALE_TICKS} ends by itself, should its end be lost with the vessel.
+ * renewed within {@link #STALE_TICKS} ends by itself, should its end be lost with the vessel. A body flying by itself with a HUD Link Mk II
+ * has a warning of its own, worked out here ({@link BodyClosing}), with the same alarm.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientClosing {
@@ -71,8 +72,11 @@ public final class ClientClosing {
         if (!held) {
             age++;
         }
+        BodyClosing.tick(mc.player);
         ClosingWarningPayload now = current();
-        if (!now.warns() || !ClosingMath.alarms(now.seconds())) {
+        // The vessel's word first: a body aboard one has none of its own.
+        boolean alarms = now.warns() ? ClosingMath.alarms(now.seconds()) : BodyClosing.current() != null && BodyClosing.current().critical();
+        if (!alarms) {
             beeps = 0;
             return;
         }
