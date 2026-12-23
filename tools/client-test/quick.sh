@@ -67,6 +67,8 @@ send() {
     mkdir -p run/debug
     printf '%s\n' "$1" >> run/debug/commands.txt
     for _ in $(seq 1 50); do [ -e run/debug/commands.txt ] || return 0; sleep 0.1; done
+    # Taken back: a command left lying is run by the next client the moment it joins (a photo-mode sheet once spoilt a whole play run).
+    rm -f run/debug/commands.txt
     echo "the game took no command: is it running, and in a world?" >&2
     return 1
 }
@@ -264,7 +266,7 @@ start)
     pgrep -f "Xvfb :99" >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p build "$SHOTS"
     : > "$LOG"
-    rm -f "$CMD_MARK" "$WORLD_MARK"
+    rm -f "$CMD_MARK" "$WORLD_MARK" run/debug/commands.txt
     JOIN_FROM=0; [ -z "${VR_JOIN_LOG:-}" ] || JOIN_FROM=$(wc -l < "$VR_JOIN_LOG" 2>/dev/null || echo 0)
     ./gradlew classes -q || exit 1
     hashes > "$STAMP"

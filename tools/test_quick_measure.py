@@ -209,5 +209,16 @@ class TickCostCommand(unittest.TestCase):
             self.assertIn('tickcost: A tick cost measurement is already running', result.stderr)
 
 
+class CommandNoGameTook(unittest.TestCase):
+    def test_it_does_not_wait_for_the_next_client(self):
+        with Game(lambda command, game: None) as game:
+            game.stop.set()
+            game.thread.join()
+            result = game.quick('cmd', '/vrphoto sheet drone')
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn('the game took no command', result.stderr)
+            self.assertFalse(os.path.exists(os.path.join(game.root, 'run', 'debug', 'commands.txt')))
+
+
 if __name__ == '__main__':
     unittest.main()
