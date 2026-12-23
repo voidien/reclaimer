@@ -1365,7 +1365,8 @@ public final class StationGameTests {
     /**
      * The Fabricator's links through the clamp (the owner's answer of 2026-11-14, Fabricator Step 3): a docked vessel's blocks join the
      * station, so its chest and its Dust Tank are aboard the station and count for a Fabricator there, as every container aboard does
-     * ({@code fabricator/StorageLinks}, {@code DustLinks}); let go, the vessel takes them with it and they count no more.
+     * ({@code fabricator/StorageLinks}, {@code DustLinks}), in the tick it docks though the station was looked through just before; let go, the
+     * vessel takes them with it and they count no more.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aDockedVesselsStorageCountsForTheStationsFabricator(GameTestHelper helper) {
@@ -1408,7 +1409,10 @@ public final class StationGameTests {
                     helper.runAfterDelay(5, () -> {
                         var clamp = clampOf(space, "Docked storage");
                         helper.assertTrue(clamp != null, "no clamp aboard the station");
+                        String still = reach(space, "Docked storage");
+                        helper.assertTrue("diamond false, dust false".equals(still), "just before docking the station's Fabricator reached " + still);
                         helper.assertTrue(clamp.dock() == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + clamp.status());
+                        String atOnce = reach(space, "Docked storage");
                         // Past the 20 ticks the storage aboard a ship is remembered for.
                         helper.runAfterDelay(25, () -> {
                             String docked = reach(space, "Docked storage");
@@ -1419,6 +1423,7 @@ public final class StationGameTests {
                                 String released = reach(space, "Docked storage");
                                 remove(server, space, pos, "Docked storage");
                                 remove(server, space, pos, visitorName);
+                                helper.assertTrue("diamond true, dust true".equals(atOnce), "in the tick the vessel docked the station's Fabricator reached " + atOnce);
                                 helper.assertTrue("diamond true, dust true".equals(docked), "with the vessel docked the station's Fabricator reached " + docked);
                                 helper.assertTrue("diamond false, dust false".equals(released), "with the vessel let go the station's Fabricator reached " + released);
                                 helper.succeed();
