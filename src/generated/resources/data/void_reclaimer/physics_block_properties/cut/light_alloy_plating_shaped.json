@@ -1,0 +1,60 @@
+{
+  "overrides": {
+    "shape=corner": {
+      "sable:mass": 0.1
+    },
+    "shape=fin": {
+      "sable:mass": 0.0375
+    },
+    "shape=floor_panel": {
+      "sable:mass": 0.075
+    },
+    "shape=half_beam": {
+      "sable:mass": 0.075
+    },
+    "shape=half_cube": {
+      "sable:mass": 0.0375
+    },
+    "shape=half_wall": {
+      "sable:mass": 0.15
+    },
+    "shape=high_slope": {
+      "sable:mass": 0.225
+    },
+    "shape=inner_corner": {
+      "sable:mass": 0.2
+    },
+    "shape=low_slope": {
+      "sable:mass": 0.075
+    },
+    "shape=panel": {
+      "sable:mass": 0.075
+    },
+    "shape=post": {
+      "sable:mass": 0.075
+    },
+    "shape=round_pillar": {
+      "sable:mass": 0.2048
+    },
+    "shape=slab": {
+      "sable:mass": 0.15
+    },
+    "shape=slope": {
+      "sable:mass": 0.15
+    },
+    "shape=thin_wall": {
+      "sable:mass": 0.075
+    },
+    "shape=upright_slope": {
+      "sable:mass": 0.15
+    },
+    "shape=wing": {
+      "sable:mass": 0.0375
+    }
+  },
+  "priority": 1200,
+  "properties": {
+    "sable:mass": 0.3
+  },
+  "selector": "void_reclaimer:light_alloy_plating_shaped"
+}

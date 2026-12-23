@@ -158,6 +158,21 @@ public enum PlateShape implements StringRepresentable {
         return solid.at(u * 16, v * 16, w * 16);
     }
 
+    /** How much of a whole block it fills, 0 to 1, from its sides: what is left of the plate, and so what it weighs ({@code ModShapeWeightProvider}). */
+    public double volume() {
+        double six = 0;
+        for (Side side : sides(Direction.SOUTH, Half.BOTTOM)) {
+            float[] c = side.corners();
+            // The cones from the block's corner to each triangle of each side: those that face away from it add, the others take off.
+            for (int i = 3; i + 5 < c.length; i += 3) {
+                six += c[0] * ((double) c[i + 1] * c[i + 5] - (double) c[i + 2] * c[i + 4])
+                        + c[1] * ((double) c[i + 2] * c[i + 3] - (double) c[i] * c[i + 5])
+                        + c[2] * ((double) c[i] * c[i + 4] - (double) c[i + 1] * c[i + 3]);
+            }
+        }
+        return six / 6;
+    }
+
     private static int index(Direction facing, Half half) {
         return facing.get2DDataValue() + (half == Half.TOP ? 4 : 0);
     }

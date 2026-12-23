@@ -1,0 +1,774 @@
+{
+  "overrides": {
+    "halves=1": {
+      "sable:mass": 0.075
+    },
+    "halves=10": {
+      "sable:mass": 0.15
+    },
+    "halves=100": {
+      "sable:mass": 0.225
+    },
+    "halves=101": {
+      "sable:mass": 0.3
+    },
+    "halves=102": {
+      "sable:mass": 0.3
+    },
+    "halves=103": {
+      "sable:mass": 0.375
+    },
+    "halves=104": {
+      "sable:mass": 0.225
+    },
+    "halves=105": {
+      "sable:mass": 0.3
+    },
+    "halves=106": {
+      "sable:mass": 0.3
+    },
+    "halves=107": {
+      "sable:mass": 0.375
+    },
+    "halves=108": {
+      "sable:mass": 0.3
+    },
+    "halves=109": {
+      "sable:mass": 0.375
+    },
+    "halves=11": {
+      "sable:mass": 0.225
+    },
+    "halves=110": {
+      "sable:mass": 0.375
+    },
+    "halves=111": {
+      "sable:mass": 0.45
+    },
+    "halves=112": {
+      "sable:mass": 0.225
+    },
+    "halves=113": {
+      "sable:mass": 0.3
+    },
+    "halves=114": {
+      "sable:mass": 0.3
+    },
+    "halves=115": {
+      "sable:mass": 0.375
+    },
+    "halves=116": {
+      "sable:mass": 0.3
+    },
+    "halves=117": {
+      "sable:mass": 0.375
+    },
+    "halves=118": {
+      "sable:mass": 0.375
+    },
+    "halves=119": {
+      "sable:mass": 0.45
+    },
+    "halves=12": {
+      "sable:mass": 0.15
+    },
+    "halves=120": {
+      "sable:mass": 0.3
+    },
+    "halves=121": {
+      "sable:mass": 0.375
+    },
+    "halves=122": {
+      "sable:mass": 0.375
+    },
+    "halves=123": {
+      "sable:mass": 0.45
+    },
+    "halves=124": {
+      "sable:mass": 0.375
+    },
+    "halves=125": {
+      "sable:mass": 0.45
+    },
+    "halves=126": {
+      "sable:mass": 0.45
+    },
+    "halves=127": {
+      "sable:mass": 0.525
+    },
+    "halves=128": {
+      "sable:mass": 0.075
+    },
+    "halves=129": {
+      "sable:mass": 0.15
+    },
+    "halves=13": {
+      "sable:mass": 0.225
+    },
+    "halves=130": {
+      "sable:mass": 0.15
+    },
+    "halves=131": {
+      "sable:mass": 0.225
+    },
+    "halves=132": {
+      "sable:mass": 0.15
+    },
+    "halves=133": {
+      "sable:mass": 0.225
+    },
+    "halves=134": {
+      "sable:mass": 0.225
+    },
+    "halves=135": {
+      "sable:mass": 0.3
+    },
+    "halves=136": {
+      "sable:mass": 0.15
+    },
+    "halves=137": {
+      "sable:mass": 0.225
+    },
+    "halves=138": {
+      "sable:mass": 0.225
+    },
+    "halves=139": {
+      "sable:mass": 0.3
+    },
+    "halves=14": {
+      "sable:mass": 0.225
+    },
+    "halves=140": {
+      "sable:mass": 0.225
+    },
+    "halves=141": {
+      "sable:mass": 0.3
+    },
+    "halves=142": {
+      "sable:mass": 0.3
+    },
+    "halves=143": {
+      "sable:mass": 0.375
+    },
+    "halves=144": {
+      "sable:mass": 0.15
+    },
+    "halves=145": {
+      "sable:mass": 0.225
+    },
+    "halves=146": {
+      "sable:mass": 0.225
+    },
+    "halves=147": {
+      "sable:mass": 0.3
+    },
+    "halves=148": {
+      "sable:mass": 0.225
+    },
+    "halves=149": {
+      "sable:mass": 0.3
+    },
+    "halves=15": {
+      "sable:mass": 0.3
+    },
+    "halves=150": {
+      "sable:mass": 0.3
+    },
+    "halves=151": {
+      "sable:mass": 0.375
+    },
+    "halves=152": {
+      "sable:mass": 0.225
+    },
+    "halves=153": {
+      "sable:mass": 0.3
+    },
+    "halves=154": {
+      "sable:mass": 0.3
+    },
+    "halves=155": {
+      "sable:mass": 0.375
+    },
+    "halves=156": {
+      "sable:mass": 0.3
+    },
+    "halves=157": {
+      "sable:mass": 0.375
+    },
+    "halves=158": {
+      "sable:mass": 0.375
+    },
+    "halves=159": {
+      "sable:mass": 0.45
+    },
+    "halves=16": {
+      "sable:mass": 0.075
+    },
+    "halves=160": {
+      "sable:mass": 0.15
+    },
+    "halves=161": {
+      "sable:mass": 0.225
+    },
+    "halves=162": {
+      "sable:mass": 0.225
+    },
+    "halves=163": {
+      "sable:mass": 0.3
+    },
+    "halves=164": {
+      "sable:mass": 0.225
+    },
+    "halves=165": {
+      "sable:mass": 0.3
+    },
+    "halves=166": {
+      "sable:mass": 0.3
+    },
+    "halves=167": {
+      "sable:mass": 0.375
+    },
+    "halves=168": {
+      "sable:mass": 0.225
+    },
+    "halves=169": {
+      "sable:mass": 0.3
+    },
+    "halves=17": {
+      "sable:mass": 0.15
+    },
+    "halves=170": {
+      "sable:mass": 0.3
+    },
+    "halves=171": {
+      "sable:mass": 0.375
+    },
+    "halves=172": {
+      "sable:mass": 0.3
+    },
+    "halves=173": {
+      "sable:mass": 0.375
+    },
+    "halves=174": {
+      "sable:mass": 0.375
+    },
+    "halves=175": {
+      "sable:mass": 0.45
+    },
+    "halves=176": {
+      "sable:mass": 0.225
+    },
+    "halves=177": {
+      "sable:mass": 0.3
+    },
+    "halves=178": {
+      "sable:mass": 0.3
+    },
+    "halves=179": {
+      "sable:mass": 0.375
+    },
+    "halves=18": {
+      "sable:mass": 0.15
+    },
+    "halves=180": {
+      "sable:mass": 0.3
+    },
+    "halves=181": {
+      "sable:mass": 0.375
+    },
+    "halves=182": {
+      "sable:mass": 0.375
+    },
+    "halves=183": {
+      "sable:mass": 0.45
+    },
+    "halves=184": {
+      "sable:mass": 0.3
+    },
+    "halves=185": {
+      "sable:mass": 0.375
+    },
+    "halves=186": {
+      "sable:mass": 0.375
+    },
+    "halves=187": {
+      "sable:mass": 0.45
+    },
+    "halves=188": {
+      "sable:mass": 0.375
+    },
+    "halves=189": {
+      "sable:mass": 0.45
+    },
+    "halves=19": {
+      "sable:mass": 0.225
+    },
+    "halves=190": {
+      "sable:mass": 0.45
+    },
+    "halves=191": {
+      "sable:mass": 0.525
+    },
+    "halves=192": {
+      "sable:mass": 0.15
+    },
+    "halves=193": {
+      "sable:mass": 0.225
+    },
+    "halves=194": {
+      "sable:mass": 0.225
+    },
+    "halves=195": {
+      "sable:mass": 0.3
+    },
+    "halves=196": {
+      "sable:mass": 0.225
+    },
+    "halves=197": {
+      "sable:mass": 0.3
+    },
+    "halves=198": {
+      "sable:mass": 0.3
+    },
+    "halves=199": {
+      "sable:mass": 0.375
+    },
+    "halves=2": {
+      "sable:mass": 0.075
+    },
+    "halves=20": {
+      "sable:mass": 0.15
+    },
+    "halves=200": {
+      "sable:mass": 0.225
+    },
+    "halves=201": {
+      "sable:mass": 0.3
+    },
+    "halves=202": {
+      "sable:mass": 0.3
+    },
+    "halves=203": {
+      "sable:mass": 0.375
+    },
+    "halves=204": {
+      "sable:mass": 0.3
+    },
+    "halves=205": {
+      "sable:mass": 0.375
+    },
+    "halves=206": {
+      "sable:mass": 0.375
+    },
+    "halves=207": {
+      "sable:mass": 0.45
+    },
+    "halves=208": {
+      "sable:mass": 0.225
+    },
+    "halves=209": {
+      "sable:mass": 0.3
+    },
+    "halves=21": {
+      "sable:mass": 0.225
+    },
+    "halves=210": {
+      "sable:mass": 0.3
+    },
+    "halves=211": {
+      "sable:mass": 0.375
+    },
+    "halves=212": {
+      "sable:mass": 0.3
+    },
+    "halves=213": {
+      "sable:mass": 0.375
+    },
+    "halves=214": {
+      "sable:mass": 0.375
+    },
+    "halves=215": {
+      "sable:mass": 0.45
+    },
+    "halves=216": {
+      "sable:mass": 0.3
+    },
+    "halves=217": {
+      "sable:mass": 0.375
+    },
+    "halves=218": {
+      "sable:mass": 0.375
+    },
+    "halves=219": {
+      "sable:mass": 0.45
+    },
+    "halves=22": {
+      "sable:mass": 0.225
+    },
+    "halves=220": {
+      "sable:mass": 0.375
+    },
+    "halves=221": {
+      "sable:mass": 0.45
+    },
+    "halves=222": {
+      "sable:mass": 0.45
+    },
+    "halves=223": {
+      "sable:mass": 0.525
+    },
+    "halves=224": {
+      "sable:mass": 0.225
+    },
+    "halves=225": {
+      "sable:mass": 0.3
+    },
+    "halves=226": {
+      "sable:mass": 0.3
+    },
+    "halves=227": {
+      "sable:mass": 0.375
+    },
+    "halves=228": {
+      "sable:mass": 0.3
+    },
+    "halves=229": {
+      "sable:mass": 0.375
+    },
+    "halves=23": {
+      "sable:mass": 0.3
+    },
+    "halves=230": {
+      "sable:mass": 0.375
+    },
+    "halves=231": {
+      "sable:mass": 0.45
+    },
+    "halves=232": {
+      "sable:mass": 0.3
+    },
+    "halves=233": {
+      "sable:mass": 0.375
+    },
+    "halves=234": {
+      "sable:mass": 0.375
+    },
+    "halves=235": {
+      "sable:mass": 0.45
+    },
+    "halves=236": {
+      "sable:mass": 0.375
+    },
+    "halves=237": {
+      "sable:mass": 0.45
+    },
+    "halves=238": {
+      "sable:mass": 0.45
+    },
+    "halves=239": {
+      "sable:mass": 0.525
+    },
+    "halves=24": {
+      "sable:mass": 0.15
+    },
+    "halves=240": {
+      "sable:mass": 0.3
+    },
+    "halves=241": {
+      "sable:mass": 0.375
+    },
+    "halves=242": {
+      "sable:mass": 0.375
+    },
+    "halves=243": {
+      "sable:mass": 0.45
+    },
+    "halves=244": {
+      "sable:mass": 0.375
+    },
+    "halves=245": {
+      "sable:mass": 0.45
+    },
+    "halves=246": {
+      "sable:mass": 0.45
+    },
+    "halves=247": {
+      "sable:mass": 0.525
+    },
+    "halves=248": {
+      "sable:mass": 0.375
+    },
+    "halves=249": {
+      "sable:mass": 0.45
+    },
+    "halves=25": {
+      "sable:mass": 0.225
+    },
+    "halves=250": {
+      "sable:mass": 0.45
+    },
+    "halves=251": {
+      "sable:mass": 0.525
+    },
+    "halves=252": {
+      "sable:mass": 0.45
+    },
+    "halves=253": {
+      "sable:mass": 0.525
+    },
+    "halves=254": {
+      "sable:mass": 0.525
+    },
+    "halves=255": {
+      "sable:mass": 0.6
+    },
+    "halves=26": {
+      "sable:mass": 0.225
+    },
+    "halves=27": {
+      "sable:mass": 0.3
+    },
+    "halves=28": {
+      "sable:mass": 0.225
+    },
+    "halves=29": {
+      "sable:mass": 0.3
+    },
+    "halves=3": {
+      "sable:mass": 0.15
+    },
+    "halves=30": {
+      "sable:mass": 0.3
+    },
+    "halves=31": {
+      "sable:mass": 0.375
+    },
+    "halves=32": {
+      "sable:mass": 0.075
+    },
+    "halves=33": {
+      "sable:mass": 0.15
+    },
+    "halves=34": {
+      "sable:mass": 0.15
+    },
+    "halves=35": {
+      "sable:mass": 0.225
+    },
+    "halves=36": {
+      "sable:mass": 0.15
+    },
+    "halves=37": {
+      "sable:mass": 0.225
+    },
+    "halves=38": {
+      "sable:mass": 0.225
+    },
+    "halves=39": {
+      "sable:mass": 0.3
+    },
+    "halves=4": {
+      "sable:mass": 0.075
+    },
+    "halves=40": {
+      "sable:mass": 0.15
+    },
+    "halves=41": {
+      "sable:mass": 0.225
+    },
+    "halves=42": {
+      "sable:mass": 0.225
+    },
+    "halves=43": {
+      "sable:mass": 0.3
+    },
+    "halves=44": {
+      "sable:mass": 0.225
+    },
+    "halves=45": {
+      "sable:mass": 0.3
+    },
+    "halves=46": {
+      "sable:mass": 0.3
+    },
+    "halves=47": {
+      "sable:mass": 0.375
+    },
+    "halves=48": {
+      "sable:mass": 0.15
+    },
+    "halves=49": {
+      "sable:mass": 0.225
+    },
+    "halves=5": {
+      "sable:mass": 0.15
+    },
+    "halves=50": {
+      "sable:mass": 0.225
+    },
+    "halves=51": {
+      "sable:mass": 0.3
+    },
+    "halves=52": {
+      "sable:mass": 0.225
+    },
+    "halves=53": {
+      "sable:mass": 0.3
+    },
+    "halves=54": {
+      "sable:mass": 0.3
+    },
+    "halves=55": {
+      "sable:mass": 0.375
+    },
+    "halves=56": {
+      "sable:mass": 0.225
+    },
+    "halves=57": {
+      "sable:mass": 0.3
+    },
+    "halves=58": {
+      "sable:mass": 0.3
+    },
+    "halves=59": {
+      "sable:mass": 0.375
+    },
+    "halves=6": {
+      "sable:mass": 0.15
+    },
+    "halves=60": {
+      "sable:mass": 0.3
+    },
+    "halves=61": {
+      "sable:mass": 0.375
+    },
+    "halves=62": {
+      "sable:mass": 0.375
+    },
+    "halves=63": {
+      "sable:mass": 0.45
+    },
+    "halves=64": {
+      "sable:mass": 0.075
+    },
+    "halves=65": {
+      "sable:mass": 0.15
+    },
+    "halves=66": {
+      "sable:mass": 0.15
+    },
+    "halves=67": {
+      "sable:mass": 0.225
+    },
+    "halves=68": {
+      "sable:mass": 0.15
+    },
+    "halves=69": {
+      "sable:mass": 0.225
+    },
+    "halves=7": {
+      "sable:mass": 0.225
+    },
+    "halves=70": {
+      "sable:mass": 0.225
+    },
+    "halves=71": {
+      "sable:mass": 0.3
+    },
+    "halves=72": {
+      "sable:mass": 0.15
+    },
+    "halves=73": {
+      "sable:mass": 0.225
+    },
+    "halves=74": {
+      "sable:mass": 0.225
+    },
+    "halves=75": {
+      "sable:mass": 0.3
+    },
+    "halves=76": {
+      "sable:mass": 0.225
+    },
+    "halves=77": {
+      "sable:mass": 0.3
+    },
+    "halves=78": {
+      "sable:mass": 0.3
+    },
+    "halves=79": {
+      "sable:mass": 0.375
+    },
+    "halves=8": {
+      "sable:mass": 0.075
+    },
+    "halves=80": {
+      "sable:mass": 0.15
+    },
+    "halves=81": {
+      "sable:mass": 0.225
+    },
+    "halves=82": {
+      "sable:mass": 0.225
+    },
+    "halves=83": {
+      "sable:mass": 0.3
+    },
+    "halves=84": {
+      "sable:mass": 0.225
+    },
+    "halves=85": {
+      "sable:mass": 0.3
+    },
+    "halves=86": {
+      "sable:mass": 0.3
+    },
+    "halves=87": {
+      "sable:mass": 0.375
+    },
+    "halves=88": {
+      "sable:mass": 0.225
+    },
+    "halves=89": {
+      "sable:mass": 0.3
+    },
+    "halves=9": {
+      "sable:mass": 0.15
+    },
+    "halves=90": {
+      "sable:mass": 0.3
+    },
+    "halves=91": {
+      "sable:mass": 0.375
+    },
+    "halves=92": {
+      "sable:mass": 0.3
+    },
+    "halves=93": {
+      "sable:mass": 0.375
+    },
+    "halves=94": {
+      "sable:mass": 0.375
+    },
+    "halves=95": {
+      "sable:mass": 0.45
+    },
+    "halves=96": {
+      "sable:mass": 0.15
+    },
+    "halves=97": {
+      "sable:mass": 0.225
+    },
+    "halves=98": {
+      "sable:mass": 0.225
+    },
+    "halves=99": {
+      "sable:mass": 0.3
+    }
+  },
+  "priority": 1200,
+  "properties": {
+    "sable:mass": 0.6
+  },
+  "selector": "void_reclaimer:carved_block"
+}

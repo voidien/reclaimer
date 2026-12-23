@@ -46,6 +46,14 @@ class PlateShapeTest {
         });
     }
 
+    /** What a shape weighs goes by this: a slope is half its plate, an outer corner a third, an inner one two thirds. */
+    @Test
+    void aShapeFillsWhatItShould() {
+        Map.of(PlateShape.SLOPE, 1 / 2.0, PlateShape.CORNER, 1 / 3.0, PlateShape.INNER_CORNER, 2 / 3.0, PlateShape.LOW_SLOPE, 1 / 4.0, PlateShape.HIGH_SLOPE, 3 / 4.0,
+                PlateShape.FLOOR_PANEL, 1 / 4.0, PlateShape.HALF_CUBE, 1 / 8.0, PlateShape.POST, 1 / 4.0, PlateShape.WING, 1 / 8.0)
+                .forEach((shape, share) -> assertEquals(share, shape.volume(), 1e-6, shape.toString()));
+    }
+
     /** A closed surface that faces out holds its own volume, and the same as counting points inside: so no side is turned in. */
     @Test
     void whatIsDrawnHoldsWhatIsSolid() {

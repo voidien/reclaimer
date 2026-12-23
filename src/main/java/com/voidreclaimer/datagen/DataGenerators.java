@@ -37,6 +37,7 @@ public final class DataGenerators {
                 new ModBlockTagsProvider(output, registries, event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new ModItemTagsProvider(output, registries, blockTags.contentsGetter(),
                 event.getExistingFileHelper()));
+        generator.addProvider(event.includeServer(), new ModShapeWeightProvider(output));
         generator.addProvider(event.includeServer(), new ModFluidTagsProvider(output, registries, event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new ModEntityTypeTagsProvider(output, registries, event.getExistingFileHelper()));
         generator.addProvider(event.includeServer(), new ModDamageTypeTagsProvider(output, registries, event.getExistingFileHelper()));

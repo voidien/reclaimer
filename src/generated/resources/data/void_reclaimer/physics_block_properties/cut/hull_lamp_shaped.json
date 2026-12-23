@@ -1,0 +1,27 @@
+{
+  "overrides": {
+    "shape=corner": {
+      "sable:mass": 0.1333
+    },
+    "shape=high_slope": {
+      "sable:mass": 0.3
+    },
+    "shape=inner_corner": {
+      "sable:mass": 0.2667
+    },
+    "shape=low_slope": {
+      "sable:mass": 0.1
+    },
+    "shape=slope": {
+      "sable:mass": 0.2
+    },
+    "shape=upright_slope": {
+      "sable:mass": 0.2
+    }
+  },
+  "priority": 1200,
+  "properties": {
+    "sable:mass": 0.4
+  },
+  "selector": "void_reclaimer:hull_lamp_shaped"
+}
