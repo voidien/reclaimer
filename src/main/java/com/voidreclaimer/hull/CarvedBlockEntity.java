@@ -155,7 +155,10 @@ public final class CarvedBlockEntity extends BlockEntity implements PartialSafeN
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+        CompoundTag tag = saveCustomOnly(registries);
+        // A client skips an update with nothing in it, and would go on showing the pieces that went.
+        tag.putBoolean("empty", carving == null);
+        return tag;
     }
 
     @Override
