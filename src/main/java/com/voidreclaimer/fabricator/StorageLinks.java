@@ -331,7 +331,7 @@ public final class StorageLinks {
      * any ({@link StoragePut}). What is left: empty when it all went in.
      */
     public static ItemStack put(Level level, BlockPos pos, ItemStack stack) {
-        return new StoragePut(level, pos).insert(stack);
+        return new StoragePut(level, pos).insert(stack, false);
     }
 
     /**
@@ -340,7 +340,21 @@ public final class StorageLinks {
      * left of an undone take is dropped, so an undo always comes here and never to {@link #put}, whose order may one day refuse an item.
      */
     public static ItemStack putBack(Level level, BlockPos pos, ItemStack stack) {
-        return new StoragePut(level, pos).insert(stack);
+        List<ItemStack> left = putBack(level, pos, List.of(stack));
+        return left.isEmpty() ? ItemStack.EMPTY : left.get(0);
+    }
+
+    /** {@link #putBack(Level, BlockPos, ItemStack)} of several stacks, with one look at the storage. What is left of them, no empty stack among it. */
+    static List<ItemStack> putBack(Level level, BlockPos pos, List<ItemStack> stacks) {
+        List<ItemStack> left = new ArrayList<>();
+        StoragePut storage = new StoragePut(level, pos);
+        for (ItemStack stack : stacks) {
+            ItemStack rest = storage.insert(stack, false);
+            if (!rest.isEmpty()) {
+                left.add(rest);
+            }
+        }
+        return left;
     }
 
     /** What {@link #stacks} holds, {@link #compact compacted}: the list sent to a player with the Fabricator's screen open. */
