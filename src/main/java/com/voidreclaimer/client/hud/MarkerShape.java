@@ -7,8 +7,8 @@ import net.minecraft.client.gui.GuiGraphics;
 /**
  * The shape of a mark on the HUD, five pixels square and centred on the mark. Each kind of mark has its own shape, so a
  * mark reads by its shape as well as its colour (`docs/design/ui.md`, "Marker shapes"). A label goes 5 px under the mark
- * or 12 px over it, clear of the shape either way. The flight marks (prograde, retrograde, the docking target) are larger,
- * {@link #FLIGHT_SIZE} px square, and carry no label.
+ * or 12 px over it, clear of the shape either way. The flight marks (prograde, retrograde, the docking target, the lead
+ * marker) are larger, {@link #FLIGHT_SIZE} px square, and carry no label but the lead marker.
  */
 public final class MarkerShape {
     public static final int SIZE = 5;
@@ -88,6 +88,20 @@ public final class MarkerShape {
             "....###....",
             "...........",
             "...........");
+
+    /** Where to point to meet the target contact: four corners, which the prograde ring fits into (code art). */
+    public static final MarkerShape LEAD = of("lead", FLIGHT_SIZE,
+            "###.....###",
+            "#.........#",
+            "#.........#",
+            "...........",
+            "...........",
+            "...........",
+            "...........",
+            "...........",
+            "#.........#",
+            "#.........#",
+            "###.....###");
 
     /** Every kind of mark, each of which must have a shape of its own. */
     public static final List<MarkerShape> KINDS = List.of(ROCK, ORE, DUST_CLOUD, STATION, DEATH, RELIC, WRECK, GATE, BLACK_HOLE, PIN, BURN, DISCOVERY);

@@ -117,6 +117,12 @@ public final class ModKeyMappings {
     /** Shows or hides the HUD Link Mk II's balance view (docs/design/ui.md, "The balance view"). Unbound, and off each launch. */
     public static final KeyMapping TOGGLE_BALANCE_VIEW = new KeyMapping("key.void_reclaimer.toggle_balance_view",
             KeyConflictContext.IN_GAME, InputConstants.UNKNOWN, CATEGORY);
+    /**
+     * Makes the contact looked at the HUD Link Mk II's target, or lets it go when looking at nothing ({@code client/hud/ContactTarget}). Ctrl+T,
+     * T for target: every letter alone is taken, and the key is there only with a Mk II fitted, so without one T stays the chat with Ctrl held.
+     */
+    public static final KeyMapping CONTACT_TARGET = new KeyMapping("key.void_reclaimer.contact_target",
+            ArLinkKeyContext.INSTANCE, net.neoforged.neoforge.client.settings.KeyModifier.CONTROL, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_T, CATEGORY);
 
     /**
      * Hold to open the module wheel. The key under Esc (grave accent): it was Left Alt until 2026-11-13, but the wheel's screen stopped
@@ -273,6 +279,7 @@ public final class ModKeyMappings {
         event.register(RELIC_SCAN);
         event.register(TOGGLE_BLACK_HOLE_MARKS);
         event.register(TOGGLE_BALANCE_VIEW);
+        event.register(CONTACT_TARGET);
         event.register(UNLINK);
         event.register(OPEN_UPLINK);
         event.register(FAR_SCREENS);

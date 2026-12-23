@@ -4,4 +4,6 @@ The rest waits for the **HUD Link**. It opens at First Dust; fit it in your body
 
 At Expansion the **HUD Link Mk II** opens; fitted, it takes the first one's place and helps you fly. A ring shows where you are drifting and a crossed ring the way to thrust to stop, and a dashed line shows where you will be in 5, 10 and 30 seconds. Vessels, loose rocks and big bodies within 256 blocks are marked with how far they are and how fast you close, green, then amber, then red; in a dust cloud you see less far. A small disc at the bottom right shows them round you, each on a stalk for its height. When you are about to hit something too fast, "IMPACT" and "BRAKE" show while you can still stop.
 
+To meet something that moves, make it your target: look at it and press Ctrl+T, and it stays marked with a white outline, however many others are near. Four corners show where to point: bring the drift ring into them and you will meet it in the time they say. The target's own mark counts down to when you must "match speed", so that you come to rest beside it, and says "speed matched" when you have. Look at nothing and press Ctrl+T again to let it go.
+
 Press F6 to step the HUD through its modes, and Shift+F6 to choose what shows. Pieces that still need the Link show as "Locked" there.

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /** The Mk II's contacts (docs/design/ui.md, "HUD Link Mk II: navigation"): how fast one closes, when it hits, its colour and which are marked. */
 class ContactTest {
     private static ContactLayer.Seen seen(double off, double across, ContactLayer.Kind kind, double seconds) {
-        return new ContactLayer.Seen(new Vec3(off, 0, 0), across, kind, Vec3.ZERO, 0, seconds);
+        return new ContactLayer.Seen(java.util.UUID.randomUUID(), new Vec3(off, 0, 0), across, kind, Vec3.ZERO, 0, seconds);
     }
 
     @Test

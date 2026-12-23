@@ -365,6 +365,7 @@ public final class VoidReclaimerClient {
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("way_home"), com.voidreclaimer.client.hud.WayHomeLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, VoidReclaimer.id("station_markers"), com.voidreclaimer.client.hud.StationMarkerLayer::render);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.ContactLayer.ID, com.voidreclaimer.client.hud.ContactLayer::render);
+        event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.TargetLeadLayer.ID, com.voidreclaimer.client.hud.TargetLeadLayer::render);
         // The Orbital Computer's burn hint: where to point for a circle (its plan's PR (5)).
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, com.voidreclaimer.client.hud.OrbitBurnLayer.ID, com.voidreclaimer.client.hud.OrbitBurnLayer::render);
         // The blocks shown on the HUD from the Control tab (the Control Panel plan's PR 52).
