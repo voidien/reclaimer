@@ -5,6 +5,7 @@ import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.HullGrade;
+import com.voidreclaimer.hull.NextPlaced;
 import com.voidreclaimer.hull.PlateFamily;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.PlateShapeChoice;
@@ -118,6 +119,65 @@ public class HullShapeGameTests {
             level.removeBlock(floor, false);
             helper.succeed();
         });
+    }
+
+    /**
+     * What the outline shows for a part in hand is what a click sets down, whichever way the player looks: hatches, doors, clamps, cameras,
+     * housings and thrusters, each its own way of choosing a side. In the player's own place, where a click does nothing, there is none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPartGoesInAsItsOutlineShowed(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(1_750_000, 80, 64);
+        TestAreas.inLoadedArea(helper, floor, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(floor, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            BlockPos at = floor.above();
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
+            java.util.Set<BlockState> ways = new java.util.HashSet<>();
+            try {
+                List<Block> parts = List.of(ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.HULL_DOOR.get(),
+                        ModBlocks.DOCKING_CLAMP.get(), ModBlocks.HULL_CAMERA.get(), ModBlocks.ENGINE_HOUSING.get(), ModBlocks.VIEWPORT_PANE.get(),
+                        ModBlocks.HULL_FRAME.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.RCS_THRUSTER.get());
+                float[][] looks = {{0f, 60f}, {90f, 10f}, {-150f, -40f}};
+                for (Block part : parts) {
+                    for (float[] look : looks) {
+                        player.setYRot(look[0]);
+                        player.setYHeadRot(look[0]);
+                        player.setXRot(look[1]);
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(part, 4));
+                        NextPlaced shown = shown(player, floor);
+                        clickTop(level, player, floor);
+                        BlockState placed = level.getBlockState(at);
+                        String how = part + " looking " + look[0] + ", " + look[1];
+                        level.removeBlock(at.above(), false);
+                        level.removeBlock(at, false);
+                        helper.assertTrue(NextPlaced.shows(new ItemStack(part)), how + " shows no outline");
+                        helper.assertTrue(shown != null && shown.pos().equals(at) && shown.state().equals(placed), how + " is outlined as " + shown + " and went in as " + placed);
+                        ways.add(placed);
+                    }
+                }
+                helper.assertTrue(ways.size() > parts.size() + 2, "the looks turned no part: " + ways);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.DOCKING_CLAMP.get()));
+                player.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                NextPlaced inside = shown(player, floor);
+                clickTop(level, player, floor);
+                helper.assertTrue(inside == null && level.getBlockState(at).isAir(), "in the player's own place: outlined " + inside + ", placed " + level.getBlockState(at));
+                helper.assertTrue(!NextPlaced.shows(new ItemStack(net.minecraft.world.item.Items.STONE)) && !NextPlaced.shows(ItemStack.EMPTY), "a stone or an empty hand is outlined");
+            } finally {
+                TestPlayers.remove(player);
+                level.removeBlock(at.above(), false);
+                level.removeBlock(at, false);
+                level.removeBlock(floor, false);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** What the outline shows for the part in {@code player}'s hand, aimed at the top of the block at {@code on}. */
+    @javax.annotation.Nullable
+    private static NextPlaced shown(ServerPlayer player, BlockPos on) {
+        return NextPlaced.of(new net.minecraft.world.item.context.BlockPlaceContext(player, InteractionHand.MAIN_HAND, player.getMainHandItem(),
+                new BlockHitResult(new Vec3(on.getX() + 0.5, on.getY() + 1.0, on.getZ() + 0.5), Direction.UP, on, false)));
     }
 
     /** Every shape weighs its share of a plate and is as hard as a whole one, in every grade and on a Cover Frame: a slope half, a round pillar near all of it. */
