@@ -6,10 +6,11 @@ const reader = src => { const seen = {}, raw = p => typeof src === "string" ? (r
 // a box's corners by name, as VertexSet and FaceInfo list them: 0 = least, 1 = most, in x y z
 const GECKO = { west: ["011", "010", "000", "001"], east: ["110", "111", "101", "100"], north: ["010", "110", "100", "000"], south: ["111", "011", "001", "101"], up: ["011", "111", "110", "010"], down: ["000", "100", "101", "001"] };
 const JAVA = { down: ["001", "000", "100", "101"], up: ["010", "011", "111", "110"], north: ["110", "100", "000", "010"], south: ["011", "001", "101", "111"], west: ["010", "000", "001", "011"], east: ["111", "101", "100", "110"] };
+const HALF = G.turn([0, 0, 0], [0, 180, 0]);
 const at = (k, o, s) => [0, 1, 2].map(i => o[i] + (k[i] === "1" ? s[i] : 0));
-/** Quads of a GeckoLib model in render space (16 a block), then turned half round so its front (+Z in the file) looks to -Z as in the specs. */
+/** Quads of a GeckoLib model in render space (16 a block), then turned half round so its front (+Z in the file) looks to -Z as in the specs; `boxes` of it are its cubes as solids there, each by its bone. */
 function gecko(R, geo, texture, accent, anim, t) {
-  const g = R.json(geo)["minecraft:geometry"][0], D = g.description, tex = R.tex(texture), acc = accent && R.tex(accent), out = [], mats = {};
+  const g = R.json(geo)["minecraft:geometry"][0], D = g.description, tex = R.tex(texture), acc = accent && R.tex(accent), out = [], mats = {}, boxes = [];
   const val = (ch, d) => { if (!ch) return d; const k = {}; for (const [s, v] of Object.entries(ch)) k[s] = v.vector || v; const ease = Object.values(ch).find(v => v.easing); return G.sample(k, t, ease && ease.easing); };
   const half = p => [-p[0], p[1], -p[2]];
   for (const b of g.bones) {
@@ -17,6 +18,7 @@ function gecko(R, geo, texture, accent, anim, t) {
     const L = G.turn(pv, [-(r[0] + ar[0]), -(r[1] + ar[1]), r[2] + ar[2]], as); [-ap[0], ap[1], ap[2]].forEach((v, i) => L[i * 4 + 3] += v); if (b.parent && !mats[b.parent]) throw new Error(geo + ": bone " + b.name + " comes before its parent"); mats[b.name] = b.parent ? G.mul(mats[b.parent], L) : L;
     for (const c of b.cubes || []) {
       const f = c.inflate || 0, s = c.size, o = [-(c.origin[0] + s[0]) - f, c.origin[1] - f, c.origin[2] - f], sz = s.map(v => v + 2 * f), cr = c.rotation || [0, 0, 0], cp = c.pivot || [0, 0, 0], M = G.mul(mats[b.name], G.turn([-cp[0], cp[1], cp[2]], [-cr[0], -cr[1], cr[2]]));
+      boxes.push({ bone: b.name, s: G.solid(G.mul(HALF, M), o, sz) });
       for (const side in GECKO) {
         let uv, us; if (Array.isArray(c.uv)) { const [w, h, d] = s.map(Math.floor), [u, v] = c.uv; [uv, us] = { west: [[u + d + w, v + d], [d, h]], east: [[u, v + d], [d, h]], north: [[u + d, v + d], [w, h]], south: [[u + d + w + d, v + d], [w, h]], up: [[u + d, v], [w, d]], down: [[u + d + w, v + d], [w, -d]] }[side]; }
         else { const q = c.uv[side]; if (!q) continue; uv = q.uv; us = q.uv_size; }
@@ -25,7 +27,7 @@ function gecko(R, geo, texture, accent, anim, t) {
       }
     }
   }
-  out.mats = mats; return out;
+  out.mats = mats; out.boxes = boxes; return out;
 }
 /** Quads of a block's JSON (and of its moving parts), its middle at x = z = 0. */
 function java(R, paths) {

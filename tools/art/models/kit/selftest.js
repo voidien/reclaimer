@@ -31,7 +31,7 @@ t("a block with clear glass, holes, light, a cog, rings and drums each way", "bl
 t("every way of turning, bones in bones, mirrored", "entity", null, (m, P) => { m.bone("a", "root", [1, 4, 2], [10, 20, 30]); m.bone("b", "a", [3, 5, 1], [-40, 15, 5]); m.c("a", "iron", [0, 4, 0], [6, 5, 4], { rot: [12, -33, 50], paint: { front: P.dial(3, 3, 2), top: P.hazard(0, 3), left: P.lamps(1, 1, 2) } }); m.c("b", "brass", [1, 5, 1], [7, 2, 3], { mirror: true, rot: [5, 25, -15], paint: { right: P.fill("copper:4"), bottom: P.bolt(2, 2) } }); }, { anim: { idle: { length: 1, bones: { b: { rot: t => [0, 5 * Math.sin(t * 2 * Math.PI), 0] } } } } });
 t("an entity whose files live with the blocks", "entity", null, m => m.c(null, "iron", [0, 4, 0], [6, 5, 4]), { home: "block" });
 t("a module that would live elsewhere", "module", "only an entity can live elsewhere", foot, { home: "block" });
-const plate = opt => m => m.c(null, "iron", [0, 4, 0], [6, 5, 4], opt), files = (build, more = {}) => X.build(K.run({ build, ...more }, "t", "entity")).files, is = (name, ok) => { if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} ${name}`); };
+const plate = opt => m => m.c(null, "iron", [0, 4, 0], [6, 5, 4], opt), files = (build, more = {}) => X.build(K.run({ build, ...more }, "t", "entity")).files, is = (name, ok, got) => { if (!ok) bad++; console.log(`${ok ? "ok  " : "BAD "} ${name}${ok || got === undefined ? "" : ": " + JSON.stringify(got)}`); };
 const slab = m => m.c(null, "iron", [0, 0, -0.5], [4, 4, 1]), bot = (z, more) => m => { slab(m); m.bone("bot", "t", [0, 0, z]); m.c("bot", "brass", [0, 0, z], [2, 2, 2]); if (more) more(m); };
 t("a section with a lit piece that comes off", "section", null, bot(-1.9, m => m.c("bot", "cyan", [0, 0, -3], [1, 1, 0.5])), { apart: ["bot"] });
 t("a section off its joint", "section", "nothing at 0 0 0", m => m.c(null, "iron", [0, 4, 0], [4, 4, 4]));
@@ -55,4 +55,22 @@ t("a body with a pose of no animation", "entity", "rig: no animation walk", plat
   is("a coat on one face paints that face, in greys, on a sheet as big as the texture's", grey && on > 0 && on <= 12 * 10 && skin.w === coat.w && skin.h === coat.h);
   is("a body's file names its paint", R.json("body_rigs/t.json").paint === "void_reclaimer:textures/entity/t_paint.png" && R.json("body_rigs/t.json").grounded === true);
   is("no coat, no paint layer", !files(plate({}))["textures/entity/t_paint.png"]); }
+// how far apart two solids stand, and what clearance.js tells of a part on a body that moves
+{ const G = require("./geom.js"), box = (at, size, rot = [0, 0, 0]) => G.solid(G.turn(at, rot), at.map((v, i) => v - size[i] / 2), size), near = (a, b) => Math.abs(a - b) < 1e-6, cube = box([0, 0, 0], [2, 2, 2]), S = Math.SQRT2;
+  is("side by side, a gap of 1", near(G.gap(cube, box([3, 0, 0], [2, 2, 2])), 1));
+  is("half a unit in, the short way out", near(G.gap(cube, box([1.5, 0.2, 0], [2, 2, 2])), -0.5));
+  is("corner to corner", near(G.gap(cube, box([3, 3, 3], [2, 2, 2])), Math.sqrt(3)));
+  is("edge across edge", near(G.gap(box([0, 0, 0], [2, 2, 2], [45, 0, 0]), box([0, 4, 0], [2, 2, 2], [0, 0, 45])), 4 - 2 * S));
+  is("an edge in a face", near(G.gap(cube, box([0, 2, 0], [2, 2, 2], [0, 0, 45])), 1 - S));
+  // a head that slides 1.5 back over a chest, and a pack on the chest's back: it stands 1 behind the head, and reaches 0.25 into the chest
+  const F = files(m => { m.bone("chest", "root", [0, 5, 0]); m.c("chest", "iron", [0, 5, 0], [8, 10, 6]); m.bone("neck", "chest", [0, 10, 0]); m.bone("head", "neck", [0, 13, 0]); m.c("head", "brass", [0, 13, 0], [4, 6, 6]); m.bone("hatch", "chest", [0, 5, 4]); m.c("hatch", "copper", [0, 5, 3.5], [3, 3, 1]); m.bone("knob", "chest", [6, 20, 0]); m.c("knob", "brass", [6, 20, 0], [2, 2, 2], { free: "it stands off the head by a corner" }); },
+    { rig: { when_empty: { pack: ["hatch"] }, section_places: { pack: { bone: "chest", offset: [0, 0, -2.75], yaw: 180 } } }, anim: { stand: { length: 1, bones: { head: { move: { 0: [0, 0, 0], 1: [0, 0, 0] } } } }, slide: { length: 2, bones: { head: { move: { 0: [0, 0, 0], 1: [0, 0, 1.5], 2: [0, 0, 0] } } } } } });
+  const P = X.build(K.run({ build(m) { m.c(null, "iron", [0, 0, -0.625], [4, 4, 1.25], { name: "plate" }); m.c(null, "brass", [0, 4, -2.25], [4, 6, 2], { name: "mast" }); } }, "pk", "section")); if (P.errors.length) throw new Error(P.errors.join()); Object.assign(F, P.files);
+  const R = V.reader(F), b = { id: "t", R, M: R, rig: R.json("body_rigs/t.json"), geo: R.json("geo/entity/t.geo.json")["minecraft:geometry"][0], A: R.json("animations/entity/t.animation.json").animations }, L = require("./clearance.js"), m = L.measure(b, "pk", { n: 8 }), [still, slide] = m.moves, h = L.measure(b, "head", { n: 8 });
+  is("a pack: what it touches at rest, its hatch left out", Object.keys(m.rest).join() === "pk|chest" && near(m.rest["pk|chest"], -0.25), m.rest);
+  is("a pack beside a still head", !still.into.length && still.near && near(still.near.d, 1) && still.near.pair === "pk|head", still);
+  is("a head that slides into the pack, how deep and when", slide.into.length === 1 && near(slide.into[0].d, -0.5) && slide.into[0].t === 1 && slide.into[0].pair === "pk|head", slide);
+  is("its report says so in words", L.report(b, "pk", { n: 8 }).lines.at(-1).includes("0.50 in: pk and head at 1.00 s") && near(L.report(b, "pk", { n: 8 }).deep, 0.5), L.report(b, "pk", { n: 8 }).lines);
+  const k = L.measure(b, "knob", { n: 8 }).moves[0].near; is("the nearest place is measured across a corner, 3 over and 3 up", k && k.pair === "knob|head" && near(k.d, 3 * S), k);
+  is("a bone of the body is not measured against the one it hangs on", h.moves.every(v => !v.near || v.near.pair !== "head|chest") && !Object.keys(h.rest).some(p => p.endsWith("|chest")), h); }
 process.exitCode = bad ? 1 : 0; console.log(bad ? bad + " BAD" : "all well");
