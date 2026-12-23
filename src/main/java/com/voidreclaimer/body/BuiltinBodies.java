@@ -25,7 +25,6 @@ public final class BuiltinBodies {
     public static final ResourceKey<SizeClass> DRONE_SIZE = sizeKey("drone");
     public static final ResourceKey<SizeClass> MECH_SIZE = sizeKey("mech");
     public static final ResourceKey<SizeClass> SHIP_SIZE = sizeKey("ship");
-    public static final ResourceKey<SizeClass> SHUTTLE_SIZE = sizeKey("shuttle");
     /** The Mech's shape at scale 5, about 9 blocks tall; the owner's answers of 2026-11-11 and the Colossus Calls of 2026-11-19 (`docs/design/body.md`, "Colossus"). */
     public static final ResourceKey<SizeClass> COLOSSUS_SIZE = sizeKey("colossus");
 
@@ -49,9 +48,7 @@ public final class BuiltinBodies {
             // As tall as a player (the owner, 2026-12-22): a box 0.6 by 1.8, so it walks through a doorway two blocks high.
             MECH_SIZE, new SizeClass(1.0, 1, 1.4).tractorPulling(MECH_TRACTOR_MOST_MASS).turningWithWeight(false),
             SHIP_SIZE, new SizeClass(3.0, 2, 3.0).inOrbit().parking(),
-            // The same rank as the Ship, so parts and unlocks treat it alike. The model is 8.5 blocks long at scale 1: about 17 at 2.
-            SHUTTLE_SIZE, new SizeClass(2.0, 2, 4.0).parking(),
-            // Rank 2 beside the Ship and Shuttle, so it takes Frigate-grade parts; it walks as the Mech, so it never parks aboard. Too big for
+            // Rank 2 beside the Ship, so it takes Frigate-grade parts; it walks as the Mech, so it never parks aboard. Too big for
             // the portal: it stays in orbit like the Ship (the owner, 2026-12-06).
             COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE).walking(COLOSSUS_STEP, COLOSSUS_PACE).inOrbit().turningWithWeight(true));
 
@@ -92,15 +89,6 @@ public final class BuiltinBodies {
     public static final ResourceLocation COLOSSUS_HAND = id("colossus_hand");
     public static final ResourceLocation COLOSSUS_BACK_FRAME = id("colossus_back_frame");
 
-    public static final ResourceLocation SHUTTLE_HULL = id("shuttle_hull");
-    public static final ResourceLocation SHUTTLE_NOSE = id("shuttle_nose");
-    public static final ResourceLocation SHUTTLE_WINDSHIELD = id("shuttle_windshield");
-    public static final ResourceLocation SHUTTLE_DOME = id("shuttle_dome");
-    public static final ResourceLocation SHUTTLE_RIDGE = id("shuttle_ridge");
-    public static final ResourceLocation SHUTTLE_AFT = id("shuttle_aft");
-    public static final ResourceLocation SHUTTLE_STRUT = id("shuttle_strut");
-    public static final ResourceLocation SHUTTLE_NACELLE = id("shuttle_nacelle");
-
     // ---- chassis ------------------------------------------------------------------------------------------
 
     public static final ResourceKey<Chassis> DRONE = chassisKey("drone");
@@ -108,11 +96,6 @@ public final class BuiltinBodies {
     /** The Mech's 16 sockets at scale 5, each taking a heavy piece or the Mech's own (the Colossus Calls, row n1119m-colossus-sockets). */
     public static final ResourceKey<Chassis> COLOSSUS = chassisKey("colossus");
     public static final ResourceKey<Chassis> SHIP = chassisKey("ship");
-    /** A smaller, faster layout with its own size class: a shuttle, about 17 blocks long at scale 2. */
-    public static final ResourceKey<Chassis> SHUTTLE = chassisKey("shuttle");
-
-    /** How far under the feet the Shuttle's model origin stands, in blocks: half its 3.6-block box, less its rig's {@code offset_y} of 18.5 px at scale 2. */
-    private static final double SHUTTLE_ORIGIN_BELOW_FEET = 0.5125;
 
     public static final Map<ResourceKey<Chassis>, Chassis> CHASSIS = chassis();
 
@@ -200,23 +183,6 @@ public final class BuiltinBodies {
         ship.add(socket("ventral_fin", "keel", 0, -8, 8, "control", VENTRAL_FIN).withBoxes(shipBox(0, 0.97, -3.095, 0.56, 2.72, 3.57)));
         map.put(SHIP, new Chassis(SHIP_SIZE, "keel", List.copyOf(ship), new Chassis.Cockpit(0.9f, -0.3f, 0f)).withDocks(List.of(MECH)));
 
-        // The Shuttle: a second Ship-class layout. Socket ids are the bones of the art rig (pivots are its positions, in pixels).
-        List<Socket> shuttle = new ArrayList<>();
-        shuttle.add(root("body", SHUTTLE_HULL, "core").withBoxes(shuttleBox(0, 2, 2.5, 4.2, 3.9, 5), shuttleBox(0, 2, -2.5, 4.2, 3.9, 5)));
-        shuttle.add(socket("nose", "body", 0, 14.08, 40, "hull", SHUTTLE_NOSE).withBoxes(shuttleBox(0, 1.8, 6.4, 3.6, 2, 2.8)));
-        shuttle.add(socket("windshield", "body", 0, 28.8, 35.3, "control", SHUTTLE_WINDSHIELD));
-        shuttle.add(socket("dome", "body", 0, 33, 11.2, "sensors", SHUTTLE_DOME).withBoxes(shuttleBox(0, 4.25, 2.4, 2, 0.7, 2)));
-        shuttle.add(socket("ridge", "body", 0, 31, -14.4, "hull", SHUTTLE_RIDGE).withBoxes(shuttleBox(0, 4.12, -1.8, 1.5, 0.5, 5)));
-        shuttle.add(socket("aft", "body", 0, 17.9, -32, "cargo", SHUTTLE_AFT).withBoxes(shuttleBox(0, 2.5, -5, 5, 3.4, 2)));
-        shuttle.add(socket("strut_l", "body", 16.1, 14.1, -12.8, "propulsion", SHUTTLE_STRUT).withBoxes(shuttleBox(-3.25, 1.75, -1.6, 2.5, 0.5, 1.5)));
-        shuttle.add(socket("strut_l2", "body", 16.1, 14.1, -28.8, "propulsion", SHUTTLE_STRUT).withBoxes(shuttleBox(-3.25, 1.75, -3.6, 2.5, 0.5, 1.5)));
-        shuttle.add(socket("strut_r", "body", -16.1, 14.1, -12.8, "propulsion", SHUTTLE_STRUT).withBoxes(shuttleBox(3.25, 1.75, -1.6, 2.5, 0.5, 1.5)));
-        shuttle.add(socket("strut_r2", "body", -16.1, 14.1, -28.8, "propulsion", SHUTTLE_STRUT).withBoxes(shuttleBox(3.25, 1.75, -3.6, 2.5, 0.5, 1.5)));
-        shuttle.add(socket("nacelle_l", "body", 40, 10, -19.2, "propulsion", SHUTTLE_NACELLE)
-                .withBoxes(shuttleBox(-5, 1.25, -4.7, 1.6, 1.5, 4.6), shuttleBox(-5, 1.25, -0.2, 1.6, 1.5, 4.6)));
-        shuttle.add(socket("nacelle_r", "body", -40, 10, -19.2, "propulsion", SHUTTLE_NACELLE)
-                .withBoxes(shuttleBox(5, 1.25, -4.7, 1.6, 1.5, 4.6), shuttleBox(5, 1.25, -0.2, 1.6, 1.5, 4.6)));
-        map.put(SHUTTLE, new Chassis(SHUTTLE_SIZE, "body", List.copyOf(shuttle), new Chassis.Cockpit(2.0f, 0.0f, 0f)).withoutTrim().withDocks(List.of(MECH)));
         return Map.copyOf(map);
     }
 
@@ -249,11 +215,6 @@ public final class BuiltinBodies {
     /** Which side of the pilot the {@code i}th of a pair of Ship sections is on: the first of each pair is the port, left side. */
     private static int pilotSide(int i) {
         return i % 2 == 0 ? 1 : -1;
-    }
-
-    /** A Shuttle box, in blocks at the Shuttle's scale, measured from the model's origin, which stands below the feet. */
-    private static HitBox shuttleBox(double right, double up, double forward, double width, double height, double length) {
-        return box(SIZE_CLASSES.get(SHUTTLE_SIZE).scale(), right, up - SHUTTLE_ORIGIN_BELOW_FEET, forward, width, height, length);
     }
 
     private static HitBox box(double scale, double right, double up, double forward, double width, double height, double length) {

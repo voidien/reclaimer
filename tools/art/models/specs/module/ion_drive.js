@@ -1,4 +1,4 @@
-// Ion Drive: a thruster mount, for a Frigate, Shuttle or Titan. Little push, a very high top speed.
+// Ion Drive: a thruster mount, for the biggest bodies. Little push, a very high top speed.
 // Set as thruster_mk2 is: the mount is on the axis of the engine, so both fit the same pod.
 const { spoke } = require("./_tools_drives.js");
 module.exports = {

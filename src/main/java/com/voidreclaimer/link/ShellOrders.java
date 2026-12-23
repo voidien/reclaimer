@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 public final class ShellOrders {
     /** Ends by itself, so an order that is dropped leaves nothing loaded. */
     private static final TicketType<ChunkPos> UNDER_ORDERS = TicketType.create("void_reclaimer_orders", Comparator.comparingLong(ChunkPos::toLong), 40);
-    /** Entity-ticking two chunks out: a Shuttle at 40 blocks a second goes 10 blocks between two looks, so it never reaches the edge. */
+    /** Entity-ticking two chunks out: a body at 40 blocks a second goes 10 blocks between two looks, so it never reaches the edge. */
     private static final int HOLD_RADIUS = 4;
     private static final int HOLD_TICKS = 5;
     /** A shell coming to rest slows by this much of a tick's speed for each block left. */

@@ -19,7 +19,7 @@ promoted = set(open(PROMOTED).read().split()) if os.path.exists(PROMOTED) else s
 OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sprites/kit/button.png',
              'gui/sprites/kit/slot.png', 'gui/sprites/kit/slot_lit.png',
              # Whole models the owner made in RD and committed with their animations (2026-10-29 on).
-             'entity/shuttle.png', 'entity/station.png', 'entity/mining_probe.png',
+             'entity/station.png', 'entity/mining_probe.png',
              'entity/drone_gyroscope_mk1.png', 'entity/drone_gyroscope_mk2.png',
              'entity/mass_driver.png', 'entity/mech_suit.png'}
 
@@ -189,17 +189,9 @@ sections = {
 }
 for k, v in sections.items():
     item(G, k, v + ' (item icon of a body part)')
-# The Shuttle and the Colossus are drawn as one whole model each (entity/shuttle, the Colossus the Mech's at scale 5); their sections are
+# The Colossus is drawn as one whole model (the Mech's at scale 5); its sections are
 # items that show or hide parts of it, so they need icons but no models of their own.
 whole = {
-    'shuttle_nose': 'rounded shuttle nose cone, pale hull plates with a dark tip',
-    'shuttle_windshield': 'shuttle cockpit windshield, wide dark cyan glass in a pale frame',
-    'shuttle_dome': 'small round shuttle roof dome, pale plating',
-    'shuttle_hull': 'shuttle hull section, pale plating with thin seams',
-    'shuttle_ridge': 'shuttle dorsal ridge, a raised pale fin along the back',
-    'shuttle_strut': 'shuttle landing strut, a folded steel leg with a flat foot',
-    'shuttle_nacelle': 'shuttle engine nacelle, a pale pod with a glowing nozzle',
-    'shuttle_aft': 'shuttle aft section with two engine bells',
     'colossus_torso': 'huge robot torso, thick rust-red plating, brass trims, a big glowing cyan core window',
     'colossus_pelvis': 'huge robot hip block, rust-red plating with heavy brass joints',
     'colossus_head': 'huge robot head with a wide visor slit glowing cyan and sensor lenses on top',
@@ -208,7 +200,7 @@ whole = {
 }
 for k, v in whole.items():
     item(G, k, v + ' (item icon of a body part)',
-         "Icon only: this section is part of the %s's one whole model." % ('Shuttle' if k.startswith('shuttle') else 'Colossus'))
+         "Icon only: this section is part of the Colossus's one whole model.")
 
 # ---------- items: raw materials and intermediates ----------
 G = 'Materials'
@@ -615,7 +607,6 @@ for m in modules:
 # ---------- whole models (GeckoLib entities and blocks) ----------
 G = 'Entity and block models (GeckoLib)'
 whole_models = {
-    'entity/shuttle': ('Shuttle frame: the whole shuttle as one model', 'In use (the Shuttle body).'),
     'entity/mining_probe': ('small mining probe drone with thrusters', 'In use: holo-displays show it.'),
     'entity/cargo_crate': ("the Cargo Railgun's crate: an eight-sided dark iron shell in copper bands, brass corner shoes, a hatch with a cyan lamp", 'In use (a crate out in the world).'),
     'entity/debris_rock': ("a debris storm's rock, stubby: a broken lump of dark cool stone with one pale fresh break", 'In use (every other rock of a debris storm).'),

@@ -137,13 +137,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.RESTORATION, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
         output.accept(VoidReclaimer.id("replicator/monolith_stone"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.MONOLITH_STONE.get(), 16)), DustCost.of(30, 20, 10, 20), 15 * 20,
                 ReplicatorCategories.BLOCKS, Milestones.EARTHFALL, Optional.empty(), Optional.empty(), List.of(SizedIngredient.of(ModMaterials.MICRO_ALLOY_SHEET.get(), 1))), null);
-        shell(output, ShellPrices.CHEAP, DustCost.of(30, 30, 20, 20), 60, DustCost.of(60, 60, 40, 40), 120, DustCost.of(200, 200, 100, 100), 300, DustCost.of(100, 100, 50, 50), 150,
+        shell(output, ShellPrices.CHEAP, DustCost.of(30, 30, 20, 20), 60, DustCost.of(60, 60, 40, 40), 120, DustCost.of(200, 200, 100, 100), 300,
                 DustCost.of(110, 85, 40, 55), 180);
-        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(160, 110, 30, 50), 180, DustCost.of(715, 525, 285, 435), 585, DustCost.of(370, 275, 150, 210), 295,
+        shell(output, ShellPrices.REDUCED, DustCost.of(85, 50, 0, 5), 90, DustCost.of(160, 110, 30, 50), 180, DustCost.of(715, 525, 285, 435), 585,
                 DustCost.of(335, 250, 115, 170), 360);
-        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(215, 150, 40, 70), 240, DustCost.of(960, 710, 380, 585), 780, DustCost.of(495, 370, 205, 280), 390,
+        shell(output, ShellPrices.PARTS, DustCost.of(115, 65, 0, 5), 120, DustCost.of(215, 150, 40, 70), 240, DustCost.of(960, 710, 380, 585), 780,
                 DustCost.of(445, 330, 150, 225), 480);
-        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(265, 185, 50, 85), 300, DustCost.of(1190, 875, 475, 730), 975, DustCost.of(615, 460, 250, 350), 490,
+        shell(output, ShellPrices.PREMIUM, DustCost.of(140, 80, 0, 5), 150, DustCost.of(265, 185, 50, 85), 300, DustCost.of(1190, 875, 475, 730), 975,
                 DustCost.of(560, 415, 190, 285), 600);
         machineRecipe(output, "holo_projector", ModItems.HOLO_PROJECTOR.get(), DustCost.of(30, 40, 10, 20), Take.none().circuits(2), "holoProjector", Milestones.DIVERSIFIED);
         replicator(output, "portal_igniter", ModItems.PORTAL_IGNITER.get(), 1, DustCost.of(12, 10, 8, 12), 15,
@@ -430,21 +430,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "solar_core_mk3", ModItems.SOLAR_CORE_MK3.get(), 1, DustCost.of(180, 130, 80, 100), Take.none().cells(2).circuits(2), 240, parts, Milestones.DYSON_TIER_2);
         alloyed(output, "solar_core_mk4", ModItems.SOLAR_CORE_MK4.get(), 3, DustCost.of(600, 450, 300, 380), 420, parts);
 
-        // Shuttle sections (a second Ship layout), a little cheaper than the Ship's. Placeholder prices.
-        replicator(output, "shuttle_hull", ModItems.SHUTTLE_HULL.get(), 1, DustCost.of(100, 75, 50, 65), Take.none().plates(6).cells(1), 240, parts, starship);
-        replicator(output, "shuttle_nose", ModItems.SHUTTLE_NOSE.get(), 1, DustCost.of(20, 15, 10, 14), Take.none().plates(2).circuits(1), 60, parts, starship);
-        replicator(output, "shuttle_windshield", ModItems.SHUTTLE_WINDSHIELD.get(), 1, DustCost.of(24, 18, 12, 16), Take.none().plates(2).circuits(1), 60, parts, starship);
-        replicator(output, "shuttle_dome", ModItems.SHUTTLE_DOME.get(), 1, DustCost.of(20, 15, 10, 14), Take.none().circuits(1), 50, parts, starship);
-        replicator(output, "shuttle_ridge", ModItems.SHUTTLE_RIDGE.get(), 1, DustCost.of(16, 12, 8, 11), Take.none().plates(3), 45, parts, starship);
-        replicator(output, "shuttle_aft", ModItems.SHUTTLE_AFT.get(), 1, DustCost.of(28, 22, 14, 20), Take.none().motors(1).plates(2), 70, parts, starship);
-        replicator(output, "shuttle_strut", ModItems.SHUTTLE_STRUT.get(), 1, DustCost.of(10, 8, 5, 7), Take.none().plates(2), 30, parts, starship);
-        replicator(output, "shuttle_nacelle", ModItems.SHUTTLE_NACELLE.get(), 1, DustCost.of(30, 22, 14, 20), Take.none().motors(1).plates(2), 70, parts, starship);
-        kit(output, "shuttle_core_kit", List.of(new ItemStack(ModItems.SHUTTLE_HULL.get()), new ItemStack(ModItems.SHUTTLE_WINDSHIELD.get()),
-                new ItemStack(ModItems.SHUTTLE_NOSE.get())), DustCost.of(130, 98, 64, 85),
-                Take.none().plates(10).cells(1).circuits(2), 270, parts, starship);
-
-        // Colossus pieces (tier 3), opened at the Starship milestone beside the Frigate and the Shuttle (the Colossus Calls page, 2026-11-19).
-        // The kit's price and takes are the Calls'; the pieces' own are placeholders that add up to a little more than the kit, as the Shuttle's do.
+        // Colossus pieces (tier 3), opened at the Starship milestone beside the Frigate (the Colossus Calls page, 2026-11-19).
+        // The kit's price and takes are the Calls'; the pieces' own are placeholders that add up to a little more than the kit.
         replicator(output, "colossus_torso", ModItems.COLOSSUS_TORSO.get(), 1, DustCost.of(70, 55, 32, 48), Take.none().plates(6).cells(1), 180, parts, starship);
         replicator(output, "colossus_pelvis", ModItems.COLOSSUS_PELVIS.get(), 1, DustCost.of(40, 30, 18, 26), Take.none().plates(4), 90, parts, starship);
         replicator(output, "colossus_head", ModItems.COLOSSUS_HEAD.get(), 1, DustCost.of(36, 27, 16, 24), Take.none().circuits(2), 90, parts, starship);
@@ -464,14 +451,13 @@ public final class ModRecipeProvider extends RecipeProvider {
 
     /** The shells at one setting of {@code link.shellPrices}: the config keeps exactly one set of these. */
     private static void shell(RecipeOutput output, ShellPrices prices, DustCost drone, int droneSeconds, DustCost mech, int mechSeconds, DustCost ship, int shipSeconds,
-                              DustCost shuttle, int shuttleSeconds, DustCost colossus, int colossusSeconds) {
+                              DustCost colossus, int colossusSeconds) {
         String setting = prices.name().toLowerCase(java.util.Locale.ROOT);
         RecipeOutput only = output.withConditions(new ConfigChoiceCondition("shellPrices", setting));
         replicator(only, "drone_shell_" + setting, ModItems.DRONE_SHELL.get(), 1, drone, droneSeconds, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         replicator(only, "mech_shell_" + setting, ModItems.MECH_SHELL.get(), 1, mech, mechSeconds, ReplicatorCategories.TOOLS, Milestones.EXPANSION);
         replicator(only, "ship_shell_" + setting, ModItems.SHIP_SHELL.get(), 1, ship, shipSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
-        replicator(only, "shuttle_shell_" + setting, ModItems.SHUTTLE_SHELL.get(), 1, shuttle, shuttleSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
-        // Dust only, as the Shuttle's: its parts' dust-only prices added up (the heavy pieces' plates, cells and circuits paid in dust).
+        // Dust only: its parts' dust-only prices added up (the heavy pieces' plates, cells and circuits paid in dust).
         replicator(only, "colossus_shell_" + setting, ModItems.COLOSSUS_SHELL.get(), 1, colossus, colossusSeconds, ReplicatorCategories.TOOLS, Milestones.STARSHIP);
     }
 

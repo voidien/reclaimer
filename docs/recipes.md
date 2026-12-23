@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-217 rows, with the 16 envelope colours as one and shells at the default price. 104 open in survival today.
+207 rows, with the 16 envelope colours as one and shells at the default price. 104 open in survival today.
 
 ## Replicator
 
@@ -251,21 +251,11 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `landing_module` | Landing Module | parts | 28 / 28 / 20 / 20 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 40 / 30 / 20 / 20 | 1 |  |
 | `ship_rcs_cluster` | RCS Cluster | parts | 6 / 8 / 8 / 12 | 40 s | 1 #void_reclaimer:components/motor | 14 / 10 / 8 / 12 | 3 |  |
 | `ship_sensor_mast` | Sensor Mast | parts | 10 / 2 / 8 / 12 | 40 s | 1 #void_reclaimer:components/circuit | 14 / 10 / 8 / 12 | 3 |  |
-| `shuttle_aft` | Shuttle Aft Section | parts | 16 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 28 / 22 / 14 / 20 | 3 |  |
-| `shuttle_core_kit` | Shuttle Core Kit x3 | parts | 84 / 74 / 64 / 75 | 270 s | 10 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit | 130 / 98 / 64 / 85 | 3 |  |
-| `shuttle_dome` | Shuttle Dome | parts | 16 / 7 / 10 / 14 | 50 s | 1 #void_reclaimer:components/circuit | 20 / 15 / 10 / 14 | 3 |  |
-| `shuttle_hull` | Shuttle Hull | parts | 70 / 67 / 50 / 55 | 240 s | 6 #void_reclaimer:components/plate, 1 #void_reclaimer:components/power_cell | 100 / 75 / 50 / 65 | 3 |  |
-| `shuttle_nacelle` | Shuttle Nacelle | parts | 18 / 20 / 14 / 20 | 70 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 30 / 22 / 14 / 20 | 3 |  |
-| `shuttle_nose` | Shuttle Nose | parts | 12 / 7 / 10 / 14 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 20 / 15 / 10 / 14 | 3 |  |
-| `shuttle_ridge` | Shuttle Ridge | parts | 10 / 12 / 8 / 11 | 45 s | 3 #void_reclaimer:components/plate | 16 / 12 / 8 / 11 | 3 |  |
-| `shuttle_strut` | Shuttle Strut | parts | 6 / 8 / 5 / 7 | 30 s | 2 #void_reclaimer:components/plate | 10 / 8 / 5 / 7 | 3 |  |
-| `shuttle_windshield` | Shuttle Windshield | parts | 16 / 10 / 12 / 16 | 60 s | 2 #void_reclaimer:components/plate, 1 #void_reclaimer:components/circuit | 24 / 18 / 12 / 16 | 3 |  |
 | `toxic_air_filter` | Toxic Air Filter | parts | 32 / 22 / 30 / 20 | 90 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 30 / 30 / 20 | 1 |  |
 | `uplink_module` | Uplink Module | parts | 34 / 16 / 40 / 20 | 90 s | 2 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/power_cell | 60 / 40 / 40 / 30 | 2 | Mech up |
 | `ship_ventral_fin` | Ventral Fin | parts | 10 / 12 / 8 / 10 | 45 s | 3 #void_reclaimer:components/plate | 16 / 12 / 8 / 10 | 3 |  |
 | `colossus_shell_parts` | Remote Shell: Colossus | tools | 445 / 330 / 150 / 225 | 480 s |  |  |  |  |
 | `ship_shell_parts` | Remote Shell: Frigate | tools | 960 / 710 / 380 / 585 | 780 s |  |  |  |  |
-| `shuttle_shell_parts` | Remote Shell: Shuttle | tools | 495 / 370 / 205 / 280 | 390 s |  |  |  |  |
 
 ### Dyson Tier 1 (locked in survival)
 

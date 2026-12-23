@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * A body that crosses a lit Atmospheric Portal's pane between two ticks still goes through it. The pane block finds a body only where
- * a move ends, so a body faster than the pane and its own box a tick (a Shuttle or a Ship with an Afterburner reaches 60 blocks a second,
+ * a move ends, so a body faster than the pane and its own box a tick (a big one with an Afterburner reaches 60 blocks a second,
  * three blocks a tick) could be short of the pane at one tick and past it at the next, and come out of the far side still in deep space
  * (known issue portal-fast-cross, 2026-11-23; idea n1123m-portal-swept). Each tick the line the body moved is tested against the level's
  * lit panes ({@link PortalPanes}), and a pane it went through takes it as if the move had ended there: {@link AtmosphericPortalBlock}'s

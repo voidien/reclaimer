@@ -9,7 +9,6 @@ import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SizeClass;
 import com.voidreclaimer.api.body.Socket;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 import net.minecraft.resources.ResourceKey;
 import org.junit.jupiter.api.Test;
@@ -38,11 +37,10 @@ class StandInBodiesTest {
         assertTrue(TestBigBodies.FREIGHTER.size.staysInOrbit() && TestBigBodies.LEVIATHAN.size.staysInOrbit());
     }
 
-    /** Each has the boxes, joints and size of the body it was copied from, so a test's measured heights and speeds hold. Goes with those bodies. */
+    /** The freighter has the boxes, joints and size of the body it was copied from, so a test's measured heights and speeds hold. Goes with that body. */
     @Test
-    void eachHasTheShapeOfTheBodyItWasCopiedFrom() {
-        Map.of(TestBigBodies.SKIFF, BuiltinBodies.SHUTTLE, TestBigBodies.FREIGHTER, BuiltinBodies.SHIP)
-                .forEach(StandInBodiesTest::sameShape);
+    void theFreighterHasTheShapeOfTheBodyItWasCopiedFrom() {
+        sameShape(TestBigBodies.FREIGHTER, BuiltinBodies.SHIP);
     }
 
     private static void sameShape(TestBigBodies body, ResourceKey<Chassis> key) {
