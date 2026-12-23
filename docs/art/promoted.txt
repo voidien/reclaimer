@@ -1,7 +1,3 @@
-block/asteroid_carbon.png
-block/asteroid_ice.png
-block/asteroid_metallic.png
-block/asteroid_silicate.png
 block/spinner_end.png
 block/spinner_side.png
 entity/body/core_mk1.png
