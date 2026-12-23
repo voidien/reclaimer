@@ -132,10 +132,10 @@ public final class ClientConfig {
                         + " PINS (the marks alone) or OFF (none). It adds to hiddenLayers and the mode.")
                 .defineEnum("worldMarks", com.voidreclaimer.client.hud.WorldMarks.NAMES);
         HIDDEN_LAYERS = BUILDER
-                .comment("HUD layers to hide, by id; a bare name is ours: dust_meter, toggle_icons, pinned_objective, top_centre, bottom_left, right_of_hotbar,"
-                        + " pilot, prograde, docking, held_down, hint, link_static, g_force_edge, flight, falling, planetary_grid, rock_markers, signal_bars, signal_mapper,"
+                .comment("HUD layers to hide; a bare name is ours: dust_meter, toggle_icons, pinned_objective, top_centre, bottom_left, right_of_hotbar,"
+                        + " pilot, prograde, drift, docking, held_down, hint, link_static, g_force_edge, flight, falling, planetary_grid, rock_markers, signal_bars, signal_mapper,"
                         + " swarm_status, wreck_finder, black_hole_marks, discovery_marks, gravimeter, relic_scanner, ore_prospector, death_marker, way_home, station_markers,"
-                        + " pinned_blocks, dust_sensor, orbit_burn, program_panels, boot. Others by full id, such as minecraft:experience_bar (the capacity bar).")
+                        + " pinned_blocks, dust_sensor, orbit_burn, program_panels, boot. Others by full id, as minecraft:experience_bar.")
                 .defineListAllowEmpty("hiddenLayers", List.of(), () -> "", o -> o instanceof String);
         GOGGLES_AT_HELM = BUILDER
                 .comment("Show Create's goggles readout for the block looked at while seated at a Helm. Off hides it there, since its panel"

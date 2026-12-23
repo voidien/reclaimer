@@ -111,11 +111,19 @@ The owner asked whether a CC program can draw on the HUD (CC: Tweaked can't, and
 | `bottom_left` (the body's cluster) | In part: the flight line shows only when it warns (thrusters offline, no thrusters, falling, falling fast, too heavy); the dampener or hover line, the speed, the speed limit near vessels, the afterburner and the tool line wait; the dust meter and the warning band (LOW POWER or THRUSTERS OFF, the tether, the black hole row, the Orbital Computer's panel, the G-force meter) show |
 | `right_of_hotbar` (the vessel's cluster) | In part: the pilot's rows and the gravity felt wait; the ring-stop warning and the orbit camera's line show |
 | `toggle_icons`, `held_down`, `pilot` (the attitude indicator), `flight` (a big body's nose marker) | Waits |
-| `prograde`, `docking`, `orbit_burn`, `planetary_grid` | Waits |
+| `prograde`, `drift` (needs the Mk II as well), `docking`, `orbit_burn`, `planetary_grid` | Waits |
 | `death_marker`, `black_hole_marks`, `discovery_marks`, `station_markers`, `pinned_blocks`, `way_home` | Waits |
 | `pinned_objective`, `signal_bars`, `experience_bar` (the capacity bar) | Waits |
 | `program_panels` (CC programs' panels, `hud-link-cc`) | Waits |
 | Vanilla's own (hotbar, crosshair, chat, the rest) and other mods' layers | Never gated |
+
+### HUD Link Mk II: navigation (the owner, 2026-12-19)
+The owner picked contacts with a collision alarm, a lead marker with a match-speed cue, velocity marks with a drift line and a 3D radar disc (`n1219c-pick-mk2`), taking the recommendation on every row of the Mk II page (`n1219c-start-how`; the rows are `n1215b-*`). Built one piece a PR, in the order that needs the least first:
+1. `drift-marks` (built 2026-12-23): on a body that flies by itself, the prograde ring where it drifts and the crossed ring straight opposite, the way to thrust to stop (`client/hud/DriftLayer`, layer `void_reclaimer:drift`), with a Link that draws AR fitted. Against what the speed line is against: the vessel that frames the body, else the world. Not seated, standing or held, and nothing under 0.1 b/s. At a Helm the vessel's prograde marker shows instead.
+2. The drift line: where the body will be in 5, 10 and 30 s, drawn in the world.
+3. Contacts: vessels, big bodies, stations, big rocks and black holes within 256 blocks, with name, distance and closing speed, coloured by time to impact. The alarm is the warning band's IMPACT row (crash damage PR 4), which is built for a vessel.
+4. The lead marker with the time to close, and the match-speed cue, on a chosen contact.
+5. The radar disc.
 
 ### HUD Link Mk II and AR (the owner, 2026-12-15)
 The owner's answers (rows `n1215a-ar-*`, archived in `docs/history/running-decisions-answered.md`) and the go of the 12-15 stretch's briefing: **the Mk II item and AR first**, the rest of the Mk II (contacts, intercept and lead, routes, the orbit line, the radar; page rows `n1215b-*`, unanswered) after. Lua only describes; Java's renderer draws. What the owner did not settle is marked *(alone)*: taken alone in the stretch, on the Running page as a row to undo.
