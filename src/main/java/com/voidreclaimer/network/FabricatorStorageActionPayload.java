@@ -138,7 +138,7 @@ public record FabricatorStorageActionPayload(BlockPos pos, Action action, ItemSt
                     yield false;
                 }
                 int had = carried.getCount();
-                StorageLinks.put(level, pos, carried, menu::setCarried);
+                menu.tellPut(carried, StorageLinks.put(level, pos, carried, menu::setCarried));
                 boolean moved = menu.getCarried().getCount() != had;
                 menu.refreshView();
                 menu.broadcastChanges();

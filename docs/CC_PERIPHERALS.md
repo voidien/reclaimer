@@ -945,7 +945,7 @@ Standing orders have two limits to know. Two orders for recipes that undo each o
 | `getOutputMode()`, `setOutputMode(mode)` | where what a job makes goes: `slots` (its nine output slots: the default) or `storage` (every few ticks the slots are emptied into the storage touching it, or aboard its ship; they fill only when that has no place for it: no room, or none its labels allow) |
 | `getOutput()` | its nine output slots: slot number to `{name, count}`, empty slots left out |
 | `cancel(index)` | cancels job `index` (from 1, as `getJobs` lists them): what the storage paid goes back into the storage touching the Fabricator or aboard its ship, as far as it has room, and the rest (a body's items, and what the storage has no room for) into the output, as a computer has no body to give it back to; `false`, with nothing changed, unless the output could hold all of what the job took, or when the job took dust from a body (only its owner cancels that one); a job paid from dust sources has its dust put back into the first with room for all of it, and is refused when none has. An index with no job raises an error |
-| `isWaitingForRoom()` | whether the job in front is done and waits for room in the output |
+| `isWaitingForRoom()` | whether the job in front is done and waits for room in the output. While its output goes into the storage and something waits there that the storage did not take, also why and the item's id: `no_storage` (none is linked), `no_place` (no container is for it: no label for it, none holds it, no empty one without a label) or `full` (the containers for it have no room) |
 | `craft(recipe, count)` | queues `count` jobs (1 when left out, at least 1) of the recipe, paying from the storage touching it, and the Forge Energy each costs. Returns how many it queued, and, when that is fewer than asked, why it stopped (a reason above, or `low_power`). Nothing is paid for a job it did not queue |
 | `canCraft(recipe)` | `true` when `craft` would queue it now, else `false` and the reason; nothing is paid and addons are not asked |
 | `getMissing(recipe)` | what the storage is short of for the recipe: one `{name, count}` each, `count` being how many are missing, and `accepts` (up to 16 item ids) when the ingredient takes more than one item, such as any planks, where `name` is one of them. Empty when it has everything, or the id is no recipe it runs. Dust is not counted |
@@ -1002,7 +1002,7 @@ A plate on a container with a filter slot, plain or marked as an overflow. A com
 
 | Function | Returns |
 |---|---|
-| `getFilter()` | `nil` for a blank label and for one whose filter can't be read (its mod is gone; such a label takes nothing until a filter is set), or `{ name, displayName, filterItem }`: the item's id, its name as shown, and whether it is a real Create filter |
+| `getFilter()` | `nil` for a blank label, `nil` and `"unread"` for one whose filter can't be read (its mod is gone; such a label takes nothing until a filter is set), or `{ name, displayName, filterItem }`: the item's id, its name as shown, and whether it is a real Create filter |
 | `setFilter(item)` | shows the plain item with this id, such as `"minecraft:iron_ingot"`; true when it is set, false (nothing changes) while the slot holds a real filter. An error for an unknown item and for a filter item |
 | `clearFilter()` | blanks the label; false (nothing changes) while the slot holds a real filter, or the label keeps one that can't be read |
 | `isOverflow()` | whether the label is marked as an overflow |
