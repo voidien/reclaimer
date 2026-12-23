@@ -397,6 +397,9 @@ jobs:
       - name: Parked bodies and drones through the portal outlive a crash
         run: tools/restart-test.sh aero ridersThroughThePortalOutliveACrash
 
+      - name: Loose things through the portal outlive a crash
+        run: tools/restart-test.sh aero looseThingsThroughThePortalOutliveACrash
+
       - name: Upload run logs
         if: failure()
         uses: actions/upload-artifact@v7

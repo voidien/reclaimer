@@ -6,5 +6,5 @@
 - Made in code: the four textures (`tools/art/plates/make_plates.py`).
 - Tests: `HullDetailGameTests.pipesJoinAsTheyAreLaid`.
 - Faults: 7 planted, all caught.
-- Client look: vents and grilles in a wall. Pipes: PIPES
+- Client look: vents and grilles in a wall. Pipes: a run along a wall joins into one line, with corners, a branch and open ends.
 - Known issues: none.

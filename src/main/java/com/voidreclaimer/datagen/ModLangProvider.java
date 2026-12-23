@@ -984,8 +984,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_portal.crossed", "The vessel came through the portal.");
         add("message.void_reclaimer.ship_portal.crossed_parts_down", "The vessel came through the portal, its moving parts set down at rest.");
         add("message.void_reclaimer.ship_portal.unassembled", "The vessel came through the portal in loose blocks. Assemble it again.");
-        add("message.void_reclaimer.ship_portal.left_aboard_one", "1 parked body or Helper Drone aboard stayed behind: it is too big for the portal, or its owner isn't in the game.");
-        add("message.void_reclaimer.ship_portal.left_aboard", "%s parked bodies or Helper Drones aboard stayed behind: they are too big for the portal, or their owner isn't in the game.");
+        add("message.void_reclaimer.ship_portal.left_aboard_one", "1 thing aboard stayed behind: it sits in a seat, is too big for the portal, can't leave this dimension, or its owner isn't in the game.");
+        add("message.void_reclaimer.ship_portal.left_aboard", "%s things aboard stayed behind: they sit in seats, are too big for the portal, can't leave this dimension, or their owner isn't in the game.");
         add("message.void_reclaimer.ship_portal.left_behind", "The vessel went through the portal without you. This body is too big for it.");
         add("message.void_reclaimer.portal.frame.open", "The frame is not closed. It needs frame blocks all the way round, standing upright.");
         add("message.void_reclaimer.portal.frame.too_small", "The frame is too small. It needs at least %s wide and %s high inside.");

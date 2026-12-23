@@ -6,7 +6,7 @@
 - A computer: `jump(name [, options])` and `canJump` take `station = true` and `force = true`; without them such a jump is refused.
 - Config `jump.confirmTicks` (200).
 - Tests: `JumpAskTest`, `JumpRulesTest`, `JumpAskGameTests` (four).
-- Not seen in a client: the jump list with its asking rows (`tools/client-test/quick.sh`, `/vrclient screen jump_list`, rows "Roped to a rock" and "Station in tow").
+- Client look: the jump list with its asking rows ("tied: choose twice", "station too: choose again"): both fit and read well. Not seen in a client: the joint breaking at a real jump.
 - Left: a joint tied to a hull that is not loaded can't be broken from here (known issue `jump-tied-by-lost-rope-end` stays).
 
 Decisions pending (for the owner):

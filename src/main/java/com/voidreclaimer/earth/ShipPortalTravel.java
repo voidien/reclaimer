@@ -373,7 +373,7 @@ public final class ShipPortalTravel {
         // Centre the hull across the gate, lift it so its lowest block, and its crew's lowest feet, clear the gate's floor row, and set it
         // CLEARANCE blocks beyond the plane along the way it arrives. A crew member hung under the hull is set down below it (its clear
         // spot), so by the blocks alone it would land in the floor or the ground (known issue crew-under-hull-lands-in-ground).
-        PortalRiders.Aboard aboard = PortalRiders.aboard(from, ship);
+        PortalRiders.Aboard aboard = PortalRiders.aboard(from, ship, to);
         int lowest = Math.min(Math.min(minY, lowestFeet(from, ship, crew, centreBlock)), PortalRiders.lowestFeet(ship, aboard.going(), centreBlock));
         double depth = arriving.getAxis() == Direction.Axis.Z ? maxZ - minZ + 1 : maxX - minX + 1;
         double along = CLEARANCE + depth / 2.0;
@@ -493,6 +493,9 @@ public final class ShipPortalTravel {
                     helm.seat(now2);
                 }
             }
+        }
+        if (riders.stream().anyMatch(rider -> PortalRiders.isLoad(rider.entity()))) {
+            PortalLoads.saveNow(from, to, riders.stream().anyMatch(rider -> rider.entity() instanceof com.voidreclaimer.railgun.CargoCrate));
         }
         if (!riders.isEmpty() || !uplinked.isEmpty()) {
             // Their crash-safe copies are on the disk before any chunk is written without them.
@@ -661,15 +664,16 @@ public final class ShipPortalTravel {
      * it, as a body can stand out ahead of the hull). One standing ahead of its ship's middle reaches the pane before the ship crosses, and
      * was sent alone to the far side of Earth, 500 blocks from where its ship came out (known issue crew-ahead-crosses-alone). Anyone else
      * goes through by itself as before: a body on a ship parked in the pane, a bumped ship's crew, one held to the world's blocks or floating
-     * free, a mob or an item. A Helper Drone that goes with its ship ({@link PortalRiders}) is left to it the same way.
+     * free, an animal or an item aboard no ship. A Helper Drone, or a loose thing, that goes with its ship ({@link PortalRiders}) is left to it
+     * the same way.
      */
     public static boolean leftToItsShip(ServerLevel level, BlockPos pane, net.minecraft.world.entity.Entity entity) {
-        boolean drone = entity instanceof com.voidreclaimer.helper.HelperDrone;
-        if (!drone && !(entity instanceof ServerPlayer)) {
+        boolean loose = entity instanceof com.voidreclaimer.helper.HelperDrone || PortalRiders.isLoad(entity);
+        if (!loose && !(entity instanceof ServerPlayer)) {
             return false;
         }
         // Most bodies in a pane are on no ship: they are told so before the portal's frame is walked.
-        List<ServerSubLevel> ships = drone ? shipsUnder(level, entity) : aboard(level, (ServerPlayer) entity);
+        List<ServerSubLevel> ships = loose ? shipsUnder(level, entity) : aboard(level, (ServerPlayer) entity);
         if (ships.isEmpty()) {
             return false;
         }
@@ -680,14 +684,14 @@ public final class ShipPortalTravel {
         long now = level.getGameTime();
         for (ServerSubLevel ship : ships) {
             if (approaching(ship, rect.get(), HELD_NEAR) != 0 && !coolingDown(ship, now)
-                    && (drone ? !PortalRiders.stays(level, entity) : crewOf(level, ship).contains(entity))) {
+                    && (loose ? !PortalRiders.stays(level, entity) : crewOf(level, ship).contains(entity))) {
                 return true;
             }
         }
         return false;
     }
 
-    /** The ships {@code entity}, a Helper Drone, is aboard ({@link PortalRiders#on}). */
+    /** The ships {@code entity}, a Helper Drone or a loose thing, is aboard ({@link PortalRiders#on}). */
     private static List<ServerSubLevel> shipsUnder(ServerLevel level, net.minecraft.world.entity.Entity entity) {
         ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
         return container == null ? List.of() : container.getAllSubLevels().stream()
