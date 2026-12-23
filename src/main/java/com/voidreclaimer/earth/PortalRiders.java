@@ -51,7 +51,7 @@ import org.joml.Vector3dc;
  */
 final class PortalRiders {
     /** How far, in blocks, round a ship's world box its riders are looked for: {@link ShipPortalTravel#HELD_NEAR} along each of a turned ship's axes. */
-    private static final double LOOK = 2.0 * ShipPortalTravel.HELD_NEAR;
+    static final double LOOK = 2.0 * ShipPortalTravel.HELD_NEAR;
 
     private PortalRiders() {}
 
@@ -105,7 +105,7 @@ final class PortalRiders {
     }
 
     /** How far off a ship's blocks a drone is still aboard: as far as it hovers from the chest it works on, however high on the hull that stands. */
-    private static double droneNear() {
+    static double droneNear() {
         return Math.min(LOOK, HelperDrone.HOVER + Config.HELPER_REACH.get());
     }
 

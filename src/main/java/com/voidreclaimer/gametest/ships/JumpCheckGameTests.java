@@ -47,6 +47,7 @@ import org.joml.Quaterniond;
 public final class JumpCheckGameTests {
     private static final String BATCH = "jump_check";
     private static final BlockPos CHECK = new BlockPos(445_000, 230, 0);
+    private static final BlockPos HOVER = new BlockPos(1_797_000, 230, 0);
 
     private JumpCheckGameTests() {}
 
@@ -93,6 +94,38 @@ public final class JumpCheckGameTests {
         } catch (CommandSyntaxException e) {
             throw new IllegalStateException("debug " + rest + " did not run: " + e.getMessage());
         }
+    }
+
+    /**
+     * A jump takes a drone as far off the hull as it hovers over the chest it works on, as the Atmospheric Portal does (the owner,
+     * 2026-12-22, n1222z-q-drone-aboard-reach): one 2 blocks over the deck's blocks goes, one 3 over does not, and a pig 2 over stays too.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = BATCH)
+    public static void aJumpTakesADroneThatHoversOverTheHull(GameTestHelper helper) {
+        ServerLevel space = JumpGoGameTests.space(helper);
+        TestAreas.inEntityTickingArea(helper, space, HOVER, 3, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, HOVER, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+            helper.runAfterDelay(5, () -> {
+                ServerPlayer pilot = JumpGoGameTests.seatedAt(helper, space, deck);
+                var blocks = deck.ship().boundingBox();
+                Vec3 top = new Vec3((blocks.minX() + blocks.maxX()) / 2.0, blocks.maxY(), (blocks.minZ() + blocks.maxZ()) / 2.0);
+                var none = new com.voidreclaimer.helper.HelperLinks(java.util.Optional.empty(), java.util.Optional.empty());
+                var near = com.voidreclaimer.helper.HelperDrone.spawn(space, top.add(0, 2.0, 0), none, pilot.getUUID());
+                var far = com.voidreclaimer.helper.HelperDrone.spawn(space, top.add(0, 3.0, 0), none, pilot.getUUID());
+                Pig pig = JumpGoGameTests.loose(space, EntityType.PIG.create(space), top.add(1.0, 2.0, 0));
+                try {
+                    JumpCheck check = Jumps.check(pilot, "Nowhere");
+                    helper.assertTrue(check.ridersTotal() == 1 && check.riders().equals(java.util.List.of(near.getName().getString())),
+                            "a jump would not take just the drone 2 blocks over the hull: " + check.riders() + " of " + check.ridersTotal());
+                } finally {
+                    near.discard();
+                    far.discard();
+                    pig.discard();
+                    JumpGoGameTests.tidy(space, deck, pilot);
+                }
+                helper.succeed();
+            });
+        });
     }
 
     /**

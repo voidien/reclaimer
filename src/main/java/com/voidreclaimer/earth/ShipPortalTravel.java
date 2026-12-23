@@ -776,6 +776,12 @@ public final class ShipPortalTravel {
         return lines;
     }
 
+    /** The loose Helper Drones aboard {@code ship}, on the portal's own reach ({@link PortalRiders#droneNear}): a jump takes the same ones. */
+    public static List<net.minecraft.world.entity.Entity> dronesAboard(ServerLevel level, ServerSubLevel ship, net.minecraft.world.phys.AABB hull) {
+        return com.voidreclaimer.ship.jump.Jumps.looseIn(level, ship, hull.inflate(PortalRiders.LOOK),
+                entity -> entity instanceof com.voidreclaimer.helper.HelperDrone && offBlocks(entity, ship) <= PortalRiders.droneNear());
+    }
+
     /**
      * How far {@code entity}'s box is outside the box of {@code ship}'s blocks along the axis it is farthest out on, in the ship's own frame
      * as {@link #heldOn} measures it (axis by axis): 0 inside or touching it.
