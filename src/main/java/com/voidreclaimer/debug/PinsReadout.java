@@ -85,6 +85,9 @@ public final class PinsReadout {
             return "not read now: " + whyNotRead(level, pin);
         }
         HudMarks.Pin found = now.get();
+        if (!LoadedNow.loaded(level, found.place().pos())) {
+            return "its ship was set down, the block now at " + pos(found.place().pos()) + ", a chunk not loaded now";
+        }
         return "found at " + pos(found.place().pos()) + ", world point " + found.lastWorld().map(PinsReadout::point).orElse("none")
                 + ", " + found.id().map(id -> "id " + id).orElse("no id (none given here; the resolve gives one if its block can hold one)")
                 + (found.place().equals(pin.place()) ? "" : ", moved from " + pos(pin.place().pos()));
