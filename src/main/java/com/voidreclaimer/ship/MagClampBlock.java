@@ -1,6 +1,7 @@
 package com.voidreclaimer.ship;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.control.ReadoutClick;
 import com.voidreclaimer.registry.ModBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -92,6 +93,9 @@ public class MagClampBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (ReadoutClick.standsAside(player)) {
+            return InteractionResult.PASS;
+        }
         if (!(level.getBlockEntity(pos) instanceof MagClampBlockEntity clamp)) {
             return InteractionResult.PASS;
         }
