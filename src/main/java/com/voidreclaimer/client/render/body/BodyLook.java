@@ -249,6 +249,35 @@ public final class BodyLook {
     }
 
     /**
+     * Lays a paint layer over a body's texture: each texel of {@code paint}, a neutral grey, is multiplied by {@code colour} and covers
+     * the texel of {@code base} under it by its own alpha. The base's alpha stays, so paint never adds to the model's shape. Pixels and
+     * colour are 8 bits a channel with alpha on top, the other three in the same order in all of them. A layer of another size is sampled
+     * to fit. Returns a new array; the inputs are not changed.
+     */
+    public static int[] paintOver(int[] base, int width, int[] paint, int paintWidth, int colour) {
+        int[] out = base.clone();
+        if (width <= 0 || paintWidth <= 0 || paint.length < paintWidth) {
+            return out;
+        }
+        int height = base.length / width;
+        int paintHeight = paint.length / paintWidth;
+        for (int i = 0; i < width * height; i++) {
+            int over = paint[(i / width) * paintHeight / height * paintWidth + (i % width) * paintWidth / width];
+            int alpha = over >>> 24;
+            if (alpha == 0) {
+                continue;
+            }
+            int texel = base[i] & 0xFF000000;
+            for (int shift = 0; shift < 24; shift += 8) {
+                int painted = (over >> shift & 0xFF) * (colour >> shift & 0xFF) / 255;
+                texel |= ((base[i] >> shift & 0xFF) * (255 - alpha) + painted * alpha) / 255 << shift;
+            }
+            out[i] = texel;
+        }
+        return out;
+    }
+
+    /**
      * Hides a bone's own cubes and leaves its children drawn: a Mech's {@code root} is its pelvis and also carries its chest. GeckoLib's
      * {@code setHidden} hides the children too, so the second call is what makes this work.
      */

@@ -1068,9 +1068,12 @@ final class BodyPanel {
         }
     }
 
-    /** A body drawn as one model has no sections to paint: one tint over all of it stands in for casing and accent. */
+    /**
+     * A body drawn as one model has no sections to paint: one colour stands in for casing and accent, on the plates its paint layer
+     * covers, or over all of it when it has none. So no control is shown that changes nothing.
+     */
     private static boolean wholeModel(BodyView view) {
-        return BodyRigs.of(view).spec() != null;
+        return !BodyRigs.of(view).casings();
     }
 
     private void renderCosmetics(GuiGraphics graphics, LocalPlayer player, BodyView view, int top, int mouseX, int mouseY) {

@@ -12,6 +12,7 @@ import java.io.Reader;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -50,11 +51,15 @@ import net.minecraft.util.ExtraCodecs;
  *                        them, its bounds, its exhaust); the body's hit box does not
  * @param looks           other rigs this chassis is drawn with from a tier of its own core on ({@link BodyRigs#look}); read only from the
  *                        chassis's own rig file, never from a look's
+ * @param paint           the paint layer: a texture beside {@code texture}, of the same size and layout, transparent where nothing is painted
+ *                        and neutral grey shades where paint shows. The Body tab's Colour is multiplied into it and laid over the texture
+ *                        ({@link BodyTextures#coloured}); with none, the colour washes over the whole model
  */
 public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, ResourceLocation animations, String animationPrefix,
                           boolean grounded, float offsetY, float yaw, boolean pitches, Lean lean, Map<String, List<String>> sockets,
                           Map<String, List<String>> socketParts, Map<String, Mount> mounts, Map<String, String> poses,
-                          Map<String, Map<String, String>> layers, float scale, List<Look> looks) {
+                          Map<String, Map<String, String>> layers, float scale, List<Look> looks,
+                          Optional<ResourceLocation> paint) {
     public static final int MAX_LAYERS = 3;
 
     /** From a core of tier {@code minCoreTier} on, the body is drawn with {@code rig}. */
@@ -116,13 +121,15 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
     }
 
     /** The files a rig is drawn from. A group of its own, as the stand and the parts are: one group holds 16 fields at most. */
-    private record Files(ResourceLocation model, ResourceLocation texture, ResourceLocation animations, String animationPrefix, List<Look> looks) {
+    private record Files(ResourceLocation model, ResourceLocation texture, ResourceLocation animations, String animationPrefix, List<Look> looks,
+                         Optional<ResourceLocation> paint) {
         static final MapCodec<Files> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 ResourceLocation.CODEC.fieldOf("model").forGetter(Files::model),
                 ResourceLocation.CODEC.fieldOf("texture").forGetter(Files::texture),
                 ResourceLocation.CODEC.fieldOf("animations").forGetter(Files::animations),
                 Codec.STRING.optionalFieldOf("animation_prefix", "").forGetter(Files::animationPrefix),
-                Look.CODEC.listOf().optionalFieldOf("looks", List.of()).forGetter(Files::looks)
+                Look.CODEC.listOf().optionalFieldOf("looks", List.of()).forGetter(Files::looks),
+                ResourceLocation.CODEC.optionalFieldOf("paint").forGetter(Files::paint)
         ).apply(instance, Files::new));
     }
 
@@ -139,7 +146,7 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
     }
 
     public static final Codec<BodyRigSpec> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Files.CODEC.forGetter(spec -> new Files(spec.model, spec.texture, spec.animations, spec.animationPrefix, spec.looks)),
+            Files.CODEC.forGetter(spec -> new Files(spec.model, spec.texture, spec.animations, spec.animationPrefix, spec.looks, spec.paint)),
             Stand.CODEC.forGetter(spec -> new Stand(spec.grounded, spec.offsetY, spec.yaw, spec.pitches, spec.lean, spec.scale)),
             Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).optionalFieldOf("sockets", Map.of()).forGetter(BodyRigSpec::sockets),
             Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).optionalFieldOf("socket_parts", Map.of()).forGetter(BodyRigSpec::socketParts),
@@ -148,7 +155,13 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
             Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.STRING)).optionalFieldOf("layers", Map.of()).forGetter(BodyRigSpec::layers)
     ).apply(instance, (files, stand, sockets, socketParts, mounts, poses, layers) -> new BodyRigSpec(files.model, files.texture, files.animations,
             files.animationPrefix, stand.grounded, stand.offsetY, stand.yaw, stand.pitches, stand.lean, sockets, socketParts, mounts, poses, layers,
-            stand.scale, files.looks)));
+            stand.scale, files.looks, files.paint)));
+
+    /** This rig without its paint layer. */
+    private BodyRigSpec unpainted() {
+        return new BodyRigSpec(model, texture, animations, animationPrefix, grounded, offsetY, yaw, pitches, lean, sockets, socketParts, mounts, poses,
+                layers, scale, looks, Optional.empty());
+    }
 
     /** How far above the feet the model's origin stands, in blocks, in a body whose box is {@code boxHeight} tall at the scale {@code bodyScale}. */
     public double originHeight(double boxHeight, double bodyScale) {
@@ -208,6 +221,13 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
             });
             loaded.forEach((rig, spec) -> spec.looks().stream().filter(look -> !loaded.containsKey(look.rig())).forEach(look ->
                     VoidReclaimer.LOGGER.warn("Body rig {}: its look from core tier {} names {}, which has no body_rigs file", rig, look.minCoreTier(), look.rig())));
+            loaded.replaceAll((rig, spec) -> {
+                if (spec.paint().isEmpty() || resources.getResource(spec.paint().get()).isPresent()) {
+                    return spec;
+                }
+                VoidReclaimer.LOGGER.warn("Body rig {}: its paint layer {} is not there, so its colour washes over the whole model", rig, spec.paint().get());
+                return spec.unpainted();
+            });
             specs = Map.copyOf(loaded);
         }
     }
