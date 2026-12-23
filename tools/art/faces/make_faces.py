@@ -1134,13 +1134,80 @@ def data(name):
 
 # Rock: the four finished rocks with what is in them, and its shadow on the rock
 
+ROCK_RAMPS = {k: [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in v.split()] for k, v in {
+    'carbon': '#151322 #1C192C #25223A #322C58 #3E347A #5546A4', 'ice': '#74C6C2 #8AD8D1 #9FE3DB #B4EDE4 #D3F7EF #F0FFFB',
+    'metallic': '#606266 #787A7D #8E9092 #A6A8A9 #C8CACB #F6F8F8', 'silicate': '#85481F #A2582C #B86A3A #C97A48 #DA9160 #EFB07C'}.items()}
+# Two layers of lumps (how many, how tall, how sharp), how strongly the light falls, the grain, the middle step, how flat the lumps lie, how dark
+# the cracks are, and the seed, picked by eye.
+ROCKS = {'carbon': ((7, 1, 1.2), (16, .6, 1), 1.5, .3, 1.25, 1, .9, 0), 'ice': ((6, 1, 1.6), (14, .45, 1), 1.05, .1, 2.2, 1, .45, 0),
+         'metallic': ((7, 1, 1), (20, .5, 1), 1.15, .35, 2, 1, .7, 1), 'silicate': ((8, 1, 1), (18, .6, 1), 1.15, .3, 2.3, 1.5, .7, 0)}
+_ROCK = {}
+
+
+# What glints in the plain rock, not under an ore: (across, down, how far along the ramp), light at the top left and its shadow beside it.
+GLINTS = {'carbon': ((4, 2, 4.6), (11, 6, 4.6), (2, 10, 4.6), (9, 13, 4.6), (14, 1, 4)), 'silicate': (),
+          'ice': ((2, 5, 5), (9, 1, 5), (8, 13, 5)), 'metallic': ((3, 3, 5), (10, 10, 5), (12, 2, 5), (6, 13, 5), (1, 9, 5))}
+
+
+def rock_colour(kind, v):
+    v = min(5, max(0, round(v * 3) / 3))
+    k = min(4, int(v))
+    a, b = ROCK_RAMPS[kind][k:k + 2]
+    return tuple(round(a[c] * (1 - v + k) + b[c] * (v - k)) for c in range(3))
+
+
+def stone(kind):
+    """Broken rock that repeats every 16 texels: lumps with cracks between them, as a height map lit from the top left."""
+    if kind in _ROCK:
+        return _ROCK[kind]
+    *layers, strong, grain, base, flat, crack, seed = ROCKS[kind]
+
+    def away(px, py, sx, sy):
+        return math.hypot((px - sx + 8) % 16 - 8, ((py - sy + 8) % 16 - 8) * flat)
+
+    def spots(layer, n):
+        """`n` places, each the farthest of eight tries from the ones before it."""
+        out = []
+        for i in range(n):
+            tries = [(chance(seed, kind, layer, i, t, 'x') * 16, chance(seed, kind, layer, i, t, 'y') * 16) for t in range(8)]
+            out.append(max(tries, key=lambda p: min([away(*p, *q) for q in out] or [0])))
+        return out
+    at = [spots(k, layer[0]) for k, layer in enumerate(layers)]
+
+    def height(x, y):
+        z = 0
+        for k, (n, tall, sharp) in enumerate(layers):
+            wide = 16 / math.sqrt(n)
+            near, other, *_ = sorted(away(x, y, *spot) / wide + .2 * chance(kind, k, 'r', q) for q, spot in enumerate(at[k]))
+            z += tall * min(1, (other - near) * sharp * 1.6) ** .7 * wide / 4 - tall * near * .8
+        return z
+    high = [[height(x, y) for x in range(16)] for y in range(16)]
+    mean = sum(map(sum, high)) / 256
+
+    def one(x, y):
+        z = high[y][x]
+        slope = (z - high[y - 1][x - 1]) * .7 + (z - high[y - 1][x]) * .35 + (z - high[y][x - 1]) * .35
+        v = base + strong * max(-1, min(1.2, slope)) + crack * .55 * (z - mean) + (chance(kind, 'g', x, y) - .5) * 2 * grain
+        return rock_colour(kind, v)
+    _ROCK[kind] = [[one(x, y) for x in range(16)] for y in range(16)]
+    return _ROCK[kind]
+
+
 def rock(name, of):
     f = Face(name)
-    with open(os.path.join(BLOCKS, 'asteroid_%s.png' % of), 'rb') as g:
-        px = png_read(g.read())
-    f.base = [[p[:3] for p in row] for row in px]
+    f.base = stone(of)
     for x, y in texels(ALL):
         f.at[y][x] = ('rgb', f.base[y][x])
+    return f
+
+
+@face(*('asteroid_' + k for k in ROCKS))
+def asteroid(name):
+    kind = name[9:]
+    f = rock(name, kind)
+    for x, y, v in GLINTS[kind]:
+        for dx, dy, by in ((0, 0, 0), (1, 0, 1), (0, 1, 1), (1, 1, 2.2)) if kind != 'ice' else ((0, 0, .8), (1, -1, 0), (2, -2, .8)):
+            f.at[(y + dy) % 16][(x + dx) % 16] = ('rgb', rock_colour(kind, v - by))
     return f
 
 

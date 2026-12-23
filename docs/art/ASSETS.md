@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 25 | 0 | 11 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 7 | 0 | 1 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 6 | 0 | 1 |
-| Blocks | 226 | 0 | 0 | 2 | 6 | 0 | 218 |
+| Blocks | 226 | 0 | 0 | 2 | 2 | 0 | 222 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -292,10 +292,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
-| asteroid_silicate | `block/asteroid_silicate.png` | 16x16 | yes | RD art (promoted) | sandy tan porous space rock | Dust kind color #D9B38C. Worlds have huge surfaces of it: it must tile without visible seams or repeats. |
-| asteroid_ice | `block/asteroid_ice.png` | 16x16 | yes | RD art (promoted) | pale cyan frozen space rock with frost cracks | Dust kind color #9FE2FF. Worlds have huge surfaces of it: it must tile without visible seams or repeats. |
-| asteroid_carbon | `block/asteroid_carbon.png` | 16x16 | yes | RD art (promoted) | dark grey-violet sooty space rock | Dust kind color #6E6A80. Worlds have huge surfaces of it: it must tile without visible seams or repeats. |
-| asteroid_metallic | `block/asteroid_metallic.png` | 16x16 | yes | RD art (promoted) | silver-grey metallic space rock with small shiny specks | Dust kind color #B8C2CC. Worlds have huge surfaces of it: it must tile without visible seams or repeats. |
+| asteroid_silicate | `block/asteroid_silicate.png` | 16x16 | yes | made in code | sandy tan porous space rock | Dust kind color #D9B38C. Worlds have huge surfaces of it: it must tile without visible seams or repeats. |
+| asteroid_ice | `block/asteroid_ice.png` | 16x16 | yes | made in code | pale cyan frozen space rock with frost cracks | Dust kind color #9FE2FF. Worlds have huge surfaces of it: it must tile without visible seams or repeats. |
+| asteroid_carbon | `block/asteroid_carbon.png` | 16x16 | yes | made in code | dark grey-violet sooty space rock | Dust kind color #6E6A80. Worlds have huge surfaces of it: it must tile without visible seams or repeats. |
+| asteroid_metallic | `block/asteroid_metallic.png` | 16x16 | yes | made in code | silver-grey metallic space rock with small shiny specks | Dust kind color #B8C2CC. Worlds have huge surfaces of it: it must tile without visible seams or repeats. |
 | scaffold | `block/scaffold.png` | 16x16 | yes | art drop 1 (redo optional) | light andesite metal scaffold grid with open gaps |  |
 | backup_core | `block/backup_core.png` | 16x16 | no | art drop 1 (redo optional) | brass machine casing with a glowing cyan core window in the center | All six faces use this one texture now (cube_all). |
 | vessel_sensor | `block/vessel_sensor.png` | 16x16 | no | made in code | dark violet-grey sensor block with an orange-red ring in the middle | All six faces use it. |
