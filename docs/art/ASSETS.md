@@ -85,7 +85,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 81 | 0 | 0 | 12 | 0 | 0 | 69 |
+| Tools & modules | 81 | 0 | 0 | 5 | 0 | 0 | 76 |
 | Body sections | 30 | 0 | 0 | 16 | 0 | 0 | 14 |
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
@@ -104,25 +104,25 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
-| dust_sensor | `item/dust_sensor.png` | 16x16 | no | art drop 1 (redo optional) | handheld brass sensor with a round cyan glass lens and small antenna |  |
+| dust_sensor | `item/dust_sensor.png` | 16x16 | no | made in code | handheld brass sensor with a round cyan glass lens and small antenna |  |
 | planetary_grid | `item/planetary_grid.png` | 16x16 | no | made in code | handheld slate with a small 4 by 4 sector map, some cells green, the rest ash brown |  |
 | portal_igniter | `item/portal_igniter.png` | 16x16 | no | made in code | small brass igniter with a pale-blue crystal ring at the tip | Lights an Atmospheric Portal frame; used up. Act III slice placeholder. |
-| nanite_swarm | `item/nanite_swarm.png` | 16x16 | no | art drop 1 (redo optional) | swirling cloud of tiny silver-cyan nanite specks around a small emitter | Animated (nanite_swarm.png.mcmeta): a 16x64 vertical strip of 4 frames (3 ticks each). RD VFX animation as a sprite sheet, then stack 4 frames top to bottom. |
-| salvage_tool | `item/salvage_tool.png` | 16x16 | no | art drop 1 (redo optional) | compact cutting tool with a copper handle and glowing orange cutting edge |  |
+| nanite_swarm | `item/nanite_swarm.png` | 16x16 | no | made in code | swirling cloud of tiny silver-cyan nanite specks around a small emitter | Animated (nanite_swarm.png.mcmeta): a 16x64 vertical strip of 4 frames (3 ticks each). RD VFX animation as a sprite sheet, then stack 4 frames top to bottom. |
+| salvage_tool | `item/salvage_tool.png` | 16x16 | no | made in code | compact cutting tool with a copper handle and glowing orange cutting edge |  |
 | heavy_salvage_tool | `item/heavy_salvage_tool.png` | 16x16 | no | made in code | heavy industrial cutter with a thick rust-orange housing, twin braces and a glowing plasma cutting head |  |
 | mechanical_drill | `item/mechanical_drill.png` | 16x16 | no | made in code | industrial drill module: andesite casing, brass collar, spiral steel drill bit |  |
 | matter_harvester | `item/matter_harvester.png` | 16x16 | no | made in code | mining module with a wide brass intake funnel and copper pipes, slower gentler cousin of a drill |  |
 | body_blueprint | `item/body_blueprint.png` | 16x16 | no | art drop 1 (redo optional) | rolled blue engineering blueprint of a small robot drone, white line drawing |  |
-| core_mk1 | `item/core_mk1.png` | 16x16 | no | art drop 1 (redo optional) | small round power core: andesite shell, glowing cyan center, cog teeth around the rim |  |
-| core_mk2 | `item/core_mk2.png` | 16x16 | no | art drop 1 (redo optional) | larger power core: brass shell, bright white-cyan glowing center, two rings of cog teeth |  |
+| core_mk1 | `item/core_mk1.png` | 16x16 | no | made in code | small round power core: andesite shell, glowing cyan center, cog teeth around the rim |  |
+| core_mk2 | `item/core_mk2.png` | 16x16 | no | made in code | larger power core: brass shell, bright white-cyan glowing center, two rings of cog teeth |  |
 | solar_core_mk1 | `item/solar_core_mk1.png` | 16x16 | no | made in code | small round power core with a gold shell and a warm yellow center, thin solar vanes around the rim |  |
 | solar_core_mk2 | `item/solar_core_mk2.png` | 16x16 | no | made in code | larger gold power core with a bright yellow center and two rings of solar vanes |  |
 | solar_core_mk3 | `item/solar_core_mk3.png` | 16x16 | no | made in code | heavy gold and steel power core with a white-gold center and overlapping solar vanes |  |
 | solar_core_mk4 | `item/solar_core_mk4.png` | 16x16 | no | made in code | dark gold power core with a blazing white center, solar vanes spread like a corona |  |
 | thruster_mk1 | `item/thruster_mk1.png` | 16x16 | no | art drop 1 (redo optional) | small copper rocket thruster nozzle with an andesite mount |  |
 | thruster_mk2 | `item/thruster_mk2.png` | 16x16 | no | art drop 1 (redo optional) | larger brass rocket thruster with a flared nozzle and a faint blue exhaust glow |  |
-| storage_mk1 | `item/storage_mk1.png` | 16x16 | no | art drop 1 (redo optional) | small andesite storage pod with a hatch and brass latches |  |
-| storage_mk2 | `item/storage_mk2.png` | 16x16 | no | art drop 1 (redo optional) | larger brass storage pod with two hatches and copper bands |  |
+| storage_mk1 | `item/storage_mk1.png` | 16x16 | no | made in code | small andesite storage pod with a hatch and brass latches |  |
+| storage_mk2 | `item/storage_mk2.png` | 16x16 | no | made in code | larger brass storage pod with two hatches and copper bands |  |
 | dust_compressor_mk1 | `item/dust_compressor_mk1.png` | 16x16 | no | made in code | squat andesite pressure canister with one brass band, dust compressed inside |  |
 | dust_compressor_mk2 | `item/dust_compressor_mk2.png` | 16x16 | no | made in code | heavier steel pressure canister with two bright bands and a small gauge |  |
 | dust_compressor_mk3 | `item/dust_compressor_mk3.png` | 16x16 | no | made in code | dense dark pressure canister with three glowing cyan bands |  |

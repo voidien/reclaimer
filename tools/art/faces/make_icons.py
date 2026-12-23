@@ -189,6 +189,31 @@ def core(name):
     return f
 
 
+@icon('core_mk1', 'core_mk2')
+def first_core(name):
+    """As their models: one worn gear with bars over the eye, then a steel gear with a brass one on it."""
+    worn = name.endswith('1')
+    f = Icon(name)
+    rays(f, 8, 4.5, 6.9 if worn else 7, 'iron' if worn else 'andesite', 3.6 if worn else 3, 0, .24)
+    f.ring(7.5, 7.5, 3.4, 5.7, 'iron' if worn else 'andesite', 3.4 if worn else 2.8)
+    f.ring(7.5, 7.5, 2.8, 3.9, 'andesite' if worn else 'brass', 3.2)
+    if not worn:
+        rays(f, 8, 3.7, 4.9, 'brass', 3, .0625, .24)
+    f.disc(7.5, 7.5, 2.8, 'cyan', 3 if worn else 3.6, .8)
+    if worn:
+        for x, y in ((3, 4), (4, 3), (12, 10), (11, 11), (12, 11), (7, 1), (2, 9)):
+            if f.at[y][x]:
+                f.put(x, y, 'rust', 2.8)
+        for y in range(5, 11):
+            f.put(6, y, 'iron', 1.6)
+            f.put(9, y, 'iron', 1.2)
+    else:
+        f.fill((7, 7, 8, 8), 'cyan', 5, 0)
+    f.outline()
+    f.glow(7.5, 7.5, 5, 'cyan', .18 if worn else .25, 4)
+    return f
+
+
 @icon('data_core')
 def data_core(name):
     f = Icon(name)
@@ -270,6 +295,39 @@ def compressor(name):
     f.outline()
     if mk == 3:
         f.glow_line((2, 4, 13, 10), 1, 'cyan', .2, 3)
+    return f
+
+
+@icon('storage_mk1')
+def barrel(name):
+    f = Icon(name)
+    f.bar((6, 1, 9, 1), 'copper', 3.2, 'y')
+    f.bar((4, 2, 11, 2), 'iron', 3.4, 'y')
+    f.bar((3, 3, 12, 13), 'andesite', 2.8, 'y')
+    for y in (4, 12):
+        f.bar((3, y, 12, y), 'rust', 3, 'y')
+    f.sunk((5, 6, 9, 10), 'iron', 2.2)
+    f.put(10, 8, 'brass', 4.4)
+    f.put(10, 9, 'brass', 3)
+    f.put(6, 7, 'cyan', 4)
+    f.outline()
+    return f
+
+
+@icon('storage_mk2')
+def barrels(name):
+    f = Icon(name)
+    f.bar((6, 1, 9, 1), 'copper', 3.2, 'y')
+    f.bar((2, 2, 13, 3), 'iron', 3.2, 'y')
+    for x in (1, 8):
+        f.bar((x, 4, x + 6, 13), 'brass', 3, 'y')
+        for y in (5, 12):
+            f.bar((x, y, x + 6, y), 'copper', 3, 'y')
+        f.sunk((x + 2, 7, x + 4, 10), 'iron', 1)
+        for y in range(8 if x == 1 else 9, 11):
+            f.fill((x + 2, y, x + 4, y), 'cyan', 3.8, 0)
+    f.put(7, 6, 'iron', 1)
+    f.outline()
     return f
 
 
@@ -607,6 +665,23 @@ def salvage(name):
     return f
 
 
+@icon('salvage_tool')
+def saw(name):
+    """The toothed wheel of its model on a copper arm; the Heavy one has jaws and an arc."""
+    f = Icon(name)
+    f.tool((1.5, 3.5, 1.5, 'andesite', 3), (3, 4.5, 2, 'brass', 3), (4.5, 9, 1, 'copper', 3.2))
+    cx, cy = 10.5, 5
+    for x, y in texels(ALL):
+        dx, dy = x - cx, y - cy
+        d, t = math.hypot(dx, dy), (math.atan2(dy, dx) / (2 * math.pi) * 8) % 1
+        if d <= 3.7 or (d <= 4.7 and t < .5):
+            f.put(x, y, 'metallic' if d > 3.7 else 'ember' if d > 2.9 else 'iron', (3.6 if d > 3.7 else 4 if d > 2.9 else 3.4) - .25 * (dx + dy) / 2)
+    f.disc(cx, cy, 1.1, 'brass', 4, .3)
+    f.outline()
+    f.glow(cx, cy, 5.4, 'ember', .16, 4)
+    return f
+
+
 @icon('cutting_torch')
 def torch(name):
     f = Icon(name)
@@ -687,6 +762,43 @@ def dish(f, x0, y0, ramp='brass'):
         ...bccdc.
         ....bbcd.
         ......cdd''', {'a': (ramp, 4.6), 'b': (ramp, 3.4), 'c': (ramp, 2.2), 'd': (ramp, 1.4), 'e': ('metallic', 3.6)}, x0, y0)
+
+
+@icon('dust_sensor')
+def dust_sensor(name):
+    f = Icon(name)
+    f.plate((4, 6, 13, 14), 'andesite', 3, by=.9)
+    f.bar((1, 9, 3, 12), 'copper', 3, 'y')
+    f.fill((1, 10, 1, 11), 'iron', .6, 0)
+    for x, y in ((6, 5), (6, 4), (11, 5), (11, 4), (12, 3)):  # the feelers
+        f.put(x, y, 'iron', 4)
+    f.ring(8.5, 10, 2.4, 4, 'brass', 3.2)
+    f.disc(8.5, 10, 2.4, 'cyan', 3.4, .8)
+    f.fill((8, 10, 9, 10), 'iron', .8, 0)
+    for x, y in ((5, 3), (12, 2), (12, 1), (5, 2)):
+        f.put(x, y, 'cyan', 4.6)
+    f.outline()
+    f.glow(8.5, 10, 4, 'cyan', .2, 4)
+    return f
+
+
+@icon('nanite_swarm')
+def nanites(name):
+    f = Icon(name)
+    f.plate((4, 13, 11, 14), 'iron', 3, by=.8)
+    f.bar((6, 12, 9, 12), 'andesite', 3, 'y')
+    f.sprite('''
+        abbbbbbbbc
+        .bbbbbbcc.
+        ..bbbccc..''', {'a': ('brass', 4.6), 'b': ('brass', 3.4), 'c': ('brass', 2.2)}, 3, 9)
+    f.outline()
+    for x, y in ((5, 8), (8, 7), (11, 6), (3, 5), (7, 4), (10, 3), (5, 2), (13, 3), (8, 0)):  # specks, silver and lit by turns
+        lit = (x + y) % 2
+        f.put(x, y, 'cyan' if lit else 'metallic', 5 if lit else 4.4)
+        if (x * 3 + y) % 5 < 2:
+            f.put(x + 1, y, 'cyan' if lit else 'metallic', 3.4 if lit else 3)
+    f.glow(8, 9, 5, 'cyan', .3, 4)
+    return f
 
 
 @icon('storm_scanner')
