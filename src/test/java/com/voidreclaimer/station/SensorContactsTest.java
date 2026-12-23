@@ -41,6 +41,6 @@ class SensorContactsTest {
     }
 
     private static SensorContacts.Reading reading(double x, java.util.function.Predicate<UUID> heardBy) {
-        return new SensorContacts.Reading(new SensorContactsPayload.Far(new UUID(9, (long) x), new Vec3(x, 0, 0), Vec3.ZERO, 5, false), heardBy);
+        return new SensorContacts.Reading(new SensorContactsPayload.Far(new UUID(9, (long) x), new Vec3(x, 0, 0), Vec3.ZERO, 5, false, false), heardBy);
     }
 }

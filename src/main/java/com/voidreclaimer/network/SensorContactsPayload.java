@@ -18,12 +18,15 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * that gets none for two seconds sees as far as the Mk II alone again.
  */
 public record SensorContactsPayload(int reach, List<Far> far) implements CustomPacketPayload {
-    /** One vessel: Sable's id for it, its middle in the world, its velocity in blocks a second, its longest side, and whether it is a loose rock. */
-    public record Far(UUID id, Vec3 at, Vec3 velocity, float across, boolean rock) {
+    /**
+     * One vessel: Sable's id for it, its middle in the world, its velocity in blocks a second, its longest side (0: not known), whether it is
+     * a loose rock, and whether it is put away, so that this is where it was last seen.
+     */
+    public record Far(UUID id, Vec3 at, Vec3 velocity, float across, boolean rock, boolean lastSeen) {
         private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y,
                 ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
         public static final StreamCodec<ByteBuf, Far> STREAM_CODEC = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Far::id, VEC3, Far::at, VEC3, Far::velocity,
-                ByteBufCodecs.FLOAT, Far::across, ByteBufCodecs.BOOL, Far::rock, Far::new);
+                ByteBufCodecs.FLOAT, Far::across, ByteBufCodecs.BOOL, Far::rock, ByteBufCodecs.BOOL, Far::lastSeen, Far::new);
     }
 
     public static final Type<SensorContactsPayload> TYPE = new Type<>(VoidReclaimer.id("sensor_contacts"));

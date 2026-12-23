@@ -13,8 +13,8 @@ import org.junit.jupiter.api.Test;
 
 /** What a Vessel Sensor aboard adds to the contacts, on the client ({@link FarContacts}). */
 class FarContactsTest {
-    private static final Far MOVING = new Far(new UUID(0, 1), new Vec3(400, 0, 0), new Vec3(-10, 0, 4), 12, false);
-    private static final Far OTHER = new Far(new UUID(0, 2), new Vec3(0, 0, 350), Vec3.ZERO, 6, true);
+    private static final Far MOVING = new Far(new UUID(0, 1), new Vec3(400, 0, 0), new Vec3(-10, 0, 4), 12, false, false);
+    private static final Far OTHER = new Far(new UUID(0, 2), new Vec3(0, 0, 350), Vec3.ZERO, 6, true, false);
 
     @Test
     void aScanCountsForTwoSecondsAndNoLonger() {

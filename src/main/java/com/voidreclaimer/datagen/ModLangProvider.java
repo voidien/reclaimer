@@ -1144,6 +1144,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.contact", "%s %s b");
         add("hud.void_reclaimer.contact.closing", "%s %s b, closing %s");
         add("hud.void_reclaimer.contact.opening", "%s %s b, opening %s");
+        add("hud.void_reclaimer.contact.last_seen", "%s, last seen");
         add("hud.void_reclaimer.contact.vessel", "Vessel");
         add("hud.void_reclaimer.contact.rock", "Rock");
         add("hud.void_reclaimer.contact.body", "Body");
