@@ -260,6 +260,8 @@ jobs:
           - aGhostOutlivesARestart
           - aBayCopyOutlivesARestart
           - aStationsDroneWorksOnAfterARestart
+          - aBodyCarriedOffIsThereOnceAfterARestart
+          - aBodyMovedOnAfterALoginIsNotDoubledByACrash
           - aHelmsScriptSettingsOutliveACrash
           - anAnchoredStationOutlivesACrash
           - anAnchorsMissedLineOutlivesACrash

@@ -465,8 +465,8 @@ public final class ModAttachments {
 
     /**
      * The overworld's one ledger of what happened to players while they were away, a section each for the Backup Cores that went
-     * (core/CoresGone), the vessel they logged out aboard (blackhole/CrewAway) and the Uplink Seat they were linked from (link/SeatsAway);
-     * each read and dropped at that player's login (core/AwayLedger). Saved, not synced.
+     * (core/CoresGone), the vessel they logged out aboard (blackhole/CrewAway) and the Uplink Seat they were linked from (link/SeatsAway)
+     * and where their parked bodies have got to (link/BodiesAway); each read and dropped at that player's login (core/AwayLedger). Saved, not synced.
      */
     public static final Supplier<AttachmentType<com.voidreclaimer.core.AwayLedger>> AWAY_LEDGER = ATTACHMENT_TYPES.register("away_ledger",
             () -> AttachmentType.builder(() -> com.voidreclaimer.core.AwayLedger.EMPTY)
