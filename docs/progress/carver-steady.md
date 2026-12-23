@@ -7,3 +7,4 @@
 
 ## Decisions pending (for the owner)
 - (n1223e-da-carver-shift) With the Plate Carver or a Helper Drone in hand, Shift pressed while aiming at a block no longer thrusts down. To sink along a hull with the carver out, press Shift while aiming past it.
+- Client look: seen, 2026-12-23 (play run 4). A Drone in survival held Shift and filled a cut: it stayed at the same place to the last decimal, with the blue fill outline showing. Shift with the aim off the hull still flew it down.
