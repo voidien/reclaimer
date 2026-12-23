@@ -1012,7 +1012,8 @@ test('every listed refusal still refuses', async ($, on) => {
 // refusals:end
 
 // hidden:begin
-test('a refused command hidden in quotes, a substitution, a heredoc, eval or a runner is refused, and text bash does not run is not', async ($, on) => {
+// In four parts, each with a test's own five seconds: every fourth entry from its number on, so together they try every one.
+for (const part of [0, 1, 2, 3]) test(`a refused command hidden in quotes, a substitution, a heredoc, eval or a runner is refused, and text bash does not run is not (${part + 1} of 4)`, async ($, on) => {
   const world = engine(on)
   const worlds: Record<string, Partial<World>> = {
     worktree: { cwd: `${P}-w12` },
@@ -1022,7 +1023,10 @@ test('a refused command hidden in quotes, a substitution, a heredoc, eval or a r
     'main-checkout': { cwd: `${P}-main` },
   }
   const wrong: string[] = []
-  for (const v of hidden) {
+  const mine = hidden.filter((_, i) => i % 4 === part)
+  expect(mine.length).toBe(Math.floor((hidden.length + 3 - part) / 4))
+  expect(mine[0]).toBe(hidden[part])
+  for (const v of mine) {
     Object.assign(world, { cwd: P, root: P, procs: '', cwds: {}, isLockHeld: false, branch: v.branch ?? 'hatch-iris', files: v.files ?? {} }, worlds[v.world])
     world.ran.length = 0
     const refused = (await bash($, v.command)) !== undefined
