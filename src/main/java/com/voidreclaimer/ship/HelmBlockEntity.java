@@ -523,6 +523,23 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return state.script();
     }
 
+    /** Whether the pilot held a key last tick, for {@link #sayAnchorHolds}. Not saved. */
+    private boolean keyHeld;
+
+    /**
+     * Tells {@code pilot} on the action bar, as a key goes down, that the vessel's own Station Anchor holds it still: it takes every push
+     * off again, and a pilot whose first vessel is joined by one took the dead keys for a fault. Nothing for a docked vessel, which the
+     * pilot's lines say.
+     */
+    private void sayAnchorHolds(net.minecraft.server.level.ServerLevel server, dev.ryanhcode.sable.sublevel.ServerSubLevel ship, @Nullable Player pilot) {
+        boolean before = keyHeld;
+        keyHeld = pilot != null && pilot.getData(ModAttachments.PILOT_INPUT).isActive();
+        if (keyHeld && !before && !docked && com.voidreclaimer.station.AnchorHold.holdsNow(server, ship)) {
+            pilot.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.helm.anchor_holds")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+        }
+    }
+
     /**
      * Whether whoever flies this Helm asks it to move or turn now: the seated pilot holds one of the six axes' keys
      * ({@link PilotInput#isActive}; the mouse, a look, does not count), or, with nobody seated, a script's axes are touched. A Repair Bay
@@ -1133,6 +1150,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         // The six axes the steering works from: the pilot's keys, each -1, 0 or 1, or the script's, anywhere between.
         PilotAxes input = script != null ? script.axes() : PilotAxes.of(pilot instanceof ServerPlayer p ? p.getData(ModAttachments.PILOT_INPUT) : PilotInput.NONE);
+        helm.sayAnchorHolds(server, ship, pilot);
         List<ThrustAllocator.Thruster> model = new ArrayList<>(thrusters.size());
         for (ThrusterLike t : thrusters) {
             model.add(modelOf(t));
