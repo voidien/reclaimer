@@ -51,6 +51,10 @@ public final class ArtifactUse {
         if (artifact == null) {
             return false;
         }
+        if (com.voidreclaimer.body.lifter.Lifters.load(stack) != null) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.body.carrying"), true);
+            return false;
+        }
         menu.setCarried(ItemStack.EMPTY);
         // A core broken down hands back the HUD Link it carried: only the core is broken down.
         ItemStack link = com.voidreclaimer.body.HudLinks.takeOff(stack);

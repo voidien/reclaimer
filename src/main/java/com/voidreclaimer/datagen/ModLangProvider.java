@@ -3306,9 +3306,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DIVER_LEG.get(), "Diver Leg");
         add(ModItems.DIVER_TANK.get(), "Diver Tank");
         add(ModItems.RUNNER_PACK.get(), "Runner");
+        add(ModItems.LIFTER_PACK.get(), "Lifter");
         add(ModItems.CREW_PACK.get(), "Crew Pack");
         add("tooltip.void_reclaimer.uplink.range", "Links to a shell or drone up to %s blocks away");
         runner();
+        lifter();
         add(ModItems.MECH_TORSO.get(), "Mech Torso");
         add(ModItems.MECH_PELVIS.get(), "Mech Pelvis");
         add(ModItems.MECH_HEAD.get(), "Mech Head");
@@ -3446,6 +3448,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.body.unknown_size", "That module needs a body of a size this world does not have.");
         add("message.void_reclaimer.body.core_too_low", "A weaker core couldn't run the installed parts.");
         add("message.void_reclaimer.body.required", "The core section and core module can only be replaced, not removed.");
+        add("message.void_reclaimer.body.carrying", "The Lifter still holds a block. Set it down first.");
         add("message.void_reclaimer.body.docked", "A body is docked in this frame as its core. Undock it before changing the core.");
         add("message.void_reclaimer.body.escaped", "Frame wrecked. I got out in the docked body; the wreck keeps the frame and what it carried.");
         add("message.void_reclaimer.body.empty", "Nothing there.");
@@ -3604,6 +3607,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.diver_tank", "A Diver's back tank. It carries a storage and a thruster module.");
         add("replicator.void_reclaimer.description.crew_pack", "A pack for a Diver's back: press the Uplink key to run a shell or drone within 64 blocks from where the Diver stands. No Relay carries it further. Its lamp is lit while one is in reach.");
         add("replicator.void_reclaimer.description.runner_pack", "A pack for a Diver's back: a small bot that flies salvage home to your storage and brings back what you run short of.");
+        add("replicator.void_reclaimer.description.lifter_pack", "A pack for a Diver's back: two arms that lift a chest, a barrel or a machine with everything in it. Sneak-use to lift, use to set down.");
         add("replicator.void_reclaimer.description.drone_hull", "The hull of a Drone, a spare for one you have. Every other Drone part attaches to it, and it holds your core and storage.");
         add("replicator.void_reclaimer.description.drone_kit", "A whole starting Drone: hull, sensor dome, claw and four rotor arms, cheaper than buying them one by one.");
         add("replicator.void_reclaimer.description.dust_sensor", "Shows the dust cloud you are in and sends pulses that help you find clouds. Install it in a sensor slot.");
@@ -3842,5 +3846,28 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.runner.no_room_body", "No room in your inventory.");
         add("message.void_reclaimer.runner.no_power", "Not enough energy for a trip.");
         add("message.void_reclaimer.runner.ready", "Ready.");
+    }
+
+    private void lifter() {
+        add("tooltip.void_reclaimer.lifter.carries", "Holds: %s. Use it on a block to set it down.");
+        add("message.void_reclaimer.lifter.lifted", "Lifted: %s. Use an empty hand to set it down.");
+        add("message.void_reclaimer.lifter.no_tools", "My tools don't work while I carry a block. Set it down first.");
+        add("message.void_reclaimer.lifter.left_at", "Set down: %s, at %s, %s, %s.");
+        add("message.void_reclaimer.lifter.left_in_wreck", "No free spot for %s: it is still in the Lifter, in the wreck.");
+        add("message.void_reclaimer.lifter.not_carried", "The Lifter can't carry that.");
+        add("message.void_reclaimer.lifter.never_moved", "That block has to stay where it is.");
+        add("message.void_reclaimer.lifter.joined", "That is part of something bigger. The Lifter carries single blocks.");
+        add("message.void_reclaimer.lifter.last_of_vessel", "That is the only block of its vessel, so it stays.");
+        add("message.void_reclaimer.lifter.would_join", "It would join the one beside it. Set it down somewhere else.");
+        add("message.void_reclaimer.lifter.owned", "That belongs to someone else.");
+        add("message.void_reclaimer.lifter.locked", "That is locked.");
+        add("message.void_reclaimer.lifter.unreadable", "Part of that block can't be read, so it stays as it is.");
+        add("message.void_reclaimer.lifter.not_allowed", "I may not change blocks here.");
+        add("message.void_reclaimer.lifter.no_power", "Not enough energy to lift.");
+        add("message.void_reclaimer.lifter.not_saved", "The world could not be saved just now. Try again.");
+        add("message.void_reclaimer.lifter.carrying", "The Lifter already carries a block.");
+        add("message.void_reclaimer.lifter.no_room", "No room for it there.");
+        add("message.void_reclaimer.lifter.near_vessel", "A vessel is here. Aim at a surface to set it down.");
+        add("message.void_reclaimer.lifter.in_doubt", "The vessel this block was on is not loaded. Go to it first.");
     }
 }

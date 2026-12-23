@@ -398,9 +398,11 @@ public final class Links {
      * @return the stacks the wreck holds, for the death screen's line; 0 when the body could not be saved or its wreck is not in the world yet
      */
     private static int leaveWreck(ServerPlayer player) {
-        LinkState state = state(player);
         // A dead player's open menu throws its crafting grid on the floor, and a living one's puts it back in the inventory.
         player.setHealth(1f);
+        // Before the link is read: an addon hears of the set-down and may change it.
+        com.voidreclaimer.body.lifter.Lifters.putDownAtDeath(player);
+        LinkState state = state(player);
         BodySnapshot taken = BodySnapshot.take(player);
         player.setHealth(0f);
         ReplicatorLogic.Lost queued = Replicator.leftBy(player, Optional.empty());
@@ -915,6 +917,10 @@ public final class Links {
                 : lostAt;
         if (point == null) {
             return Result.CANNOT_REACH;
+        }
+        if (lost && !gone) {
+            // Before the link is read again: an addon hears of the set-down and may change it.
+            com.voidreclaimer.body.lifter.Lifters.putDownAtDeath(player);
         }
         // Read again, the link with it: the travel event a wake to another level asks may have a listener that changed the list, or freed
         // a clip in the main body's tag, and neither the body worn nor the writes below may undo it (as Docks.part reads again). One that

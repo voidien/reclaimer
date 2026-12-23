@@ -41,7 +41,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * drops on a break would otherwise come twice.
  */
 public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, Clearable,
-        com.voidreclaimer.api.link.FarScreenHost {
+        com.voidreclaimer.api.link.FarScreenHost, com.voidreclaimer.api.control.OwnedBlock {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     public static final int OUTPUT_SLOTS = 9;
     private static final String JOBS = "jobs";
@@ -361,6 +361,7 @@ public class FabricatorBlockEntity extends BlockEntity implements IHaveGoggleInf
     }
 
     /** The player who placed it, when one did (it was placed by a machine, by a command, or before it remembered). */
+    @Override
     public java.util.Optional<java.util.UUID> owner() {
         return java.util.Optional.ofNullable(owner);
     }

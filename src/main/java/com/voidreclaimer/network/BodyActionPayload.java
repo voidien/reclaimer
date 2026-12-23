@@ -43,7 +43,7 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
 
     public enum Action {
         INSTALL_SECTION, REMOVE_SECTION, INSTALL_MODULE, REMOVE_MODULE, SELECT_TOOL, COSMETICS, USE_TOOL, REPAIR,
-        BLUEPRINT_SAVE, BLUEPRINT_APPLY, BLUEPRINT_QUEUE, FIT_HUD_LINK, REMOVE_HUD_LINK, OPEN_RUNNER;
+        BLUEPRINT_SAVE, BLUEPRINT_APPLY, BLUEPRINT_QUEUE, FIT_HUD_LINK, REMOVE_HUD_LINK, OPEN_RUNNER, USE_LIFTER;
 
         private static final IntFunction<Action> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Action> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -138,6 +138,11 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
         return new BodyActionPayload(Action.USE_TOOL, "", ModuleKind.TOOL, 0, 0, Cosmetics.DEFAULT, sneak, aim);
     }
 
+    /** Lifts the block aimed at (sneaking) or sets down what is carried ({@link com.voidreclaimer.body.lifter.Lifters#use}). */
+    public static BodyActionPayload useLifter(boolean sneak, @Nullable BlockHitResult aim) {
+        return new BodyActionPayload(Action.USE_LIFTER, "", ModuleKind.TOOL, 0, 0, Cosmetics.DEFAULT, sneak, aim);
+    }
+
     @Override
     public Type<? extends CustomPacketPayload> type() {
         return TYPE;
@@ -187,6 +192,7 @@ public record BodyActionPayload(Action action, String socket, ModuleKind kind, i
             case FIT_HUD_LINK -> HudLinks.fitFromInventory(player, payload.inventorySlot());
             case REMOVE_HUD_LINK -> HudLinks.removeToInventory(player);
             case OPEN_RUNNER -> com.voidreclaimer.body.runner.RunnerMenu.open(player, payload.socket());
+            case USE_LIFTER -> com.voidreclaimer.body.lifter.Lifters.use(player, payload.sneak(), payload.aim());
         }
     }
 }

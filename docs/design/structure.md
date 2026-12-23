@@ -47,6 +47,7 @@ src/main/java/com/voidreclaimer/
 │   │                             BodyStatsMath (the api's BodyStats added up), BodyRules, BasicSections, BuiltinBodies, Bodies (server),
 │   │                             ToolModules, Modules, InventoryLock, Cosmetics
 │   ├── part/                     SectionItem, ModuleItem
+│   ├── lifter/                   the Lifter pack: what it lifts, the block it carries, and the order a move is written in
 │   ├── runner/                   the Runner pack: its trip, filters, home, screen menu, and the hand-over at the storage
 │   └── assembly/                 (5b) 3D assembly view logic
 ├── display/                      Holo Projector: HoloDisplay, block and block entity, Readouts, ReadoutKinds

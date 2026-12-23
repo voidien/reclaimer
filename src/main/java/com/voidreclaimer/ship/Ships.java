@@ -43,6 +43,23 @@ public final class Ships {
         return ship instanceof ServerSubLevel server && !server.isRemoved() ? server : null;
     }
 
+    /** Whether any ship's box touches {@code box} in the normal world; its hull need not. */
+    public static boolean over(Level level, net.minecraft.world.phys.AABB box) {
+        return touching(level, box) != null;
+    }
+
+    /** A ship whose box touches {@code box} in the normal world, or null. */
+    @Nullable
+    public static SubLevel touching(Level level, net.minecraft.world.phys.AABB box) {
+        for (dev.ryanhcode.sable.companion.SubLevelAccess access : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level,
+                new dev.ryanhcode.sable.companion.math.BoundingBox3d(box))) {
+            if (access instanceof SubLevel ship && !ship.isRemoved()) {
+                return ship;
+            }
+        }
+        return null;
+    }
+
     /** Sable's id for the ship the block at {@code pos} is part of, as our ship events name it, or null when the block sits in the normal world. */
     @Nullable
     public static java.util.UUID idAt(ServerLevel level, BlockPos pos) {

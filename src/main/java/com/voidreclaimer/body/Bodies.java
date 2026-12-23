@@ -297,7 +297,8 @@ public final class Bodies {
         // A body docked inside is carried: all of it weighs, though only what Docking.working names works. Its own idle core is in the frame's mass.
         float carried = body.docked() == null ? 0f : compute(body.docked(), access).mass() - workingMass(body.docked());
         float idle = body.docked() == null ? 0f : idleMass(body);
-        return BodyStatsMath.computeWorn(chassis.sizeClass(), size, sections, modules, carried + idle);
+        return BodyStatsMath.withPush(BodyStatsMath.computeWorn(chassis.sizeClass(), size, sections, modules, carried + idle),
+                com.voidreclaimer.body.lifter.Lifters.push(body));
     }
 
     /** The mass of {@code body}'s modules that work in the frame it is docked in: they are counted among the frame's modules already. */
