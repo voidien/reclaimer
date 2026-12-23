@@ -5,3 +5,4 @@
 - No numbers, saves or networking changed.
 - Tests: `AimControllerTest` (4 new, one through the allocator on hulls up to 17 blocks long), `AeronauticsGameTests.theRcsLockStopsASpinTooSlowForTheJets` and `aSlowSpinGoesOnWithTheRcsLockOff`.
 - Reviewer: found the long ship and the aim steering, both fixed here.
+- Client look: seen, 2026-12-23 (play run 4). After a roll, a yaw, a pitch and a swing of the mouse at the scene ship's Helm, `debug helm` read a spin of 0.0 on all three axes.
