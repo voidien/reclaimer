@@ -107,6 +107,15 @@ public final class BodyGameTests {
             helper.assertTrue(Bodies.data(player).module(second).is(com.voidreclaimer.registry.ModItems.STORM_SCANNER.get())
                             && Bodies.data(player).module(first).is(com.voidreclaimer.registry.ModItems.SIGNAL_MAPPER.get()),
                     "the named form did not put the Scanner on " + second + " beside the Mapper: " + Bodies.data(player).modules());
+            List<String> read = com.voidreclaimer.gametest.TestCommands.run(player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS),
+                    "void_reclaimer body fitted @s");
+            for (BodyData.Mount mount : Bodies.view(player).mounts()) {
+                ItemStack on = Bodies.data(player).module(mount);
+                String said = mount.kind().getSerializedName() + " " + mount.index() + " "
+                        + (on.isEmpty() ? "empty" : net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(on.getItem()).toString());
+                helper.assertTrue(read.stream().anyMatch(line -> line.startsWith(mount.socket() + ": ") && line.contains(said)),
+                        "body fitted does not say \"" + said + "\" of " + mount.socket() + ": " + read);
+            }
             String before = fittedItems(Bodies.data(player));
             commands.performPrefixedCommand(source, "void_reclaimer body fit @s void_reclaimer:storm_scanner no_such_socket 0");
             helper.assertTrue(fittedItems(Bodies.data(player)).equals(before), "a mount the body has not got changed it: " + fittedItems(Bodies.data(player)));

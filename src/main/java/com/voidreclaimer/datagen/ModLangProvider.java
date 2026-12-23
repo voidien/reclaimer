@@ -550,6 +550,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
         add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
         add("message.void_reclaimer.jump.tied", "Jump refused: a bearing, rope, spring, connector or sticker ties this vessel to something that can't come along");
+        add("message.void_reclaimer.jump.tied_by", "Jump refused: the %s aboard ties this vessel to something that can't come along");
         add("message.void_reclaimer.jump.station", "Jump refused: a station would go along");
         add("message.void_reclaimer.jump.a_station", "a station");
         add("message.void_reclaimer.jump.ask_tied", "Jump refused: the %1$s aboard is tied to something fixed. Choose the place again within %2$s s to break it and jump");
@@ -3600,6 +3601,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.shape_wheel.placed_whole", "What I aim at is a full block");
         add("tooltip.void_reclaimer.plate_shapes", "Hold %s to pick its shape. Any shape takes one.");
         add("tooltip.void_reclaimer.plate_stairs", "Stairs break into stairs; the wheel makes placed ones plates again.");
+        add("tooltip.void_reclaimer.plate_slab", "A slab takes half a plate; the other half comes back as a slab.");
+        add("screen.void_reclaimer.shape_wheel.split", "Right-click: cut to a slab, get the other back");
+        add("message.void_reclaimer.plate_shape.half", "A slab is half a plate: it can only turn");
+        add("message.void_reclaimer.plate_shape.too_worn", "Too damaged to cut in two: mend it first");
+        add("message.void_reclaimer.wrench_in_flight", "Moving too fast to pick that up: hover first");
         add("message.void_reclaimer.plate_shape.in_the_way", "Something is in the way of that shape");
         add("message.void_reclaimer.plate_shape.not_in", "%s: not made in that shape");
         add("key.void_reclaimer.jump_list", "Jump List (at a Helm)");

@@ -1,5 +1,7 @@
 package com.voidreclaimer.debug;
 
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.blackhole.BlackHoles;
@@ -20,6 +22,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.GameProfileCache;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -27,7 +30,8 @@ import net.minecraft.world.phys.Vec3;
  * player what happened while they were away, which a look in a client could not reach without a second account. A ledger is filled for an owner
  * who is offline and read at their login, so for a player who is here it is empty, and these write it for them.
  * <ul>
- * <li>{@code debug ledger [player]}: what both ledgers hold for the player.
+ * <li>{@code debug ledger [player]}, {@code debug ledger away <name>}: what both ledgers hold for the player; the second for one who is away,
+ * by a name the server has seen or by id.
  * <li>{@code debug ledger anchor_missed [player]}: writes four made-up Station Anchor lines and sends the toasts login would send, now
  * ({@link AnchorMissed#tell}, the same call): two Anchors that ran out and two that ran low, so three toasts one by one (the ones that ran out
  * first) and the count of the rest. The lines stay in the ledger, so the player's next login tells them again; {@code clear} takes them back.
@@ -61,6 +65,8 @@ public final class LedgerDebug {
                 .executes(ctx -> show(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                 .then(Commands.argument("player", EntityArgument.player())
                         .executes(ctx -> show(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"))))
+                .then(Commands.literal("away").then(Commands.argument("name", StringArgumentType.word())
+                        .executes(ctx -> away(ctx.getSource(), StringArgumentType.getString(ctx, "name")))))
                 .then(Commands.literal("anchor_missed")
                         .executes(ctx -> anchorMissed(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                         .then(Commands.literal("clear")
@@ -161,16 +167,37 @@ public final class LedgerDebug {
         return out;
     }
 
-    /** {@code debug ledger [player]}: what the ledgers hold for the player. Returns how many lines they hold. */
+    /** {@code debug ledger [player]}: what the ledgers hold for {@code player}. Returns how many lines they hold. */
     public static int show(CommandSourceStack source, ServerPlayer player) {
+        return show(source, player.getUUID(), player.getScoreboardName());
+    }
+
+    /** {@code debug ledger away <name>}: the player by an id, or by a name the server has seen. */
+    private static int away(CommandSourceStack source, String said) {
+        Optional<GameProfile> who;
+        try {
+            who = Optional.of(new GameProfile(UUID.fromString(said), said));
+        } catch (IllegalArgumentException notAnId) {
+            GameProfileCache seen = source.getServer().getProfileCache(); // none on the GameTest server
+            who = seen == null ? Optional.empty() : seen.get(said);
+        }
+        if (who.isEmpty()) {
+            source.sendFailure(Component.literal("The server has seen no player called " + said));
+            return 0;
+        }
+        return show(source, who.get().getId(), who.get().getName());
+    }
+
+    /** {@code debug ledger away <name>}: only while they are away do the ledgers hold what the world wrote. Returns how many lines they hold. */
+    public static int show(CommandSourceStack source, UUID player, String name) {
         var server = source.getServer();
-        List<AnchorMissed.Line> anchors = AnchorMissed.of(server, player.getUUID());
-        List<GlobalPos> cores = CoresGone.of(server, player.getUUID());
-        Optional<CrewAway.Aboard> crew = CrewAway.of(server, player.getUUID());
-        var seat = com.voidreclaimer.link.SeatsAway.of(server, player.getUUID());
-        List<String> lines = new ArrayList<>(readout(player.getScoreboardName(), anchors, cores, crew, CrewAway.armed(player.getUUID())));
+        List<AnchorMissed.Line> anchors = AnchorMissed.of(server, player);
+        List<GlobalPos> cores = CoresGone.of(server, player);
+        Optional<CrewAway.Aboard> crew = CrewAway.of(server, player);
+        var seat = com.voidreclaimer.link.SeatsAway.of(server, player);
+        List<String> lines = new ArrayList<>(readout(name + (server.getPlayerList().getPlayer(player) == null ? ", who is away" : ""), anchors, cores, crew, CrewAway.armed(player)));
         lines.add("Uplink Seat linked from at logout: " + com.voidreclaimer.link.SeatsAway.describe(seat));
-        var bodies = com.voidreclaimer.link.BodiesAway.of(server, player.getUUID());
+        var bodies = com.voidreclaimer.link.BodiesAway.of(server, player);
         lines.add("Parked bodies seen while away: " + com.voidreclaimer.link.BodiesAway.describe(bodies));
         lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return anchors.size() + cores.size() + (crew.isPresent() ? 1 : 0) + (seat.isPresent() ? 1 : 0) + bodies.size();

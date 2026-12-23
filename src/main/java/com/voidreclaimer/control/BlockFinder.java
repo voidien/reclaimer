@@ -104,7 +104,7 @@ public final class BlockFinder {
 
     /** The block entity at {@code pos} if its chunk is loaded now and it is not in a removed ship's lingering plot; never loads. */
     @Nullable
-    private static BlockEntity loadedAt(ServerLevel level, BlockPos pos) {
+    static BlockEntity loadedAt(ServerLevel level, BlockPos pos) {
         if (Ships.lingering(level, pos)) {
             return null;
         }

@@ -252,6 +252,8 @@ public final class JumpAskGameTests {
             JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Config.JUMP_BUFFER.get());
             spring.setPartnerPos(spring.getBlockPos().above(200), UUID.randomUUID()); // on a hull that is not loaded
             JoinedHulls lost = JoinedHulls.of(space, ship);
+            String named = Jumps.refused(space, ship, JumpRefusal.TIED).toString();
+            String plain = Jumps.refused(space, ship, JumpRefusal.NO_DRIVE).toString();
             JumpRefusal forced = Jumps.start(space, ship, space.dimension(), middle(ship).add(0, 0, WAY), "Far", null, new Jumps.Say(true, true));
             Jumps.cancel(space.getServer(), ship.getUniqueId());
             SpringBlockEntity fixed = (SpringBlockEntity) space.getBlockEntity(fixedSpring);
@@ -306,6 +308,8 @@ public final class JumpAskGameTests {
                                     + "; dropped " + springItems + " spring, " + stickers + " stickers, " + bearings + " bearing; drifted " + drifted;
                             VoidReclaimer.LOGGER.info("JUMPASK joints: {}", seen);
                             helper.assertTrue(lost.tied() && !lost.breakable() && forced == JumpRefusal.TIED, "a joint to a hull not loaded was broken: " + forced);
+                            helper.assertTrue(named.contains("jump.tied_by") && named.contains("block.simulated.spring") && plain.contains("jump.no_drive"),
+                                    "the refusal does not name the joint: " + named + "; " + plain);
                             for (String joint : List.of(springs[0], docked, worlds, aboard, turning)) {
                                 helper.assertTrue(joint.equals("let go"), "a joint did not let go: " + seen);
                             }

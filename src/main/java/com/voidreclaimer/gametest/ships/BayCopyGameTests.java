@@ -379,6 +379,61 @@ public final class BayCopyGameTests {
     }
 
     /**
+     * A deck with a bearing and an iron block on it. Held damaged while the bearing turns the block, the hold marks no ghost where the block
+     * was: a repair would build a second one there. Held clean while it turns, the copy keeps the block; and once the bearing has set it
+     * down and it is lost, the next damaged hold does mark it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockABearingTurnsIsNeitherLostNorForgotten(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_552_008, 120, 8);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, com.simibubi.create.AllBlocks.MECHANICAL_BEARING.getDefaultState()
+                        .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.UP), 3);
+                level.setBlock(top.above(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            Ghosts.forget(space, id);
+            BlockPos bearing = middle(deck).above();
+            BlockPos turned = bearing.above();
+            BlockPos corner = middle(deck).south().east();
+            BlockState whole = space.getBlockState(corner);
+            helper.runAfterDelay(5, () -> {
+                List<String> seen = new ArrayList<>();
+                try {
+                    var machine = (com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity) space.getBlockEntity(bearing);
+                    seen.add("clean " + BayCopies.taken(space, deck.ship()));
+                    machine.assemble();
+                    seen.add("turning " + space.getBlockState(turned).isAir());
+                    Ghosts.breakLeaving(space, corner, false, null);
+                    seen.add("hurt " + BayCopies.taken(space, deck.ship()) + " " + Ghosts.raw(space, id).keySet().equals(java.util.Set.of(corner)));
+                    seen.add("moving " + BayCopies.diff(space, deck.ship()).map(BayCopies.Diff::moving).orElse(-1));
+                    Ghosts.forget(space, id);
+                    space.setBlock(corner, whole, 3);
+                    seen.add("mended " + BayCopies.taken(space, deck.ship()));
+                    machine.disassemble();
+                    seen.add("down " + space.getBlockState(turned).is(Blocks.IRON_BLOCK));
+                    space.setBlock(turned, Blocks.AIR.defaultBlockState(), 3);
+                    Ghosts.breakLeaving(space, corner, false, null);
+                    seen.add("lost " + BayCopies.taken(space, deck.ship()) + " " + Ghosts.raw(space, id).containsKey(turned));
+                } finally {
+                    Ghosts.forget(space, id);
+                    BayCopies.forget(space, id);
+                    deck.remove(space);
+                }
+                List<String> wanted = List.of("clean " + new BayCopies.Outcome(BayCopies.Kind.SAVED, 11), "turning true",
+                        "hurt " + new BayCopies.Outcome(BayCopies.Kind.MARKED, 0) + " true", "moving 1",
+                        "mended " + new BayCopies.Outcome(BayCopies.Kind.SAVED, 11), "down true",
+                        "lost " + new BayCopies.Outcome(BayCopies.Kind.MARKED, 1) + " true");
+                helper.assertTrue(seen.equals(wanted), "the turning block's holds read " + seen + ", not " + wanted);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A deck held clean, then two corners gone: one with a ghost of glass (its own, left by whatever broke it), one with none. The next
      * hold leaves a ghost of iron at the bare corner from the copy, and the glass ghost stays glass and the oldest: not left again.
      */

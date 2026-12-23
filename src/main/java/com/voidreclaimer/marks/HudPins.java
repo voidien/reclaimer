@@ -5,6 +5,7 @@ import com.voidreclaimer.control.BlockFinder;
 import com.voidreclaimer.control.BlockIdentity;
 import com.voidreclaimer.control.ControlReach;
 import com.voidreclaimer.control.LoadedNow;
+import com.voidreclaimer.control.SetDowns;
 import com.voidreclaimer.network.PinPlacesPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Ships;
@@ -149,9 +150,10 @@ public final class HudPins {
     }
 
     /**
-     * The pin as its block is now, or empty when the block is shown gone. A pin in a dimension not loaded stays as it is. A pin with an id
-     * is looked for through {@link BlockFinder}, round the point last sent for it this session (else its saved one) and, found, takes its place, world point and block id; not found, it is dropped when its
-     * place is in a removed ship's plot ({@link Ships#removedPlot}; an unloaded ship's plot keeps it), or when the chunk at its place and
+     * The pin as its block is now, or empty when the block is shown gone. A pin in a dimension not loaded stays as it is. A pin whose
+     * ship was set down since it was last read is first put where that left its block ({@link SetDowns#landed}), and stays there while that
+     * chunk is not loaded. A pin with an id is looked for through {@link BlockFinder}, round the point last sent for it this session (else
+     * its saved one) and, found, takes its place, world point and block id; not found, it is dropped when its place is in a removed ship's plot ({@link Ships#removedPlot}; an unloaded ship's plot keeps it), or when the chunk at its place and
      * the one at that point are both loaded now (the search ran over loaded ground and met no holder of its id). A pin with no id
      * is dropped when its ship was removed, or when its chunk is loaded now and holds no block entity there or another block; else it takes
      * an id, if the block can hold one, and its world point. Anything in a chunk not loaded now, an unloaded ship's included, stays as it
@@ -169,11 +171,12 @@ public final class HudPins {
         return resolved(player, pin, false);
     }
 
-    private static Optional<HudMarks.Pin> resolved(ServerPlayer player, HudMarks.Pin pin, boolean giveId) {
-        ServerLevel level = player.server.getLevel(pin.place().dimension());
+    private static Optional<HudMarks.Pin> resolved(ServerPlayer player, HudMarks.Pin saved, boolean giveId) {
+        ServerLevel level = player.server.getLevel(saved.place().dimension());
         if (level == null) {
-            return Optional.of(pin);
+            return Optional.of(saved);
         }
+        HudMarks.Pin pin = landed(level, saved);
         BlockPos pos = pin.place().pos();
         if (pin.id().isPresent()) {
             // From the freshest point: the one last sent this session, which the saved one trails by up to SETTLE (review M1).
@@ -204,6 +207,13 @@ public final class HudPins {
         Vec3 world = Ships.worldCentre(level, pos);
         return Optional.of(new HudMarks.Pin(pin.place(), giveId ? BlockIdentity.idOf(at) : BlockIdentity.existing(at), world == null ? pin.lastWorld() : Optional.of(world),
                 Optional.of(kindOf(at))));
+    }
+
+    /** The pin at the place its block was set down at since it was last read, with that world point; the very pin given when it was not. */
+    private static HudMarks.Pin landed(ServerLevel level, HudMarks.Pin pin) {
+        BlockPos now = pin.id().map(id -> SetDowns.landed(level, id, pin.place().pos())).orElse(null);
+        return now == null ? pin : new HudMarks.Pin(GlobalPos.of(level.dimension(), now), pin.id(),
+                Optional.ofNullable(Ships.worldCentre(level, now)).or(pin::lastWorld), pin.kind());
     }
 
     private static ResourceLocation kindOf(BlockEntity blockEntity) {
