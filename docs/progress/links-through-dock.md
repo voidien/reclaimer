@@ -1,0 +1,14 @@
+## 2026-12-22: Helper Drones and Runners keep their links through a dock (`links-through-dock`)
+- The owner's Build it on n1222z-idea-links-survive-dock. A Docking Clamp makes a docked ship's blocks a part of the station, and letting it go makes a new ship. To a drone or a Runner its links' ship was gone each time, and they had to be made again.
+- Now the links go where the blocks go: into the station, out of it with the ship, and through a chain of docks (a shuttle on a freighter on a station).
+- It also works for one that was not there: a drone in an unloaded chunk, one picked up, a Runner pack on a parked body. It finds its ship again when it is next at work.
+- A link to one of the station's own blocks never leaves with a ship, also when a new chest stands where the ship's was.
+- How: the station's data says what each clamp holds and how it lies there; a ship let go carries what it was, as after the Atmospheric Portal (`earth/FormerShips`). A link to a docked ship's block keeps a berth (`HelperLinks.Berth`): which ship it came with and where that one had it. Neither is ever used again for another block.
+- Saved data: `HelperLinks` has an optional `berths`; links saved before load with none.
+- A ship docked by an older version is not known: links made on it before still have to be made again. What docks to its own clamps from now on is known, and goes along with it (review).
+- A clamp whose ship was mined away is forgotten by the station too. A Runner's home set aboard a docked ship says so at once (review).
+- A link still held on a drone item is told its ship when the drone is set out, as before: made aboard a docked ship that leaves before that, it has to be made again.
+- Tests: `FormerShipsTest`, `HelperLinksTest`, `RelaidTest`, `DockLinksGameTests` (two), `StationGameTests.aShipDockedSinceItCrossedIsFoundByWhatItWas` (it checked the opposite before).
+- Tests pass (78 of 78 with the station and link tests round them), and 17 of 17 faults on purpose were caught (11 by unit tests, 6 in the game).
+- Not seen in a client: nothing is drawn differently.
+- Known issues: none.

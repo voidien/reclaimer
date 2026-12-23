@@ -326,7 +326,7 @@ public class HelperDroneItem extends Item {
         if (at == null || !level.isLoaded(at) || level.getCapability(com.voidreclaimer.api.dust.DustSources.BLOCK, at, null) != null) {
             return links;
         }
-        return new HelperLinks(links.source(), Optional.empty(), links.mine(), links.collect(), links.dimension(), links.repair(), links.watch(), links.ships());
+        return new HelperLinks(links.source(), Optional.empty(), links.mine(), links.collect(), links.dimension(), links.repair(), links.watch(), links.ships(), links.berths());
     }
 
     private static Component link(String key, BlockPos pos) {

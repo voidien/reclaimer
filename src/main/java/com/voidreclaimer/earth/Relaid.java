@@ -21,6 +21,11 @@ public record Relaid(BlockPos was, BlockPos now, int quarterTurns) {
         return new Relaid(was, next.block(now), (quarterTurns + next.quarterTurns) & 3);
     }
 
+    /** The other way: where the block that lies at a place now was before. */
+    public Relaid back() {
+        return new Relaid(now, was, -quarterTurns & 3);
+    }
+
     /** Where a point by the old blocks, {@code at} in their coordinates, lies by the new ones. */
     public Vec3 point(Vec3 at) {
         return Vec3.atLowerCornerOf(now).add(StationMath.rotatePoint(at.subtract(Vec3.atLowerCornerOf(was)), quarterTurns));

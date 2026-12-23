@@ -51,4 +51,13 @@ class RelaidTest {
         }
         assertEquals(Direction.UP, new Relaid(WAS, NOW, 3).face(Direction.UP));
     }
+
+    @Test
+    void theOtherWayGivesTheOldPlaceBack() {
+        for (int turns = 0; turns < 4; turns++) {
+            Relaid laid = new Relaid(new BlockPos(5, 6, 7), new BlockPos(100, 60, -40), turns);
+            BlockPos at = new BlockPos(9, 1, 3);
+            assertEquals(at, laid.back().block(laid.block(at)), turns + " quarter turns");
+        }
+    }
 }

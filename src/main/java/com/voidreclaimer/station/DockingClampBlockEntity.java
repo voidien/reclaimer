@@ -4,6 +4,7 @@ import com.voidreclaimer.ship.RecordedChanges;
 import com.voidreclaimer.api.event.RockKeptEvent;
 import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipUndockedEvent;
+import com.voidreclaimer.earth.FormerShips;
 import com.voidreclaimer.earth.Relaid;
 import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.asteroid.TowedRocks;
@@ -461,17 +462,20 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (landing == null) {
             return refuse(visitor, Status.BLOCKED);
         }
+        // First: its clamps may forget what is no longer theirs, and its data says what they hold.
+        Set<BlockPos> chained = heldByClampsAmong(server, visitor, blocks);
         dockedName = visitor.getName() == null ? "" : visitor.getName();
         dockedData = visitor.getUserDataTag() == null ? new CompoundTag() : visitor.getUserDataTag().copy();
         UUID vessel = visitor.getUniqueId();
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
-        Set<BlockPos> chained = heldByClampsAmong(server, visitor, blocks);
         // The disassembly leaves block changes recorded as if an item had made them (RecordedChanges).
         ServerSubLevel moving = visitor;
         BlockPos from = touching;
         RecordedChanges.isolated(server, () -> SimAssemblyHelper.disassembleSubLevel(server, moving, from, front, rotation, true));
         seats.forEach((helm, seat) -> seat.moveTo(transform.apply(helm), station));
-        clampsMoved(server, landing, chained, new Relaid(touching, front, turns));
+        Relaid laid = new Relaid(touching, front, turns);
+        clampsMoved(server, landing, chained, laid);
+        FormerShips.docked(station, worldPosition, vessel, dockedData, laid);
         docked.clear();
         docked.addAll(landing);
         dockedByPower = false;
@@ -619,6 +623,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
                 dockedData = new CompoundTag();
                 dockedByPower = false;
                 set(Status.EMPTY);
+                if (level instanceof ServerLevel server && Ships.shipAt(server, worldPosition) instanceof ServerSubLevel station) {
+                    FormerShips.lost(station, worldPosition);
+                }
             }
             setChanged();
         }
@@ -748,8 +755,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         if (!dockedName.isBlank()) {
             ship.setName(dockedName);
         }
-        if (!dockedData.isEmpty()) {
-            ship.setUserDataTag(dockedData.copy());
+        CompoundTag data = FormerShips.undocked(station, clamp, ship.getUniqueId(), dockedData, new java.util.HashSet<>(blocks)::contains, laid);
+        if (!data.isEmpty()) {
+            ship.setUserDataTag(data);
         }
         NeoForge.EVENT_BUS.post(new ShipUndockedEvent(server, clamp, station == null ? null : station.getUniqueId(), ship.getUniqueId(), dockedName));
         return Status.RELEASED;

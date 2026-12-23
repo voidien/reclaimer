@@ -1,5 +1,6 @@
 package com.voidreclaimer.body.runner;
 
+import com.voidreclaimer.earth.FormerShips;
 import com.voidreclaimer.fabricator.FabricatorBlockEntity;
 import com.voidreclaimer.flight.FlightSneakUse;
 import com.voidreclaimer.helper.HelperLinks;
@@ -48,7 +49,9 @@ public final class RunnerPacks {
         if (level instanceof ServerLevel server) {
             HelperLinks links = HelperLinks.EMPTY.withDestination(pos).madeIn(level.dimension());
             var ship = Ships.shipAt(server, pos);
-            context.getItemInHand().set(ModDataComponents.HELPER_LINKS.get(), ship == null ? links : links.withShips(Map.of(pos.immutable(), ship.getUniqueId())));
+            HelperLinks aboard = ship == null ? links : links.withShips(Map.of(pos.immutable(), ship.getUniqueId()));
+            // On a docked ship the link says so at once: the ship may be let go before the pack is next at work.
+            context.getItemInHand().set(ModDataComponents.HELPER_LINKS.get(), FormerShips.follow(server, aboard).orElse(aboard));
             player.displayClientMessage(Component.translatable("message.void_reclaimer.runner.home_set", pos.getX(), pos.getY(), pos.getZ()), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
