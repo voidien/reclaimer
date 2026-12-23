@@ -297,7 +297,7 @@ class KnightRigTest {
     @ParameterizedTest
     @ValueSource(strings = {"knight_mk1", "knight_mk2"})
     void thePaintLayerCoversAFewPlates(String rig) throws IOException {
-        JsonObject spec = json("body_rigs/" + rig + ".json");
+        JsonObject spec = json("body_rigs/" + (rig.equals("knight_mk1") ? "mech" : rig) + ".json");
         BufferedImage skin = picture(spec.get("texture").getAsString().split(":")[1]);
         BufferedImage paint = picture(spec.get("paint").getAsString().split(":")[1]);
         assertEquals(skin.getWidth(), paint.getWidth());
@@ -337,6 +337,6 @@ class KnightRigTest {
     @ValueSource(strings = {"knight_mk1", "knight_mk2"})
     void theToolSwingMovesOneArmOnly(String rig) throws IOException {
         assertEquals(Set.of("pauldron_r", "arm_r", "fore_r", "hand_r"), animation(rig, "swing").getAsJsonObject("bones").keySet());
-        assertEquals("swing", json("body_rigs/" + rig + ".json").getAsJsonObject("layers").getAsJsonObject("tool_arm").get("module_work").getAsString());
+        assertEquals("swing", json("body_rigs/" + (rig.equals("knight_mk1") ? "mech" : rig) + ".json").getAsJsonObject("layers").getAsJsonObject("tool_arm").get("module_work").getAsString());
     }
 }

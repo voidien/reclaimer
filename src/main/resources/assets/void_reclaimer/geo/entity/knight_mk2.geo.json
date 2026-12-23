@@ -5101,6 +5101,12 @@
           "name": "mount_trim",
           "parent": "chest",
           "pivot": [0, 14.2475, 0]
+        },
+        {
+          "name": "mount_brow",
+          "parent": "helm",
+          "pivot": [0, 26.271, 2.7105],
+          "rotation": [-90, 0, 0]
         }
       ]
     }
