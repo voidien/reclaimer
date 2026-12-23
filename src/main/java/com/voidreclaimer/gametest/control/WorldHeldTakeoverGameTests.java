@@ -307,7 +307,8 @@ public final class WorldHeldTakeoverGameTests {
                         facts[0] += "; the body climbed into " + entered + "; the body left " + left;
                         VoidReclaimer.LOGGER.info("World-held takeover, climb{}: {}", flies ? " by a flyer" : "", facts[0]);
                         rig.tidy();
-                        helper.assertTrue(flies || watchers[0] != null && watchers[0].length() < 0.02,
+                        // Along the deck: a standing body keeps the tick of pull that presses it on (DeckRide.goOn).
+                        helper.assertTrue(flies || watchers[0] != null && watchers[0].horizontalDistance() < 0.02,
                                 "those who watch the body left were not told it rides at rest, so they add the deck's speed twice: " + facts[0]);
                         helper.assertTrue(entered.stayed(), "the body climbed into did not ride on where it stood: " + facts[0]);
                         helper.assertTrue(left.stayed(), "the body climbed out of did not ride on where it was left: " + facts[0]);
