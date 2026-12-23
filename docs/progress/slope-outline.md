@@ -3,3 +3,4 @@
 - The hit box itself is as it was. Client only: no numbers, saves or networking changed.
 - Tests: `PlateShapeTest.aSlopesEdgesAreNineAndItsSlantIsOneLine`. Row `n1223e-da-slope-outline`.
 - Seen to fail: 1 of 1 fault.
+- Client look: a slope, a corner and a round pillar aimed at on the ground, and the slope again aboard a ship at rest: the black lines go along their own edges, with no steps.
