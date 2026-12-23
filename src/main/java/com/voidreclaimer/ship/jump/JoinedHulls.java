@@ -1,5 +1,6 @@
 package com.voidreclaimer.ship.jump;
 
+import com.simibubi.create.content.contraptions.chassis.StickerBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.SubLevelHelper;
 import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
@@ -19,16 +20,19 @@ import dev.simulated_team.simulated.content.blocks.spring.SpringBlockEntity;
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.SwivelBearingBlockEntity;
 import dev.simulated_team.simulated.content.blocks.swivel_bearing.link_block.SwivelBearingPlateBlockEntity;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
@@ -36,10 +40,11 @@ import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
 /**
- * A vessel and every hull joined to it by one of Simulated's own blocks: what a swivel bearing turns, and what a rope, a spring or a docking
- * connector holds, and what those hold in turn (Sable's {@code SubLevelHelper.getConnectedChain}), with the ropes between them. A jump moves
- * them as one (the owner's yes on {@code n1221j-q-jump-joined-hulls}, 2026-12-22). Read afresh each time: nothing here is kept. Server
- * thread only.
+ * A vessel and every hull joined to it: what a swivel bearing turns, and what a rope, a spring or a docking connector holds, and what those
+ * hold in turn (Sable's {@code SubLevelHelper.getConnectedChain}), with the ropes between them, and what one of Create's stickers holds,
+ * which Sable's chain leaves out ({@link #stuck}). A jump moves them as one (the owner's yes on {@code n1221j-q-jump-joined-hulls},
+ * 2026-12-22). A launched plunger is not one: it lets go by itself once its two ends are out of its reach. Read afresh each time: nothing
+ * here is kept. Server thread only.
  *
  * @param hulls the vessel first, then the hulls joined to it
  * @param ropes the ropes with an end on one of them
@@ -50,19 +55,27 @@ import org.joml.Vector3dc;
 public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> ropes, @Nullable BlockPos tiedAt) {
     /** Where a swivel bearing's plate saves its bearing's place: it has no getter for it. */
     private static final String PLATE_PARENT = "ParentPos";
+    /** Where a sticker that holds a hull, or is on one and holds a block, saves its joint (Sable's), and in it the place of the block it holds. */
+    private static final String STICKER_JOINT = "SableConstraint";
 
     /** {@code ship} and what is joined to it now. */
     public static JoinedHulls of(ServerLevel level, ServerSubLevel ship) {
         List<ServerSubLevel> hulls = new ArrayList<>();
-        hulls.add(ship);
-        for (SubLevel other : SubLevelHelper.getConnectedChain(ship)) {
-            if (other != ship && !other.isRemoved() && other instanceof ServerSubLevel hull) {
-                hulls.add(hull);
+        addChain(ship, hulls);
+        BlockPos stuckFast = null;
+        // Grows as it goes: a hull stuck to one of these brings its own chain, and what is stuck to that.
+        for (int i = 0; i < hulls.size(); i++) {
+            for (Stuck joint : stuck(level, hulls.get(i))) {
+                if (joint.other() != null) {
+                    addChain(joint.other(), hulls);
+                } else if (stuckFast == null) {
+                    stuckFast = joint.aboard();
+                }
             }
         }
         Set<UUID> ids = hulls.stream().map(ServerSubLevel::getUniqueId).collect(Collectors.toSet());
         List<ServerRopeStrand> ropes = new ArrayList<>();
-        BlockPos tiedAt = null;
+        BlockPos tiedAt = stuckFast;
         for (ServerRopeStrand rope : ServerLevelRopeManager.getOrCreate(level).getAllStrands()) {
             int ends = 0;
             int ours = 0;
@@ -116,6 +129,67 @@ public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> rop
             case RopeStrandHolderBlockEntity holder -> holder.getBehavior().isAttached() && holder.getBehavior().getAttachedStrand() == null;
             default -> false;
         };
+    }
+
+    /** Adds {@code ship} and Sable's chain of it to {@code hulls}, each once. */
+    private static void addChain(ServerSubLevel ship, List<ServerSubLevel> hulls) {
+        if (!hulls.contains(ship)) {
+            hulls.add(ship);
+        }
+        for (SubLevel other : SubLevelHelper.getConnectedChain(ship)) {
+            if (!other.isRemoved() && other instanceof ServerSubLevel hull && !hulls.contains(hull)) {
+                hulls.add(hull);
+            }
+        }
+    }
+
+    /** One end of a sticker's joint: the block {@code aboard} the hull asked of, and the hull at its other end; null for the world, or a hull that is not loaded. */
+    private record Stuck(BlockPos aboard, @Nullable ServerSubLevel other) {}
+
+    /**
+     * What Create's stickers join {@code hull} to: by one aboard it, by one aboard a hull beside it, and by one of the world's beside it. A
+     * sticker holds what touches its face, so only what is within a block of the hull's box is looked at.
+     */
+    private static List<Stuck> stuck(ServerLevel level, ServerSubLevel hull) {
+        List<Stuck> out = new ArrayList<>();
+        AABB near = box(hull).inflate(1.0);
+        for (SubLevel sub : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            if (sub instanceof ServerSubLevel other && !other.isRemoved() && (other == hull || near.intersects(box(other)))) {
+                addStuck(level, hull, other, Ships.entitiesOf(level, other), out);
+            }
+        }
+        for (int x = SectionPos.posToSectionCoord(near.minX); x <= SectionPos.posToSectionCoord(near.maxX); x++) {
+            for (int z = SectionPos.posToSectionCoord(near.minZ); z <= SectionPos.posToSectionCoord(near.maxZ); z++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk != null) {
+                    addStuck(level, hull, null, chunk.getBlockEntities().values(), out);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Adds the joints with one end on {@code hull} of the stickers among {@code blocks}, which are aboard {@code on}, null for the world's. */
+    private static void addStuck(ServerLevel level, ServerSubLevel hull, @Nullable ServerSubLevel on, Collection<BlockEntity> blocks, List<Stuck> out) {
+        for (BlockEntity block : blocks) {
+            BlockPos held = block instanceof StickerBlockEntity sticker && !sticker.isRemoved() ? heldBy(level, sticker) : null;
+            if (held == null) {
+                continue;
+            }
+            ServerSubLevel to = Ships.shipAt(level, held);
+            if (on == hull && to != hull) {
+                out.add(new Stuck(block.getBlockPos(), to));
+            } else if (on != hull && to == hull) {
+                out.add(new Stuck(held, on));
+            }
+        }
+    }
+
+    /** The block {@code sticker} holds by a joint, null while it holds none: one that holds a block of its own hull has none. */
+    @Nullable
+    private static BlockPos heldBy(ServerLevel level, StickerBlockEntity sticker) {
+        CompoundTag joint = sticker.saveCustomOnly(level.registryAccess()).getCompound(STICKER_JOINT);
+        return joint.contains("X") ? new BlockPos(joint.getInt("X"), joint.getInt("Y"), joint.getInt("Z")) : null;
     }
 
     @Nullable

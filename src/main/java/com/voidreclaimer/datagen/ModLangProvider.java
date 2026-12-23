@@ -525,7 +525,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.other_dimension", "Jump refused: that place is in another dimension");
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
         add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
-        add("message.void_reclaimer.jump.tied", "Jump refused: a bearing, rope, spring or connector ties this vessel to something that can't come along");
+        add("message.void_reclaimer.jump.tied", "Jump refused: a bearing, rope, spring, connector or sticker ties this vessel to something that can't come along");
         add("message.void_reclaimer.jump.too_long", "Jump refused: this vessel, with what is joined to it, reaches too far to land in one piece");
         add("message.void_reclaimer.jump.in_pull", "Jump refused: this vessel is inside a black hole's pull");
         add("message.void_reclaimer.jump.target_in_pull", "Jump refused: that place is inside a black hole's pull");
