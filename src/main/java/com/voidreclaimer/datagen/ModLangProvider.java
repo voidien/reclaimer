@@ -453,6 +453,7 @@ public final class ModLangProvider extends LanguageProvider {
             add(ModItems.HULL.get(grade.stairs()).get(), grade.title() + " Stairs");
             add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).shaped().get(), "Shaped " + grade.title());
         });
+        add("plate_shape.void_reclaimer.whole", "Full Block");
         for (com.voidreclaimer.hull.PlateShape shape : com.voidreclaimer.hull.PlateShape.values()) {
             // SLOPE to "Slope", LOW_SLOPE to "Low Slope".
             add(shape.nameKey(), java.util.Arrays.stream(shape.getSerializedName().split("_")).map(word -> Character.toUpperCase(word.charAt(0)) + word.substring(1))
@@ -3512,6 +3513,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.gone", "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s");
         add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
+        add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate)");
+        add("screen.void_reclaimer.shape_wheel", "Plate shapes");
+        add("screen.void_reclaimer.shape_wheel.reshape", "Right-click: reshape the plate I aim at");
+        add("screen.void_reclaimer.shape_wheel.turn", "Right-click: turn the plate I aim at");
+        add("screen.void_reclaimer.shape_wheel.placed_whole", "The plate I aim at is a full block");
+        add("tooltip.void_reclaimer.plate_shapes", "Hold %s to pick its shape. Any shape takes one plate.");
+        add("message.void_reclaimer.plate_shape.in_the_way", "Something is in the way of that shape");
         add("key.void_reclaimer.jump_list", "Jump List (at a Helm)");
         add("key.void_reclaimer.helm_cameras", "Step Through Cameras (at the Helm)");
         add("screen.void_reclaimer.module_wheel", "Tool modules");

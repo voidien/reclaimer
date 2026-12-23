@@ -1,11 +1,16 @@
 package com.voidreclaimer.hull;
 
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -24,6 +29,18 @@ public final class PlateItem extends BlockItem {
 
     public ModBlocks.HullSet plate() {
         return plate;
+    }
+
+    /** The plate {@code player} holds, in the main hand before the other; null for none. */
+    @Nullable
+    public static PlateItem held(Player player) {
+        return player.getMainHandItem().getItem() instanceof PlateItem main ? main : player.getOffhandItem().getItem() instanceof PlateItem off ? off : null;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, lines, flag);
+        lines.add(Component.translatable("tooltip.void_reclaimer.plate_shapes", Component.keybind("key.void_reclaimer.shape_wheel")).withStyle(ChatFormatting.GRAY));
     }
 
     @Nullable

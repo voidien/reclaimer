@@ -52,6 +52,14 @@ public final class ClientBodyController {
             com.voidreclaimer.client.render.body.RemoteExhaust.forget();
             return;
         }
+        // Before the Module Wheel, which has the same key at first and opens when this one does not.
+        while (ModKeyMappings.SHAPE_WHEEL.consumeClick()) {
+            com.voidreclaimer.hull.PlateItem plate = com.voidreclaimer.hull.PlateItem.held(player);
+            if (mc.screen == null && plate != null && com.voidreclaimer.client.screen.ShapeWheelScreen.comesFirst(player.getMainHandItem().isEmpty(),
+                    com.voidreclaimer.body.Modules.hasToolMounts(player), ModKeyMappings.SHAPE_WHEEL.same(ModKeyMappings.MODULE_WHEEL)) && !player.isSpectator() && !ClientPilotController.isPiloting(player)) {
+                mc.setScreen(new com.voidreclaimer.client.screen.ShapeWheelScreen(plate.plate(), true));
+            }
+        }
         while (ModKeyMappings.MODULE_WHEEL.consumeClick()) {
             // The wheel is a body key: none at the Helm.
             if (mc.screen == null && com.voidreclaimer.body.Modules.hasToolMounts(player) && !ClientPilotController.isPiloting(player)) {

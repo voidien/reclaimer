@@ -125,6 +125,14 @@ public final class ModKeyMappings {
     public static final KeyMapping MODULE_WHEEL = new KeyMapping("key.void_reclaimer.module_wheel",
             SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
 
+    /**
+     * With a hull plate in hand, hold to open the shape wheel ({@code ShapeWheelScreen}). On the Module Wheel's key: a tool works from an empty
+     * main hand, so with a plate in it that wheel has nothing to pick, and this one opens ({@code ClientBodyController}). With the plate in the
+     * other hand and the main hand empty the key is the Module Wheel's ({@code ShapeWheelScreen.comesFirst}).
+     */
+    public static final KeyMapping SHAPE_WHEEL = new KeyMapping("key.void_reclaimer.shape_wheel",
+            SeatKeyContext.BODY, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CATEGORY);
+
     /** Press, in third person, to orbit the camera round the body with the mouse, and again to stop (O by default). */
     public static final KeyMapping ORBIT_CAMERA = new KeyMapping("key.void_reclaimer.orbit_camera",
             KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, CATEGORY);
@@ -270,6 +278,7 @@ public final class ModKeyMappings {
         event.register(FAR_SCREENS);
         event.register(SEPARATE);
         event.register(MODULE_WHEEL);
+        event.register(SHAPE_WHEEL);
         event.register(ORBIT_CAMERA);
         event.register(PHOTO_MODE);
         event.register(ASSEMBLY);

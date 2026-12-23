@@ -257,6 +257,29 @@ public enum PlateShape implements StringRepresentable {
         return new Side(corners, nx, ny, nz, on);
     }
 
+    /** Every edge of {@code sides} once, as six numbers: the two ends of it. Edges within a flat side are none. */
+    public static float[] edges(List<Side> sides) {
+        java.util.Map<String, float[]> found = new java.util.LinkedHashMap<>();
+        for (Side side : sides) {
+            for (int i = 0; i < side.count(); i++) {
+                int next = (i + 1) % side.count();
+                float[] a = {side.corners()[3 * i], side.corners()[3 * i + 1], side.corners()[3 * i + 2]};
+                float[] b = {side.corners()[3 * next], side.corners()[3 * next + 1], side.corners()[3 * next + 2]};
+                boolean first = java.util.Arrays.compare(a, b) < 0;
+                float[] from = first ? a : b;
+                float[] to = first ? b : a;
+                found.putIfAbsent(java.util.Arrays.toString(from) + java.util.Arrays.toString(to), new float[] {from[0], from[1], from[2], to[0], to[1], to[2]});
+            }
+        }
+        float[] out = new float[found.size() * 6];
+        int at = 0;
+        for (float[] edge : found.values()) {
+            System.arraycopy(edge, 0, out, at, 6);
+            at += 6;
+        }
+        return out;
+    }
+
     /** What it collides with, turned: a slope as steps two sixteenths high. Shared. */
     public VoxelShape boxes(Direction facing, Half half) {
         int at = index(facing, half);

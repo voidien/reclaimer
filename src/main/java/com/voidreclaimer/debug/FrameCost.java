@@ -45,6 +45,7 @@ public final class FrameCost {
     public static final String DEBUG_BLACK_HOLE_STAGE = "render/DebugBlackHole stage";
     public static final String RUNNER_BOT_STAGE = "render/RunnerBotRenderer stage";
     public static final String HELPER_LINKS_STAGE = "render/HelperLinksRenderer stage";
+    public static final String PLATE_SHAPE_GHOST_STAGE = "render/PlateShapeGhost stage";
     public static final String REPAIR_BAY_OUTLINE_STAGE = "render/RepairBayOutline stage";
     public static final String ORBIT_PATH_STAGE = "render/OrbitPathRenderer stage";
     public static final String RELIC_BEACON_STAGE = "render/RelicBeaconRenderer stage";
@@ -211,6 +212,7 @@ public final class FrameCost {
     public static final String MONOLITH_SCREEN = "screen/MonolithScreen render";
     public static final String PROBE_SCREEN = "screen/ProbeScreen render";
     public static final String REPLICATOR_SCREEN = "screen/ReplicatorScreen render";
+    public static final String SHAPE_WHEEL_SCREEN = "screen/ShapeWheelScreen render";
     public static final String SHELL_PICKER_SCREEN = "screen/ShellPickerScreen render";
     public static final String STATION_ANCHOR_SCREEN = "screen/StationAnchorScreen render";
     public static final String STATION_CORE_SCREEN = "screen/StationCoreScreen render";
@@ -227,6 +229,7 @@ public final class FrameCost {
     public static final String MODULE_WHEEL_SCREEN_TICK = "screen/ModuleWheelScreen tick";
     public static final String PROBE_SCREEN_TICK = "screen/ProbeScreen container tick";
     public static final String REPLICATOR_SCREEN_TICK = "screen/ReplicatorScreen tick";
+    public static final String SHAPE_WHEEL_SCREEN_TICK = "screen/ShapeWheelScreen tick";
     public static final String SHELL_PICKER_SCREEN_TICK = "screen/ShellPickerScreen tick";
     /**
      * The Replicator's background call ({@code Screen.renderBackground}), timed inside {@link #REPLICATOR_SCREEN}'s render, so that row
@@ -325,7 +328,7 @@ public final class FrameCost {
 
     /** Every path timed by name, as the report names it; the HUD layers join them as they are registered ({@link #layer}). */
     public static final List<String> COVERED = List.of(
-            AR_STAGE, AR_BUILD, AR_UPLOAD, AR_PICK_TICK, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, RUNNER_BOT_STAGE, HELPER_LINKS_STAGE, REPAIR_BAY_OUTLINE_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
+            AR_STAGE, AR_BUILD, AR_UPLOAD, AR_PICK_TICK, BLACK_HOLE_FAR_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, RUNNER_BOT_STAGE, HELPER_LINKS_STAGE, PLATE_SHAPE_GHOST_STAGE, REPAIR_BAY_OUTLINE_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
             CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED, CAMERA_FOG,
             CAMERA_FEEDS_FRAME_START, CAMERA_FEED, CAMERA_SENSOR, CAMERA_SENSOR_WORLD, CAMERA_SENSOR_VESSELS, CAMERA_SENSOR_DRAW,
@@ -351,9 +354,9 @@ public final class FrameCost {
             CAMERA_SWAY_TICK, DEATH_SCREEN_CORES_TICK, FLIGHT_SOUNDS_TICK, AMBIENCE_SOUNDS_TICK, ZERO_GRAVITY, ITEM_SLEEP_SHIPS,
             PHOTO_MODE_SCREEN, ARTIFICIAL_MASS_SCREEN, ASSEMBLY_SCREEN, BACKUP_CORE_SCREEN, BODY_INVENTORY_SCREEN, CONTROL_SCREEN,
             FABRICATOR_SCREEN, GRAVITY_GENERATOR_SCREEN, HUD_SETTINGS_SCREEN, JUMP_LIST_SCREEN, RUNNER_SCREEN, MATTER_EXTRACTOR_SCREEN, MODULE_WHEEL_SCREEN, MONOLITH_SCREEN,
-            PROBE_SCREEN, REPAIR_BAY_SCREEN, REPLICATOR_SCREEN, SHELL_PICKER_SCREEN, STATION_ANCHOR_SCREEN, STATION_CORE_SCREEN,
+            PROBE_SCREEN, REPAIR_BAY_SCREEN, REPLICATOR_SCREEN, SHAPE_WHEEL_SCREEN, SHELL_PICKER_SCREEN, STATION_ANCHOR_SCREEN, STATION_CORE_SCREEN,
             PHOTO_MODE_SCREEN_TICK, BACKUP_CORE_SCREEN_TICK, CONTROL_SCREEN_TICK, MUTE_TICK, BODY_INVENTORY_SCREEN_TICK, FABRICATOR_SCREEN_TICK, MODULE_WHEEL_SCREEN_TICK,
-            PROBE_SCREEN_TICK, REPLICATOR_SCREEN_TICK, SHELL_PICKER_SCREEN_TICK, REPLICATOR_BACKGROUND,
+            PROBE_SCREEN_TICK, REPLICATOR_SCREEN_TICK, SHAPE_WHEEL_SCREEN_TICK, SHELL_PICKER_SCREEN_TICK, REPLICATOR_BACKGROUND,
             REPLICATOR_BACKDROP,
             DRILLING_ON_CLIENT, BLACK_HOLE_LOOSE_ON_CLIENT, MATTER_EXTRACTORS_ON_CLIENT, BODY_HARM_BREATHE_ON_CLIENT,
             DUST_SPILLS_LEVEL_START_ON_CLIENT, DUST_SPILLS_LEVEL_END_ON_CLIENT, ENERGY_TICKER_ON_CLIENT, G_FORCE_METER_ON_CLIENT,

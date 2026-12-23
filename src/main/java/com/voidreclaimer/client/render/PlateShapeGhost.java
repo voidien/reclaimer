@@ -1,0 +1,117 @@
+package com.voidreclaimer.client.render;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.debug.FrameCost;
+import com.voidreclaimer.hull.PlateItem;
+import com.voidreclaimer.hull.PlateShape;
+import com.voidreclaimer.hull.PlateShapeChoice;
+import com.voidreclaimer.hull.ShapedPlateBlock;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
+import java.util.HashMap;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+
+/**
+ * The outline of the shape a hull plate would go in as, where the player aims (hull-shape-wheel): with a shape picked on the wheel, a slope or a
+ * corner shows which way round it will lie before the plate is spent. Nothing for whole blocks, whose place the game's own outline tells.
+ */
+@EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
+public final class PlateShapeGhost {
+    private static final float RED = 0.55f;
+    private static final float GREEN = 0.91f;
+    private static final float BLUE = 0.97f;
+    private static final float ALPHA = 0.8f;
+    /** The edges of each way a shape can lie, made when first shown: six numbers an edge. */
+    private static final Map<Integer, float[]> EDGES = new HashMap<>();
+
+    static {
+        com.voidreclaimer.client.ClientResets.register("plate shape picked", () -> PlateShapeChoice.client() == null ? 0 : 1, () -> PlateShapeChoice.setClient(null));
+    }
+
+    private PlateShapeGhost() {}
+
+    @SubscribeEvent
+    static void onRenderStage(RenderLevelStageEvent event) {
+        long started = FrameCost.start();
+        renderStage(event);
+        FrameCost.end(FrameCost.PLATE_SHAPE_GHOST_STAGE, started);
+    }
+
+    /** Where the plate in {@code mc}'s player's hand would go and as what; null when it would go nowhere or whole. */
+    @Nullable
+    private static Map.Entry<BlockPos, BlockState> next(Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui || PlateShapeChoice.client() == null
+                || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return null;
+        }
+        PlateItem plate = PlateItem.held(mc.player);
+        if (plate == null || !mc.player.mayBuild()) {
+            return null;
+        }
+        InteractionHand hand = mc.player.getMainHandItem().getItem() == plate ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        BlockPlaceContext context = new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit);
+        return context.canPlace() ? Map.entry(context.getClickedPos(), plate.plate().shaped().get().placed(context, PlateShapeChoice.client())) : null;
+    }
+
+    private static void renderStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        var next = next(mc);
+        if (next == null) {
+            return;
+        }
+        BlockPos pos = next.getKey();
+        BlockState state = next.getValue();
+        float[] edges = EDGES.computeIfAbsent((state.getValue(ShapedPlateBlock.SHAPE).ordinal() * 4 + state.getValue(ShapedPlateBlock.FACING).get2DDataValue()) * 2
+                + state.getValue(ShapedPlateBlock.HALF).ordinal(), key -> PlateShape.edges(state.getValue(ShapedPlateBlock.SHAPE)
+                .sides(state.getValue(ShapedPlateBlock.FACING), state.getValue(ShapedPlateBlock.HALF))));
+        Vec3 eye = event.getCamera().getPosition();
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        // Aboard a ship the place is in the ship's plot: drawn through the ship's pose as it is shown.
+        Vec3 middle = Vec3.atCenterOf(pos);
+        if (Ships.shipAt(mc.level, pos) instanceof ClientSubLevel ship) {
+            var pose = ship.renderPose(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+            Vec3 at = pose.transformPosition(middle).subtract(eye);
+            poses.translate(at.x, at.y, at.z);
+            poses.mulPose(new org.joml.Quaternionf().set(pose.orientation()));
+        } else {
+            poses.translate(middle.x - eye.x, middle.y - eye.y, middle.z - eye.z);
+        }
+        poses.scale(1.002f, 1.002f, 1.002f);
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        PoseStack.Pose last = poses.last();
+        for (int i = 0; i < edges.length; i += 6) {
+            float dx = edges[i + 3] - edges[i];
+            float dy = edges[i + 4] - edges[i + 1];
+            float dz = edges[i + 5] - edges[i + 2];
+            float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            for (int end = 0; end < 6; end += 3) {
+                lines.addVertex(last, edges[i + end] - 0.5f, edges[i + end + 1] - 0.5f, edges[i + end + 2] - 0.5f).setColor(RED, GREEN, BLUE, ALPHA)
+                        .setNormal(last, dx / length, dy / length, dz / length);
+            }
+        }
+        buffers.endBatch(RenderType.lines());
+        poses.popPose();
+    }
+}
