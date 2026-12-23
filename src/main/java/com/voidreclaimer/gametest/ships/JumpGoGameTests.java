@@ -468,7 +468,7 @@ public final class JumpGoGameTests {
                 var lua = new com.voidreclaimer.compat.cc.JumpDrivePeripheral();
                 var computer = new CCPeripheralGameTests.TestComputer("top");
                 try {
-                    helper.assertTrue(lua.getPlaces(drive).isEmpty() && "unknown_place".equals(lua.canJump(drive, "Far").getResult()[1]),
+                    helper.assertTrue(lua.getPlaces(drive).isEmpty() && "unknown_place".equals(asked(lua, drive, "Far", false)[1]),
                             "a drive with no owner knows places");
                     BlockPos drivePos = drive.getBlockPos();
                     space.getBlockState(drivePos).useWithoutItem(space, owner, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(drivePos),
@@ -478,14 +478,14 @@ public final class JumpGoGameTests {
                     helper.assertTrue(places.size() == 2 && "Far".equals(places.get(0).get("name")) && "mark".equals(places.get(0).get("kind"))
                             && !places.get(0).containsKey("reason") && Math.abs((double) places.get(0).get("distance") - 700) < 0.01
                             && (long) places.get(0).get("cost") > 0 && "too_far".equals(places.get(1).get("reason")), "the places read " + places);
-                    helper.assertTrue(Boolean.TRUE.equals(lua.canJump(drive, "far").getResult()[0]), "a charged drive cannot jump to its owner's mark");
-                    helper.assertTrue("too_far".equals(lua.canJump(drive, "Beyond").getResult()[1]), "a place out of range was not refused");
+                    helper.assertTrue(Boolean.TRUE.equals(asked(lua, drive, "far", false)[0]), "a charged drive cannot jump to its owner's mark");
+                    helper.assertTrue("too_far".equals(asked(lua, drive, "Beyond", false)[1]), "a place out of range was not refused");
                     helper.assertTrue(lua.listen(drive, computer), "the computer could not listen to the drive");
-                    helper.assertTrue(Boolean.TRUE.equals(lua.jump(drive, "Far").getResult()[0]) && "spooling".equals(lua.jump(drive, "Far").getResult()[1]),
+                    helper.assertTrue(Boolean.TRUE.equals(asked(lua, drive, "Far", true)[0]) && "spooling".equals(asked(lua, drive, "Far", true)[1]),
                             "the jump did not start, or started twice");
                     helper.assertTrue(lua.getSpool(drive) != null && "Far".equals(lua.getSpool(drive).get("place")), "the spool reads " + lua.getSpool(drive));
                     helper.assertTrue(lua.cancel(drive) && !lua.cancel(drive) && lua.getSpool(drive) == null, "the spool was not cancelled once");
-                    Object[] resting = lua.jump(drive, "Far").getResult();
+                    Object[] resting = asked(lua, drive, "Far", true);
                     helper.assertTrue(Boolean.FALSE.equals(resting[0]) && "resting".equals(resting[1]),
                             "a jump straight after a cancel read " + java.util.Arrays.toString(resting));
                 } catch (RuntimeException e) {
@@ -494,7 +494,7 @@ public final class JumpGoGameTests {
                 }
                 helper.runAfterDelay(SPOOL + 2, () -> {
                     try {
-                        helper.assertTrue(Boolean.TRUE.equals(lua.jump(drive, "Far").getResult()[0]), "the jump did not start again after the wait");
+                        helper.assertTrue(Boolean.TRUE.equals(asked(lua, drive, "Far", true)[0]), "the jump did not start again after the wait");
                     } catch (RuntimeException e) {
                         tidy(space, deck, owner);
                         throw e;
@@ -617,6 +617,15 @@ public final class JumpGoGameTests {
         tag.putLong("charge", fe);
         drive.loadCustomOnly(tag, level.registryAccess());
         drive.setChanged();
+    }
+
+    /** What a computer that gives no options is answered: by {@code jump(name)} with {@code go}, else by {@code canJump(name)}. */
+    private static Object[] asked(com.voidreclaimer.compat.cc.JumpDrivePeripheral lua, JumpDriveBlockEntity drive, String name, boolean go) {
+        try {
+            return (go ? lua.jump(drive, name, java.util.Optional.empty()) : lua.canJump(drive, name, java.util.Optional.empty())).getResult();
+        } catch (dan200.computercraft.api.lua.LuaException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** A test player seated at the deck's Helm. */

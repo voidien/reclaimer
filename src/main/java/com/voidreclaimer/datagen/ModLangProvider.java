@@ -549,6 +549,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
         add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
         add("message.void_reclaimer.jump.tied", "Jump refused: a bearing, rope, spring, connector or sticker ties this vessel to something that can't come along");
+        add("message.void_reclaimer.jump.station", "Jump refused: a station would go along");
+        add("message.void_reclaimer.jump.a_station", "a station");
+        add("message.void_reclaimer.jump.ask_tied", "Jump refused: the %1$s aboard is tied to something fixed. Choose the place again within %2$s s to break it and jump");
+        add("message.void_reclaimer.jump.ask_station", "This jump would move %1$s, a station. Choose the place again within %2$s s to take it");
+        add("message.void_reclaimer.jump.ask_station_sure", "Really move %1$s? Choose the place once more within %2$s s and it goes");
         add("message.void_reclaimer.jump.too_long", "Jump refused: this vessel, with what is joined to it, reaches too far to land in one piece");
         add("message.void_reclaimer.jump.in_pull", "Jump refused: this vessel is inside a black hole's pull");
         add("message.void_reclaimer.jump.target_in_pull", "Jump refused: that place is inside a black hole's pull");
@@ -3173,6 +3178,15 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.jump_list.reason.too_far", "out of range");
         add("screen.void_reclaimer.jump_list.reason.holding", "held or holding");
         add("screen.void_reclaimer.jump_list.reason.tied", "tied to something fixed");
+        add("screen.void_reclaimer.jump_list.reason.station", "would move a station");
+        add("screen.void_reclaimer.jump_list.reason.ask_tied", "tied: choose twice");
+        add("screen.void_reclaimer.jump_list.reason.ask_tied.tooltip", "A joint ties this vessel to something fixed. The first choice refuses the jump; a second one soon after breaks the joint and jumps. Its item drops.");
+        add("screen.void_reclaimer.jump_list.reason.ask_tied_again", "tied: choose again");
+        add("screen.void_reclaimer.jump_list.reason.ask_station", "a station goes too");
+        add("screen.void_reclaimer.jump_list.reason.ask_station.tooltip", "A station would go along. The jump asks twice before it takes one, so choose the place three times.");
+        add("screen.void_reclaimer.jump_list.reason.ask_station_again", "station too: choose again");
+        add("screen.void_reclaimer.jump_list.reason.ask_station_sure_again", "sure? choose once more");
+        add("screen.void_reclaimer.jump_list.reason.ask_station_sure.tooltip", "A station would go along. The jump asks twice before it takes one, so choose the place three times.");
         add("screen.void_reclaimer.jump_list.reason.too_long", "too long to jump");
         add("screen.void_reclaimer.jump_list.reason.in_pull", "this vessel is in a pull");
         add("screen.void_reclaimer.jump_list.reason.target_in_pull", "in a black hole's pull");

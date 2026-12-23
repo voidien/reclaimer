@@ -40,7 +40,9 @@ public enum JumpRefusal {
     HOLDING,
     /**
      * A joint of Simulated's aboard the vessel, or aboard a hull joined to it, ends on something a jump can't take along: a block of the
-     * world, or a hull that is not loaded ({@link JoinedHulls#tied}). A joint whose hulls are all here goes with the jump.
+     * world, or a hull that is not loaded ({@link JoinedHulls#tied}). A joint whose hulls are all here goes with the jump. One that ends on a block
+     * of the world is broken, and the jump made, when the pilot chooses the place again soon after ({@link JumpAsk}), or when a computer
+     * says {@code force}.
      */
     TIED,
     /**
@@ -54,6 +56,11 @@ public enum JumpRefusal {
     TARGET_IN_PULL,
     /** The drives aboard hold less than the jump costs. */
     NOT_CHARGED,
+    /**
+     * A station would go along, or is the vessel itself, and nobody said it should: a pilot is asked twice ({@link JumpAsk}), a computer
+     * says {@code station}. Also when one is joined to the vessel while it spools.
+     */
+    STATION,
     /** No clear spot for the vessel was found near the place. */
     NO_CLEAR_SPOT,
     /** The far end did not load in time. */

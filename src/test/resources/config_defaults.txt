@@ -262,6 +262,7 @@ jump.buffer=2000000
 jump.chargeRate=200
 jump.clearMargin=8.0
 jump.clearReach=256.0
+jump.confirmTicks=200
 jump.farChunks=3
 jump.farEndTicks=200
 jump.fePerMassBlock=1.0

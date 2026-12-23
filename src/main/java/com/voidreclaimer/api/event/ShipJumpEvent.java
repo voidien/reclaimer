@@ -56,6 +56,9 @@ public abstract class ShipJumpEvent extends Event {
      * About to start spooling for a jump to {@link #getTarget()}, before the jump's own checks. Cancel and nothing spools: the jump is
      * refused as {@code cancelled}. Change the target and the checks (range, the pulls, the charge for the new distance) are made for the
      * new one; the place's name stays as it was.
+     *
+     * <p>It comes with every choice of a place, so more than once for one jump: a choice that only asks the pilot about a station or a joint,
+     * and one the checks refuse, post it too, and nothing says so afterwards. {@link Spooling} marks the start: a toll or a count belongs there.
      */
     public static final class Pre extends ShipJumpEvent implements ICancellableEvent {
         private Vec3 target;
@@ -84,7 +87,7 @@ public abstract class ShipJumpEvent extends Event {
 
     /**
      * The checks passed and the vessel has started spooling for {@link #getTo()}: it jumps in {@link #getTicks()} ticks if nothing stops
-     * it then (a {@link Stopped} says what did). Not cancellable: cancel {@link Pre}, or call the jump's cancel.
+     * it then (a {@link Stopped} says what did). Posted once a jump, unlike {@link Pre}. Not cancellable: cancel {@link Pre}, or call the jump's cancel.
      */
     public static final class Spooling extends ShipJumpEvent {
         private final Vec3 to;

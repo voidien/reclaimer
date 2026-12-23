@@ -7,7 +7,7 @@ import javax.annotation.Nullable;
 /**
  * Whether a vessel may start a jump, or go on spooling for one (jump drive PR 4): pure, from facts the server gathers ({@link Jumps}), the
  * first rule broken in a fixed order. The Jump Drive page's rows {@code n1119l-jump-*}: deep space only; refused while a Mag Clamp or a tug
- * holds another vessel; range capped by the Dyson tier; no target in a black hole's pull and no spooling inside one; the charge pooled; none while an orbit catch-up has the vessel behind.
+ * holds another vessel; range capped by the Dyson tier; no target in a black hole's pull and no spooling inside one; the charge pooled; no station taken unasked; none while an orbit catch-up has the vessel behind.
  */
 public final class JumpRules {
     private JumpRules() {}
@@ -24,20 +24,21 @@ public final class JumpRules {
      * @param distance    blocks from the vessel's middle to the place
      * @param range       how far a jump may go now
      * @param holding     a Mag Clamp or a tug aboard holds something, or one aboard a hull joined to it ({@link JoinedHulls})
-     * @param tied        a joint aboard ends on something a jump can't take along ({@link JoinedHulls#tied})
+     * @param tied        a joint aboard ends on something a jump can't take along ({@link JoinedHulls#tied}), and nobody said to break it
      * @param tooLong     the vessel, with what is joined to it, reaches past the chunks a jump can hold loaded round its far end
      * @param inPull      the vessel's middle, or that of a hull joined to it, is inside a black hole's pull
      * @param targetInPull the place is inside a black hole's pull
      * @param stored      FE the drives aboard hold together
      * @param cost        FE the jump costs
+     * @param station     a station would go along, or is the vessel, and nobody said it should
      */
     public record Facts(boolean deepSpace, boolean sameLevel, boolean spooling, boolean resting, boolean behind, int drives, double distance, double range, boolean holding,
-                        boolean tied, boolean tooLong, boolean inPull, boolean targetInPull, long stored, long cost) {}
+                        boolean tied, boolean tooLong, boolean inPull, boolean targetInPull, long stored, long cost, boolean station) {}
 
     /** Every rule {@link #refusal} asks, in the order it asks them: the first one broken is the one said ({@code debug jumpcheck} lists them all). */
     public static final List<JumpRefusal> RULES = List.of(JumpRefusal.NOT_DEEP_SPACE, JumpRefusal.NO_DRIVE, JumpRefusal.SPOOLING, JumpRefusal.RESTING,
             JumpRefusal.CATCHING_UP, JumpRefusal.OTHER_DIMENSION, JumpRefusal.TOO_FAR, JumpRefusal.HOLDING, JumpRefusal.TIED, JumpRefusal.TOO_LONG, JumpRefusal.IN_PULL,
-            JumpRefusal.TARGET_IN_PULL, JumpRefusal.NOT_CHARGED);
+            JumpRefusal.TARGET_IN_PULL, JumpRefusal.NOT_CHARGED, JumpRefusal.STATION);
 
     /** The first rule {@code facts} breaks, or null when the vessel may jump. */
     @Nullable
@@ -77,6 +78,7 @@ public final class JumpRules {
             case IN_PULL -> facts.inPull();
             case TARGET_IN_PULL -> facts.targetInPull();
             case NOT_CHARGED -> facts.stored() < facts.cost();
+            case STATION -> facts.station();
             default -> throw new IllegalArgumentException(rule + " is no rule of a jump's start");
         };
     }
