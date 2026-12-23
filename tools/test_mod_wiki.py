@@ -117,12 +117,19 @@ class Pictures(unittest.TestCase):
             for x, y in ((0, 0), (5, 9), (15, 15), (8, 3)):
                 self.assertEqual(image.getpixel((2 * x, 2 * y)), source.getpixel((x, y)))
                 self.assertEqual(image.getpixel((2 * x + 1, 2 * y + 1)), source.getpixel((x, y)))
-        strip = next(p for p in M['cells'] if Image.open(p).size == (16, 64))
-        with Image.open(strip) as source:
-            top = wiki.cell(strip)
-            self.assertEqual(top.size, (32, 32))
-            first = source.convert('RGBA').crop((0, 0, 16, 16)).resize((32, 32), Image.NEAREST)
-            self.assertEqual(top.tobytes(), first.tobytes(), 'an animated strip shows its first frame')
+        # A strip of its own: which of the game's pictures are animated changes with the art.
+        colours = [(200, 30, 30, 255), (30, 200, 30, 255), (30, 30, 200, 255), (200, 200, 30, 255)]
+        strip = Image.new('RGBA', (16, 64))
+        for frame, colour in enumerate(colours):
+            strip.paste(colour, (0, 16 * frame, 16, 16 * frame + 16))
+            strip.putpixel((3 + frame, 16 * frame + 5), (0, 0, 0, 0))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'strip.png')
+            strip.save(path)
+            top = wiki.cell(path)
+        self.assertEqual(top.size, (32, 32))
+        first = strip.crop((0, 0, 16, 16)).resize((32, 32), Image.NEAREST)
+        self.assertEqual(top.tobytes(), first.tobytes(), 'an animated strip shows its first frame')
         self.assertEqual(wiki.sprite_sheet([]), (None, {}))
         many, places = wiki.sprite_sheet(sorted(M['cells'])[:40])
         self.assertEqual(places[sorted(M['cells'])[33]], (32, 32), 'the next row after 32 columns')
