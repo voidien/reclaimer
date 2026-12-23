@@ -130,8 +130,14 @@ public final class StorageLinks {
         return new Reach(walk, List.copyOf(storage), List.copyOf(readers));
     }
 
-    /** Adds the container at {@code at}, as asked for on {@code side} (null for none), to {@code found}, unless it is there already. */
+    /**
+     * Adds the container at {@code at}, as asked for on {@code side} (null for none), to {@code found}, unless it is there already or a part
+     * of it is in a chunk that is not loaded.
+     */
     private static void add(Level level, BlockPos at, @Nullable Direction side, List<StoredContainer> found) {
+        if (!StoredContainer.loaded(level, at)) {
+            return;
+        }
         IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, at, side);
         if (handler == null) {
             return;
@@ -158,7 +164,7 @@ public final class StorageLinks {
     /**
      * The storage touching {@code pos} or touching a Storage Link Cable of the run that touches it ({@link #cablesAt}), and, when
      * {@code pos} is on a ship or station, every container aboard it (nearest first), each once; none when {@code fabricator.storageLinks}
-     * is off. Reads nothing in an unloaded chunk.
+     * is off. Reads nothing in an unloaded chunk: a double chest or a vault that reaches into one is left out until all of it is loaded.
      */
     public static List<StoredContainer> containers(Level level, BlockPos pos) {
         List<StoredContainer> found = new ArrayList<>();
