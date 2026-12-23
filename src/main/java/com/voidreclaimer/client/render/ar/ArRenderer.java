@@ -576,11 +576,12 @@ public final class ArRenderer {
     /**
      * Draws {@code layer}'s shapes where {@code pose} puts the layer's own space, into a block entity renderer's {@code out}: a Holo
      * Projector's scene ({@code display-holo}), with the same meshes, shades and text as the world's. {@code textScale} is how many blocks one
-     * block of the layer is drawn, for text, which turns to face the viewer ({@code camera}) wherever it stands.
+     * block of the layer is drawn, for text, which turns to face the viewer ({@code camera}) wherever it stands. Only the shapes of
+     * {@code pass} are drawn: a scene draws each pass over all its layers before the next ({@link ScenePass}).
      */
-    public static void drawLayer(ArGroup layer, Matrix4f pose, double textScale, Quaternionfc camera, Font font, MultiBufferSource out) {
+    public static void drawLayer(ArGroup layer, int pass, Matrix4f pose, double textScale, Quaternionfc camera, Font font, MultiBufferSource out) {
         for (ArShape shape : layer.shapes().values()) {
-            if (shape.alpha() <= 0f) {
+            if (shape.alpha() <= 0f || ScenePass.of(shape) != pass) {
                 continue;
             }
             if (shape.form() instanceof ArShape.Text text) {
