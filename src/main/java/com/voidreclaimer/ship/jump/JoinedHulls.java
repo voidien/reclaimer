@@ -122,10 +122,10 @@ public record JoinedHulls(List<ServerSubLevel> hulls, List<ServerRopeStrand> rop
         return !ties.isEmpty();
     }
 
-    /** The block aboard of the first joint that ties the hulls, or null. */
+    /** The block aboard of the first joint that ties the hulls, one that can't be broken from here ({@link Tie#breaks}) before the others, or null. */
     @Nullable
     public BlockPos tiedAt() {
-        return ties.isEmpty() ? null : ties.get(0).aboard();
+        return ties.stream().filter(tie -> tie.breaks() == null).findFirst().or(() -> ties.stream().findFirst()).map(Tie::aboard).orElse(null);
     }
 
     /** Whether every joint that ties the hulls can be broken from here ({@link Tie#breaks}). */

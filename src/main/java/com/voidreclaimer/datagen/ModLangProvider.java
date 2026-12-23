@@ -550,6 +550,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.jump.too_far", "Jump refused: that place is out of range at your Dyson tier");
         add("message.void_reclaimer.jump.holding", "Jump refused: a clamp or a tug is holding something, or this vessel");
         add("message.void_reclaimer.jump.tied", "Jump refused: a bearing, rope, spring, connector or sticker ties this vessel to something that can't come along");
+        add("message.void_reclaimer.jump.tied_by", "Jump refused: the %s aboard ties this vessel to something that can't come along");
         add("message.void_reclaimer.jump.station", "Jump refused: a station would go along");
         add("message.void_reclaimer.jump.a_station", "a station");
         add("message.void_reclaimer.jump.ask_tied", "Jump refused: the %1$s aboard is tied to something fixed. Choose the place again within %2$s s to break it and jump");
