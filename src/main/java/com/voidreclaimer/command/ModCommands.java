@@ -3137,6 +3137,10 @@ public final class ModCommands {
         Replicator.store(player, grant ? data.withUnlocked(milestone) : data.withoutUnlocked(milestone));
         // Its mirror advancements follow a grant; a revoke leaves them (advancement revoke does that).
         com.voidreclaimer.replicator.MilestoneAdvancements.catchUp(player);
+        if (grant) {
+            // Its reward too, once a player: a pack author sees here what the milestone gives.
+            com.voidreclaimer.replicator.MilestoneRewards.catchUp(player);
+        }
         source.sendSuccess(() -> Component.translatable(grant ? "commands.void_reclaimer.milestone.granted"
                 : "commands.void_reclaimer.milestone.revoked", Milestones.title(source.registryAccess(), milestone), player.getDisplayName()), true);
         return 1;

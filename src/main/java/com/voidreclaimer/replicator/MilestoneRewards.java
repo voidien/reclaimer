@@ -2,6 +2,7 @@ package com.voidreclaimer.replicator;
 
 import com.mojang.serialization.Codec;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.blueprint.SetPackSchematic;
 import com.voidreclaimer.registry.ModCodecs;
 import com.voidreclaimer.api.event.MilestoneReachedEvent;
 import com.voidreclaimer.api.milestone.Milestone;
@@ -15,7 +16,6 @@ import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -29,7 +29,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * What a milestone gives ({@link Milestone#reward}, a loot table): handed over as it is reached, once a player ({@link #given}, saved and kept
  * on death), so a milestone taken away and reached again gives nothing more. At log-in a player is given what a milestone reached earlier owes,
  * so a save from before the reward, or a pack that adds one later, catches up. What the inventory has no room for waits in the Replicator's
- * output, as a finished job's items do, and is never dropped.
+ * output, as a finished job's items do, and is never dropped. So does all of it for a dead player, whose inventory the respawn does not
+ * bring, and for one whose mind is in another body, which it would leave behind there.
  *
  * @param given the milestones whose reward this player has had
  */
@@ -72,7 +73,8 @@ public record MilestoneRewards(List<ResourceLocation> given) {
 
     /**
      * Gives {@code player} what {@code key} gives, if it gives anything and has not yet. A loot table no pack has is still owed (the server's
-     * start says so in the log, {@code registry/DatapackChecks}); one that is there and gives nothing counts as given.
+     * start says so in the log, {@code registry/DatapackChecks}), and so is one that asks for a schematic of a structure no pack has; one that
+     * is there and gives nothing counts as given.
      */
     private static void give(ServerPlayer player, ResourceKey<Milestone> key) {
         Milestone milestone = player.registryAccess().registryOrThrow(VoidReclaimerRegistries.MILESTONE).get(key);
@@ -84,29 +86,35 @@ public record MilestoneRewards(List<ResourceLocation> given) {
         if (table == LootTable.EMPTY) {
             return;
         }
-        player.setData(ModAttachments.MILESTONE_REWARDS, had.with(key.location()));
+        List<ResourceLocation> missing = new ArrayList<>();
         LootParams params = new LootParams.Builder(player.serverLevel()).withParameter(LootContextParams.THIS_ENTITY, player)
-                .withParameter(LootContextParams.ORIGIN, player.position()).withLuck(player.getLuck()).create(LootContextParamSets.ADVANCEMENT_REWARD);
+                .withParameter(LootContextParams.ORIGIN, player.position()).withLuck(player.getLuck())
+                .withParameter(SetPackSchematic.MISSING, missing).create(LootContextParamSets.ADVANCEMENT_REWARD);
+        List<ItemStack> items = table.getRandomItems(params);
+        if (!missing.isEmpty()) {
+            return; // the function said so in the log
+        }
+        player.setData(ModAttachments.MILESTONE_REWARDS, had.with(key.location()));
+        boolean ownBody = player.isAlive() && player.getData(ModAttachments.LINK).link().isEmpty();
         List<Component> names = new ArrayList<>();
         boolean waits = false;
-        for (ItemStack stack : table.getRandomItems(params)) {
+        for (ItemStack stack : items) {
             if (!stack.isEmpty()) {
                 names.add(stack.getHoverName());
-                waits |= !hand(player, stack.copy());
+                waits |= !hand(player, stack.copy(), ownBody);
             }
         }
         if (!names.isEmpty()) {
-            player.sendSystemMessage(Component.translatable(waits ? "message.void_reclaimer.milestone_reward.waits" : "message.void_reclaimer.milestone_reward",
+            String line = "message.void_reclaimer.milestone_reward" + (!waits ? "" : ownBody ? ".waits" : ".waits_for_body");
+            player.sendSystemMessage(Component.translatable(line,
                     milestone.title(key.location()), ComponentUtils.formatList(names, Component.literal(", "))).withStyle(ChatFormatting.AQUA));
         }
     }
 
-    /** Puts {@code stack} in the inventory and the rest in the Replicator's output; whether all of it fitted the inventory. */
-    private static boolean hand(ServerPlayer player, ItemStack stack) {
-        Inventory inventory = player.getInventory();
-        // Asked first: in creative a full inventory's add() takes the stack and loses it.
-        if (inventory.getFreeSlot() >= 0 || inventory.getSlotWithRemainingSpace(stack) >= 0) {
-            inventory.add(stack); // shrinks it to what didn't fit
+    /** Puts {@code stack} in the inventory of the player's {@code ownBody} and the rest in the Replicator's output; whether all of it went in the inventory. */
+    private static boolean hand(ServerPlayer player, ItemStack stack, boolean ownBody) {
+        if (ownBody) {
+            Replicator.putIn(player.getInventory(), stack);
         }
         if (stack.isEmpty()) {
             return true;

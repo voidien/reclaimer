@@ -1,0 +1,8 @@
+{
+  "criterion": {"type": "void_reclaimer:never"},
+  "order": 902,
+  "title": {"text": "Owed: no structure"},
+  "log_title": {"text": "Owed: no structure"},
+  "log_text": {"text": "Its loot table asks for a schematic of a structure in no pack, on purpose."},
+  "reward": "void_reclaimer_test:reward/owed_plan"
+}

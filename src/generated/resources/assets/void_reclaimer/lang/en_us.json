@@ -2092,6 +2092,7 @@
   "message.void_reclaimer.matter_extractor.why.yields_nothing": "this kind of black hole yields nothing.",
   "message.void_reclaimer.milestone_reward": "Reached %s. For you: %s",
   "message.void_reclaimer.milestone_reward.waits": "Reached %s. For you: %s. Your inventory is full, so it waits in the Replicator: press Collect output there",
+  "message.void_reclaimer.milestone_reward.waits_for_body": "Reached %s. For you: %s. It waits in the Replicator until you are in your own body: press Collect output there",
   "message.void_reclaimer.monolith.dark": "Data Monolith dark: %s of %s FE, needs %s FE/t",
   "message.void_reclaimer.monolith.logs": "A Data Monolith needs %s logs to hold, and you have %s",
   "message.void_reclaimer.monolith.not_earth": "A Data Monolith only stands on Earth",
