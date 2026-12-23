@@ -3,7 +3,7 @@
 Everything the mod draws, as of `main` on 2026-11-07, plus what the plan still needs. The list is for generating art with Retro Diffusion (RD); `assets.csv` next to this file has every row with its full prompt, ready for batch work. `python3 tools/art/asset_list.py` writes both from the game's own files (items, blocks, modules, models and animations), so rerun it whenever art or content changes.
 
 ## At a glance
-The counts by group and status are generated: see "Counts (generated)" below the workflow notes. **Placeholder** is programmer art made by us, **art drop 1** is the first RD batch (redo optional), **RD art** was promoted with `--promote`, **owner art** was handed over directly, and **missing** has no file yet.
+The counts by group and status are generated: see "Counts (generated)" below the workflow notes. **made in code** is drawn by a script (`tools/art/faces`, `tools/art/plates`, `tools/art/models`): change the script, never the picture. **Placeholder** is programmer art made by us, **art drop 1** is the first RD batch (redo optional), **RD art** was promoted with `--promote`, **owner art** was handed over directly, and **missing** has no file yet.
 
 ## Retro Diffusion's modes used here
 - **RD image:** pixel images. Item icons, tileable block textures (its tiling option is best at 16x16 or 32x32), block faces, HUD/GUI and sky sprites.

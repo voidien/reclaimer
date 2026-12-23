@@ -3,7 +3,7 @@
 Everything the mod draws, as of `main` on 2026-11-07, plus what the plan still needs. The list is for generating art with Retro Diffusion (RD); `assets.csv` next to this file has every row with its full prompt, ready for batch work. `python3 tools/art/asset_list.py` writes both from the game's own files (items, blocks, modules, models and animations), so rerun it whenever art or content changes.
 
 ## At a glance
-The counts by group and status are generated: see "Counts (generated)" below the workflow notes. **Placeholder** is programmer art made by us, **art drop 1** is the first RD batch (redo optional), **RD art** was promoted with `--promote`, **owner art** was handed over directly, and **missing** has no file yet.
+The counts by group and status are generated: see "Counts (generated)" below the workflow notes. **made in code** is drawn by a script (`tools/art/faces`, `tools/art/plates`, `tools/art/models`): change the script, never the picture. **Placeholder** is programmer art made by us, **art drop 1** is the first RD batch (redo optional), **RD art** was promoted with `--promote`, **owner art** was handed over directly, and **missing** has no file yet.
 
 ## Retro Diffusion's modes used here
 - **RD image:** pixel images. Item icons, tileable block textures (its tiling option is best at 16x16 or 32x32), block faces, HUD/GUI and sky sprites.
@@ -85,12 +85,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 81 | 67 | 0 | 12 | 2 | 0 | 0 |
+| Tools & modules | 81 | 64 | 0 | 12 | 2 | 0 | 3 |
 | Body sections | 30 | 14 | 0 | 16 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
-| Blocks | 217 | 145 | 0 | 2 | 24 | 0 | 46 |
+| Blocks | 217 | 0 | 0 | 2 | 24 | 0 | 191 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -143,9 +143,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | minds_eye | `item/minds_eye.png` | 16x16 | no | placeholder | a single round dark lens in a brass ring, a faint blue point at its centre |  |
 | seed_vault | `item/seed_vault.png` | 16x16 | no | placeholder | a sealed frosted steel canister with a small green seedling stamped on it |  |
 | sensor_card | `item/sensor_card.png` | 16x16 | no | placeholder | a flat dark card with a cyan circuit line and a brass contact strip |  |
-| brass_trim_strip | `item/brass_trim_strip.png` | 16x16 | no | placeholder | two slanting brass strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
-| copper_trim_strip | `item/copper_trim_strip.png` | 16x16 | no | placeholder | two slanting copper strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
-| plate_carver | `item/plate_carver.png` | 16x16 | no | placeholder | a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge | Placeholder: made in code (tools/art/plates/make_plates.py). |
+| brass_trim_strip | `item/brass_trim_strip.png` | 16x16 | no | made in code | two slanting brass strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
+| copper_trim_strip | `item/copper_trim_strip.png` | 16x16 | no | made in code | two slanting copper strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
+| plate_carver | `item/plate_carver.png` | 16x16 | no | made in code | a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge |  |
 | feed_card | `item/feed_card.png` | 16x16 | no | placeholder | a flat dark card with a small camera lens printed on it and a brass contact strip | Placeholder: the Sensor Card texture copied. |
 | probe_casing | `item/probe_casing.png` | 16x16 | no | placeholder | a narrow dark capsule shell with fins, empty |  |
 | launcher_coil | `item/launcher_coil.png` | 16x16 | no | placeholder | a heavy ring of copper windings on a dark core |  |
@@ -298,31 +298,31 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | asteroid_metallic | `block/asteroid_metallic.png` | 16x16 | yes | RD art (promoted) | silver-grey metallic space rock with small shiny specks | Dust kind color #B8C2CC. Worlds have huge surfaces of it: it must tile without visible seams or repeats. |
 | scaffold | `block/scaffold.png` | 16x16 | yes | art drop 1 (redo optional) | light andesite metal scaffold grid with open gaps |  |
 | backup_core | `block/backup_core.png` | 16x16 | no | art drop 1 (redo optional) | brass machine casing with a glowing cyan core window in the center | All six faces use this one texture now (cube_all). |
-| vessel_sensor | `block/vessel_sensor.png` | 16x16 | no | placeholder | dark violet-grey sensor block with an orange-red ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to orange-red, the casing to violet-grey). All six faces use it. |
-| sky_sensor | `block/sky_sensor.png` | 16x16 | no | placeholder | blue-grey steel sensor block with a cyan glass lens ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to cyan, the casing to blue steel). All six faces use it. |
-| hull_camera | `block/hull_camera.png` | 16x16 | no | placeholder | small camera lens: a cyan glass lens in a dark steel ring, seen head on | Placeholder: the Sky Sensor texture copied; the model shows its middle 6 x 6 as the lens, hull plating round it. |
-| video_screen | `block/video_screen.png` | 16x16 | yes | placeholder | dark blue-black glass screen face with faint scanlines, no border | Placeholder: plain dark scanlines, no border, so joined screens look like one face; the other faces are hull plating. |
-| survey_scanner | `block/survey_scanner.png` | 16x16 | no | placeholder | dark green-grey sensor block with a lime-green ring in the middle | Placeholder: the Tether Anchor texture hue-shifted (the ring to lime green, the casing to dark green-grey). All six faces use it. |
-| matter_extractor_front | `block/matter_extractor_front.png` | 16x16 | no | placeholder | heavy dark-violet machine face with a round iris intake in its middle, rimmed in brass, a teal glow deep inside | Placeholder: drawn by hand, a brass-rimmed frame round a teal ring. The face toward the casing it stands in front of. |
-| matter_extractor_side | `block/matter_extractor_side.png` | 16x16 | no | placeholder | dark-violet riveted machine casing with a brass band across it | Placeholder: drawn by hand, the frame with a brass band. |
-| matter_extractor_top | `block/matter_extractor_top.png` | 16x16 | no | placeholder | top plate of the dark-violet machine with a vent grille | Placeholder: drawn by hand, the frame with vent slots. |
-| station_anchor_side | `block/station_anchor_side.png` | 16x16 | no | placeholder | small brass station core casing, a warmer cousin of the Station Core | Placeholder: the Station Core side with its colours swapped toward brass. |
-| station_anchor_top | `block/station_anchor_top.png` | 16x16 | no | placeholder | top of the small brass station core | Placeholder: the Station Core top with its colours swapped toward brass. |
-| station_anchor_bottom | `block/station_anchor_bottom.png` | 16x16 | no | placeholder | bottom of the small brass station core | Placeholder: the Station Core bottom with its colours swapped toward brass. |
-| airship_envelope | `block/airship_envelope.png` | 16x16 | yes | placeholder | pale patched canvas with a stitched seam |  |
-| gondola_hull | `block/gondola_hull.png` | 16x16 | yes | placeholder | dark oiled planks with brass rivets at the corners |  |
-| bio_engine_side | `block/bio_engine_side.png` | 16x16 | no | placeholder | brass engine casing with green glass tubes |  |
-| bio_engine_back | `block/bio_engine_back.png` | 16x16 | no | placeholder | brass plate with a shaft hole in the middle |  |
-| bio_engine_nozzle | `block/bio_engine_nozzle.png` | 16x16 | no | placeholder | dark nozzle with a green glow in its throat |  |
-| charging_pad_top | `block/charging_pad_top.png` | 16x16 | no | placeholder | dark metal plate seen from above with a square copper charging coil glowing cyan and brass corner rivets |  |
-| charging_pad_side | `block/charging_pad_side.png` | 16x16 | no | placeholder | dark metal casing, the lower half of the block, with a thin glowing cyan band |  |
-| heater_side | `block/heater_side.png` | 16x16 | no | placeholder | steel heater casing with a dark slotted grille and corner rivets, cold |  |
-| heater_side_heated | `block/heater_side_heated.png` | 16x16 | no | placeholder | the same steel heater casing, its grille glowing orange |  |
-| heater_side_superheated | `block/heater_side_superheated.png` | 16x16 | no | placeholder | the same steel heater casing, its grille glowing bright cyan |  |
-| heater_top | `block/heater_top.png` | 16x16 | no | placeholder | dark steel plate seen from above with a checkered vent grate in the middle |  |
-| blueprint_printer_side | `block/blueprint_printer_side.png` | 16x16 | no | placeholder | steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets |  |
-| blueprint_printer_top | `block/blueprint_printer_top.png` | 16x16 | no | placeholder | blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines |  |
-| dust_tank | `block/dust_tank.png` | 16x16 | no | placeholder | riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it |  |
+| vessel_sensor | `block/vessel_sensor.png` | 16x16 | no | made in code | dark violet-grey sensor block with an orange-red ring in the middle | All six faces use it. |
+| sky_sensor | `block/sky_sensor.png` | 16x16 | no | made in code | blue-grey steel sensor block with a cyan glass lens ring in the middle | All six faces use it. |
+| hull_camera | `block/hull_camera.png` | 16x16 | no | made in code | small camera lens: a cyan glass lens in a dark steel ring, seen head on |  |
+| video_screen | `block/video_screen.png` | 16x16 | yes | made in code | dark blue-black glass screen face with faint scanlines, no border |  |
+| survey_scanner | `block/survey_scanner.png` | 16x16 | no | made in code | dark green-grey sensor block with a lime-green ring in the middle | All six faces use it. |
+| matter_extractor_front | `block/matter_extractor_front.png` | 16x16 | no | made in code | heavy dark-violet machine face with a round iris intake in its middle, rimmed in brass, a teal glow deep inside | The face toward the casing it stands in front of. |
+| matter_extractor_side | `block/matter_extractor_side.png` | 16x16 | no | made in code | dark-violet riveted machine casing with a brass band across it |  |
+| matter_extractor_top | `block/matter_extractor_top.png` | 16x16 | no | made in code | top plate of the dark-violet machine with a vent grille |  |
+| station_anchor_side | `block/station_anchor_side.png` | 16x16 | no | made in code | small brass station core casing, a warmer cousin of the Station Core |  |
+| station_anchor_top | `block/station_anchor_top.png` | 16x16 | no | made in code | top of the small brass station core |  |
+| station_anchor_bottom | `block/station_anchor_bottom.png` | 16x16 | no | made in code | bottom of the small brass station core |  |
+| airship_envelope | `block/airship_envelope.png` | 16x16 | yes | made in code | pale patched canvas with a stitched seam |  |
+| gondola_hull | `block/gondola_hull.png` | 16x16 | yes | made in code | dark oiled planks with brass rivets at the corners |  |
+| bio_engine_side | `block/bio_engine_side.png` | 16x16 | no | made in code | brass engine casing with green glass tubes |  |
+| bio_engine_back | `block/bio_engine_back.png` | 16x16 | no | made in code | brass plate with a shaft hole in the middle |  |
+| bio_engine_nozzle | `block/bio_engine_nozzle.png` | 16x16 | no | made in code | dark nozzle with a green glow in its throat |  |
+| charging_pad_top | `block/charging_pad_top.png` | 16x16 | no | made in code | dark metal plate seen from above with a square copper charging coil glowing cyan and brass corner rivets |  |
+| charging_pad_side | `block/charging_pad_side.png` | 16x16 | no | made in code | dark metal casing, the lower half of the block, with a thin glowing cyan band |  |
+| heater_side | `block/heater_side.png` | 16x16 | no | made in code | steel heater casing with a dark slotted grille and corner rivets, cold |  |
+| heater_side_heated | `block/heater_side_heated.png` | 16x16 | no | made in code | the same steel heater casing, its grille glowing orange |  |
+| heater_side_superheated | `block/heater_side_superheated.png` | 16x16 | no | made in code | the same steel heater casing, its grille glowing bright cyan |  |
+| heater_top | `block/heater_top.png` | 16x16 | no | made in code | dark steel plate seen from above with a checkered vent grate in the middle |  |
+| blueprint_printer_side | `block/blueprint_printer_side.png` | 16x16 | no | made in code | steel machine casing tinted blueprint blue, a pale grid panel with a thin glowing cyan print head slot, corner rivets |  |
+| blueprint_printer_top | `block/blueprint_printer_top.png` | 16x16 | no | made in code | blue steel plate seen from above, a schematic sheet clamped under glass with white grid lines |  |
+| dust_tank | `block/dust_tank.png` | 16x16 | no | made in code | riveted steel tank face with a round glass window showing grey and ochre dust swirling inside, a brass band across it |  |
 | light_alloy_plating | `block/light_alloy_plating.png` | 16x16 | yes | RD art (plate script) | smooth pale silver plate, a thin dark seam around its edge |  |
 | hull_plating | `block/hull_plating.png` | 16x16 | yes | RD art (plate script) | medium grey riveted steel plate, soft darker blotches, a thin dark seam around its edge and a rivet in each corner |  |
 | armored_plating | `block/armored_plating.png` | 16x16 | yes | RD art (plate script) | thick dark iron plate with a raised edge and bolts, a thin copper band across the middle |  |
@@ -339,122 +339,122 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | pale_hull_plating_sheet | `block/pale_hull_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | dark_hull_plating_sheet | `block/dark_hull_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | hazard_plating_sheet | `block/hazard_plating_sheet.png` | 64x64 | yes | RD art (plate script) | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
-| viewport | `block/viewport.png` | 16x16 | yes | placeholder | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty |  |
-| viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | placeholder | the edge of a thin viewport: steel frame seen end on |  |
-| deck_grating | `block/deck_grating.png` | 16x16 | yes | placeholder | open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open |  |
-| hull_door_bottom | `block/hull_door_bottom.png` | 16x16 | no | placeholder | lower half of a steel ship door: framed panel with a brass latch and a diagonal tread pattern near the foot |  |
-| hull_door_top | `block/hull_door_top.png` | 16x16 | no | placeholder | upper half of the same door: framed panel with a square window hole cut through and a cyan strip below it |  |
-| hull_hatch | `block/hull_hatch.png` | 16x16 | no | placeholder | a square steel hatch: framed, a dark X brace, a small cyan handle near one edge |  |
-| sliding_hatch | `block/sliding_hatch.png` | 16x16 | yes | placeholder | a sliding steel door panel: horizontal ribs, a thin cyan seam down the middle, hazard stripes on the two side edges |  |
-| iris_hatch | `block/iris_hatch.png` | 16x16 | no | placeholder | a shut steel iris seen face on: eight curved blades meeting at the middle, in two tones, dark rim, brass corner rivets |  |
-| iris_blade | `block/iris_blade.png` | 16x16 | no | placeholder | one iris blade, drawn stretched along the blade: steel with a cyan lip at the inner edge and a seam along one side |  |
-| hull_frame | `block/hull_frame.png` | 16x16 | yes | placeholder | side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web |  |
-| hull_frame_end | `block/hull_frame_end.png` | 16x16 | yes | placeholder | the end of the same steel I-beam: an I profile on dark steel |  |
-| brass_trim_strip_face | `block/brass_trim_strip.png` | 16x16 | yes | placeholder | thin brass strips along the four edges and through the middle, a rivet every eight pixels | Made in code: tools/art/plates/make_plates.py. Each strip of the block shows its own two rows or columns. |
-| copper_trim_strip_face | `block/copper_trim_strip.png` | 16x16 | yes | placeholder | the same strips in copper | Made in code: tools/art/plates/make_plates.py. |
-| engine_housing | `block/engine_housing.png` | 16x16 | no | placeholder | the side of an engine cowling: a heat-stained copper lip at the top, a dark gap, upright cooling ribs, a brass band and a foot | Made in code: tools/art/plates/make_plates.py. The exhaust end is up. |
-| engine_housing_end | `block/engine_housing_end.png` | 16x16 | no | placeholder | the end of the same cowling: dark plate with a grid of round heads | Made in code: tools/art/plates/make_plates.py. |
-| hull_vent_slat | `block/hull_vent_slat.png` | 16x16 | yes | placeholder | a grey steel louvre, lit along its upper edge, a dark joint every eight pixels | Made in code: tools/art/plates/make_plates.py. |
-| hull_vent_well | `block/hull_vent_well.png` | 16x16 | yes | placeholder | the dark duct behind the louvres, a faint mesh | Made in code: tools/art/plates/make_plates.py. |
-| hull_grille | `block/hull_grille.png` | 16x16 | no | placeholder | a framed panel of steel bars, open between them | Made in code: tools/art/plates/make_plates.py. |
-| hull_pipe | `block/hull_pipe.png` | 16x16 | no | placeholder | copper pipe: its barrel at the left, a joint face, a collar edge and the dark open end | Made in code: tools/art/plates/make_plates.py. Each part of the model takes its own patch. |
-| hull_truss | `block/hull_truss.png` | 16x16 | yes | placeholder | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |
-| gravity_generator_face | `block/gravity_generator_face.png` | 16x16 | no | placeholder | the emitter face of a gravity generator: a dark steel ring around a deep violet lens, unlit, four brass clamps at the edges |  |
-| gravity_generator_face_lit | `block/gravity_generator_face_lit.png` | 16x16 | no | placeholder | the same emitter face running: the violet lens glowing bright with a soft pale-violet ring around it |  |
-| gravity_generator_side | `block/gravity_generator_side.png` | 16x16 | no | placeholder | side of a heavy steel machine casing with a band of violet coil windings across the middle |  |
-| gravity_generator_back | `block/gravity_generator_back.png` | 16x16 | no | placeholder | the plain steel back plate of the same casing, four bolts, where it is fixed to a floor or wall |  |
-| artificial_mass | `block/artificial_mass.png` | 16x16 | no | placeholder | a heavy dark steel cube casing with a dense core seen through a round violet-black window, unlit, brass corner clamps |  |
-| artificial_mass_lit | `block/artificial_mass_lit.png` | 16x16 | no | placeholder | the same casing running: the window glows deep violet with a pale ring, as if something very heavy sits inside |  |
-| hull_lamp | `block/hull_lamp.png` | 16x16 | yes | placeholder | a ship lamp, dark: steel frame with brass corner rivets around a dim plum-grey glass panel |  |
-| hull_lamp_on | `block/hull_lamp_on.png` | 16x16 | yes | placeholder | the same ship lamp lit: the panel glows pale cyan-white |  |
+| viewport | `block/viewport.png` | 16x16 | yes | made in code | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty |  |
+| viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | made in code | the edge of a thin viewport: steel frame seen end on |  |
+| deck_grating | `block/deck_grating.png` | 16x16 | yes | made in code | open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open |  |
+| hull_door_bottom | `block/hull_door_bottom.png` | 16x16 | no | made in code | lower half of a steel ship door: framed panel with a brass latch and a diagonal tread pattern near the foot |  |
+| hull_door_top | `block/hull_door_top.png` | 16x16 | no | made in code | upper half of the same door: framed panel with a square window hole cut through and a cyan strip below it |  |
+| hull_hatch | `block/hull_hatch.png` | 16x16 | no | made in code | a square steel hatch: framed, a dark X brace, a small cyan handle near one edge |  |
+| sliding_hatch | `block/sliding_hatch.png` | 16x16 | yes | made in code | a sliding steel door panel: horizontal ribs, a thin cyan seam down the middle, hazard stripes on the two side edges |  |
+| iris_hatch | `block/iris_hatch.png` | 16x16 | no | made in code | a shut steel iris seen face on: eight curved blades meeting at the middle, in two tones, dark rim, brass corner rivets |  |
+| iris_blade | `block/iris_blade.png` | 16x16 | no | made in code | one iris blade, drawn stretched along the blade: steel with a cyan lip at the inner edge and a seam along one side |  |
+| hull_frame | `block/hull_frame.png` | 16x16 | yes | made in code | side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web |  |
+| hull_frame_end | `block/hull_frame_end.png` | 16x16 | yes | made in code | the end of the same steel I-beam: an I profile on dark steel |  |
+| brass_trim_strip_face | `block/brass_trim_strip.png` | 16x16 | yes | made in code | thin brass strips along the four edges and through the middle, a rivet every eight pixels | Made in code: tools/art/plates/make_plates.py. Each strip of the block shows its own two rows or columns. |
+| copper_trim_strip_face | `block/copper_trim_strip.png` | 16x16 | yes | made in code | the same strips in copper | Made in code: tools/art/plates/make_plates.py. |
+| engine_housing | `block/engine_housing.png` | 16x16 | no | made in code | the side of an engine cowling: a heat-stained copper lip at the top, a dark gap, upright cooling ribs, a brass band and a foot | Made in code: tools/art/plates/make_plates.py. The exhaust end is up. |
+| engine_housing_end | `block/engine_housing_end.png` | 16x16 | no | made in code | the end of the same cowling: dark plate with a grid of round heads | Made in code: tools/art/plates/make_plates.py. |
+| hull_vent_slat | `block/hull_vent_slat.png` | 16x16 | yes | made in code | a grey steel louvre, lit along its upper edge, a dark joint every eight pixels | Made in code: tools/art/plates/make_plates.py. |
+| hull_vent_well | `block/hull_vent_well.png` | 16x16 | yes | made in code | the dark duct behind the louvres, a faint mesh | Made in code: tools/art/plates/make_plates.py. |
+| hull_grille | `block/hull_grille.png` | 16x16 | no | made in code | a framed panel of steel bars, open between them | Made in code: tools/art/plates/make_plates.py. |
+| hull_pipe | `block/hull_pipe.png` | 16x16 | no | made in code | copper pipe: its barrel at the left, a joint face, a collar edge and the dark open end | Made in code: tools/art/plates/make_plates.py. Each part of the model takes its own patch. |
+| hull_truss | `block/hull_truss.png` | 16x16 | yes | made in code | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |
+| gravity_generator_face | `block/gravity_generator_face.png` | 16x16 | no | made in code | the emitter face of a gravity generator: a dark steel ring around a deep violet lens, unlit, four brass clamps at the edges |  |
+| gravity_generator_face_lit | `block/gravity_generator_face_lit.png` | 16x16 | no | made in code | the same emitter face running: the violet lens glowing bright with a soft pale-violet ring around it |  |
+| gravity_generator_side | `block/gravity_generator_side.png` | 16x16 | no | made in code | side of a heavy steel machine casing with a band of violet coil windings across the middle |  |
+| gravity_generator_back | `block/gravity_generator_back.png` | 16x16 | no | made in code | the plain steel back plate of the same casing, four bolts, where it is fixed to a floor or wall |  |
+| artificial_mass | `block/artificial_mass.png` | 16x16 | no | made in code | a heavy dark steel cube casing with a dense core seen through a round violet-black window, unlit, brass corner clamps |  |
+| artificial_mass_lit | `block/artificial_mass_lit.png` | 16x16 | no | made in code | the same casing running: the window glows deep violet with a pale ring, as if something very heavy sits inside |  |
+| hull_lamp | `block/hull_lamp.png` | 16x16 | yes | made in code | a ship lamp, dark: steel frame with brass corner rivets around a dim plum-grey glass panel |  |
+| hull_lamp_on | `block/hull_lamp_on.png` | 16x16 | yes | made in code | the same ship lamp lit: the panel glows pale cyan-white |  |
 | wired_hull_plate | `block/wired_hull_plate.png` | 16x16 | yes | RD art (plate script) | the Hull Plate with a glowing cyan cable in a channel across the middle |  |
 | wired_hull_plate_end | `block/wired_hull_plate_end.png` | 16x16 | yes | RD art (plate script) | the Hull Plate with a round copper socket in the middle: the top and foot of the wired plate |  |
-| wired_conduit | `block/wired_conduit.png` | 16x16 | yes | placeholder | dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on) |  |
-| light_cover_frame | `block/light_cover_frame.png` | 16x16 | no | placeholder | an open square frame of pale light alloy round a dark well, a thin cross brace and a small copper hub in the middle: a bare frame that waits for a cover |  |
-| cover_frame | `block/cover_frame.png` | 16x16 | no | placeholder | the same open frame in the Hull Plate's steel |  |
-| armored_cover_frame | `block/armored_cover_frame.png` | 16x16 | no | placeholder | the same open frame in the Armored Plate's dark steel |  |
-| storage_link_cable | `block/storage_link_cable.png` | 16x16 | yes | placeholder | a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable (a placeholder drawn by hand with PIL) |  |
-| storage_label | `block/storage_label.png` | 16x16 | no | placeholder | a dark steel plate with a thin cyan rim and a darker square in the middle where the filter item is drawn: the face of the Storage Label (a placeholder drawn by hand with PIL) |  |
-| storage_label_overflow | `block/storage_label_overflow.png` | 16x16 | no | placeholder | the same dark steel plate with a brass rim: the face of a Storage Label marked as an overflow (a placeholder drawn by hand with PIL) |  |
-| hull_battery | `block/hull_battery.png` | 16x16 | no | placeholder | a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face (a placeholder: dark_hull_plating with the cells drawn on) |  |
-| jump_drive | `block/jump_drive.png` | 16x16 | no | placeholder | a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face (a placeholder: dark_hull_plating with the ring drawn on) |  |
-| light_strip | `block/light_strip.png` | 16x16 | yes | placeholder | a thin ship light panel, dark: steel plate with a dim band across the middle |  |
-| light_strip_on | `block/light_strip_on.png` | 16x16 | yes | placeholder | the same light panel lit: the band glows pale cyan-white |  |
-| pylon_stone | `block/pylon_stone.png` | 16x16 | yes | placeholder | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
-| shield_pylon | `block/shield_pylon.png` | 16x16 | no | placeholder | pale grey stone with a shaft socket at its middle and a ring of cold blue metal |  |
-| paint_fugitive_rust | `block/paint_fugitive_rust.png` | 16x16 | yes | placeholder | pitted rust brown metal plates, a hull paint |  |
-| paint_ark_white | `block/paint_ark_white.png` | 16x16 | yes | placeholder | clean pale panels with thin seams, a hull paint |  |
-| paint_mind_black | `block/paint_mind_black.png` | 16x16 | yes | placeholder | near black casing with thin blue lines, a hull paint |  |
-| paint_hazard_stripes | `block/paint_hazard_stripes.png` | 16x16 | yes | placeholder | diagonal yellow and black hazard stripes, a hull paint |  |
-| cargo_railgun | `block/cargo_railgun.png` | 16x16 | yes | placeholder | blue-grey steel housing with two long copper rails and a square muzzle |  |
-| railgun_catcher | `block/railgun_catcher.png` | 16x16 | yes | placeholder | amber-grey steel housing with a wide padded square throat |  |
-| probe_capsule | `block/probe_capsule.png` | 16x16 | yes | placeholder | scorched pale metal plating of a landing pod |  |
-| probe_launcher | `block/probe_launcher.png` | 16x16 | yes | placeholder | dark steel housing with a round barrel mouth at the centre |  |
-| relic_hull | `block/relic_hull.png` | 16x16 | yes | placeholder | pitted grey ship hull plate, old rivets, scorched and streaked with rust, plain |  |
-| relic_seat | `block/relic_seat.png` | 16x16 | yes | placeholder | worn brown seat cushion, cracked, with a grey metal frame |  |
-| relic_casing | `block/relic_casing.png` | 16x16 | yes | placeholder | smooth black machine casing with thin dim blue lines |  |
-| relic_array | `block/relic_array.png` | 16x16 | yes | placeholder | dark grid of small dead sensor lenses, faint teal |  |
-| engine_assembly | `block/engine_assembly.png` | 16x16 | yes | placeholder | heavy grey engine housing with a scorched copper turbine ring in the middle | Placeholder drawn by script until RD art (heavy-part-blocks). |
-| reactor_housing | `block/reactor_housing.png` | 16x16 | yes | placeholder | thick dark green reactor casing with a dim glowing core slot, warning stripes | Placeholder drawn by script until RD art (heavy-part-blocks). |
-| cargo_crane | `block/cargo_crane.png` | 16x16 | yes | placeholder | yellow steel crane lattice with diagonal struts, heavy and dented | Placeholder drawn by script until RD art (heavy-part-blocks). |
-| relic_smashed_instruments | `block/relic_smashed_instruments.png` | 16x16 | yes | placeholder | a console of cracked dials and dead screens, glass scattered |  |
-| relic_pod_cradle | `block/relic_pod_cradle.png` | 16x16 | yes | placeholder | an empty escape-pod cradle: clamps open, a dark round socket |  |
-| relic_cargo_rack | `block/relic_cargo_rack.png` | 16x16 | yes | placeholder | a metal cargo rack, a few crates strapped, most shelves bare |  |
-| relic_crossed_chart | `block/relic_crossed_chart.png` | 16x16 | yes | placeholder | a pale star chart on a panel, worlds circled and crossed out in red |  |
-| wreck_nav_light | `block/wreck_nav_light.png` | 16x16 | yes | placeholder | a green nav lens in a scorched housing, blinking: two frames, dim and lit |  |
-| wreck_emergency_light | `block/wreck_emergency_light.png` | 16x16 | yes | placeholder | a red emergency lens behind a cracked grille, glowing steady |  |
-| wreck_sparks | `block/wreck_sparks.png` | 16x16 | yes | placeholder | a torn panel with burnt cables, a few bright yellow sparks |  |
-| wreck_door | `block/wreck_door.png` | 16x16 | no | placeholder | a sealed door from outside: scorched hull plate in two halves with a dark seam between them, a dead red lamp across the seam (a placeholder: relic_hull with the seam and lamp drawn on) |  |
-| wreck_door_inside | `block/wreck_door_inside.png` | 16x16 | no | placeholder | the same door from inside: the seam, and a worn brass pull bar on each half (a placeholder: relic_hull with them drawn on) |  |
-| relic_locker | `block/relic_locker.png` | 16x16 | yes | placeholder | rust orange metal locker door with a heavy latch |  |
-| relic_core | `block/relic_core.png` | 16x16 | yes | placeholder | dark housing with a faintly glowing cyan crystal core in the middle |  |
-| monolith_stone | `block/monolith_stone.png` | 16x16 | yes | placeholder | smooth black stone with a faint vertical grain, plain, the body of a tall monolith |  |
-| data_monolith | `block/data_monolith.png` | 16x16 | no | placeholder | smooth black glassy stone with faint carved lines of data running up it |  |
-| data_monolith_lit | `block/data_monolith_lit.png` | 16x16 | no | placeholder | the same black stone with its carved lines glowing soft violet |  |
+| wired_conduit | `block/wired_conduit.png` | 16x16 | yes | made in code | dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit |  |
+| light_cover_frame | `block/light_cover_frame.png` | 16x16 | no | made in code | an open square frame of pale light alloy round a dark well, a thin cross brace and a small copper hub in the middle: a bare frame that waits for a cover |  |
+| cover_frame | `block/cover_frame.png` | 16x16 | no | made in code | the same open frame in the Hull Plate's steel |  |
+| armored_cover_frame | `block/armored_cover_frame.png` | 16x16 | no | made in code | the same open frame in the Armored Plate's dark steel |  |
+| storage_link_cable | `block/storage_link_cable.png` | 16x16 | yes | made in code | a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable |  |
+| storage_label | `block/storage_label.png` | 16x16 | no | made in code | a dark steel plate with a thin cyan rim and a darker square in the middle where the filter item is drawn: the face of the Storage Label |  |
+| storage_label_overflow | `block/storage_label_overflow.png` | 16x16 | no | made in code | the same dark steel plate with a brass rim: the face of a Storage Label marked as an overflow |  |
+| hull_battery | `block/hull_battery.png` | 16x16 | no | made in code | a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face |  |
+| jump_drive | `block/jump_drive.png` | 16x16 | no | made in code | a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face |  |
+| light_strip | `block/light_strip.png` | 16x16 | yes | made in code | a thin ship light panel, dark: steel plate with a dim band across the middle |  |
+| light_strip_on | `block/light_strip_on.png` | 16x16 | yes | made in code | the same light panel lit: the band glows pale cyan-white |  |
+| pylon_stone | `block/pylon_stone.png` | 16x16 | yes | made in code | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
+| shield_pylon | `block/shield_pylon.png` | 16x16 | no | made in code | pale grey stone with a shaft socket at its middle and a ring of cold blue metal |  |
+| paint_fugitive_rust | `block/paint_fugitive_rust.png` | 16x16 | yes | made in code | pitted rust brown metal plates, a hull paint |  |
+| paint_ark_white | `block/paint_ark_white.png` | 16x16 | yes | made in code | clean pale panels with thin seams, a hull paint |  |
+| paint_mind_black | `block/paint_mind_black.png` | 16x16 | yes | made in code | near black casing with thin blue lines, a hull paint |  |
+| paint_hazard_stripes | `block/paint_hazard_stripes.png` | 16x16 | yes | made in code | diagonal yellow and black hazard stripes, a hull paint |  |
+| cargo_railgun | `block/cargo_railgun.png` | 16x16 | yes | made in code | blue-grey steel housing with two long copper rails and a square muzzle |  |
+| railgun_catcher | `block/railgun_catcher.png` | 16x16 | yes | made in code | amber-grey steel housing with a wide padded square throat |  |
+| probe_capsule | `block/probe_capsule.png` | 16x16 | yes | made in code | scorched pale metal plating of a landing pod |  |
+| probe_launcher | `block/probe_launcher.png` | 16x16 | yes | made in code | dark steel housing with a round barrel mouth at the centre |  |
+| relic_hull | `block/relic_hull.png` | 16x16 | yes | made in code | pitted grey ship hull plate, old rivets, scorched and streaked with rust, plain |  |
+| relic_seat | `block/relic_seat.png` | 16x16 | yes | made in code | worn brown seat cushion, cracked, with a grey metal frame |  |
+| relic_casing | `block/relic_casing.png` | 16x16 | yes | made in code | smooth black machine casing with thin dim blue lines |  |
+| relic_array | `block/relic_array.png` | 16x16 | yes | made in code | dark grid of small dead sensor lenses, faint teal |  |
+| engine_assembly | `block/engine_assembly.png` | 16x16 | yes | made in code | heavy grey engine housing with a scorched copper turbine ring in the middle |  |
+| reactor_housing | `block/reactor_housing.png` | 16x16 | yes | made in code | thick dark green reactor casing with a dim glowing core slot, warning stripes |  |
+| cargo_crane | `block/cargo_crane.png` | 16x16 | yes | made in code | yellow steel crane lattice with diagonal struts, heavy and dented |  |
+| relic_smashed_instruments | `block/relic_smashed_instruments.png` | 16x16 | yes | made in code | a console of cracked dials and dead screens, glass scattered |  |
+| relic_pod_cradle | `block/relic_pod_cradle.png` | 16x16 | yes | made in code | an empty escape-pod cradle: clamps open, a dark round socket |  |
+| relic_cargo_rack | `block/relic_cargo_rack.png` | 16x16 | yes | made in code | a metal cargo rack, a few crates strapped, most shelves bare |  |
+| relic_crossed_chart | `block/relic_crossed_chart.png` | 16x16 | yes | made in code | a pale star chart on a panel, worlds circled and crossed out in red |  |
+| wreck_nav_light | `block/wreck_nav_light.png` | 16x16 | yes | made in code | a green nav lens in a scorched housing, blinking: two frames, dim and lit |  |
+| wreck_emergency_light | `block/wreck_emergency_light.png` | 16x16 | yes | made in code | a red emergency lens behind a cracked grille, glowing steady |  |
+| wreck_sparks | `block/wreck_sparks.png` | 16x16 | yes | made in code | a torn panel with burnt cables, a few bright yellow sparks |  |
+| wreck_door | `block/wreck_door.png` | 16x16 | no | made in code | a sealed door from outside: scorched hull plate in two halves with a dark seam between them, a dead red lamp across the seam |  |
+| wreck_door_inside | `block/wreck_door_inside.png` | 16x16 | no | made in code | the same door from inside: the seam, and a worn brass pull bar on each half |  |
+| relic_locker | `block/relic_locker.png` | 16x16 | yes | made in code | rust orange metal locker door with a heavy latch |  |
+| relic_core | `block/relic_core.png` | 16x16 | yes | made in code | dark housing with a faintly glowing cyan crystal core in the middle |  |
+| monolith_stone | `block/monolith_stone.png` | 16x16 | yes | made in code | smooth black stone with a faint vertical grain, plain, the body of a tall monolith |  |
+| data_monolith | `block/data_monolith.png` | 16x16 | no | made in code | smooth black glassy stone with faint carved lines of data running up it |  |
+| data_monolith_lit | `block/data_monolith_lit.png` | 16x16 | no | made in code | the same black stone with its carved lines glowing soft violet |  |
 | spinner_side | `block/spinner_side.png` | 16x16 | no | RD art (promoted) | machine side: brass casing with a spinning spool of black thread visible | Wants a real model: RD 3D blocky, Minecraft Java export. Leave the shaft hole on both ends; the spool could spin later (GeckoLib). |
 | spinner_end | `block/spinner_end.png` | 16x16 | no | RD art (promoted) | machine end face: brass casing with a shaft hole in the middle |  |
-| asteroid_coal_ore | `block/asteroid_coal_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded black coal lumps | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_copper_ore | `block/asteroid_copper_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded orange and green copper lumps | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_gold_ore | `block/asteroid_gold_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded bright gold nuggets | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_iron_ore | `block/asteroid_iron_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded pale tan iron ore lumps | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_lead_ore | `block/asteroid_lead_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded dull blue-grey lead nuggets | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_lithium_ore | `block/asteroid_lithium_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded pale pink-white lithium crystals | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_nickel_ore | `block/asteroid_nickel_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded pale yellow-green nickel grains | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_platinum_ore | `block/asteroid_platinum_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded bright silver-white platinum nuggets | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_quartz_ore | `block/asteroid_quartz_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded white quartz crystals | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_redstone_ore | `block/asteroid_redstone_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded glowing red redstone specks | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_void_alloy_ore | `block/asteroid_void_alloy_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded dark violet crystals with a faint glow | An ore inside asteroid rock: it tiles like the rock around it. |
-| asteroid_zinc_ore | `block/asteroid_zinc_ore.png` | 16x16 | yes | placeholder | dark grey asteroid rock with embedded pale blue-green zinc lumps | An ore inside asteroid rock: it tiles like the rock around it. |
-| rich_asteroid_silicate | `block/rich_asteroid_silicate.png` | 16x16 | yes | placeholder | sandy tan space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_silicate. |
-| rich_asteroid_ice | `block/rich_asteroid_ice.png` | 16x16 | yes | placeholder | pale cyan space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_ice. |
-| rich_asteroid_carbon | `block/rich_asteroid_carbon.png` | 16x16 | yes | placeholder | dark grey-violet space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_carbon. |
-| rich_asteroid_metallic | `block/rich_asteroid_metallic.png` | 16x16 | yes | placeholder | silver-grey space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_metallic. |
-| crystal_silicate | `block/crystal_silicate.png` | 16x16 | no | placeholder | a small cluster of glowing pale grey-white crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
-| crystal_ice | `block/crystal_ice.png` | 16x16 | no | placeholder | a small cluster of glowing icy blue crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
-| crystal_carbon | `block/crystal_carbon.png` | 16x16 | no | placeholder | a small cluster of glowing violet crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
-| crystal_metallic | `block/crystal_metallic.png` | 16x16 | no | placeholder | a small cluster of glowing amber orange crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
-| dense_core | `block/dense_core.png` | 16x16 | yes | placeholder | very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth | The heavy heart of a big asteroid; it glows a little. |
-| repair_bay | `block/repair_bay.png` | 16x16 | no | placeholder | repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light (a placeholder: the docking clamp face, tinted) |  |
-| repair_bay_frame | `block/repair_bay_frame.png` | 16x16 | no | placeholder | repair bay frame: orange-tinted open steel girder (a placeholder: the scaffold, tinted) |  |
-| asteroid_tug_face | `block/asteroid_tug_face.png` | 16x16 | no | placeholder | asteroid tug face: rust-tinted steel collar with heavy grapple jaws |  |
-| asteroid_tug_side | `block/asteroid_tug_side.png` | 16x16 | no | placeholder | rust-tinted steel casing with a hazard band |  |
-| asteroid_tug_back | `block/asteroid_tug_back.png` | 16x16 | no | placeholder | rust-tinted steel back plate with four bolts |  |
-| kinetic_drive_base_side | `block/kinetic_drive_base_side.png` | 16x16 | no | placeholder | andesite casing with a brass gear housing |  |
-| kinetic_drive_base_end | `block/kinetic_drive_base_end.png` | 16x16 | no | placeholder | andesite casing with a shaft hole in the middle |  |
-| launch_controller_front | `block/launch_controller_front.png` | 16x16 | no | placeholder | control panel with a small screen and a red launch button |  |
-| launch_controller_side | `block/launch_controller_side.png` | 16x16 | no | placeholder | steel casing with a cable conduit |  |
-| launch_controller_top | `block/launch_controller_top.png` | 16x16 | no | placeholder | steel top plate with vents |  |
-| magnetic_barrel_nozzle | `block/magnetic_barrel_nozzle.png` | 16x16 | no | placeholder | end of a magnetic launch barrel: copper rings around a dark bore |  |
-| payload_chamber | `block/payload_chamber.png` | 16x16 | no | placeholder | steel chamber casing with a hatch and copper coil bands |  |
-| solar_panel_top | `block/solar_panel_top.png` | 16x16 | no | placeholder | flat solar panel face: dark blue cells in a grey grid with a light frame |  |
-| solar_panel_side | `block/solar_panel_side.png` | 16x16 | no | placeholder | thin grey metal panel frame, half a block high |  |
-| solar_panel_bottom | `block/solar_panel_bottom.png` | 16x16 | no | placeholder | underside of a solar panel: plain grey plate |  |
-| swarm_dish_top | `block/swarm_dish_top.png` | 16x16 | no | placeholder | top of a swarm dish: a shallow silver receiving dish with a gold focus at its middle, catching beamed light |  |
-| swarm_dish_side | `block/swarm_dish_side.png` | 16x16 | no | placeholder | thin steel dish mount, half a block high, with a faint gold seam |  |
-| swarm_dish_bottom | `block/swarm_dish_bottom.png` | 16x16 | no | placeholder | underside of a swarm dish: plain steel plate with a ring of bolts |  |
-| station_core_side | `block/station_core_side.png` | 16x16 | no | placeholder | steel station core casing with a glowing cyan band and corner rivets |  |
-| station_core_top | `block/station_core_top.png` | 16x16 | no | placeholder | top of the station core: a round cyan-lit hub |  |
-| station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | placeholder | bottom of the station core: plain steel with a ring of bolts |  |
+| asteroid_coal_ore | `block/asteroid_coal_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded black coal lumps | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_copper_ore | `block/asteroid_copper_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded orange and green copper lumps | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_gold_ore | `block/asteroid_gold_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded bright gold nuggets | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_iron_ore | `block/asteroid_iron_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded pale tan iron ore lumps | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_lead_ore | `block/asteroid_lead_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded dull blue-grey lead nuggets | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_lithium_ore | `block/asteroid_lithium_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded pale pink-white lithium crystals | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_nickel_ore | `block/asteroid_nickel_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded pale yellow-green nickel grains | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_platinum_ore | `block/asteroid_platinum_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded bright silver-white platinum nuggets | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_quartz_ore | `block/asteroid_quartz_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded white quartz crystals | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_redstone_ore | `block/asteroid_redstone_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded glowing red redstone specks | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_void_alloy_ore | `block/asteroid_void_alloy_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded dark violet crystals with a faint glow | An ore inside asteroid rock: it tiles like the rock around it. |
+| asteroid_zinc_ore | `block/asteroid_zinc_ore.png` | 16x16 | yes | made in code | dark grey asteroid rock with embedded pale blue-green zinc lumps | An ore inside asteroid rock: it tiles like the rock around it. |
+| rich_asteroid_silicate | `block/rich_asteroid_silicate.png` | 16x16 | yes | made in code | sandy tan space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_silicate. |
+| rich_asteroid_ice | `block/rich_asteroid_ice.png` | 16x16 | yes | made in code | pale cyan space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_ice. |
+| rich_asteroid_carbon | `block/rich_asteroid_carbon.png` | 16x16 | yes | made in code | dark grey-violet space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_carbon. |
+| rich_asteroid_metallic | `block/rich_asteroid_metallic.png` | 16x16 | yes | made in code | silver-grey space rock packed with bright crystal clusters of the same colour | A rich vein: a denser, brighter cousin of asteroid_metallic. |
+| crystal_silicate | `block/crystal_silicate.png` | 16x16 | no | made in code | a small cluster of glowing pale grey-white crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
+| crystal_ice | `block/crystal_ice.png` | 16x16 | no | made in code | a small cluster of glowing icy blue crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
+| crystal_carbon | `block/crystal_carbon.png` | 16x16 | no | made in code | a small cluster of glowing violet crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
+| crystal_metallic | `block/crystal_metallic.png` | 16x16 | no | made in code | a small cluster of glowing amber orange crystal spikes on a clear background | Drawn as a cross (two crossed planes), like an amethyst cluster; the item uses the same texture flat. |
+| dense_core | `block/dense_core.png` | 16x16 | yes | made in code | very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth | The heavy heart of a big asteroid; it glows a little. |
+| repair_bay | `block/repair_bay.png` | 16x16 | no | made in code | repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light |  |
+| repair_bay_frame | `block/repair_bay_frame.png` | 16x16 | no | made in code | repair bay frame: orange-tinted open steel girder |  |
+| asteroid_tug_face | `block/asteroid_tug_face.png` | 16x16 | no | made in code | asteroid tug face: rust-tinted steel collar with heavy grapple jaws |  |
+| asteroid_tug_side | `block/asteroid_tug_side.png` | 16x16 | no | made in code | rust-tinted steel casing with a hazard band |  |
+| asteroid_tug_back | `block/asteroid_tug_back.png` | 16x16 | no | made in code | rust-tinted steel back plate with four bolts |  |
+| kinetic_drive_base_side | `block/kinetic_drive_base_side.png` | 16x16 | no | made in code | andesite casing with a brass gear housing |  |
+| kinetic_drive_base_end | `block/kinetic_drive_base_end.png` | 16x16 | no | made in code | andesite casing with a shaft hole in the middle |  |
+| launch_controller_front | `block/launch_controller_front.png` | 16x16 | no | made in code | control panel with a small screen and a red launch button |  |
+| launch_controller_side | `block/launch_controller_side.png` | 16x16 | no | made in code | steel casing with a cable conduit |  |
+| launch_controller_top | `block/launch_controller_top.png` | 16x16 | no | made in code | steel top plate with vents |  |
+| magnetic_barrel_nozzle | `block/magnetic_barrel_nozzle.png` | 16x16 | no | made in code | end of a magnetic launch barrel: copper rings around a dark bore |  |
+| payload_chamber | `block/payload_chamber.png` | 16x16 | no | made in code | steel chamber casing with a hatch and copper coil bands |  |
+| solar_panel_top | `block/solar_panel_top.png` | 16x16 | no | made in code | flat solar panel face: dark blue cells in a grey grid with a light frame |  |
+| solar_panel_side | `block/solar_panel_side.png` | 16x16 | no | made in code | thin grey metal panel frame, half a block high |  |
+| solar_panel_bottom | `block/solar_panel_bottom.png` | 16x16 | no | made in code | underside of a solar panel: plain grey plate |  |
+| swarm_dish_top | `block/swarm_dish_top.png` | 16x16 | no | made in code | top of a swarm dish: a shallow silver receiving dish with a gold focus at its middle, catching beamed light |  |
+| swarm_dish_side | `block/swarm_dish_side.png` | 16x16 | no | made in code | thin steel dish mount, half a block high, with a faint gold seam |  |
+| swarm_dish_bottom | `block/swarm_dish_bottom.png` | 16x16 | no | made in code | underside of a swarm dish: plain steel plate with a ring of bolts |  |
+| station_core_side | `block/station_core_side.png` | 16x16 | no | made in code | steel station core casing with a glowing cyan band and corner rivets |  |
+| station_core_top | `block/station_core_top.png` | 16x16 | no | made in code | top of the station core: a round cyan-lit hub |  |
+| station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | made in code | bottom of the station core: plain steel with a ring of bolts |  |
 | chemical_thruster | `block/chemical_thruster.png` | 64x64 | no | made in code (model kit) | the heavy ship engine: a square mount with a shaft socket in its back, a banded iron combustion chamber fed by two bent copper pipes, a deep stepped copper bell with an ember throat | Change the spec in tools/art/models/specs/block, not the picture. Nozzle +Y, back y 0; the bell ends at y 17 |
 | chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | cloud_siphon | `block/cloud_siphon.png` | 64x64 | no | made in code (model kit) | a dust vacuum: two wide copper horns on +X and -X, each a deep funnel from a bright lip down to a dark throat with a fan in it, on a ribbed andesite filter drum; a brass cyclone cap on top, a dust drawer below | Change the spec in tools/art/models/specs/block, not the picture. Shaft along Z through a copper bearing at both ends |
@@ -501,14 +501,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | tether_anchor_particle | `block/tether_anchor_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of tether_anchor | Change the spec in tools/art/models/specs/block, not the picture. |
 | uplink_seat | `block/uplink_seat.png` | 64x64 | no | made in code (model kit) | a link seat: a stout pedestal, a padded seat pan with a foot plate before it, a tall padded back, two arm rests, and over the pan a level head halo with copper windings and three thin cyan contacts, held from the back | Change the spec in tools/art/models/specs/block, not the picture. The front is open. Static |
 | uplink_seat_particle | `block/uplink_seat_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of uplink_seat | Change the spec in tools/art/models/specs/block, not the picture. |
-| helm_particle | `block/helm_particle.png` | 16x16 | no | placeholder | dark mossy green-grey speckled metal, plain | Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm). |
-| wear_crack_1 | `block/wear_crack_1.png` | 16x16 | no | placeholder | one short thin dark crack, nothing else drawn | Wear stage 1 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
-| wear_crack_2 | `block/wear_crack_2.png` | 16x16 | no | placeholder | a branching dark crack across the face, nothing else drawn | Wear stage 2 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
-| wear_crack_3 | `block/wear_crack_3.png` | 16x16 | no | placeholder | many dark cracks spread over the whole face, about to break, nothing else drawn | Wear stage 3 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
-| ashen_slag | `block/ashen_slag.png` | 16x16 | yes | placeholder | grey-black ashen slag ground with cinders | The whole ruined Earth surface: it must tile without visible seams. The Spire turns it into soil. |
-| portal_frame | `block/portal_frame.png` | 16x16 | no | placeholder | brass and andesite portal frame block with a pale-blue inlay | Built into a flat rectangle (up to 32 x 32 inside) around the Atmospheric Portal. |
-| atmospheric_portal | `block/atmospheric_portal.png` | 16x16 | no | placeholder | swirling pale-blue atmosphere, translucent | The portal pane: drawn translucent on a thin plate. Still static; an animated strip (like the Nether portal) can come later. |
-| terraforming_spire | `block/terraforming_spire.png` | 16x16 | no | placeholder | terraforming machine face: green-lit brass column with a glowing emitter | The single-block Spire of the Act III slice; the multiblock with its 3D model is a future row. |
+| helm_particle | `block/helm_particle.png` | 16x16 | no | made in code | dark mossy green-grey speckled metal, plain | Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm). |
+| wear_crack_1 | `block/wear_crack_1.png` | 16x16 | no | made in code | one short thin dark crack, nothing else drawn | Wear stage 1 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
+| wear_crack_2 | `block/wear_crack_2.png` | 16x16 | no | made in code | a branching dark crack across the face, nothing else drawn | Wear stage 2 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
+| wear_crack_3 | `block/wear_crack_3.png` | 16x16 | no | made in code | many dark cracks spread over the whole face, about to break, nothing else drawn | Wear stage 3 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
+| ashen_slag | `block/ashen_slag.png` | 16x16 | yes | made in code | grey-black ashen slag ground with cinders | The whole ruined Earth surface: it must tile without visible seams. The Spire turns it into soil. |
+| portal_frame | `block/portal_frame.png` | 16x16 | no | made in code | brass and andesite portal frame block with a pale-blue inlay | Built into a flat rectangle (up to 32 x 32 inside) around the Atmospheric Portal. |
+| atmospheric_portal | `block/atmospheric_portal.png` | 16x16 | no | made in code | swirling pale-blue atmosphere, translucent | The portal pane: drawn translucent on a thin plate. Still static; an animated strip (like the Nether portal) can come later. |
+| terraforming_spire | `block/terraforming_spire.png` | 16x16 | no | made in code | terraforming machine face: green-lit brass column with a glowing emitter | The single-block Spire of the Act III slice; the multiblock with its 3D model is a future row. |
 
 ### HUD & GUI (18)
 

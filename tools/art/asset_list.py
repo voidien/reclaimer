@@ -26,6 +26,11 @@ OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sp
 # Takes of an RD run drawn again in our own colours by tools/art/plates/make_plates.py: run it, never edit or promote over them.
 from plates.make_plates import INLAID, PLATES
 PLATE_ART = {'block/%s.png' % name for name in [*PLATES, *INLAID, *(name + '_sheet' for name in PLATES)]}
+# Drawn in code, with no art run behind it: change the script, never the picture.
+sys.path.insert(0, os.path.join('tools', 'art', 'faces'))
+from make_faces import FACES  # noqa: E402
+from plates.make_plates import drawn, icons  # noqa: E402
+CODE_ART = {'block/%s.png' % name for name in (*FACES, *drawn())} | {'item/%s.png' % name for name in icons()}
 
 def full(rel):
     """A row's file: under textures/, unless the row gives a path from the repo root (the mod logo)."""
@@ -41,6 +46,8 @@ def size_of(rel):
 def status(rel):
     if rel in PLATE_ART:
         return 'RD art (plate script)'
+    if rel in CODE_ART:
+        return 'made in code'
     if rel in promoted:
         return 'RD art (promoted)'
     if rel in drop:
@@ -59,6 +66,8 @@ BLOCK_FACE = ('16x16 Minecraft block face texture, pixel art, Create mod style, 
 rows = []
 
 def add(group, asset, rel, size, tile, method, prompt, notes='', phase='now', model=''):
+    if rel in CODE_ART:  # what the note says of the placeholder it replaced
+        notes = re.sub(r'Placeholder(?:[^.]|\.(?=\S))*\.\s*', '', notes).strip()
     rows.append(dict(group=group, asset=asset, file=full(rel) if rel else '', size=size,
                      tileable=tile, method=method, status=status(rel) if rel else 'missing (future)',
                      phase=phase, model=model, prompt=prompt, notes=notes))
@@ -382,15 +391,15 @@ block('hull_lamp', 'block/hull_lamp.png', 'a ship lamp, dark: steel frame with b
 block('hull_lamp_on', 'block/hull_lamp_on.png', 'the same ship lamp lit: the panel glows pale cyan-white', tile='yes')
 block('wired_hull_plate', 'block/wired_hull_plate.png', 'the Hull Plate with a glowing cyan cable in a channel across the middle', tile='yes')
 block('wired_hull_plate_end', 'block/wired_hull_plate_end.png', 'the Hull Plate with a round copper socket in the middle: the top and foot of the wired plate', tile='yes')
-block('wired_conduit', 'block/wired_conduit.png', 'dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on)', tile='yes')
+block('wired_conduit', 'block/wired_conduit.png', 'dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit', tile='yes')
 block('light_cover_frame', 'block/light_cover_frame.png', 'an open square frame of pale light alloy round a dark well, a thin cross brace and a small copper hub in the middle: a bare frame that waits for a cover', tile='no')
 block('cover_frame', 'block/cover_frame.png', 'the same open frame in the Hull Plate\'s steel', tile='no')
 block('armored_cover_frame', 'block/armored_cover_frame.png', 'the same open frame in the Armored Plate\'s dark steel', tile='no')
-block('storage_link_cable', 'block/storage_link_cable.png', 'a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable (a placeholder drawn by hand with PIL)', tile='yes')
-block('storage_label', 'block/storage_label.png', 'a dark steel plate with a thin cyan rim and a darker square in the middle where the filter item is drawn: the face of the Storage Label (a placeholder drawn by hand with PIL)', tile='no')
-block('storage_label_overflow', 'block/storage_label_overflow.png', 'the same dark steel plate with a brass rim: the face of a Storage Label marked as an overflow (a placeholder drawn by hand with PIL)', tile='no')
-block('hull_battery', 'block/hull_battery.png', 'a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face (a placeholder: dark_hull_plating with the cells drawn on)', tile='no')
-block('jump_drive', 'block/jump_drive.png', 'a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face (a placeholder: dark_hull_plating with the ring drawn on)', tile='no')
+block('storage_link_cable', 'block/storage_link_cable.png', 'a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable', tile='yes')
+block('storage_label', 'block/storage_label.png', 'a dark steel plate with a thin cyan rim and a darker square in the middle where the filter item is drawn: the face of the Storage Label', tile='no')
+block('storage_label_overflow', 'block/storage_label_overflow.png', 'the same dark steel plate with a brass rim: the face of a Storage Label marked as an overflow', tile='no')
+block('hull_battery', 'block/hull_battery.png', 'a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face', tile='no')
+block('jump_drive', 'block/jump_drive.png', 'a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face', tile='no')
 block('light_strip', 'block/light_strip.png', 'a thin ship light panel, dark: steel plate with a dim band across the middle', tile='yes')
 block('light_strip_on', 'block/light_strip_on.png', 'the same light panel lit: the band glows pale cyan-white', tile='yes')
 block('pylon_stone', 'block/pylon_stone.png', 'pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon')
@@ -420,8 +429,8 @@ block('relic_crossed_chart', 'block/relic_crossed_chart.png', 'a pale star chart
 block('wreck_nav_light', 'block/wreck_nav_light.png', 'a green nav lens in a scorched housing, blinking: two frames, dim and lit')
 block('wreck_emergency_light', 'block/wreck_emergency_light.png', 'a red emergency lens behind a cracked grille, glowing steady')
 block('wreck_sparks', 'block/wreck_sparks.png', 'a torn panel with burnt cables, a few bright yellow sparks')
-block('wreck_door', 'block/wreck_door.png', 'a sealed door from outside: scorched hull plate in two halves with a dark seam between them, a dead red lamp across the seam (a placeholder: relic_hull with the seam and lamp drawn on)', tile='no')
-block('wreck_door_inside', 'block/wreck_door_inside.png', 'the same door from inside: the seam, and a worn brass pull bar on each half (a placeholder: relic_hull with them drawn on)', tile='no')
+block('wreck_door', 'block/wreck_door.png', 'a sealed door from outside: scorched hull plate in two halves with a dark seam between them, a dead red lamp across the seam', tile='no')
+block('wreck_door_inside', 'block/wreck_door_inside.png', 'the same door from inside: the seam, and a worn brass pull bar on each half', tile='no')
 block('relic_locker', 'block/relic_locker.png', 'rust orange metal locker door with a heavy latch')
 block('relic_core', 'block/relic_core.png', 'dark housing with a faintly glowing cyan crystal core in the middle')
 block('monolith_stone', 'block/monolith_stone.png', 'smooth black stone with a faint vertical grain, plain, the body of a tall monolith')
@@ -448,8 +457,8 @@ for k, d in (('silicate', 'pale grey-white'), ('ice', 'icy blue'), ('carbon', 'v
 block('dense_core', 'block/dense_core.png', 'very dark violet-black compressed rock with a faint glowing violet seam, heavy and smooth',
       notes='The heavy heart of a big asteroid; it glows a little.')
 faces = [
-    ('repair_bay', 'repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light (a placeholder: the docking clamp face, tinted)'),
-    ('repair_bay_frame', 'repair bay frame: orange-tinted open steel girder (a placeholder: the scaffold, tinted)'),
+    ('repair_bay', 'repair bay controller: orange-tinted steel panel with a wrench emblem and a small status light'),
+    ('repair_bay_frame', 'repair bay frame: orange-tinted open steel girder'),
     ('asteroid_tug_face', 'asteroid tug face: rust-tinted steel collar with heavy grapple jaws'),
     ('asteroid_tug_side', 'rust-tinted steel casing with a hazard band'),
     ('asteroid_tug_back', 'rust-tinted steel back plate with four bolts'),
@@ -789,7 +798,7 @@ for g in order:
     rs = [r['status'] for r in rows if r['group'] == g]
     counts.append('| %s | %d | %d | %d | %d | %d | %d | %d |' % (
         g, len(rs), rs.count('placeholder'), sum('missing' in st for st in rs), sum(st.startswith('art drop') for st in rs),
-        sum(st.startswith('RD art') for st in rs), rs.count('owner art'), rs.count('made in code (model kit)')))
+        sum(st.startswith('RD art') for st in rs), rs.count('owner art'), sum(st.startswith('made in code') for st in rs)))
 open('docs/art/ASSETS.md', 'w').write(header + '\n' + '\n'.join(counts) + '\n\n' + '\n'.join(out) + '\n')
 from collections import Counter
 print(len(rows), Counter(r['status'] for r in rows))
