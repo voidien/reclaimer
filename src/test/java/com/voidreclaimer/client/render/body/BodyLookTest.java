@@ -239,4 +239,27 @@ class BodyLookTest {
         assertEquals(java.util.List.of("walk", "idle"), BodyLook.fallbacks(BodyLook.Pose.WALK));
         assertEquals(java.util.List.of("module_work", "run", "walk", "idle"), BodyLook.layerKeys(true, BodyLook.Pose.RUN));
     }
+
+    /** A body in a seat sits, whatever its ship does and with its power down too, where its model can; the others show what they did before. */
+    @Test
+    void aBodyInASeatSitsWhereItsModelCan() {
+        for (BodyLook.Pose pose : BodyLook.Pose.values()) {
+            java.util.List<String> keys = BodyLook.mainKeys(false, true, true, pose, 0);
+            assertEquals("seated", keys.get(0), pose + " in a seat");
+            assertEquals(BodyLook.fallbacks(pose), keys.subList(1, keys.size()), pose + " in a seat, on a model that can't sit");
+            assertEquals(BodyLook.fallbacks(pose), BodyLook.mainKeys(false, true, false, pose, 0), pose + " out of a seat");
+        }
+        assertEquals(java.util.List.of("seated", "idle_long", "idle"), BodyLook.mainKeys(false, true, true, BodyLook.Pose.IDLE, BodyLook.IDLE_VARIANT_TICKS));
+        assertEquals("seated", BodyLook.mainKeys(true, true, true, BodyLook.Pose.IDLE, 0).get(0), "the arm swings as a layer over the seat");
+        assertEquals(java.util.List.of("module_work", "seated", "idle"), BodyLook.mainKeys(true, false, true, BodyLook.Pose.IDLE, 0), "a swing with no layer shows");
+        assertEquals(java.util.List.of("low_power", "idle"), BodyLook.mainKeys(true, false, false, BodyLook.Pose.LOW_POWER, 0), "no swing with no power");
+    }
+
+    /** The body left in an Uplink Seat has its feet on the seat's block: only one with a seated move is drawn down in it. */
+    @Test
+    void onlyABodyThatCanSitIsDrawnDownInAnUplinkSeat() {
+        assertEquals(1.0, BodyLook.seatDrop(true, true));
+        assertEquals(0.0, BodyLook.seatDrop(true, false), "a Drone stays on the seat, not in it");
+        assertEquals(0.0, BodyLook.seatDrop(false, true), "a Helm's rider is down in the chair already");
+    }
 }

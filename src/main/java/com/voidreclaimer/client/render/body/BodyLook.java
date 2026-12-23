@@ -126,6 +126,20 @@ public final class BodyLook {
         return idleTicks >= IDLE_VARIANT_TICKS && (idleTicks / IDLE_VARIANT_TICKS) % 2 == 1;
     }
 
+    /**
+     * Pose key of a body in a seat (an Uplink Seat's, a Helm's, Create's), played whatever the seat's ship does; a rig with no such animation
+     * goes on showing how it moves.
+     */
+    public static final String SEATED = "seated";
+
+    /**
+     * How far down a sitting body is drawn, in blocks. An Uplink Seat's sitter ({@code onSeatTop}) has its feet on the seat's block, where a body
+     * that can't sit stands; one that can sits in it, from the floor of the seat's block, as it does in a Helm's chair, whose rider is there already.
+     */
+    public static double seatDrop(boolean onSeatTop, boolean canSit) {
+        return onSeatTop && canSit ? 1.0 : 0.0;
+    }
+
     /** Pose key of the tool animation, played while the player swings. */
     public static final String MODULE_WORK = "module_work";
 
@@ -145,6 +159,25 @@ public final class BodyLook {
         if (pose != Pose.IDLE) {
             keys.add(Pose.IDLE.animation());
         }
+        return keys;
+    }
+
+    /**
+     * The pose keys the main animation looks for, in order: the tool animation while swinging (not in low power, nor when a layer of the rig
+     * swings for it), the seat, the idle variant once its turn has come, then the pose and its fallbacks.
+     */
+    public static List<String> mainKeys(boolean swinging, boolean swingIsALayer, boolean seated, Pose pose, long idleTicks) {
+        List<String> keys = new ArrayList<>();
+        if (swinging && pose != Pose.LOW_POWER && !swingIsALayer) {
+            keys.add(MODULE_WORK);
+        }
+        if (seated) {
+            keys.add(SEATED);
+        }
+        if (pose == Pose.IDLE && idleVariant(idleTicks)) {
+            keys.add(IDLE_LONG);
+        }
+        keys.addAll(fallbacks(pose));
         return keys;
     }
 
