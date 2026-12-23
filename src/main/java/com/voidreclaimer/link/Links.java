@@ -1666,6 +1666,36 @@ public final class Links {
         }
     }
 
+    /**
+     * Where {@code player}'s body stands in the world: for one a ship holds, its feet there by the ship's pose now. Its own place is put
+     * right once a tick, after the ships move, so in between it can be a tick of the deck's travel behind, and a body left there would be too.
+     */
+    static Vec3 standsAt(ServerPlayer player) {
+        com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(player);
+        dev.ryanhcode.sable.sublevel.SubLevel ship = hold == null || com.voidreclaimer.space.hold.Holds.isWorld(hold.ship) ? null
+                : com.voidreclaimer.space.hold.Holds.ship(player.level(), hold.ship);
+        return ship == null ? player.position() : ship.logicalPose().transformPosition(hold.feet);
+    }
+
+    /**
+     * A body left where a ship will hold it (a climb out of it, an undock): it goes on with the ship ({@link #movesWithItsShip}), held on that
+     * face at once, where the hold rule would hold it a tick later and a tick of the deck's travel behind; where nothing holds it there it is
+     * set down clear of the hull ({@code Holds.standOn}). An addon's hold listener that throws counts as one that refuses: logged, and the
+     * body is left free there.
+     */
+    static void standAsItWas(BodyHost host, @Nullable HeldOn on) {
+        movesWithItsShip(host, on);
+        dev.ryanhcode.sable.sublevel.SubLevel ship = on == null ? null : com.voidreclaimer.space.hold.Holds.ship(host.level(), on.ship());
+        if (ship == null) {
+            return;
+        }
+        try {
+            com.voidreclaimer.space.hold.Holds.standOn(host, ship, on.up());
+        } catch (RuntimeException e) {
+            LOGGER.error("A hold listener threw as the body {} was left standing on the ship {}", host.getUUID(), on.ship(), e);
+        }
+    }
+
     static void standOnItsShip(ServerPlayer player, @Nullable HeldOn heldOn) {
         if (heldOn == null) {
             return;
