@@ -1031,6 +1031,7 @@
   "hud.void_reclaimer.docking.refused_misaligned": "TURNED AWAY: LINE UP",
   "hud.void_reclaimer.docking.station": "DOCK %s: %s b",
   "hud.void_reclaimer.docking.unpowered": "CLAMP NEEDS REDSTONE",
+  "hud.void_reclaimer.drift_seconds": "%s s",
   "hud.void_reclaimer.falling": "FALLING: DAMPENER OFF",
   "hud.void_reclaimer.falling.short": "FALLING: DMP OFF",
   "hud.void_reclaimer.falling_engage": "FALLING: %s FOR THRUSTERS",

@@ -3,8 +3,7 @@
 - With a HUD Link Mk II fitted, the prograde ring shows where the body drifts and the crossed ring, straight opposite, the way to thrust to stop (`client/hud/DriftLayer`, layer `void_reclaimer:drift`). They are measured against what the speed line is measured against: the vessel that frames the body, else the world. Hidden while seated, standing or held, and under 0.1 blocks a second. "Drift marks" on the HUD screen turns them off.
 - Client only: no saves, networking or gameplay. The plan for the rest: `docs/design/ui.md`, "HUD Link Mk II: navigation".
 - Tests: `DriftLayerTest` (4), and the gate and piece lists in `HudGateTest` and `HudPiecesTest`.
-- Seen to fail: FAULTS_LINE
-- The comment of `hud.hiddenLayers` was at its tooltip's cap, so it lost a few words.
+- Seen to fail: 3 of 3 faults (both marks the same way; the vessel's speed left in; shown without a Link that draws AR).
 - Client look: seen on 2026-12-23, a Drone at 7.5 and 4.2 b/s: none with the Mk I; with the Mk II the ring stands on the crosshair when it drifts ahead and at the screen's edge when it goes sideways, the crossed ring always opposite, in first and third person.
 - Known issues: none.
 
