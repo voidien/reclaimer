@@ -155,7 +155,8 @@ public final class ShipFrame {
      * As {@link #tick(Player)}. {@code own}: this side holds the body's speed (a player's client), so a pilot who got up since the last tick
      * is given the vessel's speed where they stand. Vanilla sets a rider's speed to nothing each tick, so a pilot getting up from a ship under
      * way stood still in the world and the hull ran into them and pushed them out; with the dampener off nothing ever brought them back.
-     * The server keeps no speed for a player, and one set there would lie stale until something read it.
+     * The server keeps no speed for a player, and one set there would lie stale until something read it. Only a body that flies or drifts is
+     * given it: one that walks (a deck over ruined Earth) is carried by Sable at the deck's speed already, and would go at twice it.
      */
     public static void tick(Player player, boolean own) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
@@ -165,10 +166,41 @@ public final class ShipFrame {
         SubLevel at = player.isPassenger() ? Aboard.shipOf(player) : null;
         frame.seatedOn = at == null ? null : at.getUniqueId();
         frame.upLeft = nextCoast(frame.upLeft);
-        if (own && leftSeat(seat, player.isPassenger(), com.voidreclaimer.space.hold.Holds.isHeld(player), frame.carried != null, frame.ship)) {
-            player.setDeltaMovement(frame.speed);
-            frame.upLeft = UP_TICKS;
+        if (leftSeat(seat, player.isPassenger(), com.voidreclaimer.space.hold.Holds.isHeld(player), frame.carried != null, frame.ship)) {
+            if (own) {
+                offChair(player, frame.held(player.level()));
+            }
+            // Thrusters off in zero-G it drifts on at that speed; both sides mark it, as for a body let go by a frame.
+            if (com.voidreclaimer.space.hold.Drift.leaveSeat(player, frame.speed)) {
+                frame.upLeft = own ? UP_TICKS : 0;
+            } else if (own && ThrusterFlight.isActive(player)) {
+                player.setDeltaMovement(frame.speed);
+                frame.upLeft = UP_TICKS;
+            }
         }
+    }
+
+    /**
+     * Puts a pilot who got up where the server set them, on the chair's base ({@link com.voidreclaimer.ship.HelmSeat#offChair}): a client only
+     * hears that the seat is gone and leaves its player at the seat's own spot, inside the base, and the hull then shoves them out of it.
+     */
+    private static void offChair(Player player, @Nullable SubLevel ship) {
+        if (ship == null) {
+            return;
+        }
+        Vec3 feet = ship.logicalPose().transformPositionInverse(player.position());
+        Vec3 clear = com.voidreclaimer.ship.HelmSeat.offChair(player.level(), feet, player);
+        if (clear != feet) {
+            player.setPos(ship.logicalPose().transformPosition(clear));
+        }
+    }
+
+    /**
+     * Whether {@code player}, who no longer sits, sat aboard {@code vessel} when this last ran: a hold that starts on a client in the same tick
+     * as it hears the seat is gone finds the speed vanilla zeroed, and would take it for one of the whole ship's speed backwards.
+     */
+    public static boolean justUp(Player player, UUID vessel) {
+        return !player.isPassenger() && vessel.equals(player.getData(ModAttachments.SHIP_FRAME).seatedOn);
     }
 
     /**
@@ -437,7 +469,7 @@ public final class ShipFrame {
      */
     public static void serverMoved(Player player, boolean relativeX, boolean relativeY, boolean relativeZ) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
-        if (frame.carried == null && !settling(frame.coastLeft) && !settling(frame.upLeft)) {
+        if (frame.carried == null && !settling(frame.coastLeft) && !keepsAfterSeat(player, frame)) {
             return;
         }
         // Only a teleport that leaves the body in the frame keeps its speed: one away from it (an admin /tp, a debug scene's, chorus fruit)
@@ -448,6 +480,11 @@ public final class ShipFrame {
         if (off <= Config.SHIP_FRAME_RANGE.get()) {
             player.setDeltaMovement(keptInFrame(player.getDeltaMovement(), frame.speed, relativeX, relativeY, relativeZ));
         }
+    }
+
+    /** Whether {@code player} got up from a seat moments ago and still goes by its own speed in the world: not held, seated again or walking. */
+    private static boolean keepsAfterSeat(Player player, ShipFrame frame) {
+        return settling(frame.upLeft) && (ThrusterFlight.isActive(player) || com.voidreclaimer.space.hold.Drift.isDrifting(player));
     }
 
     /**

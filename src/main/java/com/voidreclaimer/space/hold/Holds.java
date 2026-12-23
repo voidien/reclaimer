@@ -481,7 +481,9 @@ public final class Holds {
                 hold.pull = payload.pull();
                 hold.exactUp = HoldRule.unitOr(payload.exactUp(), hold.up);
                 hold.feet = pose.transformPositionInverse(entity.position());
-                hold.velocity = relativeSpeed(entity, hold.ship, pose);
+                // One who got up from a seat aboard since the last tick is at rest on the deck: vanilla zeroed its speed in the world.
+                hold.velocity = entity instanceof net.minecraft.world.entity.player.Player up && com.voidreclaimer.flight.ShipFrame.justUp(up, hold.ship) ? Vec3.ZERO
+                        : relativeSpeed(entity, hold.ship, pose);
                 hold.grounded = payload.grounded();
                 CrewLook.hear(hold, payload.lookFrom(), riding);
                 return;
