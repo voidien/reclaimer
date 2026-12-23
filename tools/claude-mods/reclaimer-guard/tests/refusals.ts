@@ -118,6 +118,48 @@ export const refusals: Refusal[] = [
   "deny": "primary checkout"
  },
  {
+  "id": "verify-tools-with-all",
+  "world": {
+   "isLockHeld": true
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cd /home/void/Projects/reclaimer-w3 && tools/verify.sh tools all"
+  },
+  "deny": "another heavy job is running"
+ },
+ {
+  "id": "verify-tools-then-all",
+  "world": {
+   "isLockHeld": true
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cd /home/void/Projects/reclaimer-w3 && tools/verify.sh tools; tools/verify.sh all"
+  },
+  "deny": "another heavy job is running"
+ },
+ {
+  "id": "verify-mode-unknown",
+  "world": {
+   "isLockHeld": true
+  },
+  "call": {
+   "tool": "Bash",
+   "command": "cd /home/void/Projects/reclaimer-w3 && tools/verify.sh $MODE"
+  },
+  "deny": "another heavy job is running"
+ },
+ {
+  "id": "verify-tools-in-the-primary",
+  "world": {},
+  "call": {
+   "tool": "Bash",
+   "command": "tools/verify.sh tools"
+  },
+  "deny": "primary checkout"
+ },
+ {
   "id": "heavy-job-outside-the-lock",
   "world": {
    "procs": "4242 /usr/lib/jvm/java-21-temurin/bin/java -Xmx64m -cp gradle-wrapper.jar org.gradle.wrapper.GradleWrapperMain build\n",
