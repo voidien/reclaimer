@@ -7,6 +7,8 @@
 #   tools/client-test/quick.sh swap            compile, then replace the changed classes in the running game
 #   tools/client-test/quick.sh shot NAME       screenshot to build/client-shots/NAME.png
 #   tools/client-test/quick.sh cmd "/command"  run a command or say something, with any screen open, and print what came back in chat
+#   tools/client-test/quick.sh leftovers [RADIUS] [list]   say which parked bodies and wrecks of earlier looks stand near the player (48 blocks), then remove
+#                                              them for good (`list`: only say); only in the test world vrtest, refused in any other world and on a server
 #   tools/client-test/quick.sh framecost [N] [OUT]  /vrclient framecost N (300), wait for its table, print the whole frame, the drawing, ours and the
 #                                              costliest paths, and copy the table to OUT if given
 #   tools/client-test/quick.sh tickcost [N] [OUT]   /void_reclaimer debug tickcost N (100), wait for its report, print the whole tick, the costliest
@@ -54,6 +56,8 @@ STAMP=build/client-test.stamp
 SHOTS=build/client-shots
 # The log's size when `cmd` last sent (quick-wait-since): `wait chat --since-cmd` counts from it. `start` empties the log and removes it.
 CMD_MARK=build/client-test.cmd-mark
+# The running game's process id and the world (or server) `start` opened it in: what `leftovers` goes by.
+WORLD_MARK=build/client-test.world
 OWN_DISPLAY=${DISPLAY:-:0}
 export DISPLAY=:99
 XT="python3 -I $ROOT/tools/client-test/xt.py"
@@ -65,6 +69,16 @@ send() {
     for _ in $(seq 1 50); do [ -e run/debug/commands.txt ] || return 0; sleep 0.1; done
     echo "the game took no command: is it running, and in a world?" >&2
     return 1
+}
+# ask COMMAND: sends it and prints what it said, if anything: `data get`, a debug readout or an error comes back as the answer.
+ask() {
+    local mark
+    mark=$(stat -c %s "$LOG")
+    echo "$mark" > "$CMD_MARK"
+    send "$1" || return 1
+    case "$1" in "/void_reclaimer scene "*) await_scene "$mark" ;; esac
+    sleep 0.6
+    tail -c +"$((mark + 1))" "$LOG" | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //' || true
 }
 # `scene` moves the player first and builds once the chunks round the scene are loaded, a few seconds from far away (idea t1122d-scene-arrive-first):
 # wait, for at most ten seconds, for the chat line that says it is built (or built anyway) after the log size $1.
@@ -250,14 +264,14 @@ start)
     pgrep -f "Xvfb :99" >/dev/null || { Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 1; }
     mkdir -p build "$SHOTS"
     : > "$LOG"
-    rm -f "$CMD_MARK"
+    rm -f "$CMD_MARK" "$WORLD_MARK"
     JOIN_FROM=0; [ -z "${VR_JOIN_LOG:-}" ] || JOIN_FROM=$(wc -l < "$VR_JOIN_LOG" 2>/dev/null || echo 0)
     ./gradlew classes -q || exit 1
     hashes > "$STAMP"
     SECONDS=0
     if [ -n "${VR_JOIN:-}" ]; then play=(-PjoinServer="$VR_JOIN"); else play=(-PquickPlay="$world"); fi
     nohup ./gradlew runClient "${play[@]}" -PclientSize=1280x720 -PhotSwap ${VR_NO_SODIUM:+-PnoSodium} ${VR_GPU:+-PvglGpu} ${VR_RECORD:+-PplaytestRecord} ${VR_HOLDACK:+-PholdAck=$VR_HOLDACK} -PlanOffline >> "$LOG" 2>&1 &
-    wait_world && echo "in the world after ${SECONDS}s" && respawn_if_dead
+    wait_world && { echo "$(pid) ${VR_JOIN:+the server }${VR_JOIN:-$world}" > "$WORLD_MARK"; echo "in the world after ${SECONDS}s"; respawn_if_dead; }
     ;;
 window)
     world=${2:-vrtest}
@@ -322,13 +336,39 @@ crop)
     $(command -v magick || echo convert) "$SHOTS/$2.png" -crop "$3" +repage "$SHOTS/${4:-$2-crop}.png" && echo "$ROOT/$SHOTS/${4:-$2-crop}.png"
     ;;
 cmd)
-    mark=$(stat -c %s "$LOG")
-    echo "$mark" > "$CMD_MARK"
-    send "$2" || exit 1
-    case "$2" in "/void_reclaimer scene "*) await_scene "$mark" ;; esac
-    sleep 0.6
-    # What it said, if anything: `data get`, a debug readout or an error comes back as the answer.
-    tail -c +"$((mark + 1))" "$LOG" | grep -a '\[CHAT\]' | sed 's/.*\[CHAT\] //' || true
+    ask "$2" || exit 1
+    ;;
+leftovers)
+    # The test world is kept between looks, so a body one look parked can stand where the next needs clear floor and take its clicks
+    # (n1222z-idea-look-leftovers). Vanilla's own commands do it, so nothing in the mod can clear a world. A mirror is the player's own main
+    # body as seen while linked away: never touched.
+    radius=48; only_list=""
+    for arg in "${@:2}"; do
+        if [ "$arg" = list ]; then only_list=1
+        elif [[ "$arg" =~ ^[1-9][0-9]{0,2}$ ]]; then radius=$arg
+        else echo "usage: quick.sh leftovers [RADIUS] [list]   (RADIUS in blocks, 1 to 999)" >&2; exit 2; fi
+    done
+    game=$(pid)
+    [ -n "$game" ] || { echo "leftovers: the test client is not running" >&2; exit 1; }
+    read -r of world 2>/dev/null < "$WORLD_MARK" || of=""
+    [ "$of" = "$game" ] || world="a world quick.sh start did not open"
+    [ "$world" = vrtest ] || { echo "leftovers: only in the test world vrtest, and this client is in $world: nothing touched" >&2; exit 1; }
+    near="@e[type=void_reclaimer:body_host,distance=..$radius,nbt=!{role:\"mirror\"}]"
+    standing() { ask "/execute as $near run data get entity @s Pos" | sed -n '/ has the following entity data: \[/{s/ has the following entity data: \[/ at /;s/\]$//;s/\([0-9]\)d/\1/g;p}'; }
+    found=$(standing)
+    if [ -z "$found" ]; then echo "leftovers: no parked body or wreck within $radius blocks"; exit 0; fi
+    echo "leftovers: $(wc -l <<< "$found") within $radius blocks of the player:"
+    sed 's/^/  /' <<< "$found"
+    [ -z "$only_list" ] || exit 0
+    # A parked body that is killed leaves its wreck, and a dying one stands for a second: so again until none is left.
+    for _ in 1 2 3 4; do
+        ask "/kill $near" > /dev/null || exit 1
+        sleep "${LEFTOVERS_WAIT:-1.2}"
+        left=$(standing)
+        [ -n "$left" ] || { echo "leftovers: cleared"; exit 0; }
+    done
+    echo "leftovers: still there:" >&2; sed 's/^/  /' <<< "$left" >&2
+    exit 1
     ;;
 framecost)
     # A frame cost measurement, waited for (quick-measure): the game writes the whole table to run/logs/framecost-<time>.txt when its frames

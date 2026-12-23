@@ -179,8 +179,9 @@ class WaitChatSince(unittest.TestCase):
 
     def test_cmd_notes_the_size_and_start_clears_it(self):
         quick = open(QUICK).read()
-        cmd = quick[quick.index('\ncmd)'):]
-        self.assertLess(cmd.index('> "$CMD_MARK"'), cmd.index('send "$2"'), 'the mark is the size before the command goes')
+        cmd = quick[quick.index('\nask() {'):]
+        self.assertLess(cmd.index('> "$CMD_MARK"'), cmd.index('send "$1"'), 'the mark is the size before the command goes')
+        self.assertTrue(quick[quick.index('\ncmd)'):].startswith('\ncmd)\n    ask "$2"'), '`cmd` goes through ask')
         start = quick[quick.index(': > "$LOG"'):]
         self.assertLess(start.index('rm -f "$CMD_MARK"'), start.index('./gradlew'))
         with Folder() as f:

@@ -40,6 +40,8 @@ rm -rf "$now" && mkdir -p "$now" || exit 1
 started=$SECONDS
 
 export LOOK_NOJEI=1
+# The baseline was shot with whatever stands in its pinned world, and every check plays in a copy of that: cleared, a scene would read changed.
+export LOOK_LEFTOVERS=keep
 # The world the baseline was shot in, kept beside it (DIR/world): every check plays in a copy of it, so a checkout's own milestones and
 # hints never change a look (n1217h-idea-look-clean-progress). A checkout with no save yet starts from it too.
 if [ -d "$dir/world" ]; then

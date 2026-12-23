@@ -20,6 +20,7 @@
 #   LOOK_NOJEI=1          start with JEI's item list and bookmarks off (its config's overlaysEnabled, put back at the end)
 #   LOOK_WINDOW=WxH       a smaller window than 1280x720 (it ends with the client); the crops and points follow it. A failed resize stops the look
 #   LOOK_SCALES="2 3"     the GUI scales look_screens shoots
+#   LOOK_LEFTOVERS=keep   leave the parked bodies and wrecks of earlier looks near the player (list: only say which); look_start clears them
 #   LOOK_FAST=1           no waits (the stub test of this file)
 #   LOOK_Q, LOOK_XT, LOOK_OUT, LOOK_XDOTOOL   the quick.sh to call, the xt.py command, the shot folder and xdotool (the stub test)
 # Everything a look needs from a screen's position is counted from the window (LOOK_WINDOW, 1280x720 by default) and the GUI scale, as
@@ -104,6 +105,18 @@ look_start() {
     $Q cmd "/void_reclaimer body preset @s drone"
     look_sleep 2
     $Q cmd "/clear @s"
+    look_clear
+}
+
+# look_clear [RADIUS]: says which parked bodies and wrecks of earlier looks stand near the player (48 blocks) and removes them (quick.sh
+# leftovers: the test world vrtest alone). look_start does it where the player starts; a look that goes elsewhere calls it again there,
+# before it parks a body of its own. LOOK_LEFTOVERS=keep leaves them, =list only says. What cannot be cleared stops no look.
+look_clear() {
+    case "${LOOK_LEFTOVERS:-clear}" in
+        keep) return 0 ;;
+        list) $Q leftovers "${1:-48}" list || true ;;
+        *) $Q leftovers "${1:-48}" || true ;;
+    esac
 }
 
 # look_window WxH: the game's window a different size (the Xvfb screen is 1280x720, so only smaller); the corner stays put. Both xdotool
