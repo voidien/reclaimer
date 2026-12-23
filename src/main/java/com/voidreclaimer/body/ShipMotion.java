@@ -102,6 +102,31 @@ public final class ShipMotion {
     }
 
     /**
+     * The furthest the part of {@code ship} at {@code at} went along {@code way} in one of the last {@code ticks} ticks. A client's copy of a
+     * ship misses a tick now and then, which this looks past; a ship that has really stopped reads nothing that many ticks on, where
+     * {@link #speedAt} takes about seven to come down.
+     */
+    public static double fastestLately(Level level, SubLevelAccess ship, Vec3 at, Vec3 way, int ticks) {
+        long tick = level.getGameTime();
+        Vec3 point = ship.logicalPose().transformPositionInverse(at);
+        Vec3 before = null;
+        long when = 0;
+        double fastest = 0.0;
+        for (Seen seen : of(level).see(ship, tick)) {
+            if (seen.tick() < tick - ticks) {
+                continue;
+            }
+            Vec3 now = seen.pose().transformPosition(point);
+            if (before != null) {
+                fastest = Math.max(fastest, now.subtract(before).dot(way) / (seen.tick() - when));
+            }
+            before = now;
+            when = seen.tick();
+        }
+        return fastest;
+    }
+
+    /**
      * How far {@code point}, in the ship's own coordinates, goes in a tick as of game tick {@code tick}, read over the last
      * {@link #LONG_TICKS} ticks, one axis at a time ({@link #steadyAxis}). The plain average over the window is the speed half a window
      * ago, so a ship that speeds up all the time, as one a black hole pulls or one in orbit does, read 10 ticks of its speeding up

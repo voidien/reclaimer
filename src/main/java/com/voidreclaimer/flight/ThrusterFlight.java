@@ -176,6 +176,47 @@ public final class ThrusterFlight {
         return wanted.subtract(kept).add(byVanilla);
     }
 
+    /** Under this share of the frame's speed, which comes down slowly, the hull itself is stopping ({@link HullStop}). */
+    private static final double SLOWING = 0.95;
+
+    /** What a stopping hull has taken off each body aboard it so far. Side: both, as {@link #ASKED}. */
+    private static final java.util.Map<Player, HullStop> STOPS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** How long back the hull's fastest tick counts for {@link #hullSpeed}: a client's copy of a ship may miss a tick or two. */
+    private static final int HULL_TICKS = 3;
+
+    /**
+     * The speed of the hull round {@code player}, when all it can touch in a move of {@code wanted} is the ship it flies with; else
+     * {@link Vec3#ZERO} (that very object). Vanilla and Sable take a body's speed off along whatever it touches as if that stood still, so for the move
+     * the body has only its speed from the hull, and the hull's is put back after: a wall, a leaning floor or a corner then takes nothing but
+     * what the body had over the ship. Before, one touch cost a body loose in a ship at 8 b/s a third of its speed and the ship flew on
+     * without it; the client's copy of the ship missing one tick is enough for one (play run 35, 2026-12-23). With another ship, a rock or a
+     * block of the world within its reach this tick it is as it always was.
+     */
+    private static Vec3 hullSpeed(Player player, Vec3 wanted) {
+        dev.ryanhcode.sable.sublevel.SubLevel ship = ShipFrame.ship(player);
+        if (ship == null || Tether.isRecalling(player)) {
+            return Vec3.ZERO;
+        }
+        Vec3 frame = ShipFrame.speed(player);
+        if (frame.lengthSqr() < 1.0E-8 || !com.voidreclaimer.body.BoxCollision.onlyShipNear(player, ship, wanted)
+                || !player.level().noBlockCollision(player, player.getBoundingBox().expandTowards(wanted)) || com.voidreclaimer.body.BoxCollision.rockAhead(player, wanted)) {
+            return Vec3.ZERO;
+        }
+        double speed = frame.length();
+        // The frame's speed takes several ticks to come down when a ship stops dead; the hull's own last ticks say so at once.
+        double lately = com.voidreclaimer.body.ShipMotion.fastestLately(player.level(), ship, player.position(), frame.scale(1.0 / speed), HULL_TICKS);
+        return lately <= 0.0 ? Vec3.ZERO : frame.scale(Math.min(1.0, lately / speed));
+    }
+
+    /**
+     * The speed of a body that went {@code before} into a move, when {@code left} is what the move left of its speed from a hull going {@code hull}:
+     * its own, to the bit, if nothing was taken. Pure.
+     */
+    static Vec3 withHull(Vec3 before, Vec3 left, Vec3 hull) {
+        return left.equals(before.subtract(hull)) ? before : left.add(hull);
+    }
+
     /** How fast {@code speed} was going the way {@code hit} points: nothing if it was going the other way. */
     private static Vec3 along(Vec3 speed, Vec3 hit) {
         Vec3 way = hit.normalize();
@@ -281,8 +322,22 @@ public final class ThrusterFlight {
         Vec3 wanted = step(player, carried, player.getData(ModAttachments.FLIGHT_INPUT));
         ASKED.put(player, new Asked(wanted, player.tickCount));
         com.voidreclaimer.body.BodyBoxes.Moved moved = com.voidreclaimer.body.BoxCollision.move(player, wanted);
-        player.setDeltaMovement(moved.speed());
+        Vec3 hull = hullSpeed(player, wanted);
+        player.setDeltaMovement(moved.speed().subtract(hull));
         player.move(MoverType.SELF, moved.move());
+        if (hull != Vec3.ZERO) {
+            // Sable's own collision effects (a landing's sound, a bounce) measure what it had against the hull's speed themselves.
+            var info = ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.EntityMovementExtension) player).sable$getCollisionInfo();
+            if (info != null) {
+                info.preDeltaMovement = moved.speed();
+            }
+            Vec3 left = player.getDeltaMovement();
+            // Sable leaves a body moving up as it is when the move itself went down, so under the ceiling of a ship that sinks it is stopped here.
+            if (info != null && info.verticalCollision && info.motion != null && (info.motion.y - moved.move().y) * left.y < -1.0E-9) {
+                left = left.multiply(1.0, 0.0, 1.0);
+            }
+            player.setDeltaMovement(withHull(moved.speed(), left, hull));
+        }
         Vec3 lost = lostToWhatWasHit(player, wanted, moved.speed());
         boolean shipNear = lost.lengthSqr() > SMALLEST_PUSH * SMALLEST_PUSH && com.voidreclaimer.body.BoxCollision.nearShip(player);
         // A client's idea of a hull's speed is a guess from poses it is smoothing out, so against a ship it says how fast the body was going
@@ -291,8 +346,13 @@ public final class ThrusterFlight {
         // A crash is the speed the body brought into the contact. This tick's thrust only pushes: held into a wall it would be a hit every
         // tick, a G-force load that builds and kills. A push on a ship still takes the thrust, which is what moves the ship.
         Vec3 crash = FlightPhysics.broughtIn(carried, hit);
-        if (crash.length() * FlightStats.TICKS_PER_SECOND > com.voidreclaimer.body.BodyCrash.reportedFrom() && !Tether.isRecalling(player)) {
-            crashed.accept(crash);
+        // On the hull of the ship it flies with, how hard it hit is what the hull took off it, not how fast the two fly.
+        Vec3 took = hull == Vec3.ZERO ? crash : FlightPhysics.broughtIn(carried.subtract(hull), lost);
+        boolean slowing = hull != Vec3.ZERO && hull.length() < SLOWING * ShipFrame.speed(player).length();
+        Vec3 felt = STOPS.computeIfAbsent(player, body -> new HullStop()).tick(player.tickCount, took, slowing);
+        if (felt.length() * FlightStats.TICKS_PER_SECOND > com.voidreclaimer.body.BodyCrash.reportedFrom() && !Tether.isRecalling(player)) {
+            // The server takes the hull's speed off what it hears, so what the hull still does goes on top.
+            crashed.accept(felt.add(along(hull, felt)));
         }
         double smallest = player.getData(ModAttachments.FLIGHT_INPUT).isThrusting() ? SMALLEST_PUSH : SMALLEST_DRIFT;
         if (shipNear && lost.lengthSqr() > smallest * smallest && hit.lengthSqr() > 0.0 && !Tether.isRecalling(player)) {
