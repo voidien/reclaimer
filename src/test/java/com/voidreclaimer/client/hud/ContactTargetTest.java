@@ -5,8 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import com.voidreclaimer.client.input.ArLinkKeyContext;
 import com.voidreclaimer.client.input.SeatKeyContext;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.junit.jupiter.api.Test;
@@ -58,6 +62,47 @@ class ContactTargetTest {
         assertEquals(60, gone);
         assertEquals(0, ContactTarget.goneFor(gone, true), "back in range starts it again");
         assertEquals(true, gone < ContactTarget.LOST_TICKS, "three seconds out of range lets nothing go");
+    }
+
+    @Test
+    void aLabelIsKeptTrimmedAndAnEmptyOneTakesItOff() {
+        Map<UUID, String> labels = new LinkedHashMap<>();
+        UUID tug = UUID.randomUUID();
+        ContactTarget.label(labels, tug, "  Old tug ");
+        assertEquals(Map.of(tug, "Old tug"), labels);
+        ContactTarget.label(labels, tug, "New tug");
+        assertEquals(Map.of(tug, "New tug"), labels);
+        ContactTarget.label(labels, tug, "   ");
+        assertEquals(Map.of(), labels, "blank gives the contact its own word back");
+    }
+
+    @Test
+    void pastTheMostTheLabelLongestUnchangedGoes() {
+        Map<UUID, String> labels = new LinkedHashMap<>();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        ContactTarget.label(labels, first, "first");
+        ContactTarget.label(labels, second, "second");
+        for (int i = 2; i < ContactTarget.MOST_LABELS; i++) {
+            ContactTarget.label(labels, UUID.randomUUID(), "other");
+        }
+        assertEquals(ContactTarget.MOST_LABELS, labels.size());
+        ContactTarget.label(labels, first, "first again");
+        ContactTarget.label(labels, UUID.randomUUID(), "one more");
+        assertEquals(ContactTarget.MOST_LABELS, labels.size());
+        assertEquals("first again", labels.get(first), "a label just changed is not the oldest");
+        assertNull(labels.get(second));
+    }
+
+    @Test
+    void theLabelStandsForTheContactsWordAndTheDistanceStays() {
+        ContactLayer.Seen vessel = seen(0, 120, 4);
+        TranslatableContents plain = (TranslatableContents) ContactLayer.label(vessel, Vec3.ZERO, null).getContents();
+        assertEquals("hud.void_reclaimer.contact.vessel", ((TranslatableContents) ((Component) plain.getArgs()[0]).getContents()).getKey());
+        TranslatableContents own = (TranslatableContents) ContactLayer.label(vessel, Vec3.ZERO, "Old tug").getContents();
+        assertEquals("Old tug", ((Component) own.getArgs()[0]).getString());
+        assertEquals(120L, own.getArgs()[1]);
+        assertEquals(plain.getKey(), own.getKey());
     }
 
     @Test

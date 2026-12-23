@@ -24,8 +24,9 @@ import org.joml.Vector3f;
  * The contact the player made their target (docs/design/ui.md, "HUD Link Mk II: navigation"; the owner's answer n1223c-q-lead-target): look
  * at a contact and press {@link ModKeyMappings#CONTACT_TARGET}, press it again looking at nothing to let it go. The target is also the
  * pinned contact: {@link ContactLayer} and {@link RadarDisc} always show it, outlined, and {@link TargetLeadLayer} says where to point to
- * meet it. Pressed again on the target itself, the key opens a box for the player's own label ({@link TargetLabelScreen}), which stands for the
- * contact's word on its mark, target or not. Both are kept for this visit only, by the thing's own id; let go once it is out of the contacts for {@link #LOST_TICKS}, or with no Mk II.
+ * meet it. It is let go once it is out of the contacts for {@link #LOST_TICKS}, or with no Mk II. Pressed again on the target itself, the
+ * key opens a box for the player's own label ({@link TargetLabelScreen}), which stands for the contact's word on its mark, target or not.
+ * Both are kept for this visit only, by the thing's own id.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ContactTarget {
