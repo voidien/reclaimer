@@ -1,9 +1,11 @@
 package com.voidreclaimer.marks.ar;
 
+import com.voidreclaimer.api.display.DisplayTarget;
 import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -45,12 +47,6 @@ public final class ArScene {
      */
     public ArScene copy() {
         return new ArScene(groups);
-    }
-
-    /** Puts the scene back as {@code saved}, a {@link #copy} of it: a batch refused whole ({@link ArEdits#addAll}). */
-    void restore(ArScene saved) {
-        groups.clear();
-        groups.putAll(saved.groups);
     }
 
     /** Its groups by name, in the order first made. */
@@ -121,19 +117,52 @@ public final class ArScene {
         if (badName != null) {
             return badName;
         }
+        String refusal = refusal(holder.shapes().get(name), shape, shapes(), triangles(), limits);
+        if (refusal == null) {
+            groups.put(group, holder.with(name, shape));
+        }
+        return refusal;
+    }
+
+    /**
+     * Adds each of {@code objects} to the group {@code group}, in their order, as {@link #add} adds one, but builds the group once for all of
+     * them. Null when all are in; else the first refused with its id, and the scene is as it was (also when one throws): the group is put
+     * back only once every object has passed.
+     */
+    @Nullable DisplayTarget.Refusal addAll(String group, List<ArEdits.Entry> objects, ArLimits limits) {
+        ArGroup holder = groups.get(group);
+        Map<String, ArShape> next = holder == null ? Map.of() : new LinkedHashMap<>(holder.shapes());
+        int shapes = shapes();
+        int triangles = triangles();
+        for (ArEdits.Entry entry : objects) {
+            ArShape shape = entry.shape();
+            String badName = badName(entry.id());
+            ArShape old = next.get(entry.id());
+            String why = holder == null ? NO_SUCH_GROUP : badName != null ? badName : shape == null ? entry.why()
+                    : refusal(old, shape, shapes, triangles, limits);
+            if (why != null) {
+                return new DisplayTarget.Refusal(why, entry.id());
+            }
+            next.put(entry.id(), shape);
+            shapes += old == null ? 1 : 0;
+            triangles += shape.triangles() - (old == null ? 0 : old.triangles());
+        }
+        if (!objects.isEmpty()) {
+            groups.put(group, holder.withShapes(next));
+        }
+        return null;
+    }
+
+    /** Why {@code shape} can't go in for {@code old} (null: as a new one) in a scene of {@code shapes} and {@code triangles}, or null. */
+    private static @Nullable String refusal(@Nullable ArShape old, ArShape shape, int shapes, int triangles, ArLimits limits) {
         if (!shape.valid()) {
             return BAD_SHAPE;
         }
-        ArShape old = holder.shapes().get(name);
-        if (old == null && shapes() >= limits.shapes()) {
+        if (old == null && shapes >= limits.shapes()) {
             return FULL;
         }
         int before = old == null ? 0 : old.triangles();
-        if (shape.triangles() > before && triangles() - before + shape.triangles() > limits.triangles()) {
-            return TOO_MANY_TRIANGLES;
-        }
-        groups.put(group, holder.with(name, shape));
-        return null;
+        return shape.triangles() > before && triangles - before + shape.triangles() > limits.triangles() ? TOO_MANY_TRIANGLES : null;
     }
 
     /** Takes the shape {@code name} out of the group {@code group}: null, {@link #NO_SUCH_GROUP} or {@link #NO_SUCH_SHAPE}. */
