@@ -35,7 +35,7 @@ public class HullGameTests {
 
     /**
      * Each grade weighs and breaks as designed. Sable reads our masses: every grade lighter than stone, light alloy the lightest; a slab
-     * half its block and a double slab the whole. Hardness against the crash rules: light alloy goes to fast debris, armored stands up to
+     * half its block, a double slab the whole, straight stairs three quarters. Hardness against the crash rules: light alloy goes to fast debris, armored stands up to
      * the fastest debris even flown into, and a heavy ship's hard crash still breaks it, as nothing is crash-proof.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
@@ -60,7 +60,7 @@ public class HullGameTests {
                 double stairs = mass(level, pos, set.stairs().get().defaultBlockState());
                 seen.add(grade.name() + ": mass " + block + " (slab " + slab + ", double " + doubled + ", stairs " + stairs + "), hardness " + hardness);
                 helper.assertTrue(block < stone && block > lastMass, "masses against stone " + stone + ": " + seen);
-                helper.assertTrue(Math.abs(slab - block / 2) < 1e-6 && Math.abs(doubled - block) < 1e-6 && Math.abs(stairs - block) < 1e-6, "shapes' masses: " + seen);
+                helper.assertTrue(Math.abs(slab - block / 2) < 1e-6 && Math.abs(doubled - block) < 1e-6 && Math.abs(stairs - block * 0.75) < 1e-6, "shapes' masses: " + seen);
                 helper.assertTrue(hardness > lastHardness && hardness < heavyCrash && !level.getBlockState(pos).is(ModBlocks.CRASH_PROOF),
                         "hardness against a heavy crash's " + heavyCrash + ": " + seen);
                 lastMass = block;
@@ -386,7 +386,7 @@ public class HullGameTests {
                 double stairs = mass(level, pos, set.stairs().get().defaultBlockState());
                 seen.add(paint.name() + ": " + block + " (slab " + slab + ", double " + doubled + ", stairs " + stairs + ")");
                 helper.assertTrue(Math.abs(block - plate) < 1e-6 && Math.abs(slab - plate / 2) < 1e-6 && Math.abs(doubled - plate) < 1e-6
-                        && Math.abs(stairs - plate) < 1e-6, "paint should weigh as a plate's " + plate + ": " + seen);
+                        && Math.abs(stairs - plate * 0.75) < 1e-6, "paint should weigh as a plate's " + plate + ": " + seen);
                 helper.assertTrue(set.block().get().defaultBlockState().getDestroySpeed(level, pos) == hardness, paint.name() + " should break as a plate does");
                 var recipe = level.getRecipeManager().byKey(VoidReclaimer.id("hull/" + paint.name())).orElse(null);
                 helper.assertTrue(recipe != null && recipe.value().getResultItem(level.registryAccess()).getCount() == 8, "no dye recipe for " + paint.name());

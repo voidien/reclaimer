@@ -43,7 +43,7 @@ public final class PlateShapeGhost {
     private static final float ALPHA = 0.8f;
     /** The edges of each way a shape can lie, made when first shown: six numbers an edge. */
     private static final Map<Integer, float[]> EDGES = new HashMap<>();
-    /** The edges of a trim's strip, by the shape {@code TrimBlock} keeps for it. */
+    /** The edges of a trim's strip or of stairs, by the shape their block keeps for it. */
     private static final Map<net.minecraft.world.phys.shapes.VoxelShape, float[]> STRIPS = new java.util.IdentityHashMap<>();
 
     static {
@@ -73,7 +73,7 @@ public final class PlateShapeGhost {
         }
         InteractionHand hand = mc.player.getMainHandItem().getItem() == plate ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         BlockPlaceContext context = new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit);
-        BlockState state = context.canPlace() ? ((ShapedBlock) plate.family().shaped().get()).placed(context, shape) : null;
+        BlockState state = context.canPlace() ? plate.family().placed(context, shape) : null;
         return state == null ? null : Map.entry(context.getClickedPos(), state);
     }
 
@@ -90,6 +90,11 @@ public final class PlateShapeGhost {
         BlockPos pos = next.getKey();
         BlockState state = next.getValue();
         PlateShape shape = ShapedBlock.shape(state);
+        if (shape == null) {
+            // Stairs, a block of their own: as they join those beside them.
+            outline(event, mc, pos, STRIPS.computeIfAbsent(state.getShape(mc.level, pos), PlateShapeGhost::edges), RED, GREEN, BLUE);
+            return;
+        }
         float[] edges = EDGES.computeIfAbsent((shape.ordinal() * 4 + state.getValue(ShapedBlock.FACING).get2DDataValue()) * 2 + state.getValue(ShapedBlock.HALF).ordinal(),
                 key -> PlateShape.edges(shape.sides(state.getValue(ShapedBlock.FACING), state.getValue(ShapedBlock.HALF))));
         outline(event, mc, pos, edges, RED, GREEN, BLUE);

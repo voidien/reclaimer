@@ -38,8 +38,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class ShapeWheelScreen extends Screen {
     /** From the middle to the middle of a cell; with the cells it fits the smallest window the game gives, 240 high. */
-    static final int RADIUS = 100;
-    static final int CELL = 26;
+    static final int RADIUS = 102;
+    static final int CELL = 24;
     /** Nothing is pointed at within this of the middle, where the name and the large picture are. */
     static final int DEAD_ZONE = 24;
     /** The widest a line of words in the middle may be. */
@@ -184,8 +184,8 @@ public final class ShapeWheelScreen extends Screen {
         BlockHitResult aim = aimed(mc);
         if (aim != null) {
             BlockState at = mc.level.getBlockState(aim.getBlockPos());
-            boolean same = ShapedBlock.shape(at) == shown;
             PlateFamily placed = PlateFamily.of(at);
+            boolean same = placed.shapeOf(at) == shown;
             Component says = !placed.has(shown) ? Component.translatable("message.void_reclaimer.plate_shape.not_in", placed.block().get().getName()) : Component.translatable(same ? shown == null ? "screen.void_reclaimer.shape_wheel.placed_whole" : "screen.void_reclaimer.shape_wheel.turn"
                     : "screen.void_reclaimer.shape_wheel.reshape");
             List<FormattedCharSequence> lines = font.split(says, INNER);

@@ -1,0 +1,24 @@
+{
+  "overrides": {
+    "shape=inner_left": {
+      "sable:mass": 0.2625
+    },
+    "shape=inner_right": {
+      "sable:mass": 0.2625
+    },
+    "shape=outer_left": {
+      "sable:mass": 0.1875
+    },
+    "shape=outer_right": {
+      "sable:mass": 0.1875
+    },
+    "shape=straight": {
+      "sable:mass": 0.225
+    }
+  },
+  "priority": 1200,
+  "properties": {
+    "sable:mass": 0.3
+  },
+  "selector": "void_reclaimer:light_alloy_plating_stairs"
+}

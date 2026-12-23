@@ -139,6 +139,7 @@ class PlateShapeTest {
         }
         assertEquals(new PlateTurn(Direction.WEST, Half.TOP), turn(PlateShape.SLOPE, Direction.EAST, Direction.SOUTH, 0, .8, .5), "high on a wall");
         assertEquals(new PlateTurn(Direction.WEST, Half.BOTTOM), turn(PlateShape.SLOPE, Direction.EAST, Direction.SOUTH, 0, .2, .5), "low on a wall");
+        assertEquals(new PlateTurn(Direction.SOUTH, Half.TOP), turn(PlateShape.STAIRS, Direction.EAST, Direction.SOUTH, 0, .8, .5), "stairs climb away from the player on a wall too");
     }
 
     @Test
@@ -206,6 +207,9 @@ class PlateShapeTest {
             assertTrue(names.add(shape.getSerializedName()), shape + " shares its name");
             assertEquals("plate_shape.void_reclaimer." + shape.getSerializedName(), shape.nameKey());
         }
-        assertEquals(17, names.size());
+        assertEquals(18, names.size());
+        // What a saved shaped block can say it is: a name that goes would lose the block's shape.
+        assertEquals("slope corner inner_corner low_slope high_slope upright_slope fin wing thin_wall slab floor_panel half_wall panel half_beam half_cube post round_pillar",
+                String.join(" ", PlateShape.CUT.stream().map(PlateShape::getSerializedName).toList()));
     }
 }

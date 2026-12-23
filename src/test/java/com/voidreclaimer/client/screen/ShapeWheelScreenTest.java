@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 
 /** The shape wheel's places: the mouse over a cell points at that cell's shape, and every shape has a cell that fits the smallest window. */
 class ShapeWheelScreenTest {
-    private static final List<PlateShape> ALL = List.of(PlateShape.values());
+    private static final List<PlateShape> ALL = PlateShape.PLATE;
 
     private static double[] middle(int place, int places) {
         double a = -Math.PI / 2 + place * Math.PI * 2 / places;
@@ -49,6 +49,14 @@ class ShapeWheelScreenTest {
         }
     }
 
+    /** A plain plate has stairs, beside its one slab; what has no stairs block shows no cell for them. */
+    @Test
+    void onlyAPlainPlateHasStairsBesideItsSlab() {
+        assertEquals(Set.of(PlateShape.values()), Set.copyOf(ALL), "a plain plate comes in every shape");
+        assertEquals(ALL.indexOf(PlateShape.SLAB) + 1, ALL.indexOf(PlateShape.STAIRS));
+        assertTrue(!PlateShape.CUT.contains(PlateShape.STAIRS) && !PlateShape.SLOPING.contains(PlateShape.STAIRS));
+    }
+
     @Test
     void theCellsDoNotOverlapAndFitTheSmallestWindow() {
         assertTrue(2 * ShapeWheelScreen.RADIUS + ShapeWheelScreen.CELL <= 240, "the game's smallest window is 240 high");
@@ -56,7 +64,8 @@ class ShapeWheelScreenTest {
         for (int place = 0; place < places; place++) {
             double[] a = middle(place, places);
             double[] b = middle((place + 1) % places, places);
-            assertTrue(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) >= ShapeWheelScreen.CELL, "cells " + place + " and the next overlap");
+            // In whole pixels, as the cells are drawn.
+            assertTrue(Math.max(Math.abs(Math.round(a[0]) - Math.round(b[0])), Math.abs(Math.round(a[1]) - Math.round(b[1]))) >= ShapeWheelScreen.CELL, "cells " + place + " and the next overlap");
         }
     }
 

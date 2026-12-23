@@ -76,7 +76,7 @@ public class HullShapeGameTests {
                     clickTop(level, player, floor);
                     helper.assertTrue(level.getBlockState(at).is(set.block().get()) && player.getMainHandItem().getCount() == 39,
                             set.grade().name() + " with no shape picked: " + level.getBlockState(at) + ", " + player.getMainHandItem());
-                    for (PlateShape shape : PlateShape.values()) {
+                    for (PlateShape shape : PlateShape.CUT) {
                         level.removeBlock(at, false);
                         PlateShapeChoice.set(player, shape);
                         int before = player.getMainHandItem().getCount();
@@ -119,13 +119,20 @@ public class HullShapeGameTests {
                 float hardness = level.getBlockState(pos).getDestroySpeed(level, pos);
                 float blast = set.block().get().getExplosionResistance();
                 helper.assertTrue(mass > 0, grade.name() + " weighs nothing");
-                for (PlateShape shape : PlateShape.values()) {
+                for (PlateShape shape : PlateShape.CUT) {
                     level.setBlock(pos, set.shaped().get().defaultBlockState().setValue(ShapedPlateBlock.SHAPE, shape), 3);
                     BlockState state = level.getBlockState(pos);
                     double shaped = PhysicsBlockPropertyHelper.getMass(level, pos, state);
                     helper.assertTrue(Math.abs(shaped - mass * filled(shape)) < 0.01 * mass, "a " + shape + " of " + grade.name() + " weighs " + shaped + ", its plate " + mass);
                     helper.assertTrue(state.getDestroySpeed(level, pos) == hardness && set.shaped().get().getExplosionResistance() == blast,
                             "a " + shape + " of " + grade.name() + " is not as strong as its plate");
+                }
+                for (var joined : net.minecraft.world.level.block.StairBlock.SHAPE.getPossibleValues()) {
+                    BlockState stairs = set.stairs().get().defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.SHAPE, joined);
+                    double[] room = {0};
+                    stairs.getShape(level, pos).forAllBoxes((x0, y0, z0, x1, y1, z1) -> room[0] += (x1 - x0) * (y1 - y0) * (z1 - z0));
+                    double weighs = PhysicsBlockPropertyHelper.getMass(level, pos, stairs);
+                    helper.assertTrue(Math.abs(weighs - mass * room[0]) < 0.001 && room[0] < 1, joined + " stairs of " + grade.name() + " weigh " + weighs + ", their plate " + mass);
                 }
             }
             level.removeBlock(pos, false);
@@ -182,6 +189,9 @@ public class HullShapeGameTests {
     public static void aShapedPlateTurnsAndMirrorsWithItsShip(GameTestHelper helper) {
         for (PlateFamily family : families()) {
             for (PlateShape shape : family.shapes()) {
+                if (shape == PlateShape.STAIRS) {
+                    continue; // a stairs block, which the game turns
+                }
                 for (Direction facing : Direction.Plane.HORIZONTAL) {
                     for (Half half : Half.values()) {
                         BlockState state = ShapedBlock.lay(family.shaped().get().defaultBlockState(), shape, new PlateTurn(facing, half));
@@ -298,7 +308,7 @@ public class HullShapeGameTests {
                     double mass = PhysicsBlockPropertyHelper.getMass(level, at, level.getBlockState(at));
                     float hardness = level.getBlockState(at).getDestroySpeed(level, at);
                     player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(whole, 40));
-                    for (PlateShape shape : PlateShape.values()) {
+                    for (PlateShape shape : PlateShape.CUT) {
                         level.removeBlock(at, false);
                         PlateShapeChoice.set(player, shape);
                         int before = player.getMainHandItem().getCount();
@@ -376,5 +386,80 @@ public class HullShapeGameTests {
                         level.removeBlock(lamp, false);
                     }).thenSucceed();
         });
+    }
+
+    /**
+     * Stairs on the wheel (the owner's answer n1222k-stairs-slabs) are the plate's own stairs block, joined to the stairs beside it, for one plate; it
+     * breaks into one stairs item. The wheel turns a placed plate into the same stairs, turns them, and makes them a slope or a plate again, wear
+     * kept, nothing taken or given. What has no stairs goes in whole and stays as it is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void stairsFromTheWheelAreThePlatesOwnStairs(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(1_800_000, 80, 0);
+        TestAreas.inLoadedArea(helper, floor, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(floor, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            BlockPos at = floor.above();
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
+            try {
+                PlateShapeChoice.set(player, PlateShape.STAIRS);
+                for (ModBlocks.HullSet set : ModBlocks.HULL.values()) {
+                    String name = set.grade().name();
+                    level.removeBlock(at, false);
+                    level.setBlock(at.south(), set.stairs().get().defaultBlockState().setValue(ShapedBlock.FACING, Direction.EAST), 3);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(set.block().get(), 5));
+                    clickTop(level, player, floor);
+                    BlockState placed = level.getBlockState(at);
+                    helper.assertTrue(placed.is(set.stairs().get()) && player.getMainHandItem().getCount() == 4, name + " as stairs: " + placed + ", left " + player.getMainHandItem());
+                    helper.assertTrue(placed.getValue(net.minecraft.world.level.block.StairBlock.SHAPE) != net.minecraft.world.level.block.state.properties.StairsShape.STRAIGHT,
+                            "stairs beside stairs that run across them did not join: " + placed);
+                    dropsOne(helper, level, player, at, set.stairs().get());
+
+                    BlockState worn = set.block().get().defaultBlockState().setValue(BlockWearStage.STAGE, 1);
+                    level.setBlock(at, worn, 3);
+                    ask(player, PlateShape.STAIRS, at);
+                    BlockState reshaped = level.getBlockState(at);
+                    helper.assertTrue(reshaped.equals(placed.setValue(BlockWearStage.STAGE, 1)), "a worn plate made stairs is " + reshaped + ", a placed one " + placed);
+                    ask(player, PlateShape.STAIRS, at);
+                    helper.assertTrue(level.getBlockState(at).is(set.stairs().get()) && level.getBlockState(at).getValue(ShapedBlock.FACING) == Direction.WEST,
+                            "stairs asked to be stairs should turn from south to west: " + level.getBlockState(at));
+                    ask(player, PlateShape.SLOPE, at);
+                    BlockState slope = level.getBlockState(at);
+                    helper.assertTrue(ShapedBlock.shape(slope) == PlateShape.SLOPE && slope.getValue(ShapedBlock.FACING) == Direction.WEST && slope.getValue(BlockWearStage.STAGE) == 1,
+                            "worn stairs facing west made a slope are " + slope);
+                    ask(player, PlateShape.STAIRS, at);
+                    ask(player, null, at);
+                    helper.assertTrue(level.getBlockState(at).equals(worn), "stairs made whole again are " + level.getBlockState(at));
+                    dropsOne(helper, level, player, at, set.block().get());
+                    helper.assertTrue(player.getMainHandItem().getCount() == 4, "reshaping took or gave plates: " + player.getMainHandItem());
+                }
+                level.removeBlock(at.south(), false);
+                for (PlateFamily family : families()) {
+                    if (family.stairs() != null) {
+                        continue;
+                    }
+                    Block whole = family.block().get();
+                    level.removeBlock(at, false);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(whole, 5));
+                    clickTop(level, player, floor);
+                    helper.assertTrue(level.getBlockState(at).is(whole), whole + " with stairs picked went in as " + level.getBlockState(at));
+                    ask(player, PlateShape.STAIRS, at);
+                    helper.assertTrue(level.getBlockState(at).is(whole), whole + " asked to be stairs is " + level.getBlockState(at));
+                }
+            } finally {
+                PlateShapeChoice.set(player, null);
+                TestPlayers.remove(player);
+            }
+            level.removeBlock(at, false);
+            level.removeBlock(at.south(), false);
+            level.removeBlock(floor, false);
+            helper.succeed();
+        });
+    }
+
+    private static void dropsOne(GameTestHelper helper, ServerLevel level, ServerPlayer player, BlockPos at, Block wanted) {
+        BlockState state = level.getBlockState(at);
+        List<ItemStack> drops = Block.getDrops(state, level, at, null, player, new ItemStack(net.minecraft.world.item.Items.NETHERITE_PICKAXE));
+        helper.assertTrue(drops.size() == 1 && drops.get(0).is(wanted.asItem()) && drops.get(0).getCount() == 1, state + " drops " + drops + ", not one " + wanted);
     }
 }

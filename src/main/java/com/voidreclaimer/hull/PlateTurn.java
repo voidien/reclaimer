@@ -17,7 +17,8 @@ public record PlateTurn(Direction facing, Half half) {
         boolean wall = face.getAxis().isHorizontal();
         Half half = face == Direction.DOWN || face != Direction.UP && hit.y > 0.5 ? Half.TOP : Half.BOTTOM;
         return switch (shape.way()) {
-            case EDGE -> new PlateTurn(wall ? face.getOpposite() : look, half);
+            // Stairs climb away from the player on a wall too, as every stairs block does.
+            case EDGE -> new PlateTurn(wall && shape != PlateShape.STAIRS ? face.getOpposite() : look, half);
             case CORNER -> {
                 boolean near = shape == PlateShape.HALF_CUBE;
                 Direction side = look.getClockWise();

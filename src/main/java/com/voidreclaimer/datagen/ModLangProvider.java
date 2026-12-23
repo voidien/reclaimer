@@ -3572,6 +3572,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.shape_wheel.turn", "Right-click: turn what I aim at");
         add("screen.void_reclaimer.shape_wheel.placed_whole", "What I aim at is a full block");
         add("tooltip.void_reclaimer.plate_shapes", "Hold %s to pick its shape. Any shape takes one.");
+        add("tooltip.void_reclaimer.plate_stairs", "Stairs break into stairs; the wheel makes placed ones plates again.");
         add("message.void_reclaimer.plate_shape.in_the_way", "Something is in the way of that shape");
         add("message.void_reclaimer.plate_shape.not_in", "%s: not made in that shape");
         add("key.void_reclaimer.jump_list", "Jump List (at a Helm)");
