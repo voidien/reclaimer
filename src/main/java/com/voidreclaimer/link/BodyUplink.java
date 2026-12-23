@@ -330,6 +330,11 @@ public final class BodyUplink {
         stand(player, link, aboard, ship);
     }
 
+    /** Whether {@code player} woke on a ship that is not loaded yet and is still to be stood on it. */
+    static boolean waitsForItsShip(ServerPlayer player) {
+        return WOKEN.get(player.getUUID()) != null;
+    }
+
     /**
      * One tick of a body woken before its ship was loaded ({@link #standAboard}): it is stood on the ship in the tick the ship is there, as
      * the wake would have stood it, and is left as it woke when that will not come ({@link #afterWake}).
