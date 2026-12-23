@@ -470,6 +470,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         trim(ModBlocks.COPPER_TRIM_STRIP.get(), "copper_trim_strip");
         // An Engine Housing: the client cuts it to what it touches (HousingModel); the whole block stands in, and is what the item shows.
         simpleBlockWithItem(ModBlocks.ENGINE_HOUSING.get(), models().cubeColumn("engine_housing", modLoc("block/engine_housing"), modLoc("block/engine_housing_end")));
+        vents();
         // Doors and hatches, cut out for the window.
         doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");
         itemModels().basicItem(ModItems.HULL_DOOR.get());
@@ -802,5 +803,109 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             }
         }
         itemModels().basicItem(block.asItem());
+    }
+
+    /** The Hull Vent (its louvres up, turned as they face), the Hull Grille (a panel on a floor, turned as the Light Strip is) and the Hull Pipe (its arms). */
+    private void vents() {
+        var plate = modLoc("block/hull_plating");
+        var vent = models().getBuilder("hull_vent").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", plate).texture("plate", plate).texture("well", modLoc("block/hull_vent_well")).texture("slat", modLoc("block/hull_vent_slat"));
+        vent.element().from(0, 0, 0).to(16, 13, 16).allFaces((side, face) -> {
+            face.texture(side == net.minecraft.core.Direction.UP ? "#well" : "#plate");
+            if (side != net.minecraft.core.Direction.UP) {
+                face.cullface(side);
+            }
+        }).end();
+        // The rim round the louvres.
+        for (int[] rim : new int[][] {{0, 0, 16, 2}, {0, 14, 16, 16}, {0, 2, 2, 14}, {14, 2, 16, 14}}) {
+            vent.element().from(rim[0], 13, rim[1]).to(rim[2], 16, rim[3]).allFaces((side, face) -> {
+                if (side != net.minecraft.core.Direction.DOWN) {
+                    face.texture("#plate");
+                    if (side == net.minecraft.core.Direction.UP) {
+                        face.cullface(side);
+                    }
+                }
+            }).end();
+        }
+        for (int slat = 0; slat < 4; slat++) {
+            vent.element().from(2, 13.5f, 2.5f + 3 * slat).to(14, 14.5f, 5.5f + 3 * slat).allFaces((side, face) -> face.texture("#slat"))
+                    .rotation().origin(8, 14, 4 + 3 * slat).axis(net.minecraft.core.Direction.Axis.X).angle(-22.5f).end().end();
+        }
+        directionalBlock(ModBlocks.HULL_VENT.get(), vent);
+        simpleBlockItem(ModBlocks.HULL_VENT.get(), vent);
+        var bars = modLoc("block/hull_grille");
+        var grille = models().getBuilder("hull_grille").parent(models().getExistingFile(mcLoc("block/block"))).renderType("cutout")
+                .texture("particle", bars).texture("bars", bars)
+                .element().from(0, 0, 0).to(16, 2, 16).allFaces((side, face) -> {
+                    face.texture("#bars");
+                    if (side != net.minecraft.core.Direction.UP) {
+                        face.cullface(side);
+                    }
+                }).end();
+        directionalBlock(ModBlocks.HULL_GRILLE.get(), grille);
+        simpleBlockItem(ModBlocks.HULL_GRILLE.get(), grille);
+        var copper = modLoc("block/hull_pipe");
+        var arm = models().getBuilder("hull_pipe_arm").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", copper).texture("pipe", copper)
+                // Down, as the model lies: the pipe, and the collar at its end, which with the next piece's makes one.
+                .element().from(6, 1, 6).to(10, 10, 10).face(net.minecraft.core.Direction.NORTH).uvs(0, 0, 4, 9).texture("#pipe").end()
+                .face(net.minecraft.core.Direction.EAST).uvs(0, 0, 4, 9).texture("#pipe").end().face(net.minecraft.core.Direction.SOUTH).uvs(0, 0, 4, 9).texture("#pipe").end()
+                .face(net.minecraft.core.Direction.WEST).uvs(0, 0, 4, 9).texture("#pipe").end().face(net.minecraft.core.Direction.UP).uvs(5, 10, 9, 14).texture("#pipe").end().end()
+                .element().from(5, 0, 5).to(11, 1, 11).allFaces((side, face) -> {
+                    face.texture("#pipe");
+                    if (side.getAxis() == net.minecraft.core.Direction.Axis.Y) {
+                        face.uvs(4, 9, 10, 15);
+                    } else {
+                        face.uvs(5, 0, 11, 1);
+                    }
+                    if (side == net.minecraft.core.Direction.DOWN) {
+                        face.cullface(side);
+                    }
+                }).end();
+        var joint = models().getBuilder("hull_pipe_joint").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", copper).texture("pipe", copper)
+                .element().from(5, 5, 5).to(11, 11, 11).allFaces((side, face) -> face.uvs(5, 2, 11, 8).texture("#pipe")).end();
+        var parts = getMultipartBuilder(ModBlocks.HULL_PIPE.get());
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            parts.part().modelFile(arm).rotationX(side == net.minecraft.core.Direction.DOWN ? 0 : side == net.minecraft.core.Direction.UP ? 180 : 90)
+                    .rotationY(side.getAxis().isVertical() ? 0 : (int) side.toYRot()).addModel().condition(com.voidreclaimer.hull.HullPipeBlock.arm(side), true).end();
+        }
+        // A joint where the pipe bends or branches, and on a piece with no arm at all.
+        var bend = parts.part().modelFile(joint).addModel().useOr();
+        for (net.minecraft.core.Direction one : net.minecraft.core.Direction.values()) {
+            for (net.minecraft.core.Direction other : net.minecraft.core.Direction.values()) {
+                if (one.getAxis().ordinal() < other.getAxis().ordinal()) {
+                    bend = bend.nestedGroup().condition(com.voidreclaimer.hull.HullPipeBlock.arm(one), true).condition(com.voidreclaimer.hull.HullPipeBlock.arm(other), true).end();
+                }
+            }
+        }
+        var none = bend.nestedGroup();
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+            none = none.condition(com.voidreclaimer.hull.HullPipeBlock.arm(side), false);
+        }
+        none.end().end();
+        itemModels().getBuilder("hull_pipe").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", copper).texture("pipe", copper)
+                .element().from(6, 1, 6).to(10, 15, 10).allFaces((side, face) -> {
+                    face.texture("#pipe");
+                    if (side.getAxis() != net.minecraft.core.Direction.Axis.Y) {
+                        face.uvs(0, 0, 4, 14);
+                    } else {
+                        face.uvs(5, 10, 9, 14);
+                    }
+                }).end()
+                .element().from(5, 0, 5).to(11, 1, 11).allFaces((side, face) -> {
+                    face.texture("#pipe");
+                    if (side.getAxis() == net.minecraft.core.Direction.Axis.Y) {
+                        face.uvs(4, 9, 10, 15);
+                    } else {
+                        face.uvs(5, 0, 11, 1);
+                    }
+                }).end()
+                .element().from(5, 15, 5).to(11, 16, 11).allFaces((side, face) -> {
+                    face.texture("#pipe");
+                    if (side.getAxis() == net.minecraft.core.Direction.Axis.Y) {
+                        face.uvs(4, 9, 10, 15);
+                    } else {
+                        face.uvs(5, 0, 11, 1);
+                    }
+                }).end();
     }
 }

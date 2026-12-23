@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "void_reclaimer:hull_plating"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    }
+  },
+  "pattern": [
+    "C",
+    "#",
+    "C"
+  ],
+  "result": {
+    "count": 12,
+    "id": "void_reclaimer:hull_pipe"
+  }
+}

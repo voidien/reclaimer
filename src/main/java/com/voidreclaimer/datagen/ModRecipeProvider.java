@@ -667,6 +667,20 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('#', standard.block().get()).define('C', net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/copper")))
                 .pattern("###").pattern("#C#").pattern("###").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/engine_housing"));
+        // Vents, grilles and pipes: from grating and plates, or a copper sheet either side of a plate.
+        replicator(output, "hull_vent", ModItems.HULL_VENT.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "hull_grille", ModItems.HULL_GRILLE.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "hull_pipe", ModItems.HULL_PIPE.get(), 12, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_VENT.get(), 4)
+                .define('#', standard.block().get()).define('G', ModItems.DECK_GRATING.get()).pattern("G#").pattern("#G")
+                .unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get())).save(output, VoidReclaimer.id("hull/hull_vent"));
+        net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(net.minecraft.world.item.crafting.Ingredient.of(ModItems.DECK_GRATING.get()),
+                        net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_GRILLE.get(), 4)
+                .unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get())).save(output, VoidReclaimer.id("hull/hull_grille_cut"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_PIPE.get(), 12)
+                .define('#', standard.block().get()).define('C', net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/copper")))
+                .pattern("C").pattern("#").pattern("C").unlockedBy("has_hull_plating", has(standard.block().get()))
+                .save(output, VoidReclaimer.id("hull/hull_pipe"));
         // Doors and hatches at First Structure, or crafted from plates as wooden ones are from planks.
         replicator(output, "hull_door", ModItems.HULL_DOOR.get(), 1, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_hatch", ModItems.HULL_HATCH.get(), 2, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);

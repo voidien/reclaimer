@@ -1,0 +1,77 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            2.0,
+            11.0,
+            8.0
+          ]
+        },
+        "east": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            2.0,
+            11.0,
+            8.0
+          ]
+        },
+        "north": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            2.0,
+            11.0,
+            8.0
+          ]
+        },
+        "south": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            2.0,
+            11.0,
+            8.0
+          ]
+        },
+        "up": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            2.0,
+            11.0,
+            8.0
+          ]
+        },
+        "west": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            2.0,
+            11.0,
+            8.0
+          ]
+        }
+      },
+      "from": [
+        5,
+        5,
+        5
+      ],
+      "to": [
+        11,
+        11,
+        11
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "void_reclaimer:block/hull_pipe",
+    "pipe": "void_reclaimer:block/hull_pipe"
+  }
+}
