@@ -140,11 +140,11 @@ const P = {
 
 /** A paint layer's greys, by how far a texel lies from its metal's everyday step (3 darker to 2 lighter): the game multiplies them by the player's colour. */
 const COAT = [104, 140, 176, 208, 232, 250];
-const WEAR = { 1: 0.3, 2: 0, 3: 0 }, DENSITY = { module: 4, entity: 2, block: 1 };
+const WEAR = { 1: 0.3, 2: 0, 3: 0 }, DENSITY = { module: 4, entity: 2, section: 1, block: 1 };
 /** Runs a spec: { kind, id, tier, density, bones, cubes (each with faces painted), anim }. */
 function run(spec, id, kind) {
   const errs = [], m = { kind, id, tier: spec.tier || 2, density: spec.density || DENSITY[kind], bones: [], cubes: [], mats: { ...MAT }, spec, errs };
-  const has = n => m.bones.find(b => b.name === n), root = kind === "module" ? id + "_mount" : "root";
+  const has = n => m.bones.find(b => b.name === n), root = kind === "module" ? id + "_mount" : kind === "section" ? id : "root";
   /** A joint, turned about `pivot`. rot: degrees at rest, about x, then y, then z. */
   m.bone = (name, parent, pivot = [0, 0, 0], rot = [0, 0, 0]) => {
     if (kind === "block") throw new Error("a block's JSON has no bones: use m.part(name) for a piece the game moves");
@@ -158,6 +158,7 @@ function run(spec, id, kind) {
   m.mat = (name, o) => { const r = Array.isArray(o.ramp) ? "own_" + name : o.ramp; if (Array.isArray(o.ramp)) { if (o.ramp.length !== 6) throw new Error("a ramp has six steps"); RAMP[r] = o.ramp; } m.mats[name] = { b: 3, metal: 1, ...o, r }; return name; };
   if (kind === "module") { m.bones.push({ name: id, parent: null, pivot: [0, 0, 0], rot: [0, 0, 0] }, { name: root, parent: id, pivot: [0, 0, 0], rot: [0, 0, 0] }); }
   else if (kind === "entity") m.bones.push({ name: id, parent: null, pivot: [0, 0, 0], rot: [0, 0, 0] }, { name: "root", parent: id, pivot: [0, 0, 0], rot: [0, 0, 0] });
+  else if (kind === "section") m.bones.push({ name: id, parent: null, pivot: [0, 0, 0], rot: [0, 0, 0] });
   else m.bones.push({ name: "root", parent: null, pivot: [0, 0, 0], rot: [0, 0, 0] });
   m.root = root;
   /** A cube from its lowest corner. bone: a name, or null for the root. See HOWTO for opt. */
