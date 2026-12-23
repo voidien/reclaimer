@@ -4,5 +4,5 @@
 - The client also puts the pilot on the chair's base, where the server has them; it left them at the seat's own spot, inside the base. And a deck's gravity that takes the pilot in the same tick as they get up finds them at rest on the deck, not sliding aft at the ship's speed (`ShipFrame.justUp`).
 - A separate review found the walker's case, the drift and the last two; all are fixed here. Left: getting up within about 2 seconds of a black hole catch-up that moved the ship may read a wrong speed for the ship.
 - No balance numbers, saves or networking changed. Row `n1223e-da-seat-keeps-speed`.
-- Tests: `AeronauticsGameTests.aPilotGettingUpKeepsTheShipsSpeed`, `onlyABodyThatFliesOrDriftsGetsUpAtTheShipsSpeed`, `ShipFrameTest.onlyAPilotStillByTheirVesselLeavesWithItsSpeed`. Seen to fail: FAULTS.
+- Tests: `AeronauticsGameTests.aPilotGettingUpKeepsTheShipsSpeed`, `onlyABodyThatFliesOrDriftsGetsUpAtTheShipsSpeed`, `ShipFrameTest.onlyAPilotStillByTheirVesselLeavesWithItsSpeed`. Seen to fail: 5 of 5 GameTest faults.
 - Not seen in a client yet.
