@@ -62,11 +62,16 @@ public final class OrbitPathRenderer {
         poses.pushPose();
         poses.translate(-eye.x, -eye.y, -eye.z);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-        PoseStack.Pose last = poses.last();
-        float red = (COLOUR >> 16 & 0xFF) / 255f;
-        float green = (COLOUR >> 8 & 0xFF) / 255f;
-        float blue = (COLOUR & 0xFF) / 255f;
+        draw(dashes, COLOUR, poses.last(), buffers.getBuffer(RenderType.lines()));
+        buffers.endBatch(RenderType.lines());
+        poses.popPose();
+    }
+
+    /** {@code dashes} into {@code lines} in {@code colour}, each at its own alpha; the drift line's too ({@link DriftLineRenderer}). */
+    static void draw(List<OrbitPathDots.Dash> dashes, int colour, PoseStack.Pose last, VertexConsumer lines) {
+        float red = (colour >> 16 & 0xFF) / 255f;
+        float green = (colour >> 8 & 0xFF) / 255f;
+        float blue = (colour & 0xFF) / 255f;
         for (OrbitPathDots.Dash dash : dashes) {
             Vec3 way = dash.to().subtract(dash.from()).normalize();
             lines.addVertex(last, (float) dash.from().x, (float) dash.from().y, (float) dash.from().z).setColor(red, green, blue, dash.alpha())
@@ -74,8 +79,6 @@ public final class OrbitPathRenderer {
             lines.addVertex(last, (float) dash.to().x, (float) dash.to().y, (float) dash.to().z).setColor(red, green, blue, dash.alpha())
                     .setNormal(last, (float) way.x, (float) way.y, (float) way.z);
         }
-        buffers.endBatch(RenderType.lines());
-        poses.popPose();
     }
 
     /** The body's path this tick, worked out once a tick; none when the Orbital Computer shows nothing. */

@@ -49,6 +49,7 @@ public final class FrameCost {
     public static final String PLATE_SHAPE_GHOST_STAGE = "render/PlateShapeGhost stage";
     public static final String REPAIR_BAY_OUTLINE_STAGE = "render/RepairBayOutline stage";
     public static final String ORBIT_PATH_STAGE = "render/OrbitPathRenderer stage";
+    public static final String DRIFT_LINE_STAGE = "render/DriftLineRenderer stage";
     public static final String RELIC_BEACON_STAGE = "render/RelicBeaconRenderer stage";
     public static final String SPACE_SPECKS_STAGE = "render/SpaceSpecksRenderer stage";
     public static final String LAUNCH_CLIMB_STAGE = "render/LaunchClimb stage";
@@ -332,7 +333,7 @@ public final class FrameCost {
 
     /** Every path timed by name, as the report names it; the HUD layers join them as they are registered ({@link #layer}). */
     public static final List<String> COVERED = List.of(
-            AR_STAGE, AR_BUILD, AR_UPLOAD, AR_PICK_TICK, BLACK_HOLE_FAR_STAGE, CARVE_GHOST_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, RUNNER_BOT_STAGE, HELPER_LINKS_STAGE, PLATE_SHAPE_GHOST_STAGE, REPAIR_BAY_OUTLINE_STAGE, ORBIT_PATH_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
+            AR_STAGE, AR_BUILD, AR_UPLOAD, AR_PICK_TICK, BLACK_HOLE_FAR_STAGE, CARVE_GHOST_STAGE, CLOUD_SCANNER_STAGE, DEBUG_BLACK_HOLE_STAGE, RUNNER_BOT_STAGE, HELPER_LINKS_STAGE, PLATE_SHAPE_GHOST_STAGE, REPAIR_BAY_OUTLINE_STAGE, ORBIT_PATH_STAGE, DRIFT_LINE_STAGE, RELIC_BEACON_STAGE, SPACE_SPECKS_STAGE,
             LAUNCH_CLIMB_STAGE, STATION_PREVIEW_STAGE, WEAR_GHOST_STAGE, NANITE_STAGE, PHOTO_DEBUG_STAGE,
             CAMERA_BENCH_FRAME_START, CAMERA_BENCH_REAL, CAMERA_BENCH_SENSOR, CAMERA_BENCH_STYLIZED, CAMERA_FOG,
             CAMERA_FEEDS_FRAME_START, CAMERA_FEED, CAMERA_SENSOR, CAMERA_SENSOR_WORLD, CAMERA_SENSOR_VESSELS, CAMERA_SENSOR_DRAW,

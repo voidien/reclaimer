@@ -34,7 +34,13 @@ public final class DriftLayer implements MarkSource {
 
     @Override
     public boolean shown(Minecraft mc, Player player) {
-        return player == mc.player && shown(HudGate.drawsAr(), mc.getDebugOverlay().showDebugScreen(),
+        return player == mc.player && showsFor(mc);
+    }
+
+    /** Whether the local player's drift shows now, as marks and as the line in the world ({@code client/render/DriftLineRenderer}). */
+    public static boolean showsFor(Minecraft mc) {
+        Player player = mc.player;
+        return player != null && shown(HudGate.drawsAr(), mc.getDebugOverlay().showDebugScreen(),
                 player.isPassenger() || player.isSpectator() || player.onGround() || Holds.isHeld(player), drift(player).length());
     }
 
@@ -44,7 +50,7 @@ public final class DriftLayer implements MarkSource {
     }
 
     /** The body's drift in blocks a second, against the vessel that frames it or the world: the speed line's, with its way. */
-    static Vec3 drift(Player player) {
+    public static Vec3 drift(Player player) {
         return drift(player.getDeltaMovement(), ShipFrame.speed(player));
     }
 
