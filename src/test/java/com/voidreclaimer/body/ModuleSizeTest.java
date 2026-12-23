@@ -31,6 +31,7 @@ class ModuleSizeTest {
     void aModuleFitsItsSizeAndBigger() {
         SizeClass mech = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.MECH_SIZE);
         assertEquals(BodyRules.Check.TOO_SMALL, BodyRules.fitsSize(mech, rank(BuiltinBodies.DRONE_SIZE)));
+        assertEquals(BodyRules.Check.TOO_SMALL, BodyRules.fitsSize(mech, rank(BuiltinBodies.DIVER_SIZE)), "the Mech's modules are not the Diver's (the owner, 2026-12-22)");
         assertEquals(BodyRules.Check.OK, BodyRules.fitsSize(mech, rank(BuiltinBodies.MECH_SIZE)));
         assertEquals(BodyRules.Check.OK, BodyRules.fitsSize(mech, rank(BuiltinBodies.COLOSSUS_SIZE)));
     }

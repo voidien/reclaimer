@@ -174,7 +174,7 @@ public final class HoverGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 27_000.5, 80, 0.5);
         try {
             double weight = Attributes.GRAVITY.value().getDefaultValue() * Config.HOVER_WEIGHT_FACTOR.getDefault();
-            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS, TestBodies.FREIGHTER, TestBodies.SKIFF)) {
+            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.DIVER, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS, TestBodies.FREIGHTER, TestBodies.SKIFF)) {
                 for (boolean full : new boolean[] {false, true}) {
                     Bodies.store(player, TestBodies.of(helper, chassis, full));
                     double acceleration = Handling.of(player).acceleration();
@@ -187,7 +187,7 @@ public final class HoverGameTests {
             // What the comment of hoverWeightFactor says, which the player reads in the config screen.
             String comment = Config.HOVER_WEIGHT_FACTOR.getSpec().getComment();
             helper.assertTrue(comment.contains("a Drone, a Mech or a Colossus, fully fitted, is over 0.015,"), "the comment names other bodies or another number: " + comment);
-            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS)) {
+            for (var chassis : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.DIVER, BuiltinBodies.MECH, BuiltinBodies.COLOSSUS)) {
                 Bodies.store(player, Bodies.preset(chassis, true));
                 double acceleration = Handling.of(player).acceleration();
                 helper.assertTrue(acceleration > 0.015, "the comment says over 0.015, and a full " + chassis.location().getPath() + " has " + acceleration);

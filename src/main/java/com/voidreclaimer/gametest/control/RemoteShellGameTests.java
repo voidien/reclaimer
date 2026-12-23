@@ -185,13 +185,26 @@ public final class RemoteShellGameTests {
      */
     @GameTest(template = "empty")
     public static void theMechsBasicBodyIsInItsDataAndTakesItsLimbsBack(GameTestHelper helper) {
+        basicBodyTakesItsLimbsBack(helper, com.voidreclaimer.body.BuiltinBodies.MECH, new ItemStack(ModItems.MECH_SHELL.get()), 15);
+        helper.succeed();
+    }
+
+    /** The Diver's the same, on a Mk I core: all seven of its limbs and tanks are tier 1. */
+    @GameTest(template = "empty")
+    public static void theDiversBasicBodyIsInItsDataAndTakesItsLimbsBack(GameTestHelper helper) {
+        basicBodyTakesItsLimbsBack(helper, com.voidreclaimer.body.BuiltinBodies.DIVER, new ItemStack(ModItems.DIVER_SHELL.get()), 7);
+        int tier = Bodies.preview(Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DIVER), helper.getLevel().registryAccess()).stats().coreTier();
+        helper.assertTrue(tier == 1, "its basic body has a core of tier " + tier);
+        helper.succeed();
+    }
+
+    private static void basicBodyTakesItsLimbsBack(GameTestHelper helper, net.minecraft.resources.ResourceKey<Chassis> key, ItemStack shell, int atLeast) {
         net.minecraft.core.RegistryAccess access = helper.getLevel().registryAccess();
-        Chassis mech = access.registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).get(com.voidreclaimer.body.BuiltinBodies.MECH);
-        com.voidreclaimer.body.BodyData declared = Bodies.basic(mech);
-        helper.assertTrue(declared != null, "the Mech's data declares no basic body");
-        ItemStack shell = new ItemStack(ModItems.MECH_SHELL.get());
+        Chassis chassis = access.registryOrThrow(com.voidreclaimer.api.VoidReclaimerRegistries.CHASSIS).get(key);
+        com.voidreclaimer.body.BodyData declared = Bodies.basic(chassis);
+        helper.assertTrue(declared != null, key.location() + "'s data declares no basic body");
         com.voidreclaimer.body.BodyData unfolded = com.voidreclaimer.link.RemoteShellItem.bodyOf(shell, access);
-        com.voidreclaimer.body.BodyData preset = Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH);
+        com.voidreclaimer.body.BodyData preset = Bodies.preset(key);
         for (com.voidreclaimer.body.BodyData other : List.of(unfolded, preset)) {
             helper.assertTrue(declared.sections().keySet().equals(other.sections().keySet()),
                     "sections " + declared.sections().keySet() + " against " + other.sections().keySet());
@@ -214,8 +227,7 @@ public final class RemoteShellGameTests {
             helper.assertTrue(check == com.voidreclaimer.body.BodyRules.Check.OK, socket + " came off and will not go back on: " + check);
             limbs++;
         }
-        helper.assertTrue(limbs >= 15, "only " + limbs + " limbs were tried");
-        helper.succeed();
+        helper.assertTrue(limbs >= atLeast, "only " + limbs + " limbs were tried");
     }
 
     /**

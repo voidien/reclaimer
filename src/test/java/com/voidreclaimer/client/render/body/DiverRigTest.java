@@ -69,7 +69,7 @@ class DiverRigTest {
     /** The bones, a parent before its children, with z turned so the front is at -z and turns read as the game applies them. */
     private static Map<String, Bone> bones(String rig) throws IOException {
         Map<String, Bone> bones = new LinkedHashMap<>();
-        for (JsonElement element : json("geo/entity/" + rig + ".geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+        for (JsonElement element : json("geo/entity/" + model(rig) + ".geo.json").getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
             JsonObject bone = element.getAsJsonObject();
             bones.put(bone.get("name").getAsString(), new Bone(bone.has("parent") ? bone.get("parent").getAsString() : null,
                     place(numbers(bone.get("pivot"))), turn(numbers(bone.get("rotation"))), bone.has("cubes") ? bone.getAsJsonArray("cubes") : new JsonArray()));
@@ -85,8 +85,13 @@ class DiverRigTest {
         return new Vector3d(file[0], -file[1], -file[2]);
     }
 
+    /** The model a rig file draws: the body's own file, diver, is the salvaged look, from the Mk II core on it names the clean one. */
+    private static String model(String rig) {
+        return rig.equals("diver") ? "diver_mk1" : rig;
+    }
+
     private static JsonObject moves(String rig) throws IOException {
-        return json("animations/entity/" + rig + ".animation.json").getAsJsonObject("animations");
+        return json("animations/entity/" + model(rig) + ".animation.json").getAsJsonObject("animations");
     }
 
     private static TreeMap<Double, double[]> keys(JsonObject channel) {
@@ -147,10 +152,10 @@ class DiverRigTest {
 
     /** The end of the sole that is down goes back as fast as the body goes forward, so the boot stays where it stands. */
     @ParameterizedTest
-    @CsvSource({"diver_mk1, walk, " + WALK, "diver_mk2, walk, " + WALK, "diver_mk1, run, " + RUN, "diver_mk2, run, " + RUN})
+    @CsvSource({"diver, walk, " + WALK, "diver_mk2, walk, " + WALK, "diver, run, " + RUN, "diver_mk2, run, " + RUN})
     void aBootOnTheGroundDoesNotSlide(String rig, String gait, double speed) throws IOException {
         Map<String, Bone> bones = bones(rig);
-        JsonObject animation = moves(rig).getAsJsonObject("animation.void_reclaimer." + rig + "." + gait);
+        JsonObject animation = moves(rig).getAsJsonObject("animation.void_reclaimer." + model(rig) + "." + gait);
         var move = channels(animation);
         double pace = speed * 16 / SCALE;
         int steps = 256;
@@ -179,11 +184,11 @@ class DiverRigTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2"})
+    @ValueSource(strings = {"diver", "diver_mk2"})
     void bothBootsStandStillWhileItIdles(String rig) throws IOException {
         Map<String, Bone> bones = bones(rig);
         for (String name : new String[] {"idle", "low_power", "brake"}) {
-            JsonObject animation = moves(rig).getAsJsonObject("animation.void_reclaimer." + rig + "." + name);
+            JsonObject animation = moves(rig).getAsJsonObject("animation.void_reclaimer." + model(rig) + "." + name);
             var move = channels(animation);
             for (String foot : new String[] {"foot_l", "foot_r"}) {
                 Vector3d ankle = bones.get(foot).pivot();
@@ -197,7 +202,7 @@ class DiverRigTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2"})
+    @ValueSource(strings = {"diver", "diver_mk2"})
     void everyMoveEndsWhereItBegan(String rig) throws IOException {
         assertTrue(bones(rig).size() <= MAX_BONES, rig + " has " + bones(rig).size() + " bones");
         moves(rig).entrySet().forEach(move -> {
@@ -218,15 +223,15 @@ class DiverRigTest {
 
     /** Either mitt may hold the working tool, so the working layer moves both arms and leaves the rest to the move under it. */
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2"})
+    @ValueSource(strings = {"diver", "diver_mk2"})
     void workingMovesTheArmsOnly(String rig) throws IOException {
         assertEquals(Set.of("arm_l", "fore_l", "hand_l", "arm_r", "fore_r", "hand_r"),
-                moves(rig).getAsJsonObject("animation.void_reclaimer." + rig + ".swing_tool_arms").getAsJsonObject("bones").keySet());
+                moves(rig).getAsJsonObject("animation.void_reclaimer." + model(rig) + ".swing_tool_arms").getAsJsonObject("bones").keySet());
     }
 
     /** The paint layer lies on the texture texel for texel: the same size, only light greys, only on the plates it is meant for. */
     @ParameterizedTest
-    @ValueSource(strings = {"diver_mk1", "diver_mk2"})
+    @ValueSource(strings = {"diver", "diver_mk2"})
     void thePaintLayerCoversPlatesOnly(String rig) throws IOException {
         JsonObject spec = json("body_rigs/" + rig + ".json");
         BufferedImage skin = picture(spec, "texture");

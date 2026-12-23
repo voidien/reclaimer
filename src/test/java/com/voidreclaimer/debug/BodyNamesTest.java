@@ -16,7 +16,7 @@ class BodyNamesTest {
     void everyBuiltInBodyHasItsName() {
         assertEquals(BuiltinBodies.CHASSIS.keySet(), new HashSet<>(BodyNames.all().values()));
         BodyNames.all().forEach((name, key) -> assertEquals(key.location().getPath(), name));
-        assertTrue(BodyNames.all().keySet().containsAll(List.of("drone", "mech", "colossus")), "named: " + BodyNames.all().keySet());
+        assertTrue(BodyNames.all().keySet().containsAll(List.of("drone", "diver", "mech", "colossus")), "named: " + BodyNames.all().keySet());
     }
 
     @Test

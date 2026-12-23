@@ -56,3 +56,11 @@ word: Monolith  # a late-game reveal
 word: survivor  # a late-game reveal
 word: ruined  # the world beyond the portal
 word: codex  # the story's book
+
+# The Diver: in the creative tab only until the next change (diver-shell) gives it recipes
+!diver_suit  # no way to get it yet
+!diver_helmet  # no way to get it yet
+!diver_arm  # no way to get it yet
+!diver_leg  # no way to get it yet
+!diver_tank  # no way to get it yet
+!diver_shell  # no way to get it yet

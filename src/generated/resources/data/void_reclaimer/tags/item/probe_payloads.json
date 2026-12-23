@@ -1,6 +1,7 @@
 {
   "values": [
     "void_reclaimer:drone_shell",
+    "void_reclaimer:diver_shell",
     "void_reclaimer:mech_shell",
     "void_reclaimer:colossus_shell",
     "void_reclaimer:relay",
