@@ -180,7 +180,7 @@ public final class RunnerGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aReasonThatLastsIsSaidOnceAndNotAfterEachTrip(GameTestHelper helper) {
-        RunnerRig.at(helper, new BlockPos(1_717_728, 80, 8), rig -> {
+        RunnerRig.at(helper, new BlockPos(1_717_776, 80, 8), rig -> {
             RunnerRig.fill(rig.west(), 0);
             RunnerRig.fill(rig.east(), 0);
             // A label keeps the other containers to what they hold, so there is no place for cobblestone.
