@@ -12,6 +12,7 @@ import com.voidreclaimer.fabricator.StorageLinks;
 import com.voidreclaimer.fabricator.StoredContainer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.gametest.WaitSpots;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -75,7 +76,8 @@ public class FabricatorCableGameTests {
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aContainerThatReachesIntoAnUnloadedChunkIsLeftOut(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        BlockPos forced = new BlockPos(1_736_000, 80, 0);
+        BlockPos forced = new BlockPos(1_801_000, 80, 0);
+        WaitSpots.waitsOn(helper, space, forced.east(48), "chunk that must stay unloaded");
         TestAreas.inLoadedArea(helper, forced, 1, () -> {
             BlockPos half = new BlockPos(((forced.getX() >> 4) + 3) * 16 - 1, 80, 8);
             BlockPos beyond = half.east();
