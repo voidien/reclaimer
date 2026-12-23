@@ -1,0 +1,100 @@
+package com.voidreclaimer.gametest.ships;
+
+import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.space.ModDimensions;
+import com.voidreclaimer.station.DockingClampBlock;
+import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.companion.math.BoundingBox3i;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * A row for a test of docking: a station with a Docking Clamp, a freighter whose bow touches that clamp and which has a clamp of its own
+ * astern, and a shuttle whose bow touches the freighter's. Nothing is docked yet. The freighter carries a barrel, the shuttle a chest. All three
+ * lie along z from {@code pos}, the station's Anchor.
+ */
+public final class DockRig {
+    private final GameTestHelper helper;
+    public final ServerLevel space;
+    private final BlockPos pos;
+    public final String station;
+    public final String freighter;
+    public final String shuttle;
+
+    /** The row built at {@code pos}, in a chunk held for the test. Call it from the test's own first step. */
+    public DockRig(GameTestHelper helper, BlockPos pos) {
+        this.helper = helper;
+        this.space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        this.pos = pos;
+        this.station = "vr_test_" + pos.getX() + "_station";
+        this.freighter = "vr_test_" + pos.getX() + "_freighter";
+        this.shuttle = "vr_test_" + pos.getX() + "_shuttle";
+        BlockState clamp = ModBlocks.DOCKING_CLAMP.get().defaultBlockState().setValue(DockingClampBlock.FACING, Direction.SOUTH);
+        var built = StationRigs.anchorStation(space.getServer(), space, pos, station, 1, (level, top) -> level.setBlockAndUpdate(pos.south(2), clamp));
+        helper.assertTrue(built == StationAssembly.Result.ASSEMBLED, "the station: " + built);
+        ship(freighter, 3, Blocks.STONE.defaultBlockState(), Blocks.BARREL.defaultBlockState(), clamp);
+        ship(shuttle, 6, Blocks.STONE.defaultBlockState(), Blocks.CHEST.defaultBlockState(), Blocks.STONE.defaultBlockState());
+    }
+
+    private void ship(String name, int from, BlockState... row) {
+        List<BlockPos> blocks = new ArrayList<>();
+        for (int i = 0; i < row.length; i++) {
+            BlockPos at = pos.south(from + i);
+            space.setBlockAndUpdate(at, row[i]);
+            blocks.add(at);
+        }
+        BlockPos first = blocks.getFirst();
+        BlockPos last = blocks.getLast();
+        ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, first, blocks, new BoundingBox3i(first, last));
+        helper.assertTrue(ship != null, "no ship from " + first.toShortString());
+        ship.setName(name);
+    }
+
+    /** The ship named {@code name}, which must be there. */
+    public ServerSubLevel ship(String name) {
+        ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+        helper.assertTrue(ship != null, "no ship named " + name);
+        return ship;
+    }
+
+    /** The blocks of the ship named {@code name} that are {@code block}, in its plot. */
+    public List<BlockPos> all(String name, net.minecraft.world.level.block.Block block) {
+        return StationAssembly.blocksOf(space, ship(name)).stream().filter(at -> space.getBlockState(at).is(block)).toList();
+    }
+
+    /** The one {@code block} aboard the ship named {@code name}. */
+    public BlockPos the(String name, net.minecraft.world.level.block.Block block) {
+        List<BlockPos> found = all(name, block);
+        helper.assertTrue(found.size() == 1, found.size() + " of " + block + " aboard " + name + ", not one");
+        return found.getFirst();
+    }
+
+    /** The clamp aboard {@code name} that is the station's own ({@code own}) or the freighter's, by what stands before its face. */
+    public DockingClampBlockEntity clamp(String name, boolean own) {
+        for (BlockPos at : all(name, ModBlocks.DOCKING_CLAMP.get())) {
+            boolean behindStone = space.getBlockState(at.relative(space.getBlockState(at).getValue(DockingClampBlock.FACING).getOpposite())).is(Blocks.STONE);
+            if (behindStone == own && space.getBlockEntity(at) instanceof DockingClampBlockEntity clamp) {
+                return clamp;
+            }
+        }
+        throw new net.minecraft.gametest.framework.GameTestAssertException("no clamp " + (own ? "of the station" : "of the freighter") + " aboard " + name);
+    }
+
+    /** Takes every ship of the row away. */
+    public void remove() {
+        for (String name : List.of(shuttle, freighter, station)) {
+            if (StationGameTests.shipNamed(space, name) != null) {
+                StationRigs.remove(space.getServer(), space, pos, name);
+            }
+        }
+    }
+}

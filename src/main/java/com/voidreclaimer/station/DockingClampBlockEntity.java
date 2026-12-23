@@ -4,6 +4,7 @@ import com.voidreclaimer.ship.RecordedChanges;
 import com.voidreclaimer.api.event.RockKeptEvent;
 import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.api.event.ShipUndockedEvent;
+import com.voidreclaimer.earth.Relaid;
 import com.voidreclaimer.asteroid.RockJoints;
 import com.voidreclaimer.asteroid.TowedRocks;
 import com.voidreclaimer.registry.ModBlockEntities;
@@ -464,11 +465,13 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         dockedData = visitor.getUserDataTag() == null ? new CompoundTag() : visitor.getUserDataTag().copy();
         UUID vessel = visitor.getUniqueId();
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
+        Set<BlockPos> chained = heldByClampsAmong(server, visitor, blocks);
         // The disassembly leaves block changes recorded as if an item had made them (RecordedChanges).
         ServerSubLevel moving = visitor;
         BlockPos from = touching;
         RecordedChanges.isolated(server, () -> SimAssemblyHelper.disassembleSubLevel(server, moving, from, front, rotation, true));
         seats.forEach((helm, seat) -> seat.moveTo(transform.apply(helm), station));
+        clampsMoved(server, landing, chained, new Relaid(touching, front, turns));
         docked.clear();
         docked.addAll(landing);
         dockedByPower = false;
@@ -477,6 +480,41 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         // Last, with the clamp as it will stay: a listener reads a clamp that holds the ship.
         NeoForge.EVENT_BUS.post(new ShipDockedEvent(server, worldPosition, station.getUniqueId(), vessel, dockedName, blocks, landing));
         return Status.DOCKED;
+    }
+
+    /**
+     * The blocks that Docking Clamps among {@code blocks} hold, and the clamps among those in turn: the ships docked to a ship that is itself
+     * docked or let go, which go where it goes. Each of those clamps first forgets the cells that are none of {@code ship}'s, the one they are all
+     * part of now ({@link #forgetOthersCells}): once the ship has moved, the place it leaves can be given to any other.
+     */
+    private static Set<BlockPos> heldByClampsAmong(ServerLevel server, @Nullable ServerSubLevel ship, java.util.Collection<BlockPos> blocks) {
+        Set<BlockPos> held = new java.util.LinkedHashSet<>();
+        java.util.ArrayDeque<BlockPos> look = new java.util.ArrayDeque<>(ship == null ? List.of() : blocks);
+        while (!look.isEmpty()) {
+            if (server.getBlockEntity(look.poll()) instanceof DockingClampBlockEntity clamp) {
+                clamp.forgetOthersCells(server, ship);
+                for (BlockPos cell : clamp.docked) {
+                    if (held.add(cell)) {
+                        look.add(cell);
+                    }
+                }
+            }
+        }
+        return held;
+    }
+
+    /**
+     * A ship was moved from one plot to another, its blocks laid down again by {@code laid} and now at {@code now}: a clamp of its own that
+     * holds a third ship still names that one's blocks where they were ({@code chained}), and could never let them go. It holds them where they
+     * are now.
+     */
+    private static void clampsMoved(ServerLevel server, List<BlockPos> now, Set<BlockPos> chained, Relaid laid) {
+        for (BlockPos pos : now) {
+            if (server.getBlockEntity(pos) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+                clamp.docked.replaceAll(cell -> chained.contains(cell) ? laid.block(cell) : cell);
+                clamp.setChanged();
+            }
+        }
     }
 
     /** Where {@code blocks} land in the station's plot, or null if one has no room there. */
@@ -548,19 +586,34 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     /**
      * Forgets the docked cells that hold nothing now: a rock docked as blocks is the station's to mine, and a docked vessel's blocks can be
      * broken. Once none is left the clamp is empty again, rather than docked for good, and it never makes a ship of what is built there later
-     * (the review of 2026-11-13). Only cells in the clamp's own ship's plot, where docked blocks land, whose chunks are loaded: a cell
-     * anywhere else is no block of this station, and is left as it was.
+     * (the review of 2026-11-13). Only cells whose chunks are loaded; one outside the clamp's own ship's plot, where docked blocks land, goes
+     * at once ({@link #forgetOthersCells}).
      */
     void forgetMinedCells(ServerLevel server) {
         ServerSubLevel station = Ships.shipAt(server, worldPosition);
         if (station == null) {
             return;
         }
+        forgetOthersCells(server, station);
         // A cell a docked bearing or piston emptied is no mined one: its block comes back as it stops, at any time and not only as the vessel leaves.
         if (MovingParts.anyRunning(server, docked)) {
             return;
         }
-        if (docked.removeIf(cell -> server.isLoaded(cell) && Ships.shipAt(server, cell) == station && server.getBlockState(cell).isAir())) {
+        forgetCells(cell -> server.isLoaded(cell) && server.getBlockState(cell).isAir());
+    }
+
+    /**
+     * Forgets the docked cells that are not {@code own}'s, the ship this clamp is part of. A clamp saved before it was told where its ship's
+     * blocks went ({@link #clampsMoved}) names cells of a plot that was left, and the next ship made may be given that plot: letting go, it would
+     * tear blocks out of that one.
+     */
+    private void forgetOthersCells(ServerLevel server, ServerSubLevel own) {
+        forgetCells(cell -> Ships.shipAt(server, cell) != own);
+    }
+
+    /** Forgets the docked cells that are {@code gone}: with none left the clamp is empty. */
+    private void forgetCells(java.util.function.Predicate<BlockPos> gone) {
+        if (docked.removeIf(gone)) {
             if (docked.isEmpty()) {
                 dockedName = "";
                 dockedData = new CompoundTag();
@@ -639,14 +692,19 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> release(server, at, held, name, data)));
     }
 
-    /** Assembles {@code held}, the blocks of a ship a clamp at {@code clamp} docked, back into their own ship. */
-    private static Status release(ServerLevel server, BlockPos clamp, List<BlockPos> held, String dockedName, CompoundTag dockedData) {
+    /** Assembles the blocks of a ship a clamp at {@code clamp} docked, those of {@code named} still part of the station, back into their own ship. */
+    private static Status release(ServerLevel server, BlockPos clamp, List<BlockPos> named, String dockedName, CompoundTag dockedData) {
         ServerSubLevel station = Ships.shipAt(server, clamp);
+        // Never a cell of another ship's (forgetOthersCells): a clamp just loaded has not looked yet.
+        List<BlockPos> held = named.stream().filter(cell -> Ships.shipAt(server, cell) == station).toList();
         // Started again while docked, a bearing's or piston's blocks are an entity of the station's: back in place, they leave with their ship.
         // A piston sets its blocks down where it had got to, not where they stood: so whatever the station gained as they stopped is the ship's.
         Set<BlockPos> whole = new java.util.LinkedHashSet<>(held);
+        // A ship that docked to this one's own clamp while it was docked here is none of this clamp's blocks, and leaves with it all the same.
+        Set<BlockPos> chained = heldByClampsAmong(server, station, held);
+        whole.addAll(chained);
         Set<BlockPos> before = station == null ? Set.of() : new java.util.HashSet<>(StationAssembly.blocksOf(server, station));
-        if (MovingParts.stopAt(server, held) && station != null) {
+        if (MovingParts.stopAt(server, List.copyOf(whole)) && station != null) {
             StationAssembly.blocksOf(server, station).stream().filter(pos -> !before.contains(pos)).forEach(whole::add);
         }
         List<BlockPos> blocks = new ArrayList<>();
@@ -671,6 +729,15 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         AboardEntities.setDown(server, carried, ship == null ? blocks.get(0) : ship.getPlot().getCenterBlock(), 0);
         if (ship == null) {
             return Status.FAILED;
+        }
+        Relaid laid = new Relaid(blocks.get(0), ship.getPlot().getCenterBlock(), 0);
+        clampsMoved(server, blocks.stream().map(laid::block).toList(), chained, laid);
+        // A clamp whose ship brought this one along counts its blocks as its own ship's: whatever is built where they were is the station's.
+        Set<BlockPos> left = Set.copyOf(blocks);
+        for (DockingClampBlockEntity other : loaded(server)) {
+            if (station != null && Ships.shipAt(server, other.worldPosition) == station) {
+                other.forgetCells(left::contains);
+            }
         }
         places.forEach((seat, place) -> {
             HelmBlockEntity helm = Ships.helmNearest(server, ship, place);
