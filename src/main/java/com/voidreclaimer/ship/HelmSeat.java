@@ -75,6 +75,23 @@ public class HelmSeat extends Entity {
         return seat;
     }
 
+    /**
+     * How far a pilot's eyes are from where vanilla puts them, straight up in the world from the Helm: along the ship's own up instead, so that they stay
+     * over the chair however the ship is turned (helm-eye-roll). {@code getEyePosition} adds it, so the crosshair and reach go from there too. Zero for
+     * anyone not at a Helm on a ship.
+     */
+    public static Vec3 eyeShift(Entity rider) {
+        if (!(rider.getVehicle() instanceof HelmSeat seat) || !(Ships.shipAt(rider.level(), seat.helmPos()) instanceof dev.ryanhcode.sable.sublevel.SubLevel on)) {
+            return Vec3.ZERO;
+        }
+        return eyeShift(on.logicalPose(), rider.getY() - seat.getY() + rider.getEyeHeight());
+    }
+
+    /** The same by the ship's {@code pose}, for eyes {@code height} above the seat. */
+    public static Vec3 eyeShift(dev.ryanhcode.sable.companion.math.Pose3dc pose, double height) {
+        return com.voidreclaimer.space.hold.FrameLook.eyeShift(pose.transformNormal(new Vec3(0.0, 1.0, 0.0)).normalize(), SEAT_HEIGHT + height);
+    }
+
     /** The Helm block this seat belongs to. */
     public BlockPos helmPos() {
         return entityData.get(HELM);

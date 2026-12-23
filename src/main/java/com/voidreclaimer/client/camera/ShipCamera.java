@@ -34,14 +34,17 @@ public final class ShipCamera {
     /**
      * How far the seat as drawn this frame is from where the hull as drawn says it should be. A client doesn't tick an entity in a chunk it
      * hasn't got yet, so at speed a seat can stop for a moment while the ship goes on. The camera goes by the hull, which keeps it on the ship
-     * it is riding: {@code CameraPhotoMixin} adds this.
+     * it is riding: {@code CameraPhotoMixin} adds this. The eyes stand over the chair along the ship's up as drawn, not the world's
+     * ({@link HelmSeat#eyeShift}): rolled a quarter turn, a pilot looked out from inside the deck beside the chair. {@code eyeHeight} is the camera's own.
      */
-    public static net.minecraft.world.phys.Vec3 seatGap(net.minecraft.world.entity.player.Player player, float partial) {
+    public static net.minecraft.world.phys.Vec3 seatGap(net.minecraft.world.entity.player.Player player, float partial, double eyeHeight) {
         if (!(player.getVehicle() instanceof HelmSeat seat) || !(Ships.shipAt(player.level(), seat.helmPos()) instanceof ClientSubLevel client)) {
             return net.minecraft.world.phys.Vec3.ZERO;
         }
         net.minecraft.world.phys.Vec3 drawn = client.renderPose(partial).transformPosition(net.minecraft.world.phys.Vec3.atBottomCenterOf(seat.helmPos()));
-        return drawn.add(0.0, HelmSeat.SEAT_HEIGHT, 0.0).subtract(seat.getPosition(partial));
+        net.minecraft.world.phys.Vec3 at = seat.getPosition(partial);
+        double height = player.getPosition(partial).y - at.y + eyeHeight;
+        return drawn.add(0.0, HelmSeat.SEAT_HEIGHT, 0.0).subtract(at).add(HelmSeat.eyeShift(client.renderPose(partial), height));
     }
 
     @SubscribeEvent
