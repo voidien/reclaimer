@@ -8,3 +8,9 @@
 - Seen to fail: 10 of 10 faults (6 GameTest, 4 unit).
 - Not seen in a client: server side only, the pin's mark is drawn as before.
 - Left: the server stopping before the player is back forgets the moves (`docs/known-issues/block-identity-3.md`, narrowed).
+
+## Decisions pending (for the owner)
+- (n1223d-q-pin-set-down-save) Taken: the moves are kept only while the server runs. Saving them with the level would need a new saved field.
+
+## Ideas for the owner
+- (n1223d-idea-fault-group) **`tools/fault.py --group` keeps two faults of one source file out of the same run.** In `pin-set-down` one fault broke the test of another, which then counted as caught for the wrong reason, and running it again alone cost about 10 minutes. (section: tooling)
