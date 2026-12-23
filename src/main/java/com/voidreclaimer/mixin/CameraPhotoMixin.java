@@ -66,7 +66,8 @@ abstract class CameraPhotoMixin {
             }
         } else if (self().getEntity() instanceof Player player) {
             float frame = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true);
-            setPosition(self().getPosition().add(com.voidreclaimer.client.camera.ShipCamera.seatGap(player, frame))
+            setPosition(self().getPosition().add(com.voidreclaimer.client.camera.ShipCamera.seatGap(player, frame,
+                            net.minecraft.util.Mth.lerp(frame, eyeHeightOld, eyeHeight)))
                     .add(com.voidreclaimer.client.camera.HeldCamera.drawnEyeShift(player, frame, self().rotation(),
                             net.minecraft.util.Mth.lerp(frame, eyeHeightOld, eyeHeight))));
             if (detached) {
