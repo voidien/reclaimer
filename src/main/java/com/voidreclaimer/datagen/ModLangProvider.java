@@ -1251,6 +1251,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helm.no_push.left", "No thruster pushes this vessel left");
         add("message.void_reclaimer.helm.no_push.up", "No thruster pushes this vessel up");
         add("message.void_reclaimer.helm.no_push.down", "No thruster pushes this vessel down");
+        add("message.void_reclaimer.helm.dry.energy", "The thrusters are out of power");
+        add("message.void_reclaimer.helm.dry.fuel", "The thrusters are out of fuel");
+        add("message.void_reclaimer.helm.dry.both", "The thrusters are out of power and fuel");
         add("hud.void_reclaimer.pilot.leave", "%s: LEAVE SEAT");
         add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
         // L88: with the parking hold on, the leave row says the vessel holds still once the pilot is up.

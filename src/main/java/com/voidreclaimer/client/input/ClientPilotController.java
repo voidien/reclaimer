@@ -43,6 +43,8 @@ public final class ClientPilotController {
     private static boolean wasPiloting;
     /** Whether Shift heaves down or is a Shift+key binding's modifier (the Ore Prospector's Shift+K), stepped each tick at the Helm. */
     private static ShiftThrust shiftHeave = ShiftThrust.IDLE;
+    /** Whether the pilot's push runs on empty, and was told of ({@link #sayDry}). */
+    private static OutOfPower outOfPower = OutOfPower.IDLE;
 
     static {
         // i102, 2026-11-12: a new world's server has heard no pilot input and sent no readout. Without this, input equal to the last
@@ -184,6 +186,18 @@ public final class ClientPilotController {
         FrameCost.end(FrameCost.PILOT_INPUT, started);
     }
 
+    /** Tells the pilot, once a press, that the thrusters the push asks for have run dry ({@link OutOfPower}). */
+    private static void sayDry(LocalPlayer player, PilotInput now) {
+        String dry = readout.onShip() && readout.thrusters() > 0 && !readout.docked()
+                ? OutOfPower.dry(readout.energy(), readout.energyCapacity(), readout.fuel(), readout.fuelCapacity()) : null;
+        OutOfPower before = outOfPower;
+        outOfPower = before.next(now.surge() != 0 || now.sway() != 0 || now.heave() != 0, dry != null);
+        if (outOfPower.told() && !before.told()) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.helm.dry." + dry)
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+        }
+    }
+
     private static void movementInput(MovementInputUpdateEvent event) {
         if (!(event.getEntity() instanceof LocalPlayer player)) {
             return;
@@ -192,6 +206,7 @@ public final class ClientPilotController {
             haveMouse = false;
             leaving = 0;
             shiftHeave = ShiftThrust.IDLE;
+            outOfPower = OutOfPower.IDLE;
             while (ModKeyMappings.LEAVE_SEAT.consumeClick()) {
                 // a press left over from a seat lost some other way (its ship gone) must not get the player up at the next one
             }
@@ -213,6 +228,7 @@ public final class ClientPilotController {
                         .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
             }
         }
+        sayDry(player, now);
         send(player, now);
         sendMouse(player, mc);
         boolean leave = false;
