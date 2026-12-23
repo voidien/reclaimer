@@ -211,4 +211,27 @@ class HelperLinksTest {
     void noLinksStayNoneThroughACrossing() {
         assertEquals(HelperLinks.EMPTY, HelperLinks.EMPTY.crossed(pos -> true, pos -> B, Optional.of(SHIP), Level.END, Level.OVERWORLD));
     }
+
+    /** The berths of a docked ship's blocks are saved, travel and are dropped as the ships are; a save from before them has none. */
+    @Test
+    void theBerthsAreKeptAsTheShipsAre() {
+        var berth = new HelperLinks.Berth(OTHER_SHIP, new BlockPos(20, 21, 22));
+        HelperLinks links = HelperLinks.EMPTY.withSource(A).withDestination(B).madeIn(Level.END).withShips(java.util.Map.of(A, SHIP, B, SHIP))
+                .withBerths(java.util.Map.of(B, berth, new BlockPos(9, 9, 9), berth));
+        assertEquals(java.util.Map.of(B, berth), links.berths(), "a place no link names has a berth");
+        JsonObject saved = HelperLinks.CODEC.encodeStart(JsonOps.INSTANCE, links).getOrThrow().getAsJsonObject();
+        assertEquals(links, HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+        ByteBuf buffer = Unpooled.buffer();
+        HelperLinks.STREAM_CODEC.encode(buffer, links);
+        assertEquals(links, HelperLinks.STREAM_CODEC.decode(buffer), "the berths did not travel with the item");
+        assertEquals(links.berths(), links.withSource(new BlockPos(7, 7, 7)).madeIn(Level.NETHER).withShips(java.util.Map.of()).berths(), "another link's change lost it");
+        assertEquals(java.util.Map.of(), links.withDestination(B).berths(), "a destination set again kept its old berth");
+        assertEquals(java.util.Map.of(), links.withoutShips().berths());
+        BlockPos moved = B.offset(100, 0, 0);
+        assertEquals(java.util.Map.of(moved, berth), links.crossed(B::equals, pos -> moved, Optional.of(NEW_SHIP), Level.END, Level.END).berths(), "moved, it lost its berth");
+        saved.add("berths", com.google.gson.JsonParser.parseString("[{\"pos\": 4}]"));
+        assertEquals(links.withBerths(java.util.Map.of()), HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow(), "berths that can't be read took the links along");
+        saved.remove("berths");
+        assertEquals(links.withBerths(java.util.Map.of()), HelperLinks.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+    }
 }

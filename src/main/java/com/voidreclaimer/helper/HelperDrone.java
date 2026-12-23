@@ -159,6 +159,8 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
      * as before, and its saved {@code links} carry none.
      */
     private final java.util.Map<BlockPos, UUID> linkShips = new java.util.HashMap<>();
+    /** Which docked vessel the block at a link came with, and where that one had it ({@link HelperLinks.Berth}); saved with {@code links}. */
+    private java.util.Map<BlockPos, HelperLinks.Berth> linkBerths = java.util.Map.of();
     /**
      * The ship that took this drone from the dimension its links are in, and its spot there in the ship's own coordinates: it keeps that spot
      * while its links are away ({@link #tick}), so its ship brings it back. Null for any other drone. Saved as {@code ride}.
@@ -358,7 +360,8 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
     }
 
     /**
-     * A ship that went through the Atmospheric Portal and back while this drone was away from it is a new ship: the links go to that one.
+     * A ship that went through the Atmospheric Portal and back while this drone was away from it is a new ship, and so is one a Docking Clamp
+     * let go; one that is docked is a part of its station. The links go where the ship's blocks are now.
      * The ship of every link is kept first, while it is here: of a stop the drone has not looked at yet, nothing else would say which ship it was on.
      */
     private void findShipAgain(ServerLevel server) {
@@ -412,6 +415,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
         this.links = links.withoutShips();
         linkShips.clear();
         linkShips.putAll(links.withShips(links.ships()).ships());
+        linkBerths = links.berths();
         entityData.set(LINK_SOURCE, links.source());
         entityData.set(LINK_DESTINATION, links.destination());
         entityData.set(LINK_MINE, links.mine());
@@ -1613,7 +1617,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
-        HelperLinks.CODEC.encodeStart(NbtOps.INSTANCE, links).result().ifPresent(encoded -> tag.put("links", (Tag) encoded));
+        HelperLinks.CODEC.encodeStart(NbtOps.INSTANCE, links.withBerths(linkBerths)).result().ifPresent(encoded -> tag.put("links", (Tag) encoded));
         if (unreadCargo != null) {
             tag.put("carried", unreadCargo.copy());
         } else if (!carried.isEmpty()) {
@@ -1663,7 +1667,7 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
 
     /** The drone's links with the ship each was made on, as its item carries them: {@link #links} alone names no ships. */
     public HelperLinks linksWithShips() {
-        return links.withShips(linkShips);
+        return links.withShips(linkShips).withBerths(linkBerths);
     }
 
     @Override

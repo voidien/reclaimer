@@ -2331,10 +2331,10 @@ public final class StationGameTests {
 
     /**
      * A ship that crossed the Atmospheric Portal keeps what it was before ({@code FormerShips}), and a link to that old ship is found on it.
-     * Docked and let go, it is a new ship laid elsewhere that still has the ship's own data: the same link is not led to a block of it.
+     * Docked and let go, it is a new ship laid elsewhere: that link is found on it again, and one to a place the old ship had no block at is not.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
-    public static void aShipDockedSinceItCrossedIsNotTakenForTheShipItWas(GameTestHelper helper) {
+    public static void aShipDockedSinceItCrossedIsFoundByWhatItWas(GameTestHelper helper) {
         BlockPos pos = new BlockPos(116_600, 200, 3_000);
         String name = "vr_test_" + pos.getX(), stationName = "DockCrossed";
         MinecraftServer server = helper.getLevel().getServer();
@@ -2376,7 +2376,9 @@ public final class StationGameTests {
                             var released = clamp.release();
                             var free = shipNamed(space, name);
                             var kept = free == null ? null : free.getUserDataTag();
-                            var after = free == null ? null : found.apply(StationAssembly.blocksOf(space, free).get(0));
+                            var after = free == null ? null : found.apply(lay).flatMap(com.voidreclaimer.helper.HelperLinks::destination);
+                            boolean itsBlock = after != null && after.isPresent() && StationAssembly.blocksOf(space, free).contains(after.get());
+                            var beside = free == null ? null : found.apply(lay.east(5_000));
                             remove(server, space, pos, stationName);
                             if (free != null) {
                                 remove(server, space, pos, name);
@@ -2385,7 +2387,8 @@ public final class StationGameTests {
                             helper.assertTrue(docked == com.voidreclaimer.station.DockingClampBlockEntity.Status.DOCKED
                                     && released == com.voidreclaimer.station.DockingClampBlockEntity.Status.RELEASED, "docked " + docked + ", let go " + released);
                             helper.assertTrue(kept != null && kept.contains("void_reclaimer_was"), "the ship let go has not its own data back: " + kept);
-                            helper.assertTrue(after.isEmpty(), "docked and let go, the ship is taken for the one it was before the crossing: " + after);
+                            helper.assertTrue(itsBlock, "docked and let go, the link of before the crossing is not at a block of the ship: " + after);
+                            helper.assertTrue(beside.isEmpty(), "a place the ship never had a block at is taken for one of its: " + beside);
                             helper.succeed();
                         });
                     });
