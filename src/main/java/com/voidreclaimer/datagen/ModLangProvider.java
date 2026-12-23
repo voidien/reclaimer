@@ -3215,8 +3215,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hud_link", "Fitted in your body's core, it completes your HUD. Swap the core and it moves to the new one.");
         add("tooltip.void_reclaimer.hud_link_fitted", "HUD Link fitted");
         add(ModItems.HUD_LINK_MK2.get(), "HUD Link Mk II");
-        add("item.void_reclaimer.hud_link_mk2.tooltip", "A HUD Link that also lets your programs draw in the world around you (AR). Fitted in a core over a HUD Link, it gives that one back.");
-        add("replicator.void_reclaimer.description.hud_link_mk2", "A HUD Link that also lets your programs draw in the world around you (AR). Fitted in a core over a HUD Link, it gives that one back.");
+        add("item.void_reclaimer.hud_link_mk2.tooltip", "A HUD Link that also marks your drift and what is near you, warns you in time to brake, and lets your programs draw in the world (AR). Fitted in a core over a HUD Link, it gives that one back.");
+        add("replicator.void_reclaimer.description.hud_link_mk2", "A HUD Link that also marks your drift and what is near you, warns you in time to brake, and lets your programs draw in the world (AR). Fitted in a core over a HUD Link, it gives that one back.");
         add("body.void_reclaimer.hud_link.click_swap", "Click to fit in place of the fitted Link, which comes back to you");
         // The Body tab's HUD Link socket (hud-link-fit).
         add("body.void_reclaimer.hud_link.name", "HUD Link socket");

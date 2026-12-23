@@ -2,4 +2,6 @@ Your HUD grows with you. At first it shows only the essentials: your health, you
 
 The rest waits for the **HUD Link**. It opens at First Dust; fit it in your body's core on the Body tab, not in a sensor slot. With it you get the full flight and pilot readouts, the marks for where you are heading, docking and orbit burns, markers for stations, pinned blocks and the spot where you died, your waypoints, and panels that computer programs draw. If you swap your core, the Link moves to the new one.
 
+At Expansion the **HUD Link Mk II** opens; fitted, it takes the first one's place and helps you fly. A ring shows where you are drifting and a crossed ring the way to thrust to stop, and a dashed line shows where you will be in 5, 10 and 30 seconds. Vessels, loose rocks and big bodies within 256 blocks are marked with how far they are and how fast you close, green, then amber, then red; in a dust cloud you see less far. A small disc at the bottom right shows them round you, each on a stalk for its height. When you are about to hit something too fast, "IMPACT" and "BRAKE" show while you can still stop.
+
 Press F6 to step the HUD through its modes, and Shift+F6 to choose what shows. Pieces that still need the Link show as "Locked" there.
