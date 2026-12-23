@@ -165,6 +165,11 @@ public final class ModItems {
     public static final DeferredItem<SectionItem> DIVER_TANK = section("diver_tank", BuiltinBodies.DIVER_TANK, 1,
             s -> s.mass(0.05f).budget(0.2f).health(1f).mount(ModuleKind.STORAGE, 1).mount(ModuleKind.THRUSTER, 1));
 
+    /** The Diver's first pack: a small bot on the back that flies stacks to and from its home storage. */
+    public static final DeferredItem<SectionItem> RUNNER_PACK = ITEMS.register("runner_pack", () -> new SectionItem(new Item.Properties().stacksTo(1)
+            .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
+            .component(ModDataComponents.RUNNER.get(), new com.voidreclaimer.api.body.RunnerStats(2f))));
+
     // ---- Mech sections (tier 2) ---------------------------------------------------------------------------
 
     /** The Mech's core section; was the Mech frame. A full Mech adds up to about the old frame's stats. */

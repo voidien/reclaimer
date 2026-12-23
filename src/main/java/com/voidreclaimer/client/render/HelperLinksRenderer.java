@@ -12,6 +12,7 @@ import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.helper.HelperStatus;
 import com.voidreclaimer.helper.LinkMarks;
 import com.voidreclaimer.helper.RepairWork;
+import com.voidreclaimer.registry.ModDataComponents;
 import java.util.Optional;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -71,6 +72,32 @@ public final class HelperLinksRenderer {
         return ItemStack.EMPTY;
     }
 
+    /** The Runner's pack in the player's hands, main hand first, or empty when neither holds one. */
+    private static ItemStack heldRunner(Player player) {
+        ItemStack main = player.getMainHandItem();
+        ItemStack held = main.has(ModDataComponents.RUNNER.get()) ? main : player.getOffhandItem();
+        return held.has(ModDataComponents.RUNNER.get()) ? held : ItemStack.EMPTY;
+    }
+
+    /** A held Runner outlines its home, and says it is that. */
+    private static void home(RenderLevelStageEvent event, Minecraft mc, ItemStack pack) {
+        HelperLinks links = com.voidreclaimer.body.runner.Runners.links(pack);
+        if (links.destination().isEmpty() || !links.fitDimension(mc.level.dimension())) {
+            return;
+        }
+        Vec3 eye = event.getCamera().getPosition();
+        PoseStack poses = event.getPoseStack();
+        poses.pushPose();
+        poses.translate(-eye.x, -eye.y, -eye.z);
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        links(poses, buffers.getBuffer(RenderType.lines()), links, ACCENT, ACCENT_LIGHT, 1f);
+        buffers.endBatch(RenderType.lines());
+        placeOf(links.destination().get()).ifPresent(at -> label(poses, event.getCamera(), mc.font, buffers, at.add(0, 0.8, 0),
+                Component.translatable("hud.void_reclaimer.runner.home"), ACCENT_LIGHT));
+        buffers.endBatch();
+        poses.popPose();
+    }
+
     @SubscribeEvent
     static void onRenderStage(RenderLevelStageEvent event) {
         long started = FrameCost.start();
@@ -85,6 +112,10 @@ public final class HelperLinksRenderer {
         }
         ItemStack held = heldDrone(mc.player);
         if (held.isEmpty()) {
+            ItemStack runner = heldRunner(mc.player);
+            if (!runner.isEmpty()) {
+                home(event, mc, runner);
+            }
             return;
         }
         Camera camera = event.getCamera();

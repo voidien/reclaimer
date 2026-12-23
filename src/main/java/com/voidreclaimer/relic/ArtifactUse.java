@@ -57,6 +57,8 @@ public final class ArtifactUse {
         if (!link.isEmpty()) {
             ItemHandlerHelper.giveItemToPlayer(player, link);
         }
+        // And a Runner what its bot carried, and its filters.
+        com.voidreclaimer.body.runner.RunnerPacks.empty(stack).forEach(held -> ItemHandlerHelper.giveItemToPlayer(player, held));
         ServerLevel level = player.serverLevel();
         DustCost refund = Salvage.refundFor(level.getRecipeManager(), stack.getItem(), Config.SALVAGE_REFUND.get().floatValue());
         if (!refund.isFree()) {

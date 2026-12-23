@@ -120,6 +120,15 @@ public final class ModDataComponents {
     /** A Helper Drone item's source and destination. */
     public static final Supplier<DataComponentType<com.voidreclaimer.helper.HelperLinks>> HELPER_LINKS = COMPONENTS.registerComponentType("helper_links",
             builder -> builder.persistent(com.voidreclaimer.helper.HelperLinks.CODEC).networkSynchronized(com.voidreclaimer.helper.HelperLinks.STREAM_CODEC));
+    /** What makes a section a Runner; a default component, so a recipe or an addon's section can give another. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.api.body.RunnerStats>> RUNNER = COMPONENTS.registerComponentType("runner",
+            builder -> builder.persistent(com.voidreclaimer.api.body.RunnerStats.CODEC).networkSynchronized(com.voidreclaimer.api.body.RunnerStats.STREAM_CODEC));
+    /** A Runner's two filters. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.body.runner.RunnerFilters>> RUNNER_FILTERS = COMPONENTS.registerComponentType("runner_filters",
+            builder -> builder.persistent(com.voidreclaimer.body.runner.RunnerFilters.CODEC).networkSynchronized(com.voidreclaimer.body.runner.RunnerFilters.STREAM_CODEC));
+    /** Where a Runner's bot is and what it carries: the one place that stack is. Absent while the bot is in its cradle with empty hooks. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.body.runner.RunnerTrip>> RUNNER_TRIP = COMPONENTS.registerComponentType("runner_trip",
+            builder -> builder.persistent(com.voidreclaimer.body.runner.RunnerTrip.CODEC).networkSynchronized(com.voidreclaimer.body.runner.RunnerTrip.STREAM_CODEC));
     /** A Helper Drone item's battery as a share of full, 0 to 1. Absent means full. */
     public static final Supplier<DataComponentType<Float>> HELPER_BATTERY = COMPONENTS.registerComponentType("helper_battery",
             builder -> builder.persistent(com.mojang.serialization.Codec.floatRange(0f, 1f)).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.FLOAT));

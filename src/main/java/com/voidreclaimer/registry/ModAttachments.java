@@ -85,6 +85,10 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<FlightInput>> FLIGHT_INPUT = ATTACHMENT_TYPES.register("flight_input",
             () -> AttachmentType.builder(() -> FlightInput.NONE).build());
 
+    /** Server-only, transient: what the last look of a player's Runner found, so that it is said once and its screen can show it. */
+    public static final Supplier<AttachmentType<com.voidreclaimer.body.runner.RunnerStatus>> RUNNER_STATUS = ATTACHMENT_TYPES.register("runner_status",
+            () -> AttachmentType.builder(() -> com.voidreclaimer.body.runner.RunnerStatus.IDLE).build());
+
     /**
      * The thruster keys others see a player firing ({@link com.voidreclaimer.flight.ShownThrust}): its direction keys while its thrusters
      * fire, else none. Transient: the server sets it each tick it changes, and it goes to everyone who can see the player but the player

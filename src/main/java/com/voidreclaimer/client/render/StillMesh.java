@@ -40,16 +40,29 @@ final class StillMesh {
         PoseStack pose = new PoseStack();
         pose.translate(-x, -y, -z);
         for (GeoBone bone : model.topLevelBones()) {
-            add(bone, pose, found);
+            add(bone, java.util.Set.of(), pose, found);
         }
+        return new StillMesh(joined(found));
+    }
+
+    /** One bone with what hangs on it, but not the bones named in {@code without}; ({@code x}, {@code y}, {@code z}), in blocks, moved to the origin. */
+    static StillMesh of(GeoBone bone, java.util.Set<String> without, float x, float y, float z) {
+        List<float[]> found = new ArrayList<>();
+        PoseStack pose = new PoseStack();
+        pose.translate(-x, -y, -z);
+        add(bone, without, pose, found);
+        return new StillMesh(joined(found));
+    }
+
+    private static float[] joined(List<float[]> found) {
         float[] all = new float[found.size() * QUAD];
         for (int i = 0; i < found.size(); i++) {
             System.arraycopy(found.get(i), 0, all, i * QUAD, QUAD);
         }
-        return new StillMesh(all);
+        return all;
     }
 
-    private static void add(GeoBone bone, PoseStack pose, List<float[]> found) {
+    private static void add(GeoBone bone, java.util.Set<String> without, PoseStack pose, List<float[]> found) {
         pose.pushPose();
         // An animation may be playing on the shared model: its rest is what GeckoLib kept before the first one.
         BoneSnapshot rest = bone.getInitialSnapshot();
@@ -70,7 +83,9 @@ final class StillMesh {
             pose.popPose();
         }
         for (GeoBone child : bone.getChildBones()) {
-            add(child, pose, found);
+            if (!without.contains(child.getName())) {
+                add(child, without, pose, found);
+            }
         }
         pose.popPose();
     }
@@ -95,13 +110,18 @@ final class StillMesh {
 
     /** Draws it as {@code pose} has it, in white and unhurt. */
     void draw(PoseStack.Pose pose, VertexConsumer into, int light) {
+        draw(pose, into, light, -1);
+    }
+
+    /** As {@link #draw(PoseStack.Pose, VertexConsumer, int)}, in {@code colour}: an accent's glow. */
+    void draw(PoseStack.Pose pose, VertexConsumer into, int light, int colour) {
         Matrix4f place = pose.pose();
         for (int quad = 0; quad < quads.length; quad += QUAD) {
             int facing = quad + 4 * CORNER;
             pose.transformNormal(quads[facing], quads[facing + 1], quads[facing + 2], normal);
             for (int at = quad; at < facing; at += CORNER) {
                 place.transformPosition(quads[at], quads[at + 1], quads[at + 2], point);
-                into.addVertex(point.x, point.y, point.z, -1, quads[at + 3], quads[at + 4], OverlayTexture.NO_OVERLAY, light, normal.x, normal.y, normal.z);
+                into.addVertex(point.x, point.y, point.z, colour, quads[at + 3], quads[at + 4], OverlayTexture.NO_OVERLAY, light, normal.x, normal.y, normal.z);
             }
         }
     }
