@@ -1660,6 +1660,44 @@ public final class AeronauticsGameTests {
         }));
     }
 
+    /** A passenger who gets up from a Create seat aboard keeps the ship's speed as a pilot does: vanilla zeroes any rider's speed. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPassengerGettingUpKeepsTheShipsSpeed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(98_700, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos built = pos.offset(1, 1, 0);
+        helmShip(helper, pos, false, log -> log.addAll(command(server, space, pos, "setblock " + built.getX() + " " + built.getY() + " " + built.getZ()
+                + " create:white_seat")), log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            BlockPos seat = null;
+            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                if (space.getBlockState(p).getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock) {
+                    seat = p.immutable();
+                }
+            }
+            helper.assertTrue(seat != null, "no Create seat aboard: " + log);
+            Vec3 where = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(seat));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x, where.y + 1, where.z);
+            com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(space, seat, player);
+            helper.assertTrue(player.isPassenger(), "the passenger could not sit at " + seat);
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -10), new org.joml.Vector3d());
+            helper.startSequence().thenExecuteFor(25, () -> com.voidreclaimer.flight.ShipFrame.tick(player, true)).thenExecute(() -> {
+                boolean seated = player.isPassenger();
+                player.stopRiding();
+                player.setDeltaMovement(Vec3.ZERO);
+                com.voidreclaimer.flight.ShipFrame.tick(player, true);
+                Vec3 up = player.getDeltaMovement().scale(20.0);
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertTrue(seated, "the passenger was off the seat before getting up");
+                helper.assertTrue(up.z < -5.0, "getting up from a seat aboard a ship at 10 b/s leaves the passenger at " + up + " b/s");
+                helper.succeed();
+            });
+        }));
+    }
+
     /**
      * A body keeping up with a ship goes at the ship's speed, and what it reports when it touches the hull is that speed. The server's hull has
      * moved on from where the client drew it, and finding none ahead must not make that a crash at the ship's whole speed.
