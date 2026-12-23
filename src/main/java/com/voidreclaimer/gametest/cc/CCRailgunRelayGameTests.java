@@ -47,9 +47,9 @@ public final class CCRailgunRelayGameTests {
     public static void aRailgunListsWhatItReachesAndAnArrivalNamesItsRelay(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         ServerLevel earth = helper.getLevel().getServer().getLevel(RuinedEarth.DIMENSION);
-        BlockPos gunAt = new BlockPos(227_400, 80, 0);
+        BlockPos gunAt = new BlockPos(1_748_000, 80, 0);
         BlockPos nearAt = gunAt.south(20);
-        BlockPos farAt = new BlockPos(227_400, 120, 0);
+        BlockPos farAt = new BlockPos(1_748_000, 120, 0);
         SpireGameTests.forceChunks(space, gunAt, 24, true);
         SpireGameTests.forceChunks(earth, farAt, 1, true);
         GlobalPos gunPos = GlobalPos.of(space.dimension(), gunAt);
