@@ -153,8 +153,39 @@ public final class ClientNaniteController {
         long started = FrameCost.start();
         if (!Minecraft.getInstance().options.keyUse.isDown()) {
             PRESS.released();
+            lifterSpent = false;
         }
         FrameCost.end(FrameCost.CLIENT_NANITE_CONTROLLER_TICK, started);
+    }
+
+    /** Whether the press now down has lifted or set down a block: held on, it does nothing more, or it would open the chest it just set down. */
+    private static boolean lifterSpent;
+
+    /**
+     * Whether an empty hand's click is the Lifter's, and it was sent: a sneaking one on a block it may carry, or any but a sneaking one while it
+     * carries (a sneaking one then uses doors and chests, as a click does otherwise).
+     */
+    private static boolean lifterTakes(Minecraft mc, LocalPlayer player) {
+        com.voidreclaimer.body.lifter.Lifters.Fitted lifter = player.getMainHandItem().isEmpty() ? com.voidreclaimer.body.lifter.Lifters.fitted(Bodies.data(player)) : null;
+        if (lifter == null) {
+            return false;
+        }
+        if (lifterSpent) {
+            return true;
+        }
+        BlockHitResult face = mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit : null;
+        boolean sneak = sneakHeld(mc);
+        if (lifter.load() == null) {
+            BlockState aimed = face == null ? null : player.level().getBlockState(face.getBlockPos());
+            if (!sneak || aimed == null || !com.voidreclaimer.body.lifter.LiftRules.listed(aimed) || aimed.is(com.voidreclaimer.registry.ModBlocks.SNEAK_USE)) {
+                return false;
+            }
+        } else if (sneak || mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult) {
+            return false;
+        }
+        lifterSpent = true;
+        PacketDistributor.sendToServer(BodyActionPayload.useLifter(sneak, face));
+        return true;
     }
 
     @SubscribeEvent
@@ -174,6 +205,11 @@ public final class ClientNaniteController {
             if (answer == UsePress.Answer.BODY) {
                 return;
             }
+        }
+        if (event.isUseItem() && event.getHand() == InteractionHand.MAIN_HAND && player != null && lifterTakes(mc, player)) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+            return;
         }
         // Any tool module, not just the swarm: addon tools get the same empty-hand right-click.
         if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND || player == null || Modules.activeType(player) == null) {

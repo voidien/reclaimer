@@ -3,6 +3,8 @@ package com.voidreclaimer.body.part;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.body.Parts;
+import com.voidreclaimer.body.lifter.LifterLoad;
+import com.voidreclaimer.body.lifter.Lifters;
 import com.voidreclaimer.body.runner.RunnerPacks;
 import com.voidreclaimer.registry.DescribedItem;
 import com.voidreclaimer.registry.ModDataComponents;
@@ -13,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
@@ -20,6 +23,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * A body section (hull, torso, limb, wing, ...). Does nothing in the hand, a Runner's link to its home aside: install it in a socket from the
@@ -36,9 +40,15 @@ public class SectionItem extends Item {
         return com.voidreclaimer.relic.Artifacts.named(stack, super.getName(stack));
     }
 
-    /** A Runner in the hand is linked to its home with a sneak-use on a Fabricator. */
+    /** A Runner in the hand is linked to its home with a sneak-use on a Fabricator; a Lifter that still holds a block sets it down. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        if (Lifters.load(context.getItemInHand()) != null) {
+            if (context.getPlayer() instanceof ServerPlayer player) {
+                Lifters.setDownFromHand(player, context.getItemInHand(), new BlockHitResult(context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), context.isInside()));
+            }
+            return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+        }
         return context.getItemInHand().has(ModDataComponents.RUNNER.get()) ? RunnerPacks.link(context) : super.useOn(context);
     }
 
@@ -56,10 +66,26 @@ public class SectionItem extends Item {
         RunnerPacks.spill(entity);
     }
 
+    /** A Lifter that holds a block is not burned or blown up with it: the block would be gone, or be there twice after a crash. */
+    @Override
+    public boolean canBeHurtBy(ItemStack stack, DamageSource source) {
+        return Lifters.load(stack) == null && super.canBeHurtBy(stack, source);
+    }
+
+    /** Nor does it go with time. */
+    @Override
+    public int getEntityLifespan(ItemStack stack, Level level) {
+        return Lifters.load(stack) == null ? super.getEntityLifespan(stack, level) : Integer.MAX_VALUE;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         DescribedItem.describe(this, tooltip);
         RunnerPacks.describe(stack, tooltip);
+        LifterLoad load = Lifters.load(stack);
+        if (load != null) {
+            tooltip.add(Component.translatable("tooltip.void_reclaimer.lifter.carries", load.name()).withStyle(ChatFormatting.AQUA));
+        }
         com.voidreclaimer.api.body.UplinkStats uplink = stack.get(ModDataComponents.UPLINK.get());
         if (uplink != null) {
             tooltip.add(Component.translatable("tooltip.void_reclaimer.uplink.range", ModuleItem.fmt((float) uplink.range())).withStyle(ChatFormatting.DARK_AQUA));

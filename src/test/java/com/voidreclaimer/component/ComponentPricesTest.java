@@ -163,6 +163,22 @@ class ComponentPricesTest {
         assertEquals("void_reclaimer:first_structure", runner.get("milestone").getAsString());
     }
 
+    /** The Lifter is a hinge block at a tank's price, two hands at a Tool Claw each and two arms at a Rotor Arm each, and opens with the suit. */
+    @Test
+    void aLifterCostsATankTwoClawsAndTwoArms() throws Exception {
+        JsonObject lifter = recipe("replicator/lifter_pack");
+        Map<String, Integer> parts = Map.of("diver_tank", 1, "rotor_arm", 2, "tool_claw", 2);
+        for (ResourceLocation kind : DustKinds.BUILTIN.keySet()) {
+            float sum = 0f;
+            for (Map.Entry<String, Integer> part : parts.entrySet()) {
+                JsonObject made = recipe("replicator/" + part.getKey());
+                sum += part.getValue() * dust(made.getAsJsonObject(made.has("dust_only") ? "dust_only" : "cost"), kind);
+            }
+            assertEquals(sum, dust(lifter.getAsJsonObject("dust_only"), kind), 0.01f, kind.getPath());
+        }
+        assertEquals("void_reclaimer:first_structure", lifter.get("milestone").getAsString());
+    }
+
     /** The Crew pack is a locker at a tank's price, a mast at a Rotor Arm's, and its lamps and its aerial at a Sensor Dome's each. */
     @Test
     void aCrewPackCostsATankAMastAndTwoDomes() throws Exception {
