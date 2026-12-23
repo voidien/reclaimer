@@ -101,7 +101,6 @@ public final class ItemTooltipGameTests {
         shows(helper, ModItems.DRONE_SHELL.get(), "drone_shell");
         shows(helper, ModItems.MECH_SHELL.get(), "mech_shell");
         shows(helper, ModItems.SHIP_SHELL.get(), "ship_shell");
-        shows(helper, ModItems.SHUTTLE_SHELL.get(), "shuttle_shell");
         shows(helper, ModItems.COLOSSUS_SHELL.get(), "colossus_shell");
         helper.succeed();
     }

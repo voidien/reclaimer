@@ -1255,7 +1255,7 @@ public final class Holds {
 
     /**
      * Whether a big body may be parked in {@code frame} where it is (plan step 6.1b, the page's {@code big-fit}): its size class parks
-     * aboard ({@code SizeClass.parksAboard}; the Shuttle's), and stood flat on the frame's face, pointing the way it points, every corner
+     * aboard ({@code SizeClass.parksAboard}), and stood flat on the frame's face, pointing the way it points, every corner
      * of its boxes is inside one of the frame's plane fields that pull it now and no box is in a block, the ship's or the world's
      * ({@link BigBoxes#fits}). Returns how far along the face's up to lift it first (the least of {@link #PARK_LIFTS} that fits), or NaN
      * where it doesn't fit: it stays a flyer with its thrusters off, and only feels the pull.

@@ -54,25 +54,6 @@ public final class BodyPresetGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shuttlePresetIsComplete(GameTestHelper helper) {
-        check(helper, BuiltinBodies.SHUTTLE, 89_120.5, false);
-    }
-
-    /** The Shuttle has its own scale and layout, at the Ship's rank so parts and unlocks treat the two alike. */
-    @GameTest(template = "empty", timeoutTicks = 60)
-    public static void shuttleIsSmallerThanTheShipAtTheSameRank(GameTestHelper helper) {
-        var shuttle = BuiltinBodies.CHASSIS.get(BuiltinBodies.SHUTTLE);
-        helper.assertTrue(shuttle.sizeClass().equals(BuiltinBodies.SHUTTLE_SIZE), "not its own size class");
-        helper.assertTrue(!shuttle.sockets().equals(BuiltinBodies.CHASSIS.get(BuiltinBodies.SHIP).sockets()), "the same layout as the Ship");
-        var ship = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.SHIP_SIZE);
-        var size = BuiltinBodies.SIZE_CLASSES.get(BuiltinBodies.SHUTTLE_SIZE);
-        helper.assertTrue(size.scale() == 2.0, "the Shuttle's scale changed: " + size.scale());
-        helper.assertTrue(ship.scale() == 3.0, "the Ship's scale changed: " + ship.scale());
-        helper.assertTrue(size.rank() == ship.rank(), "a different rank changes what fits and what unlocks");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 60)
     public static void colossusPresetIsComplete(GameTestHelper helper) {
         check(helper, BuiltinBodies.COLOSSUS, 89_180.5, false);
         check(helper, BuiltinBodies.COLOSSUS, 89_190.5, true);
@@ -180,8 +161,6 @@ public final class BodyPresetGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 89_100.5, 80, 0.5);
         try {
             check(helper, player, BuiltinBodies.SHIP, "wing_port", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SHIP_WING.get()),
-                    com.voidreclaimer.registry.ModItems.CORE_MK2.get(), com.voidreclaimer.registry.ModItems.CORE_MK3.get());
-            check(helper, player, BuiltinBodies.SHUTTLE, "nose", new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.SHUTTLE_NOSE.get()),
                     com.voidreclaimer.registry.ModItems.CORE_MK2.get(), com.voidreclaimer.registry.ModItems.CORE_MK3.get());
             helper.succeed();
         } finally {
@@ -324,7 +303,7 @@ public final class BodyPresetGameTests {
         helper.assertTrue(listed.subList(0, 4).equals(java.util.List.of("dust_sensor", "ore_prospector", "wreck_finder", "relic_scanner")),
                 "the first sensors in turn are " + listed.subList(0, 4));
         int most = 0;
-        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.COLOSSUS)) {
+        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.COLOSSUS)) {
             java.util.List<String> fitted = Bodies.preset(key, true).modules().entrySet().stream()
                     .filter(entry -> entry.getKey().kind() == com.voidreclaimer.api.body.ModuleKind.SENSOR)
                     .map(entry -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(entry.getValue().getItem()).getPath()).toList();
@@ -343,7 +322,7 @@ public final class BodyPresetGameTests {
         java.util.Set<String> expected = java.util.Set.of("dust_sensor", "mechanical_drill", "matter_harvester", "salvage_tool",
                 "nanite_swarm", "core_mk2", "core_mk3", "storage_mk1", "storage_mk2");
         java.util.Set<String> seen = new java.util.HashSet<>();
-        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.SHUTTLE, BuiltinBodies.COLOSSUS)) {
+        for (ResourceKey<Chassis> key : java.util.List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP, BuiltinBodies.COLOSSUS)) {
             BodyData preset = Bodies.preset(key, true);
             helper.assertTrue(BodyRules.normalize(preset, BuiltinBodies.CHASSIS.get(key)).returned().isEmpty(),
                     key.location() + " full preset has parts that don't fit");
