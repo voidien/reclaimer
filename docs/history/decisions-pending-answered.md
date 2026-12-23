@@ -7,6 +7,21 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-23: 10 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- **n1223a-old-icons:** all 40 old icons are replaced by code-drawn ones and none is kept; tick any to change back. Materials: carbon flakes, fine carbon powder, carbon paste, carbon thread, carbon composite plate, high purity graphite, silicon grit, pure silicon dust, doped silicon ingot, silicon carbide slurry, quartz wafer, raw ice shards, crushed cryo ice, refined metal nodule, coolant frame plate, thermal shielding tile, high efficiency solar cell, advanced sensor unit. Buckets: coolant, purified water, liquid silicon, nebulite propellant, hydrogen, oxygen. Finished and unfinished: precision frame, solar sail, satellite payload, shell truss module, catalyst core, RCS thruster, reaction wheel gyroscope. Tools: mechanical drill, matter harvester.
+- (n1223c-da-body-contacts) Contacts say "Body" for another player or an empty body, always from a Mech's size up and smaller ones only on their way to hit, never whose it is. Its mark is a small figure drawn in code.
+- (n1223c-da-body-impact-alarm) A body's warning starts 2 seconds before it must brake, and the sound half a second before, instead of a vessel's 10 and 5 seconds to impact: a body is hurt from 5 blocks a second, so those would warn on every landing.
+- (n1223c-da-contacts-dust) Dust takes its own share off the Mk II's 256 blocks: 128 in a cloud half as thick, never under 32. The thicker of the dust round you and round the contact counts. The impact alarms are not touched.
+- (n1223c-q-sensor-contacts) Should a Vessel Sensor widen how far the Mk II sees contacts? Not built: a client hears of vessels only within 320 blocks, so it needs networking and a power cost.
+- (n1223c-da-drift-line) The drift line starts at the feet, hides while the Orbital Computer draws its path, and has no switch of its own.
+- (n1223c-da-drift-marks) The drift marks need the Mk II, reuse the Helm's two rings in the same cyan, and show both at once, the one off the screen dim at its edge.
+- (n1223c-da-mk2-words) The Mk II reads "A HUD Link that also marks your drift and what is near you, warns you in time to brake, and lets your programs draw in the world (AR). Fitted in a core over a HUD Link, it gives that one back."
+- (n1223c-da-radar-disc) The disc sits on the bottom-right cluster, turns with your view rather than the vessel's nose, reaches 64, 128 or 256 blocks, and shows only while there is something on it. On the smallest screen a Helm's rows leave it no room, so it is not there.
+- (n1223c-da-vessel-contacts) A contact says "Vessel" or "Rock", never a name, until vessels can name themselves; five at most; a loose rock counts from 8 blocks across.
+
 ## Moved 2026-12-23: 2 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
