@@ -237,7 +237,8 @@ public final class GridRelayGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200, batch = "grid_relays")
     public static void relaysOnShipsNotLoadedGiveHeadersAloneAtMostEightAndLoadNothing(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(922_000, 230, 3_000);
+        // Far off the other relay tests: a relay lit by one of them within its 2,048 blocks would take one of the eight places.
+        BlockPos pos = new BlockPos(922_000, 230, 63_000);
         ServerLevel space = space(helper);
         TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
