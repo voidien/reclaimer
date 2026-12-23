@@ -8,6 +8,7 @@ import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.debug.ItemCensus;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.energy.EnergyData;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.BodySnapshot;
@@ -56,7 +57,7 @@ public final class LinkGameTests {
     @GameTest(template = "empty")
     public static void aShellKeepsItsBodyHealthAndContentsThroughASave(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        BodyData body = Bodies.preset(BuiltinBodies.SHIP, true);
+        BodyData body = Bodies.preset(BuiltinBodies.COLOSSUS, true);
         UUID owner = UUID.randomUUID();
         BodyHost shell = BodyHost.spawn(space, new Vec3(68_000.5, 80, 0.5), HostRole.SHELL, body, owner);
         CompoundTag diamonds = (CompoundTag) new ItemStack(Items.DIAMOND, 5).save(space.registryAccess(), new CompoundTag());
@@ -86,12 +87,12 @@ public final class LinkGameTests {
         }
     }
 
-    /** The hit box is the body's: a Ship shell is a Ship's size in the world, with no custom hit box code. */
+    /** The hit box is the body's: a freighter shell is a freighter's size in the world, with no custom hit box code. */
     @GameTest(template = "empty")
     public static void aShellIsTheSizeOfItsBody(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        for (var chassis : List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, BuiltinBodies.SHIP)) {
-            BodyHost shell = BodyHost.spawn(space, new Vec3(68_500.5, 80, 0.5), HostRole.SHELL, Bodies.preset(chassis), null);
+        for (var chassis : List.of(BuiltinBodies.DRONE, BuiltinBodies.MECH, TestBodies.FREIGHTER, BuiltinBodies.COLOSSUS)) {
+            BodyHost shell = BodyHost.spawn(space, new Vec3(68_500.5, 80, 0.5), HostRole.SHELL, TestBodies.of(helper, chassis), null);
             double wanted = ModEntities.BODY_HOST.get().getHeight() * Bodies.stats(shell).scale();
             float height = shell.getBbHeight();
             shell.discard();
@@ -130,11 +131,11 @@ public final class LinkGameTests {
     @GameTest(template = "empty")
     public static void aShellChangesSizeAndHealthWithItsBody(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
-        BodyHost shell = BodyHost.spawn(space, new Vec3(70_500.5, 80, 0.5), HostRole.SHELL, Bodies.preset(BuiltinBodies.SHIP), null);
+        BodyHost shell = BodyHost.spawn(space, new Vec3(70_500.5, 80, 0.5), HostRole.SHELL, TestBodies.of(helper, TestBodies.FREIGHTER), null);
         try {
-            float ship = shell.getBbHeight();
+            float big = shell.getBbHeight();
             shell.wear(Bodies.preset(BuiltinBodies.DRONE));
-            helper.assertTrue(shell.getBbHeight() < ship, "the shell stayed Ship sized: " + shell.getBbHeight());
+            helper.assertTrue(shell.getBbHeight() < big, "the shell stayed freighter sized: " + shell.getBbHeight());
             helper.assertTrue(shell.getMaxHealth() == Bodies.stats(shell).maxHealth(), "max health " + shell.getMaxHealth());
             helper.assertTrue(shell.getHealth() <= shell.getMaxHealth(), "health above the Drone's limit: " + shell.getHealth());
             helper.succeed();
@@ -213,7 +214,7 @@ public final class LinkGameTests {
     public static void aSnapshotComesBackFromASaveUnchanged(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 72_000.5, 80, 0.5);
         try {
-            kitOne(player, Bodies.preset(BuiltinBodies.SHIP, true));
+            kitOne(player, Bodies.preset(BuiltinBodies.COLOSSUS, true));
             BodySnapshot snapshot = BodySnapshot.take(player);
             helper.assertTrue(snapshot.effects().size() == 1 && snapshot.selected() == 5, "the kit is not in the snapshot: " + snapshot.effects());
             helper.assertTrue(snapshot.tether().anchor().isPresent(), "the tether is not in the snapshot");
@@ -255,12 +256,12 @@ public final class LinkGameTests {
     /** The body's limits have to be in place before its health and energy, or a big body is cut down to a small one's. */
     @GameTest(template = "empty")
     public static void aBigBodyKeepsItsHealthAndEnergyOnASmallPlayer(GameTestHelper helper) {
-        swapBodies(helper, 72_500.5, BuiltinBodies.SHIP, BuiltinBodies.DRONE);
+        swapBodies(helper, 72_500.5, BuiltinBodies.COLOSSUS, BuiltinBodies.DRONE);
     }
 
     @GameTest(template = "empty")
     public static void aSmallBodyKeepsItsHealthAndEnergyOnABigPlayer(GameTestHelper helper) {
-        swapBodies(helper, 73_000.5, BuiltinBodies.DRONE, BuiltinBodies.SHIP);
+        swapBodies(helper, 73_000.5, BuiltinBodies.DRONE, BuiltinBodies.COLOSSUS);
     }
 
     /**
