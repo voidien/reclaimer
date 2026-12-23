@@ -7,6 +7,7 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.CarveBrush;
+import com.voidreclaimer.hull.CarvePattern;
 import com.voidreclaimer.hull.CarvedBlock;
 import com.voidreclaimer.hull.CarvedBlockEntity;
 import com.voidreclaimer.hull.CarverPieces;
@@ -242,7 +243,18 @@ public class PlateCarverGameTests {
                 helper.assertTrue(!(player.containerMenu instanceof InventoryMenu), "a crafting table did not open with the carver in hand");
                 player.closeContainer();
 
+                // Nobody cuts what they may not build on.
                 level.setBlock(pos, plate, 3);
+                player.setGameMode(GameType.ADVENTURE);
+                click(player, pos, Direction.NORTH, false);
+                player.setGameMode(GameType.SURVIVAL);
+                boolean adventure = level.getBlockState(pos) == plate;
+                double wide = level.getWorldBorder().getSize();
+                level.getWorldBorder().setSize(1_000);
+                click(player, pos, Direction.NORTH, false);
+                level.getWorldBorder().setSize(wide);
+                helper.assertTrue(adventure && level.getBlockState(pos) == plate && PlateCarverItem.pieces(player.getMainHandItem()) == CarverPieces.NONE,
+                        "in adventure mode, or past the world's border, the plate was cut to " + level.getBlockState(pos));
                 player.addTag(TestEventListeners.REFUSE_CARVE);
                 click(player, pos, Direction.NORTH, false);
                 helper.assertTrue(level.getBlockState(pos) == plate && PlateCarverItem.pieces(player.getMainHandItem()) == CarverPieces.NONE, "an addon refused it and it is " + level.getBlockState(pos));
@@ -381,6 +393,89 @@ public class PlateCarverGameTests {
                     level.removeBlock(pos.relative(side), false);
                 }
                 level.removeBlock(pos, false);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** The pattern of the stamp's tests: a layer of glowstone at the foot, a half cube of a log lying east and west in the north west, thin up and down. */
+    private static Carving pattern() {
+        Carving grid = Carving.empty(Direction.Axis.Y);
+        BlockState log = Blocks.OAK_LOG.defaultBlockState().setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, Direction.Axis.X);
+        return grid.with(piece -> grid.place(piece, Direction.Axis.Y) == 0, Blocks.GLOWSTONE.defaultBlockState())
+                .with(piece -> grid.place(piece, Direction.Axis.Y) >= 4 && grid.place(piece, Direction.Axis.X) < 2 && grid.place(piece, Direction.Axis.Z) < 2, log);
+    }
+
+    private static final ResourceLocation LOG = ResourceLocation.withDefaultNamespace("oak_log");
+    private static final ResourceLocation GLOWSTONE = ResourceLocation.withDefaultNamespace("glowstone");
+
+    /**
+     * A copied block, stamped by a player who looks another way than when they copied it, stands to them as it did then; its pieces are paid, one
+     * short and nothing goes in. Cut with the same stamp a plain block keeps just those places, and the rest comes back.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCopiedBlockIsStampedAsItWasSeen(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_779_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3.5, pos.getZ() + 0.5);
+            BlockPos to = pos.above(3).east(3);
+            try {
+                level.setBlock(pos, com.voidreclaimer.hull.CarvedBlock.of(ModBlocks.CARVED_BLOCK.get().defaultBlockState(), pattern()), 3);
+                ((CarvedBlockEntity) level.getBlockEntity(pos)).carve(pattern());
+                level.setBlock(to, Blocks.STONE.defaultBlockState(), 3);
+                ItemStack carver = carver(CarveBrush.STAMP);
+                player.setItemInHand(InteractionHand.MAIN_HAND, carver);
+                click(player, to, Direction.UP, true);
+                click(player, to, Direction.UP, false);
+                helper.assertTrue(level.getBlockState(to.above()).isAir() && level.getBlockState(to).is(Blocks.STONE), "with nothing copied it stamped");
+
+                player.setYRot(180);
+                CarveBrushPayload.take(player, new CarveBrushPayload(CarveBrush.COPY));
+                helper.assertTrue(!click(player, to, Direction.UP, false).consumesAction() && PlateCarverItem.brush(carver) == CarveBrush.COPY, "it copied a plain block");
+                helper.assertTrue(click(player, pos, Direction.UP, false).consumesAction() && PlateCarverItem.brush(carver) == CarveBrush.STAMP && pattern().equals(at(level, pos)),
+                        "copying it left the carver set to " + PlateCarverItem.brush(carver) + " and the block " + at(level, pos));
+
+                carver.set(ModDataComponents.CARVER_PIECES.get(), new CarverPieces(Map.of(GLOWSTONE, 20, LOG, 15), Optional.empty()));
+                click(player, to, Direction.UP, true);
+                helper.assertTrue(level.getBlockState(to.above()).isAir() && PlateCarverItem.pieces(carver).of(GLOWSTONE) == 20, "one log piece short it left " + PlateCarverItem.pieces(carver));
+
+                player.getInventory().setItem(5, new ItemStack(Items.OAK_LOG, 9));
+                carver.set(ModDataComponents.CARVER_PIECES.get(), new CarverPieces(Map.of(GLOWSTONE, 64, LOG, 15), Optional.empty()));
+                for (Direction look : Direction.Plane.HORIZONTAL) {
+                    player.setYRot(look.toYRot());
+                    helper.assertTrue(click(player, to, Direction.UP, true).consumesAction(), "looking " + look + " it stamped nothing");
+                    Carving now = at(level, to.above());
+                    BlockState stands = level.getBlockState(to.above());
+                    helper.assertTrue(pattern().equals(now) && stands.getValue(com.voidreclaimer.hull.CarvedBlock.FACING) == look, "looking " + look + " it is " + stands + " of " + now);
+                    level.removeBlock(to.above(), false);
+                }
+                helper.assertTrue(PlateCarverItem.pieces(carver).of(GLOWSTONE) == 0 && PlateCarverItem.pieces(carver).of(LOG) == 15 + 128 - 64 && player.getInventory().getItem(5).getCount() == 8,
+                        "four stamps left " + PlateCarverItem.pieces(carver) + " and " + player.getInventory().getItem(5));
+
+                player.setYRot(Direction.EAST.toYRot());
+                helper.assertTrue(click(player, to, Direction.UP, false).consumesAction(), "it cut nothing");
+                Carving cut = at(level, to);
+                helper.assertTrue(cut != null && cut.count() == 32 && cut.materials().size() == 1 && !net.minecraft.world.phys.shapes.Shapes.joinIsNotEmpty(cut.shape(), pattern().shape(), net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME)
+                        && level.getBlockState(to).getValue(com.voidreclaimer.hull.CarvedBlock.FACING) == Direction.EAST && PlateCarverItem.pieces(carver).of(STONE) == 96,
+                        "stone cut to it is " + level.getBlockState(to) + " of " + cut + ", and the carver holds " + PlateCarverItem.pieces(carver));
+
+                // What was copied of a mod that is gone can't be built again.
+                var saved = (net.minecraft.nbt.CompoundTag) CarvePattern.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, carver.get(ModDataComponents.CARVE_PATTERN.get())).getOrThrow();
+                saved.getCompound("carving").getList("materials", 10).getCompound(0).putString("Name", "gone_mod:marble");
+                CarvePattern gone = CarvePattern.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
+                carver.set(ModDataComponents.CARVE_PATTERN.get(), gone);
+                ResourceLocation marble = ResourceLocation.fromNamespaceAndPath("gone_mod", "marble");
+                CarverPieces enough = new CarverPieces(Map.of(marble, 128, GLOWSTONE, 128, LOG, 128), Optional.empty());
+                carver.set(ModDataComponents.CARVER_PIECES.get(), enough);
+                click(player, to, Direction.NORTH, true);
+                helper.assertTrue(level.getBlockState(to.north()).isAir() && PlateCarverItem.pieces(carver).equals(enough),
+                        "a gone mod's block was built: " + level.getBlockState(to.north()) + ", and the carver holds " + PlateCarverItem.pieces(carver));
+            } finally {
+                TestPlayers.remove(player);
+                for (BlockPos each : new BlockPos[] {pos, to, to.above(), to.north()}) {
+                    level.removeBlock(each, false);
+                }
             }
             helper.succeed();
         });

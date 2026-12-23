@@ -19,7 +19,11 @@ public enum CarveBrush implements StringRepresentable {
     /** Every piece in line up and down on that face. */
     COLUMN,
     /** Every piece as deep in the block as the one aimed at, seen from that face. */
-    LAYER;
+    LAYER,
+    /** Cuts nothing: the carved block clicked is remembered ({@link CarvePattern}), and the carver is set to {@link #STAMP}. */
+    COPY,
+    /** Cuts a plain block to the remembered one's pieces, or puts all of those in an empty place. */
+    STAMP;
 
     public static final Codec<CarveBrush> CODEC = StringRepresentable.fromEnum(CarveBrush::values);
 
@@ -51,6 +55,7 @@ public enum CarveBrush implements StringRepresentable {
                     case ROW -> axis == row || here == there;
                     case COLUMN -> axis != row && axis != face || here == there;
                     case LAYER -> axis != face || here == there;
+                    case COPY, STAMP -> true;
                 };
             }
             taken.set(other, in);

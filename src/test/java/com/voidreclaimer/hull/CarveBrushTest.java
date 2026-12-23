@@ -33,6 +33,7 @@ class CarveBrushTest {
                             case ROW -> grid.size(row);
                             case COLUMN -> grid.size(column);
                             case LAYER -> grid.size(row) * grid.size(column);
+                            case COPY, STAMP -> Carving.PIECES;
                         };
                         for (int piece = 0; piece < Carving.PIECES; piece++) {
                             BitSet round = brush.round(grid, piece, face, row);
@@ -75,5 +76,22 @@ class CarveBrushTest {
         bare.put("pieces", held);
         assertEquals(7, CarverPieces.CODEC.parse(NbtOps.INSTANCE, bare).getOrThrow().of(ResourceLocation.parse("void_reclaimer:hull_plating")));
         assertEquals(CarverPieces.NONE, CarverPieces.CODEC.parse(NbtOps.INSTANCE, new CompoundTag()).getOrThrow());
+    }
+
+    /** A stamp turns with the look: whichever way one looked copying and looks stamping, what was away from the player is away from them again. */
+    @Test
+    void aStampStandsToTheLookAsTheCopyDid() {
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            for (Direction look : Direction.Plane.HORIZONTAL) {
+                CarvePattern pattern = new CarvePattern(Carving.empty(Direction.Axis.Y), facing, look);
+                assertEquals(facing, pattern.facing(look));
+                assertEquals(facing.getClockWise(), pattern.facing(look.getClockWise()));
+                assertEquals(facing.getOpposite(), pattern.facing(look.getOpposite()));
+                assertEquals(pattern, CarvePattern.CODEC.parse(NbtOps.INSTANCE, CarvePattern.CODEC.encodeStart(NbtOps.INSTANCE, pattern).getOrThrow()).getOrThrow());
+            }
+        }
+        CompoundTag up = (CompoundTag) CarvePattern.CODEC.encodeStart(NbtOps.INSTANCE, new CarvePattern(Carving.empty(Direction.Axis.Y), Direction.EAST, Direction.EAST)).getOrThrow();
+        up.putString("facing", "up");
+        assertEquals(Direction.NORTH, CarvePattern.CODEC.parse(NbtOps.INSTANCE, up).getOrThrow().facing());
     }
 }
