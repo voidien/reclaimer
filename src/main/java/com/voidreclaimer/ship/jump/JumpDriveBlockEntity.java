@@ -20,7 +20,8 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * {@code jump.chargeRate} a tick, up to {@code jump.buffer}, saved with the block and filling only while its chunk is loaded. It gives none
  * back: cables can't drain it. The drives on one vessel pool what they hold for a jump ({@link JumpDrives}); the jump itself comes in PR 4.
  */
-public class JumpDriveBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
+public class JumpDriveBlockEntity extends BlockEntity implements com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout,
+        com.voidreclaimer.api.control.OwnedBlock {
     private static final String CHARGE = "charge";
     private static final String OWNER = "owner";
     /** Ticks between checks of what the client's goggles show. */
@@ -47,6 +48,7 @@ public class JumpDriveBlockEntity extends BlockEntity implements com.simibubi.cr
     }
 
     /** Who placed it, whose marks and known places a computer at it jumps to; empty for one a machine placed. */
+    @Override
     public java.util.Optional<java.util.UUID> owner() {
         return java.util.Optional.ofNullable(owner);
     }

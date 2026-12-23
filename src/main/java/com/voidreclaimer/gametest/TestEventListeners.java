@@ -1678,4 +1678,54 @@ public final class TestEventListeners {
         var ship = com.voidreclaimer.ship.Ships.shipAt(level, at);
         return ship != null && ship.getName() != null && ship.getName().startsWith("vr_test_");
     }
+
+    /** This player's Lifter is refused every lift: the extension test of {@code LifterEvent}. */
+    public static final String REFUSE_LIFT = "vr_test_refuse_lift";
+    /** This player's Lifter is refused every set-down. */
+    public static final String REFUSE_SET_DOWN = "vr_test_refuse_set_down";
+    /** What each player's Lifter has done, oldest first: the event, the block, whether the pack it gave held one, and "death" for one set down by a death. */
+    public static final Map<UUID, List<String>> LIFTER_EVENTS = new ConcurrentHashMap<>();
+
+    private static void lifterEvent(com.voidreclaimer.api.event.LifterEvent event, String what) {
+        LIFTER_EVENTS.computeIfAbsent(event.getEntity().getUUID(), id -> new java.util.concurrent.CopyOnWriteArrayList<>()).add(what + " "
+                + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(event.getState().getBlock()).getPath() + " "
+                + (com.voidreclaimer.body.lifter.Lifters.load(event.getPack()) != null ? "held" : "free"));
+    }
+
+    @SubscribeEvent
+    static void onLift(com.voidreclaimer.api.event.LifterEvent.Lift event) {
+        lifterEvent(event, "lift");
+        if (event.getEntity().getTags().contains(REFUSE_LIFT)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onLifted(com.voidreclaimer.api.event.LifterEvent.Lifted event) {
+        lifterEvent(event, "lifted");
+    }
+
+    @SubscribeEvent
+    static void onSetDown(com.voidreclaimer.api.event.LifterEvent.SetDown event) {
+        lifterEvent(event, event.isAtDeath() ? "death" : "set_down");
+        if (event.getEntity().getTags().contains(REFUSE_SET_DOWN)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    static void onLifterPlaced(com.voidreclaimer.api.event.LifterEvent.Placed event) {
+        lifterEvent(event, "placed");
+    }
+
+    /** Run as the blocks round this place are told it changed, once: what a crash test ends the game with between a Lifter's two writes. */
+    public static final Map<net.minecraft.core.BlockPos, Runnable> AS_IT_CHANGES = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onNeighbours(net.neoforged.neoforge.event.level.BlockEvent.NeighborNotifyEvent event) {
+        Runnable then = AS_IT_CHANGES.isEmpty() ? null : AS_IT_CHANGES.remove(event.getPos());
+        if (then != null) {
+            then.run();
+        }
+    }
 }

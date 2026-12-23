@@ -174,6 +174,11 @@ public final class ModItems {
             .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
             .component(ModDataComponents.UPLINK.get(), new com.voidreclaimer.api.body.UplinkStats(64.0))));
 
+    /** The Diver's fourth pack: two arms that lift one block whole, carry it and set it down. */
+    public static final DeferredItem<SectionItem> LIFTER_PACK = ITEMS.register("lifter_pack", () -> new SectionItem(new Item.Properties().stacksTo(1)
+            .component(ModDataComponents.SECTION.get(), new SectionBuilder(BuiltinBodies.PACK, 1).mass(0.15f).build())
+            .component(ModDataComponents.LIFTER.get(), new com.voidreclaimer.api.body.LifterStats(0.5f))));
+
     // ---- Mech sections (tier 2) ---------------------------------------------------------------------------
 
     /** The Mech's core section; was the Mech frame. A full Mech adds up to about the old frame's stats. */
