@@ -7,7 +7,8 @@
 - Tests: `WrenchInFlightTest` (the rule), `WrenchInFlightGameTests` (hovering, sinking, too late, two kinds of block, what refuses it, beside a ship at 40 blocks a second with a move that comes late, and sinking past there).
 - Run on the top of its stack of three branches: 86 main GameTests of these classes and their neighbours and 11 aero ones pass, and fastTest; runData changes nothing. Faults, all caught: no half second after the key, one for a body that sank as it was pressed, half a second made two, the world's speed for the ship's, the last few ticks for the second, no leave for a late move, the leave given across the ship's way too, the speed at the press taken without the last jump, a claim's no passed over, a player left sneaking after one.
 - Closes: n1222k-idea-wrench-sneak-in-flight
-- Not seen in a client: the pick-up with real keys and the line on the action bar.
+- Client look: 2026-12-23, a Drone in survival with thrust-down held by the real key: a shaft picked up hovering, none picked up after sinking for over a second.
+- Not seen in a client: the line on the action bar, which the test's own chat covered.
 
 ## Decisions pending (for the owner)
 - n1223d-q-wrench-still: nearly still is 1 block a second, with half a second's grace after the key goes down, and beside a moving vessel a tenth of its speed more along its way.

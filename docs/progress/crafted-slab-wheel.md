@@ -9,7 +9,8 @@
 - A shaped plate saved as a slab before this stays a whole plate and gives a plate back. Wired plates and Cover Frames keep the slab as a shape, for one plate.
 - Tests: `PlateSlabGameTests` (placing in every grade and paint, the last plate, creative, a refused place and the next slab there, a full pack, a mirrored place in between, a Deployer, every shape pair at every wear in two grades and two modes, turning in water, the wired slab); `PlateStairsWorthTest` holds that no recipe makes a slab for less than half a plate or takes one.
 - Run on the top of its stack of three branches: 86 main GameTests of these classes and their neighbours and 11 aero ones pass, and fastTest; runData changes nothing. Faults, all caught: the slab given before the place event, a refused place forgotten, another block's event taking the slab's, a Deployer cutting plates, the second slab in creative mode, a failing plate cut in two, half a plate made a whole shape, no slab given on a reshape, a slab that does not turn, a recipe that makes three slabs of a plate.
-- Not seen in a client: the slab's cell and the new lines in the wheel's middle, the outline of a slab, the tooltip's new line.
+- Client look: 2026-12-23, in survival: the slab's cell and its line "Right-click: cut to a slab, get the other back" at GUI scales 2 and 3; a placed plate cut (8 plates kept, a slab gained); the slab's outline, then one placed (7 plates and a slab).
+- Not seen in a client: the tooltip's new line.
 
 ## Decisions pending (for the owner)
 - n1223d-q-slab-pays: a placed crafted slab only turns. The wheel could take a second slab from the inventory and make it any whole-plate shape, the other way round from giving one back.
