@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-203 rows, with the 16 envelope colours as one and shells at the default price. 117 open in survival today.
+204 rows, with the 16 envelope colours as one and shells at the default price. 118 open in survival today.
 
 ## Replicator
 
@@ -59,6 +59,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `brass_trim_strip` | Brass Trim Strip x12 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
 | `copper_trim_strip` | Copper Trim Strip x12 | blocks | 1 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 0 |  |  |
 | `deck_grating` | Deck Grating x8 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
+| `engine_housing` | Engine Housing x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 6 / 1 / 0 / 0 |  |  |
 | `hazard_plating` | Hazard Plate x8 | blocks | 2 / 2 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate | 6 / 2 / 0 / 1 |  |  |
 | `hull_door` | Hull Door | blocks | 2 / 1 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
 | `hull_frame` | Hull Frame x4 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |

@@ -661,6 +661,12 @@ public final class ModRecipeProvider extends RecipeProvider {
             net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, trim.get(), 16)
                     .define('#', sheets).pattern("##").unlockedBy("has_sheet", has(sheets)).save(output, VoidReclaimer.id("hull/" + name));
         }
+        // A ring of engine housing: as eight plates are painted, round a copper sheet for its lip.
+        replicator(output, "engine_housing", ModItems.ENGINE_HOUSING.get(), 8, DustCost.of(6, 1, 0, 0), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_HOUSING.get(), 8)
+                .define('#', standard.block().get()).define('C', net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/copper")))
+                .pattern("###").pattern("#C#").pattern("###").unlockedBy("has_hull_plating", has(standard.block().get()))
+                .save(output, VoidReclaimer.id("hull/engine_housing"));
         // Doors and hatches at First Structure, or crafted from plates as wooden ones are from planks.
         replicator(output, "hull_door", ModItems.HULL_DOOR.get(), 1, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_hatch", ModItems.HULL_HATCH.get(), 2, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);

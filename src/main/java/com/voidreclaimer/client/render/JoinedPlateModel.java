@@ -152,6 +152,7 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
             TextureAtlasSprite lampOn = sprite(event, "block/hull_lamp_on");
             shaped(event, ModBlocks.HULL_LAMP_SHAPED.get(), new ShapedPlateModel((state, face) -> state.getValue(ShipLightBlock.LIT) ? lampOn : lamp, lamp, cracks, 0, false));
             TextureAtlasSprite window = sprite(event, "block/viewport");
+            shaped(event, ModBlocks.ENGINE_HOUSING.get(), new HousingModel(sprite(event, "block/engine_housing"), sprite(event, "block/engine_housing_end")));
             shaped(event, ModBlocks.VIEWPORT_SHAPED.get(), new ShapedPlateModel((state, face) -> window, window, cracks, -1, true));
         }
 

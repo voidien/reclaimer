@@ -361,6 +361,10 @@ block('hull_frame_end', 'block/hull_frame_end.png', 'the end of the same steel I
 block('brass_trim_strip_face', 'block/brass_trim_strip.png', 'thin brass strips along the four edges and through the middle, a rivet every eight pixels', tile='yes',
       notes='Made in code: tools/art/plates/make_plates.py. Each strip of the block shows its own two rows or columns.')
 block('copper_trim_strip_face', 'block/copper_trim_strip.png', 'the same strips in copper', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('engine_housing', 'block/engine_housing.png', 'the side of an engine cowling: a heat-stained copper lip at the top, a dark gap, upright cooling ribs, a brass band and a foot', tile='no',
+      notes='Made in code: tools/art/plates/make_plates.py. The exhaust end is up.')
+block('engine_housing_end', 'block/engine_housing_end.png', 'the end of the same cowling: dark plate with a grid of round heads', tile='no',
+      notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_truss', 'block/hull_truss.png', 'an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts', tile='yes')
 block('gravity_generator_face', 'block/gravity_generator_face.png', 'the emitter face of a gravity generator: a dark steel ring around a deep violet lens, unlit, four brass clamps at the edges', tile='no')
 block('gravity_generator_face_lit', 'block/gravity_generator_face_lit.png', 'the same emitter face running: the violet lens glowing bright with a soft pale-violet ring around it', tile='no')
