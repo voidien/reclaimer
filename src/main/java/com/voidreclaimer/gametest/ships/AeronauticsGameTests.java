@@ -2626,6 +2626,33 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * A roll of a third of a degree a second, too slow for the jets to answer: the lock takes it off whole (lock-rests). Without the lock
+     * the ship rolls on.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theRcsLockStopsASpinTooSlowForTheJets(GameTestHelper helper) {
+        slowRoll(helper, new BlockPos(90_125, 200, 3_000), true);
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aSlowSpinGoesOnWithTheRcsLockOff(GameTestHelper helper) {
+        slowRoll(helper, new BlockPos(90_375, 200, 3_000), false);
+    }
+
+    private static void slowRoll(GameTestHelper helper, BlockPos pos, boolean lock) {
+        double[] spin = {Double.NaN};
+        holdShip(helper, pos, lock, (player, ship) -> {
+            var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
+            body.addLinearAndAngularVelocity(new org.joml.Vector3d(), new org.joml.Vector3d(0, 0, 0.006));
+            helper.runAfterDelay(20, () -> spin[0] = body.getAngularVelocity(new org.joml.Vector3d()).length());
+        }, log -> {
+            VoidReclaimer.LOGGER.info("SLOW roll, lock {}: spin {}", lock, spin[0]);
+            helper.assertTrue(lock ? spin[0] < 1.0E-4 : spin[0] > 0.004, "a slow roll with the RCS lock " + (lock ? "on" : "off") + " is " + spin[0] + " after a second");
+            helper.succeed();
+        });
+    }
+
+    /**
      * The same ship with both its jets for one way round shot off: the pair that is left can stop this roll, and does (one-way-turn).
      * The lock used to leave that pair shut. Not known issue L82's roll, whose jets were at full throttle.
      */

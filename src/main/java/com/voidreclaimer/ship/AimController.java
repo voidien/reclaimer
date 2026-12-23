@@ -127,6 +127,27 @@ public interface AimController {
                     about(frame.forward(), thrusters, frame, inverseInertia, freeTurn));
         }
 
+        /**
+         * What to take off {@code spin} outright (ship frame, radians per second) while a turn is held still: each axis turning so slowly
+         * that stopping it asks the jets for less than twice {@link ThrustAllocator#DEAD_ZONE} of their throttle. Under the dead zone they
+         * stay shut, and the ship turned on for good, up to a third of a degree a second on a nimble one. A tick of the jets would stop it
+         * many times over, so a ship whose jets can't (none that way, or dry) keeps its spin.
+         */
+        public Vector3d restSpin(Vector3dc spin, ThrustAllocator.Frame frame) {
+            Vector3d change = new Vector3d();
+            rest(change, frame.right(), spin, aboutRight);
+            rest(change, frame.up(), spin, aboutUp);
+            rest(change, frame.forward(), spin, aboutForward);
+            return change;
+        }
+
+        private static void rest(Vector3d change, Vector3dc axis, Vector3dc spin, Ways ways) {
+            double rate = spin.dot(axis);
+            if (rate != 0.0 && ways.stops() && Math.abs(rate) <= 2.0 * ThrustAllocator.DEAD_ZONE * ways.toward(-rate) * TICK_SECONDS) {
+                change.fma(-rate, axis);
+            }
+        }
+
         private static Ways about(Vector3dc axis, List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia, double freeTurn) {
             double perTorque = inverseInertia.transform(new Vector3d(axis)).dot(axis);
             Vector3d back = new Vector3d(axis).negate();

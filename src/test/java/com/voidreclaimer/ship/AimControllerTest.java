@@ -324,6 +324,29 @@ class AimControllerTest {
     }
 
     @Test
+    void aSpinTooSlowForTheJetsIsTakenOffWhole() {
+        // Four radians a second squared: 0.2 in a tick, so the jets stay shut under 0.01 and answer from there.
+        assertEquals(new Vector3d(-0.009, 0.004, 0.019), STRONG.restSpin(new Vector3d(0.009, -0.004, -0.019), FRAME));
+        assertEquals(new Vector3d(0, -0.004, 0), STRONG.restSpin(new Vector3d(0.021, 0.004, -0.5), FRAME), "a spin the jets answer was taken off for nothing");
+        for (double spin = 0.0005; spin < 0.05; spin += 0.0005) {
+            Vector3d turning = new Vector3d(0, 0, -spin);
+            boolean taken = STRONG.restSpin(turning, FRAME).lengthSquared() > 0.0;
+            double share = Direct.DEFAULT.torque(FRAME, new Request(keys(""), 0, 0, AHEAD, turning, true, STRONG, Math.toRadians(30.0))).length();
+            assertTrue(taken || share > ThrustAllocator.DEAD_ZONE, "neither the jets nor the lock stop a spin of " + spin);
+        }
+    }
+
+    @Test
+    void aSpinTheJetsCouldNotStopIsKept() {
+        assertEquals(new Vector3d(), new Authority(0, 0, 0).restSpin(new Vector3d(0.001, 0.001, 0.001), FRAME), "a ship with no jets was stopped");
+        Authority left = Authority.of(List.of(jet(3, 0, 0, 0, 1, 0), jet(-3, 0, 0, 0, -1, 0)), FRAME, new Matrix3d().scale(0.01));
+        assertEquals(new Vector3d(0, 0, 0.001), left.restSpin(new Vector3d(0, 0, -0.001), FRAME), "rolling right, which its jets stop");
+        assertEquals(new Vector3d(), left.restSpin(new Vector3d(0, 0, 0.001), FRAME), "rolling left, which nothing aboard stops");
+        Authority alone = Authority.of(List.of(jet(3, 0, 0, 0, 1, 0)), FRAME, new Matrix3d().scale(0.01));
+        assertEquals(new Vector3d(), alone.restSpin(new Vector3d(0, 0, -0.001), FRAME), "jets the lock leaves shut");
+    }
+
+    @Test
     void aShipWithJetsBothWaysNamesNoOneWay() {
         assertEquals(List.of(), STRONG.oneWays());
         Authority left = Authority.of(List.of(jet(3, 0, 0, 0, 1, 0), jet(-3, 0, 0, 0, -1, 0)), FRAME, new Matrix3d().scale(0.01));

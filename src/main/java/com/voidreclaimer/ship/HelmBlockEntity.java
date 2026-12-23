@@ -1360,6 +1360,16 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
                 : new Quaterniond(Ships.orientation(ship)).conjugate().transform(new Vector3d(look.x, look.y, look.z));
         AimController steering = settings.aimSteering() ? AimController.Aimed.DEFAULT : AimController.Direct.DEFAULT;
         AimController.Authority authority = AimController.Authority.of(model, frame, ship.getMassTracker().getInverseInertiaTensor(), gyroTurn);
+        // The lock holding a ship still, nothing asked of the turn: what is too slow for the jets to answer is taken off here, as the
+        // dampener's drift is in the tick above.
+        if (idle && facing == null && levelTo == null) {
+            Vector3d rest = authority.restSpin(spin, frame);
+            RigidBodyHandle body = rest.lengthSquared() > 0.0 ? RigidBodyHandle.of(ship) : null;
+            if (body != null && body.isValid()) {
+                spin = new Vector3d(spin).add(rest);
+                body.addLinearAndAngularVelocity(new Vector3d(), new Quaterniond(Ships.orientation(ship)).transform(rest));
+            }
+        }
         Vector3d torque = steering.torque(frame, new AimController.Request(input, mouse.right(), mouse.up(), lookInShip, spin, settings.rcsLock(), authority, Math.toRadians(Config.HELM_KEY_RATE.get()), levelTo));
         trace.setup(new double[] {Math.toDegrees(authority.pitch()), Math.toDegrees(authority.yaw()), Math.toDegrees(authority.roll())}, authority.oneWays(), settings.aimSteering() ? "aim" : "mouse");
         trace.record(new HelmTrace.Sample(mouse.right(), mouse.up(), axes(torque, frame), degrees(axes(spin, frame))));
