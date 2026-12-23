@@ -3550,12 +3550,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.plate_carver.brush", "Set to %1$s (hold %2$s to change)");
         add("tooltip.void_reclaimer.plate_carver.pieces", "%1$s: %2$s of %3$s pieces");
         add("tooltip.void_reclaimer.plate_carver.more", "and %s more kinds");
+        add("tooltip.void_reclaimer.plate_carver.patterns", "Remembers %1$s of %2$s patterns to stamp");
         add("message.void_reclaimer.plate_carver.not_this", "%s can't be cut");
         add("message.void_reclaimer.plate_carver.not_whole", "%s can't be cut into pieces");
         add("message.void_reclaimer.plate_carver.no_block", "Hold a block in your other hand to fill with");
         add("message.void_reclaimer.plate_carver.short", "Not enough %2$s: this takes %1$s of its pieces, and you have %3$s");
         add("message.void_reclaimer.plate_carver.in_the_way", "Something is in the way");
         add("message.void_reclaimer.plate_carver.copied", "Copied: click a block to cut it alike, sneak and click to build another");
+        add("message.void_reclaimer.plate_carver.copied_full", "Copied; it holds %s at most, so the oldest is forgotten");
+        add("screen.void_reclaimer.carve_wheel.pattern", "Pattern %1$s of %2$s");
+        add("screen.void_reclaimer.carve_wheel.pattern_hint", "Click to stamp it, right-click to forget it");
         add("message.void_reclaimer.plate_carver.copy_first", "Copy a carved block first");
         add("carve_brush.void_reclaimer.copy", "copy a carved block");
         add("carve_brush.void_reclaimer.stamp", "stamp the copy");

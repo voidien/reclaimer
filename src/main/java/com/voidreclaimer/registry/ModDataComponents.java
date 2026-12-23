@@ -199,9 +199,9 @@ public final class ModDataComponents {
     public static final Supplier<DataComponentType<com.voidreclaimer.hull.CarverPieces>> CARVER_PIECES = COMPONENTS.registerComponentType("carver_pieces",
             builder -> builder.persistent(com.voidreclaimer.hull.CarverPieces.CODEC).networkSynchronized(com.voidreclaimer.hull.CarverPieces.STREAM_CODEC).cacheEncoding());
 
-    /** The carved block a Plate Carver remembers ({@code hull/CarvePattern}); absent is none. */
-    public static final Supplier<DataComponentType<com.voidreclaimer.hull.CarvePattern>> CARVE_PATTERN = COMPONENTS.registerComponentType("carve_pattern",
-            builder -> builder.persistent(com.voidreclaimer.hull.CarvePattern.CODEC).networkSynchronized(com.voidreclaimer.hull.CarvePattern.STREAM_CODEC).cacheEncoding());
+    /** The carved blocks a Plate Carver remembers and the one it stamps ({@code hull/CarvePatterns}; one alone, as first saved, is read too); absent is none. */
+    public static final Supplier<DataComponentType<com.voidreclaimer.hull.CarvePatterns>> CARVE_PATTERN = COMPONENTS.registerComponentType("carve_pattern",
+            builder -> builder.persistent(com.voidreclaimer.hull.CarvePatterns.CODEC).networkSynchronized(com.voidreclaimer.hull.CarvePatterns.STREAM_CODEC).cacheEncoding());
 
     private ModDataComponents() {}
 }

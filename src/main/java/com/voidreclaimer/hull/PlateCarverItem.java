@@ -36,7 +36,8 @@ import net.minecraft.world.phys.BlockHitResult;
  * as its brush takes ({@link CarveBrush}, picked on the shape wheel's key); a sneaking click fills pieces in, of the block in the other hand or
  * the one it used last. Pieces are kept in the tool ({@link CarverPieces}): 128 of one block are that block again and go to the player, and a
  * fill that is short takes a block apart. So nothing is lost or made. In creative it costs and gives nothing. Set to copy, a click remembers a
- * carved block; set to stamp, a click cuts a plain block to that, and a sneaking one builds it whole of the same blocks ({@link CarvePattern}).
+ * carved block; set to stamp, a click cuts a plain block to that, and a sneaking one builds it whole of the same blocks. It remembers several,
+ * and the wheel picks the one it stamps ({@link CarvePatterns}).
  *
  * <p>It acts before the item's plain use: around that one the game writes down every block that changes, and a mod that refuses the change has
  * the blocks put back, but not what went into and out of the inventory.
@@ -64,13 +65,21 @@ public final class PlateCarverItem extends Item {
         return carver.getOrDefault(ModDataComponents.CARVER_PIECES.get(), CarverPieces.NONE);
     }
 
+    public static CarvePatterns patterns(ItemStack carver) {
+        return carver.getOrDefault(ModDataComponents.CARVE_PATTERN.get(), CarvePatterns.NONE);
+    }
+
+    public static void remember(ItemStack carver, CarvePatterns patterns) {
+        carver.set(ModDataComponents.CARVE_PATTERN.get(), patterns.size() == 0 ? null : patterns);
+    }
+
     /** What {@code player}'s click at {@code hit} would cut or fill with {@code carver}; null for nothing. */
     @Nullable
     public static Carver.Places places(Player player, ItemStack carver, BlockHitResult hit) {
         boolean filling = FlightSneakUse.sneaking(player);
         CarveBrush brush = brush(carver);
         if (brush == CarveBrush.COPY || brush == CarveBrush.STAMP) {
-            CarvePattern pattern = brush == CarveBrush.COPY ? null : carver.get(ModDataComponents.CARVE_PATTERN.get());
+            CarvePattern pattern = brush == CarveBrush.COPY ? null : patterns(carver).now();
             return pattern == null ? null : Carver.stamp(player, hit, pattern, filling);
         }
         return filling ? Carver.fill(player, hit, brush) : Carver.cut(player, hit, brush);
@@ -113,9 +122,11 @@ public final class PlateCarverItem extends Item {
     private static boolean copy(Player player, ItemStack carver, BlockHitResult hit) {
         CarvePattern seen = Carver.copy(player, hit);
         if (seen != null && player instanceof ServerPlayer) {
-            carver.set(ModDataComponents.CARVE_PATTERN.get(), seen);
+            CarvePatterns had = patterns(carver);
+            remember(carver, had.with(seen));
             carver.set(ModDataComponents.CARVE_BRUSH.get(), CarveBrush.STAMP);
-            say(player, Component.translatable("message.void_reclaimer.plate_carver.copied"));
+            say(player, had.fullFor(seen) ? Component.translatable("message.void_reclaimer.plate_carver.copied_full", CarvePatterns.MOST)
+                    : Component.translatable("message.void_reclaimer.plate_carver.copied"));
         }
         return seen != null;
     }
@@ -125,7 +136,7 @@ public final class PlateCarverItem extends Item {
     public InteractionResult useOn(UseOnContext context) {
         if (context.getPlayer() != null) {
             CarveBrush brush = brush(context.getItemInHand());
-            say(context.getPlayer(), brush == CarveBrush.COPY || brush == CarveBrush.STAMP && !context.getItemInHand().has(ModDataComponents.CARVE_PATTERN.get())
+            say(context.getPlayer(), brush == CarveBrush.COPY || brush == CarveBrush.STAMP && patterns(context.getItemInHand()).now() == null
                     ? Component.translatable("message.void_reclaimer.plate_carver.copy_first")
                     : Component.translatable("message.void_reclaimer.plate_carver.not_this", context.getLevel().getBlockState(context.getClickedPos()).getBlock().getName()));
         }
@@ -199,7 +210,7 @@ public final class PlateCarverItem extends Item {
     /** The remembered block; null, and says why, when a block it has pieces of is one that no longer is, or can't be cut into pieces. */
     @Nullable
     private static Carving stamped(Player player, ItemStack carver, Carver.Places places) {
-        Carving carving = carver.get(ModDataComponents.CARVE_PATTERN.get()).carving();
+        Carving carving = patterns(carver).now().carving();
         for (Carving.Material each : carving.materials()) {
             if (each.state() == null || !Carver.solid(player.level(), places.pos(), each.state())) {
                 say(player, Component.translatable("message.void_reclaimer.plate_carver.not_whole",
@@ -237,6 +248,9 @@ public final class PlateCarverItem extends Item {
         lines.add(Component.translatable("tooltip.void_reclaimer.plate_carver.fill").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.void_reclaimer.plate_carver.brush", Component.translatable(brush(stack).nameKey()).withStyle(ChatFormatting.AQUA),
                 Component.keybind("key.void_reclaimer.shape_wheel")).withStyle(ChatFormatting.GRAY));
+        if (patterns(stack).size() > 0) {
+            lines.add(Component.translatable("tooltip.void_reclaimer.plate_carver.patterns", patterns(stack).size(), CarvePatterns.MOST).withStyle(ChatFormatting.GRAY));
+        }
         List<Map.Entry<ResourceLocation, Integer>> most = pieces(stack).pieces().entrySet().stream()
                 .sorted(Map.Entry.<ResourceLocation, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey())).toList();
         for (Map.Entry<ResourceLocation, Integer> each : most.subList(0, Math.min(LISTED, most.size()))) {

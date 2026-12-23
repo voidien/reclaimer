@@ -8,12 +8,14 @@ import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.CarveBrush;
 import com.voidreclaimer.hull.CarvePattern;
+import com.voidreclaimer.hull.CarvePatterns;
 import com.voidreclaimer.hull.CarvedBlock;
 import com.voidreclaimer.hull.CarvedBlockEntity;
 import com.voidreclaimer.hull.CarverPieces;
 import com.voidreclaimer.hull.Carving;
 import com.voidreclaimer.hull.PlateCarverItem;
 import com.voidreclaimer.network.CarveBrushPayload;
+import com.voidreclaimer.network.CarvePatternPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
@@ -461,10 +463,10 @@ public class PlateCarverGameTests {
                         "stone cut to it is " + level.getBlockState(to) + " of " + cut + ", and the carver holds " + PlateCarverItem.pieces(carver));
 
                 // What was copied of a mod that is gone can't be built again.
-                var saved = (net.minecraft.nbt.CompoundTag) CarvePattern.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, carver.get(ModDataComponents.CARVE_PATTERN.get())).getOrThrow();
+                var saved = (net.minecraft.nbt.CompoundTag) CarvePattern.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, PlateCarverItem.patterns(carver).now()).getOrThrow();
                 saved.getCompound("carving").getList("materials", 10).getCompound(0).putString("Name", "gone_mod:marble");
                 CarvePattern gone = CarvePattern.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow();
-                carver.set(ModDataComponents.CARVE_PATTERN.get(), gone);
+                PlateCarverItem.remember(carver, new CarvePatterns(List.of(gone), 0));
                 ResourceLocation marble = ResourceLocation.fromNamespaceAndPath("gone_mod", "marble");
                 CarverPieces enough = new CarverPieces(Map.of(marble, 128, GLOWSTONE, 128, LOG, 128), Optional.empty());
                 carver.set(ModDataComponents.CARVER_PIECES.get(), enough);
@@ -479,5 +481,132 @@ public class PlateCarverGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /** A block of glowstone with only its lowest {@code layers} eighths there. */
+    private static Carving layers(int layers) {
+        Carving grid = Carving.empty(Direction.Axis.Y);
+        return grid.with(piece -> grid.place(piece, Direction.Axis.Y) < layers, Blocks.GLOWSTONE.defaultBlockState());
+    }
+
+    /**
+     * Copied one after another, three blocks are all kept, and the one picked on the wheel is what a stamp builds; one that is forgotten is gone.
+     * A message for a pattern that is not there, or of a player with no carver in hand, does nothing. No piece is lost or made by any of it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCarverStampsThePatternPicked(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_566_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3.5, pos.getZ() + 0.5);
+            BlockPos to = pos.above(2);
+            try {
+                BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(3, 3, 3)).forEach(each -> level.removeBlock(each, false));
+                dropped(level, pos).forEach(Entity::discard);
+                level.setBlock(to, Blocks.STONE.defaultBlockState(), 3);
+                ItemStack carver = carver(CarveBrush.COPY);
+                player.setItemInHand(InteractionHand.MAIN_HAND, carver);
+                player.getInventory().setItem(5, new ItemStack(Items.GLOWSTONE, 4));
+                for (int i = 1; i <= 3; i++) {
+                    BlockPos at = pos.east(i - 2);
+                    level.setBlock(at, CarvedBlock.of(ModBlocks.CARVED_BLOCK.get().defaultBlockState(), layers(i)), 3);
+                    ((CarvedBlockEntity) level.getBlockEntity(at)).carve(layers(i));
+                }
+                Map<String, Integer> before = all(level, player, pos);
+                for (int i = 1; i <= 3; i++) {
+                    CarveBrushPayload.take(player, new CarveBrushPayload(CarveBrush.COPY));
+                    click(player, pos.east(i - 2), Direction.UP, false);
+                    CarvePatterns has = PlateCarverItem.patterns(carver);
+                    helper.assertTrue(has.size() == i && has.now().carving().equals(layers(i)), "copy " + i + " left " + has);
+                }
+                CarveBrushPayload.take(player, new CarveBrushPayload(CarveBrush.PIECE));
+                for (int wrong : new int[] {-1, 3, Integer.MAX_VALUE}) {
+                    for (boolean forget : new boolean[] {false, true}) {
+                        CarvePatternPayload.take(player, new CarvePatternPayload(wrong, 3, forget));
+                    }
+                }
+                CarvePatternPayload.take(player, new CarvePatternPayload(0, 4, true));
+                helper.assertTrue(PlateCarverItem.patterns(carver).size() == 3 && PlateCarverItem.patterns(carver).picked() == 2 && PlateCarverItem.brush(carver) == CarveBrush.PIECE,
+                        "messages for patterns it has not left " + PlateCarverItem.patterns(carver) + ", set to " + PlateCarverItem.brush(carver));
+
+                for (int i : new int[] {1, 3, 2}) {
+                    CarvePatternPayload.take(player, new CarvePatternPayload(i - 1, 3, false));
+                    helper.assertTrue(PlateCarverItem.brush(carver) == CarveBrush.STAMP && click(player, to, Direction.UP, true).consumesAction() && layers(i).equals(at(level, to.above())),
+                            "with pattern " + i + " picked it built " + at(level, to.above()));
+                    helper.assertTrue(all(level, player, pos).equals(before), "stamping pattern " + i + " there were " + before + ", there are " + all(level, player, pos));
+                    CarveBrushPayload.take(player, new CarveBrushPayload(CarveBrush.HALF));
+                    for (int cut = 0; cut < 9 && !level.getBlockState(to.above()).isAir(); cut++) {
+                        BlockPos up = to.above();
+                        Vec3 on = Vec3.atLowerCornerOf(up).add(cut % 2 * 0.5 + 0.25, i / 8.0, cut / 2 % 2 * 0.5 + 0.25);
+                        click(player, new BlockHitResult(on, Direction.UP, up, false), false);
+                    }
+                    helper.assertTrue(level.getBlockState(to.above()).isAir() && all(level, player, pos).equals(before), "cut away again it is " + at(level, to.above()) + " and there are " + all(level, player, pos));
+                }
+
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+                CarvePatternPayload.take(player, new CarvePatternPayload(0, 3, true));
+                helper.assertTrue(PlateCarverItem.patterns(player.getMainHandItem()).size() == 0 && !player.getMainHandItem().has(ModDataComponents.CARVE_BRUSH.get()), "a stick remembers patterns");
+                player.setItemInHand(InteractionHand.MAIN_HAND, carver);
+                CarvePatternPayload.take(player, new CarvePatternPayload(0, 3, true));
+                helper.assertTrue(PlateCarverItem.patterns(carver).patterns().stream().map(CarvePattern::carving).toList().equals(List.of(layers(2), layers(3)))
+                        && PlateCarverItem.patterns(carver).now().carving().equals(layers(2)), "the first forgotten, it has " + PlateCarverItem.patterns(carver));
+                CarvePatternPayload.take(player, new CarvePatternPayload(1, 2, true));
+                CarvePatternPayload.take(player, new CarvePatternPayload(0, 1, true));
+                CarveBrushPayload.take(player, new CarveBrushPayload(CarveBrush.STAMP));
+                helper.assertTrue(!carver.has(ModDataComponents.CARVE_PATTERN.get()) && !click(player, to, Direction.UP, true).consumesAction() && level.getBlockState(to.above()).isAir(),
+                        "all forgotten, it has " + PlateCarverItem.patterns(carver) + " and built " + level.getBlockState(to.above()));
+                helper.assertTrue(all(level, player, pos).equals(before) && dropped(level, pos).isEmpty(), "at the end there are " + all(level, player, pos) + ", before " + before);
+            } finally {
+                TestPlayers.remove(player);
+                BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(3, 3, 3)).forEach(each -> level.removeBlock(each, false));
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A carver saved when it remembered one block has that one, also when the block's mod is gone; saved again it is the same. */
+    @GameTest(template = "empty")
+    public static void aCarverSavedWithOnePatternKeepsIt(GameTestHelper helper) {
+        var registries = helper.getLevel().registryAccess();
+        CarvePattern one = new CarvePattern(pattern(), Direction.EAST, Direction.SOUTH);
+        for (String block : new String[] {"minecraft:glowstone", "gone_mod:marble"}) {
+            var saved = (net.minecraft.nbt.CompoundTag) CarvePattern.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, one).getOrThrow();
+            saved.getCompound("carving").getList("materials", 10).getCompound(0).putString("Name", block);
+            var item = (net.minecraft.nbt.CompoundTag) carver(CarveBrush.STAMP).save(registries);
+            item.getCompound("components").put("void_reclaimer:carve_pattern", saved.copy());
+            ItemStack read = ItemStack.parse(registries, item).orElse(ItemStack.EMPTY);
+            CarvePatterns has = PlateCarverItem.patterns(read);
+            helper.assertTrue(has.size() == 1 && saved.equals(CarvePattern.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, has.now()).getOrThrow()) && PlateCarverItem.brush(read) == CarveBrush.STAMP,
+                    "saved with one of " + block + " it was read as " + read + " with " + has);
+            helper.assertTrue(ItemStack.matches(read, ItemStack.parse(registries, read.save(registries)).orElse(ItemStack.EMPTY)), "saved again it is another");
+        }
+        helper.succeed();
+    }
+
+    /** Eight patterns, every piece a block of its own, are sent whole and in a few thousand bytes: the whole item goes to the client at each click. */
+    @GameTest(template = "empty")
+    public static void aFullCarverIsSmallToSend(GameTestHelper helper) {
+        List<BlockState> many = BuiltInRegistries.BLOCK.stream().filter(block -> !(block instanceof CarvedBlock) && !(block instanceof com.voidreclaimer.hull.CoverFrame)
+                && block.getStateDefinition().getProperties().size() >= 5).flatMap(block -> block.getStateDefinition().getPossibleStates().stream()).limit(CarvePatterns.MOST * Carving.PIECES).toList();
+        CarvePatterns full = CarvePatterns.NONE;
+        for (int i = 0; i < CarvePatterns.MOST; i++) {
+            Carving carving = Carving.empty(i % 2 == 0 ? Direction.Axis.Y : Direction.Axis.Z);
+            for (int piece = 0; piece < Carving.PIECES; piece++) {
+                int now = piece;
+                carving = carving.with(each -> each == now, many.get(i * Carving.PIECES + piece));
+            }
+            full = full.with(new CarvePattern(carving, Direction.EAST, Direction.WEST));
+        }
+        var saved = (net.minecraft.nbt.CompoundTag) CarvePattern.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, full.now()).getOrThrow();
+        saved.getCompound("carving").getList("materials", 10).getCompound(3).putString("Name", "gone_mod:marble");
+        for (CarvePatterns each : List.of(full, full.without(2).with(CarvePattern.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, saved).getOrThrow()).pick(4))) {
+            io.netty.buffer.ByteBuf wire = io.netty.buffer.Unpooled.buffer();
+            CarvePatterns.STREAM_CODEC.encode(wire, each);
+            int size = wire.readableBytes();
+            helper.assertTrue(each.size() == CarvePatterns.MOST && size < 6000, each.size() + " patterns are " + size + " bytes");
+            CarvePatterns came = CarvePatterns.STREAM_CODEC.decode(wire);
+            helper.assertTrue(each.equals(came) && !wire.isReadable(), "sent, they are others");
+        }
+        helper.succeed();
     }
 }

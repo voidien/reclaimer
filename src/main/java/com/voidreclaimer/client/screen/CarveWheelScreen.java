@@ -9,13 +9,17 @@ import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.hull.CarveBrush;
 import com.voidreclaimer.hull.CarvePattern;
+import com.voidreclaimer.hull.CarvePatterns;
 import com.voidreclaimer.hull.Carving;
 import com.voidreclaimer.hull.PlateCarverItem;
 import com.voidreclaimer.network.CarveBrushPayload;
+import com.voidreclaimer.network.CarvePatternPayload;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -30,20 +34,33 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The Plate Carver's wheel, on the shape wheel's key: hold it with the carver in hand, point at how much a click shall cut and release (or
- * click). Each is shown as the pieces it takes out of a block; the last two copy a carved block and stamp the copy. Doesn't pause the game.
+ * click). Each is shown as the pieces it takes out of a block; the last two copy a carved block and stamp the copy. The
+ * patterns the carver remembers are beside it: a click stamps one from now on, a right-click forgets it. Doesn't pause the game.
  */
 public final class CarveWheelScreen extends Screen {
     static final int RADIUS = 70;
     static final int CELL = 34;
+    /** A pattern's cell, and from one to the next, in rows of {@link #ACROSS} left of the wheel, beside Copy and Stamp. */
+    static final int PATTERN = 28;
+    static final int STEP = 30;
+    static final int ACROSS = 2;
+    /** The middle of the first column, from the wheel's. */
+    static final int FIRST = -(RADIUS + CELL / 2 + 6 + PATTERN / 2 + (ACROSS - 1) * STEP);
+    /** Over a gap between the patterns: neither one of them nor a brush. */
+    static final int GAP = -2;
     private static final CarveBrush[] BRUSHES = CarveBrush.values();
 
     /** Whether letting go of the key picks and closes; the look at it with no key held ({@code /vrphoto screen carve_wheel}) stays open. */
     private final boolean untilRelease;
     /** The pieces each brush takes, as an item to draw. */
     private final Map<CarveBrush, ItemStack> pictures = new EnumMap<>(CarveBrush.class);
-    /** The remembered block {@link #pictures} shows for the stamp. */
-    private CarvePattern copied;
+    /** The remembered blocks as items to draw, and what they were made of. */
+    private final List<ItemStack> copies = new ArrayList<>();
+    private CarvePatterns copied = CarvePatterns.NONE;
     private int hovered = -1;
+    private int pattern = -1;
+    /** Whether a right-click has forgotten one: letting go of the key then picks nothing. */
+    private boolean forgot;
 
     public CarveWheelScreen(boolean untilRelease) {
         super(Component.translatable("screen.void_reclaimer.carve_wheel"));
@@ -85,19 +102,50 @@ public final class CarveWheelScreen extends Screen {
         }
         InputConstants.Key key = ModKeyMappings.SHAPE_WHEEL.getKey();
         if (key.getType() == InputConstants.Type.KEYSYM && !InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue())) {
-            choose();
+            if (!forgot) {
+                choose();
+            }
             onClose();
         }
     }
 
+    /** The middle of the cell of pattern {@code i} of {@code count}, from the wheel's. */
+    static int patternX(int i) {
+        return FIRST + i % ACROSS * STEP;
+    }
+
+    static int patternY(int i, int count) {
+        return i / ACROSS * STEP - (Math.ceilDiv(count, ACROSS) - 1) * STEP / 2;
+    }
+
+    /** The one of {@code count} patterns under the mouse, by its way from the wheel's middle; {@link #GAP} between them, -1 beside them all. */
+    static int patternAt(double dx, double dy, int count) {
+        for (int i = 0; i < count; i++) {
+            if (Math.abs(dx - patternX(i)) <= PATTERN / 2.0 && Math.abs(dy - patternY(i, count)) <= PATTERN / 2.0) {
+                return i;
+            }
+        }
+        boolean among = count > 0 && dx >= FIRST - STEP / 2.0 && dx <= patternX(ACROSS - 1) + STEP / 2.0 && Math.abs(dy) <= Math.ceilDiv(count, ACROSS) * STEP / 2.0;
+        return among ? GAP : -1;
+    }
+
     private void choose() {
-        if (hovered >= 0) {
+        if (pattern >= 0) {
+            PacketDistributor.sendToServer(new CarvePatternPayload(pattern, copied.size(), false));
+        } else if (hovered >= 0) {
             PacketDistributor.sendToServer(new CarveBrushPayload(BRUSHES[hovered]));
         }
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT && pattern != -1) {
+            if (pattern >= 0) {
+                PacketDistributor.sendToServer(new CarvePatternPayload(pattern, copied.size(), true));
+                forgot = true;
+            }
+            return true;
+        }
         choose();
         onClose();
         return true;
@@ -115,8 +163,10 @@ public final class CarveWheelScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         int cx = width / 2;
         int cy = height / 2;
-        hovered = ShapeWheelScreen.placeAt(mouseX - cx, mouseY - cy, BRUSHES.length);
         ItemStack held = mc.player == null ? ItemStack.EMPTY : PlateCarverItem.held(mc.player);
+        look(PlateCarverItem.patterns(held));
+        pattern = patternAt(mouseX - cx, mouseY - cy, copies.size());
+        hovered = pattern == -1 ? ShapeWheelScreen.placeAt(mouseX - cx, mouseY - cy, BRUSHES.length) : -1;
         CarveBrush chosen = PlateCarverItem.brush(held);
         for (int i = 0; i < BRUSHES.length; i++) {
             double a = -Math.PI / 2 + i * Math.PI * 2 / BRUSHES.length;
@@ -126,15 +176,26 @@ public final class CarveWheelScreen extends Screen {
                     ClientConfig.SCREEN_OPACITY.get());
             if (BRUSHES[i] == CarveBrush.COPY) {
                 copyMark(graphics, x, y, i == hovered ? Kit.ACCENT : Kit.TEXT);
-            } else if (BRUSHES[i] == CarveBrush.STAMP && copied(held).isEmpty()) {
+            } else if (BRUSHES[i] == CarveBrush.STAMP && copies.isEmpty()) {
                 graphics.renderOutline(x - 8, y - 8, 16, 16, Kit.DIM);
             } else {
-                draw(graphics, BRUSHES[i] == CarveBrush.STAMP ? copied(held) : pictures.get(BRUSHES[i]), x, y, 26);
+                draw(graphics, BRUSHES[i] == CarveBrush.STAMP ? copies.get(copied.picked()) : pictures.get(BRUSHES[i]), x, y, 26);
             }
         }
+        for (int i = 0; i < copies.size(); i++) {
+            int x = cx + patternX(i);
+            int y = cy + patternY(i, copies.size());
+            Kit.thin(graphics, x - PATTERN / 2, y - PATTERN / 2, x + PATTERN / 2, y + PATTERN / 2, ModuleWheelScreen.cellLook(i == copied.picked(), i == pattern),
+                    ClientConfig.SCREEN_OPACITY.get());
+            draw(graphics, copies.get(i), x, y, 21);
+        }
         CarveBrush shown = hovered >= 0 ? BRUSHES[hovered] : chosen;
-        Component name = Component.translatable(shown.nameKey());
-        Kit.label(graphics, font, name, cx - font.width(name) / 2, cy - font.lineHeight / 2, hovered >= 0 ? Kit.ACCENT : Kit.TEXT);
+        Component name = pattern >= 0 ? Component.translatable("screen.void_reclaimer.carve_wheel.pattern", pattern + 1, copies.size()) : Component.translatable(shown.nameKey());
+        Kit.label(graphics, font, name, cx - font.width(name) / 2, cy - font.lineHeight / 2, hovered >= 0 || pattern >= 0 ? Kit.ACCENT : Kit.TEXT);
+        if (pattern >= 0) {
+            Component hint = Component.translatable("screen.void_reclaimer.carve_wheel.pattern_hint");
+            Kit.label(graphics, font, hint, cx - font.width(hint) / 2, cy + RADIUS + CELL / 2 + 8, Kit.TEXT);
+        }
     }
 
     /** Two sheets, one over the other. */
@@ -143,19 +204,18 @@ public final class CarveWheelScreen extends Screen {
         graphics.fill(x - 3, y - 4, x + 8, y + 9, colour);
     }
 
-    /** The block the carver remembers, turned as it stood to the player who copied it; no item for none. */
-    private ItemStack copied(ItemStack carver) {
-        CarvePattern pattern = carver.get(ModDataComponents.CARVE_PATTERN.get());
-        if (pattern == null) {
-            return ItemStack.EMPTY;
+    /** Makes {@link #copies} the blocks the carver remembers now, when they changed. */
+    private void look(CarvePatterns patterns) {
+        if (patterns == copied) {
+            return;
         }
-        if (pattern != copied) {
-            copied = pattern;
+        copied = patterns;
+        copies.clear();
+        for (CarvePattern each : patterns.patterns()) {
             ItemStack picture = new ItemStack(ModItems.CARVED_BLOCK.get());
-            picture.set(ModDataComponents.CARVING.get(), pattern.carving());
-            pictures.put(CarveBrush.STAMP, picture);
+            picture.set(ModDataComponents.CARVING.get(), each.carving());
+            copies.add(picture);
         }
-        return pictures.get(CarveBrush.STAMP);
     }
 
     /** The pieces of {@code picture}, {@code size} pixels to a block, seen as an item's picture of a block is. */
