@@ -1,0 +1,32 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:tools",
+  "cost": {
+    "void_reclaimer:carbon": 4.0,
+    "void_reclaimer:silicate": 2.0
+  },
+  "milestone": "void_reclaimer:starship",
+  "result": {
+    "components": {
+      "create:schematic_anchor": [
+        0,
+        0,
+        0
+      ],
+      "create:schematic_deployed": false,
+      "create:schematic_file": "first_ship.nbt",
+      "create:schematic_mirror": "none",
+      "create:schematic_owner": "datapack void_reclaimer",
+      "create:schematic_rotation": "none",
+      "minecraft:item_name": "{\"translate\":\"schematic.void_reclaimer.first_ship\"}",
+      "minecraft:lore": [
+        "{\"color\":\"gray\",\"italic\":false,\"translate\":\"schematic.void_reclaimer.first_ship.what\"}",
+        "{\"color\":\"gray\",\"italic\":false,\"translate\":\"schematic.void_reclaimer.first_ship.place\",\"with\":[{\"translate\":\"key.keyboard.left.control\"}]}",
+        "{\"color\":\"gray\",\"italic\":false,\"translate\":\"schematic.void_reclaimer.first_ship.print\"}"
+      ]
+    },
+    "count": 1,
+    "id": "create:schematic"
+  },
+  "ticks": 200
+}

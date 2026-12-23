@@ -66,6 +66,21 @@ public final class PackSchematics {
         return template(level.getServer(), id).isEmpty() ? ItemStack.EMPTY : SchematicItem.create(level, file(id), owner(id));
     }
 
+    /**
+     * {@code stack} with the size its structure has in the datapacks loaded now, when it is a schematic of one; {@code stack} itself otherwise. A
+     * recipe names only the structure, so a pack that replaces the structure need not replace the recipe.
+     */
+    public static ItemStack sized(MinecraftServer server, ItemStack stack) {
+        ResourceLocation id = structure(stack);
+        Optional<StructureTemplate> template = id == null ? Optional.empty() : template(server, id);
+        if (template.isEmpty() || template.get().getSize().equals(stack.get(AllDataComponents.SCHEMATIC_BOUNDS))) {
+            return stack;
+        }
+        ItemStack sized = stack.copy();
+        sized.set(AllDataComponents.SCHEMATIC_BOUNDS, template.get().getSize());
+        return sized;
+    }
+
     /** The structure {@code id} as the bytes of a schematic file, to send to a client; null when no datapack has it. */
     @Nullable
     static byte[] bytes(MinecraftServer server, ResourceLocation id) throws IOException {

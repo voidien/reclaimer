@@ -383,6 +383,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                 Milestones.FIRST_DUST);
         replicator(output, "rotor_arm_mk2", ModItems.ROTOR_ARM_MK2.get(), 1, DustCost.of(15, 5, 5, 5), Take.none().motors(1), 40, parts, Milestones.EXPANSION);
 
+        // Another copy of the schematic Starship gives, for what an empty one costs in a Fabricator (n1222z-q-first-ship-lost).
+        output.accept(VoidReclaimer.id("replicator/first_ship_schematic"), new ReplicatorRecipe(ModRewardLootProvider.firstShip(), DustCost.of(0, 2, 0, 4), 10 * 20,
+                ReplicatorCategories.TOOLS, Milestones.STARSHIP), null);
+
         // Diver sections (the owner's answers of 2026-12-22): a whole one with its Core Mk I, two pods and two thrusters comes to what its shell costs.
         replicator(output, "diver_suit", ModItems.DIVER_SUIT.get(), 1, DustCost.of(30, 20, 8, 11), Take.none().circuits(1).plates(2), 60, parts, Milestones.FIRST_STRUCTURE);
         replicator(output, "diver_helmet", ModItems.DIVER_HELMET.get(), 1, DustCost.of(11, 12, 4, 4), 20, parts, Milestones.FIRST_STRUCTURE);
