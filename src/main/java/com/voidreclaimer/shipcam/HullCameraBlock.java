@@ -1,6 +1,7 @@
 package com.voidreclaimer.shipcam;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.control.ReadoutClick;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -105,6 +106,9 @@ public class HullCameraBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (ReadoutClick.standsAside(player)) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HullCameraBlockEntity camera) {
             player.displayClientMessage(camera.readout(), true);
         }
