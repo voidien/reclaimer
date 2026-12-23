@@ -7,6 +7,13 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-23: 2 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- **n1222k-code-art-faces:** every placeholder block face is replaced at once, in the andesite and brass look; tick any that should look different.
+- **n1222k-code-art-icons:** the placeholder icons are replaced at once; tick any that should look different.
+
 ## Moved 2026-12-22: 138 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

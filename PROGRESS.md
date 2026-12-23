@@ -312,6 +312,8 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1221r-q-shield-turbines) The addon's wind turbines on ruined Earth still make more in one of its storms with the Climate Shield up. Default taken: left as built, only what the storm does to a player ends.
 - (n1222z-q-label-codex) the Codex "Machines" page tells the sorting rule in a last paragraph.
 - (n1222z-q-rejoin-range) The config option `link.rejoinRange` is gone, and a shell told to come back stops at `link.followDistance`, the same 24 blocks. The other way is an option of its own for coming back.
+- **n1223a-old-icons:** all 40 old icons are replaced by code-drawn ones and none is kept; tick any to change back. Materials: carbon flakes, fine carbon powder, carbon paste, carbon thread, carbon composite plate, high purity graphite, silicon grit, pure silicon dust, doped silicon ingot, silicon carbide slurry, quartz wafer, raw ice shards, crushed cryo ice, refined metal nodule, coolant frame plate, thermal shielding tile, high efficiency solar cell, advanced sensor unit. Buckets: coolant, purified water, liquid silicon, nebulite propellant, hydrogen, oxygen. Finished and unfinished: precision frame, solar sail, satellite payload, shell truss module, catalyst core, RCS thruster, reaction wheel gyroscope. Tools: mechanical drill, matter harvester.
+- (n1222z-da-fault-groups) `tools/fault.py --group` runs up to eight GameTest faults in one server run. Without the flag a fault runs as before; either way each named test that passed with the fault in is listed (`n1222z-idea-fault-each-test`, in part: it does not yet tell a test's own message from an error).
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -336,60 +338,7 @@ Entries older than two weeks leave this file at each fold, word for word, for `d
 - Entries dated 2026-12-05 to 2026-12-05 (38 sections) moved word for word to `docs/history/progress-2026-12-05.md` on 2026-12-20.
 - Entries dated 2026-12-06 to 2026-12-06 (31 sections) moved word for word to `docs/history/progress-2026-12-06.md` on 2026-12-21.
 - Entries dated 2026-12-07 to 2026-12-07 (7 sections) moved word for word to `docs/history/progress-2026-12-07.md` on 2026-12-22.
-
-## Docs: drafts of the five wreck-story logs and the three signal fragments (2026-12-08, ambience-log-drafts)
-- The ambience plan's first PR (IDEA-007, `ambience-log-drafts`): `docs/design/lore-drafts.md` gains "Wreck stories: drafts, not in the game", one log per story of `docs/design/relics.md` (Crossed Out, the survey ship; Half a Hold, the ore freighter; Bearing Held, the watch post; Forty Seats, the lots ship; Standing Order, the unfinished order) and a broken fragment per signal kind (distress, industrial, anomaly), with the words heard from far off in bold. "Each log's words go to the owner as a draft, word for word, before any is built."
-- Tests: none (docs only); the texts meet `ShipWordsTest`'s wording rules when a later PR puts them in the lang provider.
-- Not seen in a client: drafts, in no build.
-- Known issues: none. Left: every text waits on its Running page row.
-
-## World: a vessel hums, a wreck crackles and rock shudders through contact (2026-12-08, ambience-sounds)
-- The ambience plan's `ambience-sounds` (IDEA-007, the owner's answers n1207a-audio-source, -ai-sounds, n1207d-sound-contact and -sound-contexts: sound comes through contact, open space stays near silent). Three layered loops on the client (`client/sound/AmbienceSounds`, `AmbienceLoop`), each fading in and out over a second on the vanilla Ambient slider: a ship's hum while aboard (`Aboard.shipOf`, since a Sable ship's blocks sit in its plot), a wreck's failing electrics while the body's box (grown by 0.1) touches a block of the new tag `#void_reclaimer:wreck_electrics`, and the rock shuddering while the player mines a block of `#void_reclaimer:asteroid_blocks`. The pure choice of loops is `AmbienceContact` (config-free).
-- Three new sound events, `ambience_ship_hum`, `ambience_wreck_electrics` and `ambience_cutting`, each subtitled, with quiet vanilla stand-ins (a beacon's hum at pitch 0.5, a respawn anchor's crackle at 1.4, a grindstone at 0.6) until real audio exists.
-- A volume of its own: `sound.ambienceVolume` in the client config (0 to 2, 1 by default; 0 turns the loops off).
-- The plan's fourth loop, a launch's rumble through the pad, is not built: the client has no launch state to hear it by. It waits for a launch-state sync.
-- The new client tick is timed by `FrameCost` (`sound/AmbienceSounds tick`).
-- Tests: `AmbienceContactTest` (unit): open space is silent, each contact plays its own loop alone, what the body touches says what it hears, and the loops layer. `AmbienceGameTests.aPackCanAddABlockThatCrackles` (the relic hull is in the tag, the test pack's sponge too, plain stone not).
-- Seen to fail: 6/6. Unit 4/4 (the wreck predicate ignored, the rock predicate dropped, aboard dropped, the wreck electrics read as aboard); GameTest 2/2 on the tags (relic hull out of our `wreck_electrics`, caught as "A relic hull should crackle"; the test pack's sponge out of its tag, caught as "The test pack's sponge should crackle").
-- Docs: `docs/design/ui.md` ("Ambience"), `docs/design/extension-points.md` (the tag's row).
-- Not seen in a client: the three loops and their subtitles, for the stretch's batch client check after the merge (board a ship, hold to a wreck's hull, drill a rock).
-- Known issues: none.
-
-## Tests: the set-down Anchor test names when the copy last ticked (2026-12-08, anchor-set-down-facts)
-- `AnchorHoldGameTests.aHeldStationSetDownLetsGoOnce` failed once (known issue anchor-set-down-holds): the Anchor set down in the world still held its old station 20 ticks on. Its failure line now also gives the copy's `StationAnchorBlockEntity.setDownFacts`: the game tick it loaded and last ticked at against the game time, whether its old block's let-go is still on record (`AnchorHold.letGoSaid`), and whether it waits for its station. A repeat then says which it was: a copy that never ticked (record still kept, last tick before the set-down or none) or a let-go that was never recorded (no record, copy waiting out its grace). The Anchor keeps the game tick of its last server tick (`tickedAt`, not saved) for it.
-- What reading shows (Sable 2.0.6, `javap`): `SubLevelAssemblyHelper.moveBlocks` calls `removeBlockEntity` on an old place before clearing it only for blocks in Sable's tag `sable:silent_assembly_removal`, which does not hold the Station Anchor, and clears old places with `LevelChunk.setBlockState`, which calls `StationAnchorBlock.onRemove` with the old block entity still there. So the original's let-go always goes through `letGoRemoved`, which records it, and the `letGoTaken` path the known issue suspected is ruled out for a set-down; a copy that did not tick is what is left.
-- Known issue anchor-set-down-holds stays open (its file is on the stretch's fold branch, updated with this).
-- Decided alone (test aid): row n1208i-da-anchor-set-down-facts.
-- Seen to fail: not applicable; no new assertion, only a longer failure line.
-
-## Data: steel makes Armored Plating, a second route (2026-12-08, armored-plating-steel)
-- A second Fabricator recipe, `fabricator/armored_plating_from_steel`: 4 hull plating and **1** steel ingot (`#c:ingots/steel`, TFMG's) for 4 Armored Plating, where the iron recipe takes 2 iron ingots; the same dust, energy, time and Expansion milestone (the owner's answers of 2026-12-07, IDEA-006, and of 2026-12-08 in the stretch's briefing: "1 steel"). The iron route stays.
-- Test: `HullGameTests.armoredPlatingTakesOneSteelOrTwoIron` (both routes give the same, cost the same but for the metal; the steel one takes one TFMG steel ingot, the iron one still two iron and no steel).
-- Docs: none changed; `docs/recipes.md` lists no Fabricator recipes.
-- Not seen in a client: a recipe, shown in JEI like the iron one.
-- Faults caught (`tools/fault.py`, in the generated recipe): the steel count 1 to 2 fails the test ("the steel route does not take one steel ingot").
-- Known issues: none.
-
-## Asteroids: glowing crystal clusters grow on new rock (2026-12-08, asteroid-crystals)
-- The ambience plan's `asteroid-crystals` (IDEA-007, the owner's answer n1207d-crystals: "glowing clusters: light and some dust"). Four new blocks, `crystal_silicate`, `crystal_ice`, `crystal_carbon` and `crystal_metallic` (Silicate, Ice, Carbon and Metallic Crystal Cluster; light 5; a cross model in the middle of the cell; placeholder art), one per built-in dust kind, as `ModBlocks.asteroidBlock(kind)` picks the rock (another kind gets silicate).
-- `asteroid/AsteroidCrystals` (config-free) says whether an empty cell grows one: a share `asteroids.crystalShare` (0.004) of the cells against the body's rock, drawn from the body's seed and the cell alone, so every chunk a rock spans agrees. `AsteroidChunkGenerator.fillAsteroids` now looks one cell past each body and sets a crystal of the body's kind there; a body made later that fills the cell takes it. Only new chunks get them: rocks already made keep what they have. Drifting rocks are filled by the same code, so they grow them too.
-- A crystal is an `AsteroidBlock` (`AsteroidCrystalBlock`) and is in `#void_reclaimer:asteroid_blocks`, so a drill grinds it, the Harvester takes it whole, a tug takes it with its rock and a black hole tears it. Its `rock_dust` entry has yield 2 (`AsteroidBlock.dustYield()`, which datagen now writes for every asteroid block; the rock's stays 1). No block entity, so no CC peripheral and no screen; no recipe (found, not made).
-- Tests: `AsteroidCrystalsTest` (unit): crystals only in empty cells touching rock, the share within a tenth of 0.01 over 200 seeds, a share of 0 grows none, the same seed the same crystals and another seed others. `AsteroidGameTests.aDrilledCrystalGivesItsKindsDust` (an ice crystal glows 5 and grinds to twice the drill's yield of ice dust, no other kind) and `crystalsGrowOnlyAgainstTheirRock` (a generated chunk of a large rock at a share of 0.05: at least 3 crystals, each against its body's rock of its kind; at 0, none; batch `crystal_share_config`).
-- `AsteroidGameTests.everyAsteroidBlockGrindsToItsOwnKind` now checks each block's `rock_dust` yield against its own `dustYield()` (it asked 1 of every asteroid block, and the ship's verify caught a crystal's 2).
-- Seen to fail (`tools/fault.py`, 8 of 8 caught): unit, the share doubled ("2949 of 142800"), the neighbour check made always true ("touching no rock"), the self-rock check dropped ("inside the rock"), the seed dropped ("0 cells differ"); GameTest, the generated `rock_dust` yield 2.0 to 1.0 ("an ice crystal gave 1.0 ice dust, not 2.0"), the light to 0 ("a crystal gives light 0"), the generator's rock predicate ("touches no rock of its kind") and its share floor ("a crystal ... at a share of 0").
-- Docs: `docs/design/machines-and-materials.md` ("Crystals"), `docs/art/ASSETS.md` (four placeholders), the config comment.
-- Not seen in a client: the crystals' look, glow and names on a new rock, for the stretch's batch client check after the merge (fly to rocks in chunks not made yet).
-- Known issues: none.
-
-## Black holes: a broken ring of the earlier minds round some holes (2026-12-08, blackhole-ring)
-- The ambience plan's `blackhole-ring` (the owner's answer n1207d-rings: "a broken ring round a black hole"). `blackhole/BlackHoleRing` (config-free): whether a hole has a ring (a share from the world's seed and the hole's region), its 8 to 14 pieces (slots round the ring, each piece 0.33 to 0.55 of its slot, so the gaps are at least 0.45 of a slot), which piece holds the core, and the blocks of a piece: flat at the hole's height, 4 edge radii out (past the inner band of 2), 3 blocks across and 2 high, relic casing with a row of arrays along the top, the core with a locker on it at the middle of its piece. From the seed alone (the kind's radius, never a saved mass), so every chunk agrees.
-- `blackhole/BlackHoleRings` writes each new chunk's share from `AsteroidChunkGenerator.applyBiomeDecoration`, after the region's wreck, through `Relics.write` as a mind wreck: the core of the mind kind (it decodes the earlier minds' logs in their order), the locker with a medium mind wreck's prize (`prize/mind_medium`), salvaged as any wreck's blocks are.
-- New config `blackHoles.ringShare` (0.5; `config_defaults.txt`). The GameTest server runs at 0 (`TestEventListeners.onServerStarted`), as the black hole tests fly bodies and vessels through 2.5 to 10 edges at the hole's height.
-- Tests: `BlackHoleRingTest` (unit: about half of 2,000 holes ringed at 0.5, none at 0, all at 1; the same hole the same ring; the pieces' counts, gaps and one core; every block on the ring's line and two layers, one core, one locker, a row of arrays, no block twice; the chunks' shares together are the whole ring and no chunk with a share is skipped); GameTest `BlackHoleRingGameTests.aRingCirclesTheHoleWithAMindsCoreInIt` (the ring round the hole nearest spawn: 4 edges out, past the inner band, one core and one locker; its core's piece written as a chunk writes it holds a mind core and a locker with the mind's medium prize; the suite's share is 0).
-- Seen to fail: unit 4/4 (`BlackHoleRingTest`), and 2/2 GameTest faults in `BlackHoleRings`: the core's kind turned from the minds' to a ship's ("the ring's core does not hold the earlier minds' logs") and the locker's prize dropped ("the ring's locker does not hold a medium mind wreck's prize").
-- Docs: `docs/design/plans.md` (the ruined ring line).
-- Not seen in a client: the ring's look round a hole (`/vrphoto blackhole` at 4 edges, with the share at 1 in a new world), for the stretch's batch client check.
-- Known issues: the generator's hook line is covered by no test that generates a chunk (a test chunk at the ring would put it in the black hole tests' paths). A ring core within a wreck's reach of its region's wreck would darken that wreck's beacon when taken (`RelicBeacons.coreTaken`); the ring lies by its hole and a wreck rarely lies that near one. Worlds made before keep their old chunks without a ring.
+- Entries dated 2026-12-08 to 2026-12-08 (55 sections) moved word for word to `docs/history/progress-2026-12-08.md` on 2026-12-23.
 
 ## CC: getGravity() on the Cortex (2026-12-09, cc-gravity-cortex)
 IDEA-004 (row `n1207a-gravity-readout`; the owner's answer in chat: a CC readout on both the Cortex and the Helm).
@@ -410,14 +359,6 @@ IDEA-004 (row `n1207a-gravity-readout`; the owner's answer in chat: a CC readout
 - Not seen in a client: no player text; a CC function's table.
 - Known issues: none.
 
-## CC: the Artificial Mass's setMass sets twentieths, as the screen does (2026-12-08, cc-setmass-twentieths)
-- The owner's Build it of 2026-12-08 on idea n1208d-cc-setmass-twentieths (from the Control Panel PR 40 reviewer). CC's `setMass(share)` took any value from 0 to 1 (0.333), which neither the Artificial Mass's screen (steps of a twentieth) nor the Control Panel's Mass row (the same steps) can set. It now goes through `ArtificialMassMenu.massAfter(asked, 0)`, as the row does: kept to 0 up to 1, then to the nearest twentieth (0.333 sets 0.35, 0.32 sets 0.3), and returns what it set. One rule for all three writers. A script that set a value between the twentieths now gets the nearest one, and the return value says which.
-- Tests: `CCPeripheralGameTests.theArtificialMassIsAPeripheral` checks 0.333 sets and reads back 0.35, 0.32 sets 0.3, and 0.5 stays 0.5, beside the range checks it had.
-- Seen to fail (`tools/fault.py`, 1 of 1 caught): `setMass` passing the asked value through fails the GameTest ("setMass between the twentieths gave 0.333").
-- Docs: `docs/CC_PERIPHERALS.md`, the Artificial Mass's row.
-- Not seen in a client: a CC function's return value, checked by the GameTest.
-- Known issues: none.
-
 ## Tooling: red main at 511f11961, the mission tests and the restart jobs' hidden errors (2026-12-09, ci-red-511f119)
 - Local full CI on 511f11961 failed only its tools step: `test_mission_server.py` `ReadOnly.test_serving_changes_no_file_in_the_tree` ran past the client's 10 s limit. Its `collect.snapshot(...)` left `repo=` at the real repo, so each snapshot ran git over 70+ worktrees (14.8 s here). It and `test_the_real_collector_answers_with_its_keys` now pass `repo=tmp` (0.02 s, nothing written).
 - GitHub run 48245145247 (the mirror, same commit) failed `test_a_bad_request_line_gets_its_400_and_logs_no_traceback_or_token`: the runner's older Python 3.14 patch leaves `request_version` at `HTTP/0.9` on a bad version, so the 400 went out with no status line. `tools/mission/server.py`'s `Handler` now sets `default_request_version = "HTTP/1.0"`, which holds on every patch (pinning Python in the workflow was the other way, not taken).
@@ -425,95 +366,6 @@ IDEA-004 (row `n1207a-gravity-readout`; the owner's answer in chat: a CC readout
 - Tests: `tools/test_mission_server.py` 221 OK (55 s); `tools/test_restart_batch.sh` passes; a fake GameTest script (`VR_GAMETEST`) that fails shows Gradle's reason and the exception.
 - Not seen in a client: tools only.
 - Known issues: `docs/known-issues/github-restart-flaky.md` (the three restart jobs, flaky on GitHub, cause unknown).
-
-## Debug: a control-input history (2026-12-08, control-input-history)
-The owner's go of 2026-12-08 on row `n1207a-physics-tools` (the ideas file's IDEA-001/003/004; `docs/design/world-and-dust.md`, "Gravity ideas"): the client now keeps the last 10 seconds of control input, read with `/vrclient inputs` or `/vrclient inputs <seconds>` (1 to 10), in chat and the log (`[inputs]`).
-- `client/debug/ControlHistory`: a ring of fixed-size primitive arrays (game tick, key bits, flight input bits, yaw, pitch, roll), written in place, so a tick allocates nothing. No game classes. Its dump goes oldest first, each tick named by age (`t-12`), with the keys held, the flight input the body was given and the view with each angle's change since the tick before (yaw and roll wrapped to ±180°); a run of ticks repeating the one before (same keys and input, the view still within 0.005°) is one line.
-- `client/debug/ControlHistoryClient`: fills it each client tick with a world open and the game not paused (W/S/A/D, Space, Shift, Sprint, the body's roll keys, Free Look, and whether a screen had the keys; `FLIGHT_INPUT` and `FLIGHT_ROLL` from the player's attachments), answers the command, and registers with `ClientResets`, so leaving a world empties it (`/vrclient statics`: "control input history"). Wired into `/vrclient` in `ClientResetEvents`.
-- Not kept with `debug crash` or `debug sweep`: both are server-side ship traces with no client hook, and joining them would need a payload, which this task ruled out.
-- Read only: no payload, no save, no gameplay effect.
-- Tests: `ControlHistoryTest` (keeps the last N and dumps them oldest first; a shorter dump takes the newest; repeats fold into one line and a change breaks the run; a turn across ±180° reads as small; clear empties it).
-- `debug/FrameCost`: the recorder's tick is timed as `debug/ControlHistoryClient tick` (`FrameCostCoveredTest` asks every tick handler for a probe).
-- Faults caught (`tools/fault.py`, 4 of 4): keeping one tick fewer than the capacity, never folding repeats, a dump that starts at the oldest kept tick instead of the newest N, and a yaw change past +180° left unwrapped (missed at first, caught after the test gained a turn back across the seam).
-- Docs: `docs/debug-commands.md`, the `/vrclient inputs` row.
-- Not seen in a client: a debug command's chat lines only, no HUD or screen; its text is checked by the unit test.
-
-## Tests: one check that a Control Panel setting writes what its screen's button does (2026-12-08, control-setting-checks)
-- **The owner's Build it (2026-12-08, row n1208d-cp-setting-matches-button):** `gametest/control/ControlSettingChecks.matchesButton` clicks a button of a block's own screen on one twin block, writes what it left there to the other through the setting (`Controls.apply`), and fails, naming the click, unless the write is applied with the button's value and the two blocks agree. A new setting's test is one call.
-- `ControlSettingGameTests`: the Artificial Mass setting is now checked against all four of its screen's buttons (+, -, Shift-+, Shift--), not only the two +; the Station Anchor's Hold setting is checked against the screen's Hold button on a twin Anchor, clicked twice (off, then on again).
-- Seen to fail (`tools/fault.py`, 2 of 2 caught): the mass setting writing one step more than asked fails the new check on the first + ("a write of the button's 0.35 gave 0.4"); the Hold setting flipping the switch instead of setting it fails the Hold test, at its older check of a write of on to a switch already on, before the new twin-Anchor clicks.
-- Not seen in a client: a test helper.
-- Known issues: none.
-
-## Control settings: the Artificial Mass's mass and the Station Anchor's hold (2026-12-08, `control-settings-mass-hold`)
-**Asked by:** the Control Panel plan, order 40 (`cp-plan-final.json`), on `control-setting-api`. The mod's first own block settings (`void_reclaimer:control_setting`).
-
-- **The settings (`control/ControlSettings`).** `artificial_mass/mass` ("Mass"): a slider from `MassRules.MIN` to `MassRules.MAX` (0 to 1), a click a twentieth and a Shift-click `ArtificialMassMenu.BIG` of them, as the screen's - and + step it; shown in percent with the screen's own key. `station_anchor/hold` ("Hold"): a toggle; a row sets the switch on or off, never turns it; shown as On or Off.
-- **One code path with the screen.** A mass write is `ArtificialMassMenu.massAfter(asked, 0)` then `ArtificialMassBlockEntity.setMass` (which keeps it with `MassRules`), the same calls as the screen's button; a hold write is `StationAnchorBlockEntity.setHoldSwitch`, which the screen's Hold button calls. `ArtificialMassMenu.TWENTIETHS` and `MassRules.MIN`/`MAX` name the numbers the screen already used, so the slider's step and range are read from them, not copied.
-- **The lingering plot.** Neither setting asks a gate of its own: a write from afar is refused in a removed ship's lingering plot by `ControlReach.check`'s lingering gate, as the Anchor's own far screen is by `FarMenus.attempt` ("not loaded" both). An earlier draft greyed both settings there through their `active` test, a second copy of that gate (`control/CLAUDE.md`: one gate list); it is gone.
-- **Lang.** `control_setting.void_reclaimer.artificial_mass.mass` = "Mass", `control_setting.void_reclaimer.station_anchor.hold` = "Hold" (`ControlSettingLangTest`).
-- **Tests (`ControlSettingGameTests`).** `theMassSettingSetsWhatTheArtificialMassScreensButtonSets`: the Artificial Mass lists the mass alone, its range and steps are the screen's, a write of what the screen's + (and Shift +) gave on a twin block sets the same mass, 0.33 snaps to 0.35, 1.7 and -0.4 are kept to 1 and 0, and the row shows "35%". `theHoldSettingSetsTheAnchorsSwitchAsItsButtonDoes`: the Anchor lists the hold alone, a write of off sets it off and the screen's Hold turns it back on, a write of on to a switch on keeps it on, the row shows On or Off. `theMassAndHoldSettingsAreRefusedInARemovedShipsLingeringPlot` (batch `control_settings_mass_hold_ships`): aboard a deck both writes go through; once the deck is removed, a write from afar to either stops at the lingering gate and the Anchor's far screen is refused too.
-- **Docs.** `docs/design/ships-and-stations.md`, the two blocks' settings from afar.
-
-**Result.** `./gradlew runData` left `en_us.json` as committed; `./gradlew fastTest` passed (`ControlSettingLangTest`, `GameTestSpotsTest` among them); `tools/gametest.sh main ControlSettingGameTests`: all 6 required tests passed (2026-12-08).
-
-**Seen to fail** (`tools/fault.py`, 4 of 4 caught): the mass write a twentieth past the button's (`massAfter(asked, 1)`): "a write of the button's 0.35 gave Result[value=0.4, ...]"; the mass's most 0.9 instead of `MassRules.MAX`: "the mass runs from 0.0 to 0.9"; the hold write turning the switch instead of setting it: "a write of on to a switch already on gave Result[value=false, ...]"; `ControlReach`'s lingering gate taken out: "a write from afar to the void_reclaimer:artificial_mass in a lingering plot stopped at "its chunk is loaded ..."".
-
-Not seen in a client: the two names show only on the Control Panel's rows, which no screen lists yet (the Control tab's settings rows come in a later PR).
-
-Known issues: none.
-
-Reviewer (xhigh, 2026-12-08): no must-fix; two should-fixes fixed here (this note's lingering row said the screen's button is not refused on a lingering plot, it is; extension-points' `control_setting` row still said "none yet"). Left: the mass test proves the same value as the button, not the same code (`Controls.check` already snaps and clamps, so `massAfter(asked, 0)` changes nothing); the lingering test mostly repeats `ControlReachGameTests`' and would pass if a setting re-added its own gate.
-
-## Debug: an orientation probe (2026-12-08, `debug-orientation-probe`)
-The owner's go of 2026-12-08 on the plan from the ideas file (IDEA-001/003/004, row n1207a-physics-tools; `docs/design/world-and-dust.md`, "Gravity ideas"): the orientation probe of that row's tools.
-- **`/vrclient orientation`** (`debug/OrientationReadout`, pure; `client/debug/OrientationProbe`, which gathers the pose): read only, client only. The local player's view angles; the body's heading (`BodyTurning.of`) as angles, as a quaternion and as its forward and up in the world, and whether it is turning after the view; the frame holding it (`Holds.of`: none, a ship by its name or id as `debug held` names it, or the world's own frame) with its face, its exact up in the frame, its up in the world and how far the body's up leans off it, and its speed in the frame; the velocity in the world (blocks a tick and a second); the camera's quaternion (`Camera.rotation`), forward and up, with their angles off the body's. It sends nothing to the server and changes nothing. Registered beside the other `/vrclient` commands in `client/ClientResetEvents`. Listed in `docs/debug-commands.md` (its row and a line in the index).
-- **Tests:** `OrientationReadoutTest` (unit): a body facing south with its camera at the eyes, every line; a body facing east rolled 90° and held on a ship's east face, with a camera looking straight up; a frame whose ship is gone.
-- Faults caught (`tools/fault.py`, 4 of 4): the quaternion's sign left as it comes, the angle's atan2 arguments swapped, the speed left in blocks a tick, and the missing-ship test turned round.
-- Not seen in a client: the words are chat lines of a read-only debug command, checked whole by the unit test; the camera's and hold's values come straight from `Camera` and `Holds`, read as `HeldDownLayer` and `HeldCamera` already read them.
-- Known issues: none.
-
-## Dyson: an old save takes the tier its counts give now (2026-12-08, dyson-old-save-tier)
-- **The owner's answer (2026-12-08, row n1208e-dyson-old-save-tier: "I don't care about old saves at this point"):** a Dyson save written before `tier_reached` was kept loads with a tier reached of 0, and the level's load (`Dyson`, which raises the tier reached with the config's thresholds) lifts it to the tier its counts give under today's rule. Trusses such a save holds without tier 2's 51 satellites no longer count, so a sphere of 10 satellites and the lattice's trusses, tier 3 when it was written, loads at tier 1. `DysonTiers.tierBeforeTierReached` is gone.
-- Tests: `DysonTiersTest.anOldSaveLoadsAtTheTierItHad` becomes `anOldSaveLoadsAtTheTierItsCountsGiveNow` (60 trusses and no satellites: tier 0); the restart test `anOldDysonSaveKeepsItsTierOverACrash` becomes `anOldDysonSaveLoadsAtItsCountsTierOverACrash` and expects tier 1 (renamed in the `restart:` matrix of `.github/workflows/build.yml`).
-- Seen to fail (`tools/fault.py`, 2 of 2 caught): an old save read with a tier reached of 3 fails both, the unit test ("expected: <0> but was: <3>") and the restart test ("did not load at tier 1, the tier its counts give now"); both pass on the change.
-- Saved data: a full CI follows the merge.
-
-## Decisions pending
-- None.
-
-## Machines: the earlier minds' Dyson ruins, dead satellites, truss pieces and shell plates (2026-12-08, dyson-ruins)
-- The ambience plan's `dyson-ruins` (the owner's answer n1207d-dyson-ruins, both: the earlier minds' failed shell, whose plates drift far out, and their unfinished swarm, dead satellites and trusses in a band nearer home). Three hand-drawn templates in `tools/relic_templates/` (`dead_satellite.txt`, `truss_piece.txt`, `shell_plate.txt`; `.nbt` written with `python3 tools/relic_templates.py`), built-in relic designs of the mind kind, one per relic region like any wreck: the dead satellite (weight 4) and the truss piece (weight 3) from 6,000 to 14,000 blocks from spawn, the shell plate (weight 3) from 25,000 out. A new `templateIn` in `BuiltinRelics` gives a template design a distance band.
-- Each holds one locker with the parts it was built from (new loot tables `prize/dyson_satellite`, `prize/dyson_truss`, `prize/dyson_shell`), never a finished payload, so a launch still takes the Assembly Rig's work; their blocks salvage as any wreck's. No core: like the comms buoy, opening the locker darkens the wreck's beacon.
-- Tests: GameTest `DysonRuinGameTests.eachRuinGeneratesWholeAndSalvagesToDysonParts` (each is a registered mind design from its template, lies in its band, comes out whole at damage 0 with its panels, rails or hull and one locker, and its prize over 40 fixed rolls gives exactly its parts and no payload).
-- Seen to fail: 3/3 GameTest faults on the generated data: the dead satellite's loot table giving a swarm satellite payload in place of the solar sail ("dead_satellite's locker gave …"), the truss piece drawn from the dead satellite's template ("truss_piece has 28 of relic_casing, not 52"), and the shell plate's least distance cut to 2500 ("shell_plate does not lie from 25000.0").
-- Docs: `docs/design/machines-and-materials.md` ("Older ruins").
-- Not seen in a client: the three ruins' look (`/void_reclaimer relic build dead_satellite`, `truss_piece`, `shell_plate`), for the stretch's batch client check.
-- Known issues: none. The swarm's band is a distance from spawn, as deep space has no place for the sun; the ruins are not in the showcase's relic room.
-
-## Dyson: the tier reached is saved, and tier 3 needs tier 2 (2026-12-08, dyson-tier-reached)
-- The owner's rule of 2026-12-06, the Dyson Swarm plan's PR 1. `DysonTiers.tier(satellites, trusses, latticeStart, shellTotal, tierReached)`: trusses count toward tiers 3 and 4 only once tier 2 is reached (more than 50 satellites now, or a tier of 2 or more reached before), and the tier never falls below `tierReached`. 50 trusses and no satellites are tier 0; 51 satellites and then 50 trusses are tier 3; 50 trusses launched first count from the 51st satellite on. The thresholds in the code are the plan's: tier 2 at 51 satellites (`SWARM_TIER_1_MAX` 50), tier 3 at `latticeStart` (50) and tier 4 at `shellTotal` (2000) trusses.
-- `DysonSphereData` gains a saved and synced `tierReached` (`tier_reached`, 0 to 4), the highest tier the sphere has ever had. `Dyson.set`, and so every launch and the level's load, raises it to the tier the counts give once the config's thresholds are in (`withTierRaised`). It is raised there and not in the record's constructor: a value built with placeholder thresholds (the tests' `new DysonSphereData(123, 4, 0, 0)`) would otherwise have kept the tier 4 its clamped thresholds of 1 gave. The four-number constructor stays, with no tier reached.
-- **An old save** (no `tier_reached`) loads at the tier it had when it was written, trusses counted whatever the satellites (`DysonTiers.tierBeforeTierReached`), so loading never loses a tier: 10 satellites and 50 trusses load as tier 3, not the tier 1 the new rule gives those counts. See the decision below.
-- `DysonTiers.toward(...)` takes the tier reached: tiers 3 and 4 ask for tier 2's 51 satellites first while it is not reached, then the trusses (the objective's line reads "10 / 51 satellites (tier 3)").
-- Commands: `dyson get` also gives the tier the counts alone give (`DysonSphereData.countsTier`), below the tier when the tier reached holds it up; the new `dyson set reached <tier>` sets the tier reached outright, lower too, for tests (never below what the counts give). `docs/debug-commands.md` row updated.
-- Tests: `DysonTiersTest` gains `trussesCountOnlyOnceTierTwoIsReached`, `aTierReachedNeverDrops` and `anOldSaveLoadsAtTheTierItHad`, and its truss and threshold cases now launch 51 satellites first; the toward cases cover the satellites-first ask; the codec round trips keep a tier reached above the counts. `ObjectivesTest` checks tier 3's line before tier 2; `SkyReadingsTest`'s quarter shell has 51 satellites. Two restart tests in `DysonGameTests`: `aDysonTierReachedOutlivesARestart` (tier 3 reached, counts set to nothing, still tier 3 after a restart; in `tools/restart-batch.txt`) and `anOldDysonSaveKeepsItsTierOverACrash` (the first half writes the deep space level's attachments, takes `tier_reached` out of `neoforge_data_attachments.dat` and ends the JVM; the second loads tier 3 from counts the new rule calls tier 1). Both are in the CI restart matrix.
-- Results: `fastTest` passes; the GameTests of `DysonGameTests` and of the nine classes that set the sphere (MassDriver, Holo, DisplaySource, CCSkySensor, Hint, LinkSignal, ClimateShield, LaunchComplex, Replicator) pass, 117 of 117; both restart tests pass (`tools/restart-test.sh`); `ObjectivesTest` passes as the unit baseline of the fault run. The first try of the crash test read the attachments file too soon: NeoForge writes saved data on its IO worker, so the test waits for it (`IOUtilities.waitUntilIOWorkerComplete`).
-- Seen to fail (`tools/fault.py`, 7 of 7 caught): the tier-2 check dropped (trusses always count) fails `trussesCountOnlyOnceTierTwoIsReached` ("50 trusses and no satellites are tier 0", 3) and `aTierReachedNeverDrops`; `tier` ignoring the tier reached fails `aTierReachedNeverDrops` ("counts set lower keep the tier reached", 0) and the codec test; an old save read with no tier reached fails `anOldSaveLoadsAtTheTierItHad` (0 for 3) and, as a real save, `anOldDysonSaveKeepsItsTierOverACrash`'s second half ("the old save lost the tier 3 it had"); toward asking for trusses before tier 2 fails `ObjectivesTest`; the codec not writing `tier_reached` fails `aDysonTierReachedOutlivesARestart`'s second half, and `Dyson.set` not raising it fails its first half.
-- Docs: `docs/design/machines-and-materials.md` (the Dyson rule), `docs/progression.md` (row 7b and the Dyson tiers row), `HANDOFF.md` (the queued line gone).
-- Not seen in a client: the only text a player reads that changed is the debug command's reply and the objective's existing line with other numbers.
-- Known issues: none of its own. Its first verify (c9282d1cc) failed `AnchorHoldGameTests.aHeldStationSetDownLetsGoOnce` once, in code this branch does not touch and unchanged since the last green full CI; logged as `docs/known-issues/anchor-set-down-holds.md` (on the stretch's fold branch) with its facts and the root-cause fix still to come.
-- Reviewer (one check, no must-fix): the old-save row's undo wording corrected (above). Left: no GameTest yet launches 50 trusses before the 51st satellite to check that `dyson_tier_2`/`_3` stay locked, then unlock together (unit tests cover the rule, not the criterion end to end); the `latticeStart` config comment still states the old rule (needs `runData`); the `dyson_tier` row of `docs/design/extension-points.md` doesn't say it reads the kept tier; `aDysonTierReachedOutlivesARestart` leaves the sphere at tier 3 for the rest of the restart batch (no batch test reads it today).
-
-## Earth: Ruined Earth's sky shows the Dyson swarm as it is now (2026-12-08, earth-dyson-sync)
-- The owner's answer n1208g-earth-sky-sync of 2026-12-08 ("Sync an unsaved copy of the Dyson numbers to Earth"), which fixes known issue `swarm-earth-sky`. The Dyson numbers are an attachment of the deep-space level, which a client has only while there, so Earth's sky drew the swarm as the client last saw it in deep space: none for a player who joined on Earth, and no launch made while on Earth until the next visit.
-- A new attachment of Ruined Earth, `void_reclaimer:earth_dyson_sky` (`ModAttachments.EARTH_DYSON_SKY`), holds a copy of deep space's `dyson_sphere`, synced to the clients there and never saved (no serializer). `dyson/EarthDysonSky` compares the two once a second (`EVERY`, 20 server ticks) and sets the copy when they differ, which sends it; it looks rather than being told by each writer, so a new writer of the deep-space numbers (the swarm's wear, Dyson PR 2) needs nothing here. A level that loads starts with the default and has the copy within a second.
-- `RuinedEarthEffects.drawDyson` reads the client level's copy; `DysonSky.seen`/`lastSeen` and their client reset are gone, with `DeepSpaceEffects`' call.
-- Tests: `DysonGameTests.ruinedEarthKeepsAnUnsavedCopyOfTheDysonNumbersForItsSky`: the copy is made equal to deep space's (37 satellites), follows a change (120 and 4 trusses, the same tier), is not set again when already equal, and is not in the Earth level's saved attachments.
-- Seen to fail (`tools/fault.py`, 1 of 1 caught): `mirror` that never sets the copy fails the test, Earth's copy still the empty sphere when deep space holds 37 satellites.
-- Docs: `docs/design/earth.md` (the swarm in the sky), `docs/known-issues/swarm-earth-sky.md` deleted and `docs/known-issues.md` rebuilt.
-- Not seen in a client: the sky's look is unchanged; only where its numbers come from. To look at with the stretch's batch client check: join on Earth, see the swarm before any deep-space visit.
-- Known issues: none.
 
 ## Tooling: the fold moves a pending bullet that says it was answered (2026-12-09, fold-self-answered)
 - `tools/progress_fold.py`: `move_answered` (run by `--move-answered` and after every fold) also moves a "Decisions pending" bullet that starts by saying it was answered, "- Answered ..." or "- (ROW) Answered ...", with or without a row id (`SELF_ANSWERED`). Notes wrote answers given in chat that way, and with no answered row id in the archive those bullets stayed: nine of them (2026-12-03 and 2026-12-06), about 2,400 characters of the list's 45,000 cap, which the night stretch's fold needs. A bold title such as "**Answered too.**" or "Answered" later in the line still stays.
@@ -541,47 +393,6 @@ IDEA-004 (row `n1207a-gravity-readout`): the debug overlay of the owner's answer
 - Client look (2026-12-09, `build/client-shots/gravity-overlay-{mech,slowed,drone}-crop.png`): on the boots scene's ring at 1.5 rad/s, 5.5 blocks out, a Mech read `GRAVITY 0.38 g`, `x 0.30 y 0.24 z 0.00` and one source, `spin 0.38 g` with the ring's id, its graph a flat bar at 0.38 of the 1 g top; cut to 1.0 rad/s the body was let go and drifted out of the ring (`no source`, 0.00 g) and the graph showed the step down; a Drone back on the rim read `spin 0.43 g`, its graph stepping up. The arrow, a pull mostly toward the camera, showed as the dial's tip near its middle. The Mech showed no `boots` source (its Mag Boots did not hold it in that look); the boots source is covered by `GravityAtTest`.
 - Known issues: none.
 
-## World: gravity at a point, total and by source (2026-12-08, gravity-sources)
-IDEA-004 (row `n1207a-gravity-readout`): the one function the gravity overlay and the Cortex's and the Helm's CC readouts will read.
-- `space/GravityAt`: `sum(sources)` (pure) adds the sources as the game does: the fields (`field`, a generator's or an addon's; `asteroid`, a big asteroid's own) one after another and the spins (`spin`) one after another, each capped at normal gravity, then both together capped again (`GravityFields.pull`); a black hole's pull (`black_hole`) and the boots (`boots`) on top, uncapped, as the game gives them apart. `at(level, point, body)` gathers them on either side (a client by what the server sent): every field whose sphere holds the point, every spinning ship round it, the nearest black hole, and the body's Mag Boots while they hold it (toward the face they hold, at the hold's pull); `on(body)` reads it at the middle of the body's box. Pulls in blocks a tick squared; `share()` in shares of normal gravity.
-- `blackhole/BlackHoleGravity.perTickAt(level, point)`: the black hole's pull at a point, which `perTick(entity)` now calls; same numbers.
-- Read only: nothing moves by it, and the game's own callers are unchanged.
-- Tests: `GravityAtTest` (nothing; each source alone; fields capped at one g; a spin under the same cap as the fields; spins capped among themselves before the fields; a black hole and the boots past the cap; the sources kept in order).
-- Seen to fail (`tools/fault.py`, 4 of 4): spins summed with the fields in one capped sum; a black hole capped with the fields; no cap on fields and spins together; the sources' order lost.
-- Docs: `docs/design/world-and-dust.md`, "Seeing gravity".
-- Not seen in a client: no player text.
-- Known issues: none.
-
-## Data: TFMG's Coal Coke burns in the Heater, its Cooling Fluid stands in for Coolant (2026-12-08, heater-coke-coolant)
-- `#void_reclaimer:heater_fuel` gains TFMG's Coal Coke (optional entry): a piece burns as long as a piece of Carbon Flakes (`heater.fuelTicks`).
-- A new fluid tag `#void_reclaimer:coolant` (`ModTags.COOLANT`): our Coolant Fluid and TFMG's Cooling Fluid (optional). The two spout steps that took Coolant (the Dyson Shell Truss Module's and the Quantum Receiver's sequenced assemblies) take the tag now, at the same 250 mB (`ModCreateRecipeProvider.spoutTag`, a `neoforge:tag` fluid ingredient).
-- Both are IDEA-006's second routes (the owner's answers of 2026-12-07), never required.
-- Tests: `TfmgRoutesGameTests` (a Heater under an asking Basin lights a piece of Coal Coke; each of the two recipes has one Coolant step and it takes TFMG's Cooling Fluid).
-- Docs: `docs/design/extension-points.md` (the new tag, and the Heater fuel row), `docs/design/machines-and-materials.md` (the Heater and the truss steps). `docs/recipes.md` regenerated (the two steps name the tag, "Coolant").
-- Not seen in a client: tags and recipe data, no screen changed.
-- Faults caught (`tools/fault.py`, in the generated tags): `tfmg:coal_coke` misspelt in `heater_fuel` fails `aHeaterBurnsTfmgCoalCoke` ("TFMG's Coal Coke is not Heater fuel"); `tfmg:cooling_fluid` misspelt in the `coolant` fluid tag fails `theCoolantSpoutStepsTakeTfmgCoolingFluid` (the truss module's Coolant step).
-- Known issues: none.
-- Old wording: none.
-
-## Body: the Heavy Salvage Tool (2026-12-08, heavy-salvage-tool)
-- A new tool module, `heavy_salvage_tool` (type `heavy_salvage`), Mech and up (`withMinSize(MECH)`), tier 2, mass 0.5, from the Replicator at Expansion (placeholder price: 60 Metallic, 30 Silicate, 30 Carbon, 1 power cell, 4 plates, 120 s). The owner's answers: rows n1207c-heavy-cutter, n1207c-heavy-name, n1207c-more-min-size.
-- `ToolModuleType.cutsHeavyParts()` (API, false by default) and the block tag `#void_reclaimer:heavy_salvage` (empty here; the engine assembly, reactor housing and cargo crane join it in heavy-part-blocks). `salvage/HeavySalvage`: a heavy part's break speed is 0 for any tool or hand that does not cut heavy parts, and a break that gets through anyway is refused with an action-bar line. Creative breaks it as anything.
-- HUD tool line: short name HEAVY; tooltip and Replicator description.
-- Tests: `HeavySalvageGameTests.aDroneCantCarryAHeavySalvageTool` (a Drone with a Mk II core refuses it as too small, a Mech takes it) and `onlyTheHeavySalvageToolCutsAHeavyPart` (on the test pack's heavy block, waxed chiseled copper: the Salvage Tool makes no headway and can't break it; the Heavy Salvage Tool cuts it at speed 20 or more).
-- Seen to fail: with the tool's min size gone (a Drone took it: first missed, since the Drone's Mk I core refused it on tier; the test now fits a Mk II core first), the break speed gate gone ("the Salvage Tool makes headway"), the break refusal gone ("the Salvage Tool broke a heavy part") and the tool type's cutsHeavyParts false ("the Heavy Salvage Tool cuts slowly").
-- Docs: `docs/design/replicator-and-tools.md`, `docs/design/extension-points.md` (the method and the tag), `docs/progression.md`.
-- Placeholder art: `textures/item/heavy_salvage_tool.png` (the Salvage Tool's, recoloured rust). No module model yet: it draws the plain stand-in on the body (`ModuleModelsListedTest.NO_MODEL_YET`).
-- No CC peripheral: an item with no block and no state.
-- Not seen in a client: a tooltip, a Replicator line, the HUD short name and an action-bar line; owed to the stretch's batch client look.
-- Old wording: none.
-- Known issues: none.
-
-## Decisions pending
-- n1208j-heavy-tool-price (open): the Heavy Salvage Tool's price. Default taken: 60 Metallic, 30 Silicate, 30 Carbon, 1 power cell, 4 plates, 120 s, at Expansion. Options: keep it; cheaper (about the Mining Laser's 50/40/30/40 with a cell and a circuit); dearer (a superconductor too).
-- n1208j-heavy-tool-salvages (open): should the Heavy Salvage Tool also do the Salvage Tool's work (fast breaks and the dust refund on salvageable blocks)? Default taken: no, it only cuts heavy parts, so a Mech carries both. Options: no; yes, it does both.
-- n1208j-da-heavy-speed (decided alone): it cuts a heavy part at speed 20, as fast as the Salvage Tool takes a salvageable block apart; why: a placeholder that leaves the cut's time to the block's hardness.
-- n1208j-da-heavy-test-block (decided alone): the test pack tags waxed chiseled copper as a heavy part, so the GameTest covers a pack's own heavy block; why: the tag is an extension point and needs a test of its own.
-
 ## Tooling: tools/heavy.sh can run two jobs at once within a memory budget (2026-12-09, heavy-two-slots)
 - The owner's ask (2026-12-09): "When we move the full ci off the machine, let's open the heavy queue up potentially to two at a time, as long as it's within the memory budget". `tools/heavy.sh` now has a slot count, read from `~/.config/void-reclaimer/heavy-slots` (one number; absent means 1, over 2 means 2; `VR_HEAVY_SLOTS` overrides it). With 1, nothing changes. The file is not made yet. Flip it with `echo 2 > ~/.config/void-reclaimer/heavy-slots` once the full CI runs on GitHub (`docs/machine.md`).
 - With 2 slots, slot 2 is a second lock, `/tmp/void-reclaimer-heavy.lock.2`. The job at the head of the queue takes slot 1 if it is free, otherwise slot 2. A job that would run beside another job goes only when `MemAvailable` is at least the budget (`~/.config/void-reclaimer/heavy-mem-gb`, default 12; `VR_HEAVY_MEM_GB` overrides it). The gate applies whichever slot is free, so a job that takes slot 1 while slot 2 runs is gated too. Memory is read again every 2 s while the job waits. The job keeps its ticket the whole time, so no job behind it passes it (FIFO holds).
@@ -595,22 +406,6 @@ IDEA-004 (row `n1207a-gravity-readout`): the one function the gravity overlay an
 - Known issues: `--queue`'s start-time guesses still add the jobs ahead one after another, so with two slots they run late, never early. Two jobs that end at the same moment, in two slots, can both trim the job log past its 2,000 lines, and one line may be lost. A `memory-hold` line written during a trim can be lost the same way. A caller that takes the lock by hand, outside the queue (only `tools/showcase.sh`), can still take slot 1 just ahead of the queue's head, as before.
 Mods row: n1209b-da-heavy-two-slots
 
-## Asteroids: hollow giants, a crystal geode or an ice cave entered through a crack (2026-12-08, hollow-giants)
-- The ambience plan's `hollow-giants` (IDEA-007, the owner's answer n1207d-hollow and the note "Make 3-4 different types"; this PR builds the crystal geode and the ice cave). Stacked on asteroid-crystals, whose clusters line the walls.
-- `asteroid/AsteroidHollows` (config-free): a share of the giants are hollow, drawn from the body's seed; the cavern's direction from the middle, spread evenly over the sphere; whether a block is carved (inside the cavern, or within 3 blocks of the line out through it, past its middle); an ice giant's is an ice cave, any other's a geode.
-- `AsteroidChunkGenerator.fillAsteroids` leaves a hollow giant's carved cells open, and grows clusters of the giant's kind on its cavern's walls (0.35 of the wall cells in a geode, 0.06 in an ice cave, through `AsteroidCrystals`, the rock being the giant less its carved cells). New config `asteroids.hollowShare` (0.25). Giants already generated keep what they have. The extra cost is one test of a carved cell for each block of a hollow giant only.
-- Tests: `AsteroidHollowsTest` (unit): only giants are hollow; a quarter of 4,000 giants at 0.25, none at 0; the same seed the same hollow, an ice giant's a cave with fewer clusters, a unit direction; the cavern and the crack carved, the middle not, the crack's mouth 2.5 blocks off its line carved and 4 off not, the far side not, the cavern inside the inner limit. `AsteroidGameTests.aHollowGiantHasItsCavernAndCrack` (generated chunks at a share of 1: the cavern's middle and the crack open, 3 or more clusters on its walls, the middle rock; at 0 the same places rock; batch `crystal_share_config`, which now puts the hollow share back too).
-- Seen to fail: 8/8. Unit 6/6; GameTest 2/2 in `AsteroidChunkGenerator` (the carve skipped, caught as "the cavern's middle holds asteroid_silicate"; the wall share at 0, caught as "grew 1 clusters on its walls").
-- Docs: `docs/design/machines-and-materials.md` ("Hollow asteroids and crystals"), the config comment.
-- Not seen in a client: a geode and an ice cave, for the stretch's batch client check after the merge (find a giant far out in new chunks).
-- Known issues: none. Not measured yet against the 65 ms giant column (plan): to do in the batch check.
-
-## Tools: the Create integration report (2026-12-08, integration-report)
-- `tools/integration_report.py` (IDEA-006's first PR, the owner's ask of 2026-12-07): every `create:`, `tfmg:`, `createaddition:` and `createpropulsion:` id our code and data name, in `src/main` and `src/generated`, grouped by use (recipe type, recipe, tag, data map, loot table, model or texture, code) with counts; `--ns`, `--files`, `--top N` (12 a use by default, 0 for all) and `--machines`, which prints the new table "Machines, ours and theirs" in `docs/design/ships-and-stations.md` (from the research of 2026-12-07). Today: create 229 ids, tfmg 18, createaddition 3, createpropulsion 3. Read-only.
-- Tests: `tools/test_integration_report.py` (a planted id of each namespace found under its use, other namespaces skipped, the report's counts and files, the machine table read from a doc and from the real one); `tools/verify.sh` runs it when the tool or that design doc changes. Fault: tags read as "other data" fails two tests (by hand).
-- Docs: `docs/debug-commands.md` (a row), `docs/design/ships-and-stations.md` (the table, and the report bullet says it is built).
-- Not seen in a client: a script, nothing in the game.
-
 ## World: a launch rumbles through the pad (2026-12-09, launch-rumble)
 - The ambience plan's fourth loop (the owner's answer n1208k-ambience-launch-later, "A later PR"): a body that touches a launch pad block or the Launch Controller of a complex that winds up, or has just fired, hears the pad rumble. From 0.3 as a wind-up starts to full as it fires (the square of the wind-up), then a full shake that fades over 2 s; a still pad, or a wind-up left part-way by a stopped shaft, is silent. The pure strength is `client/sound/LaunchRumble`; `AmbienceContact` gains the rumble (the strongest touched block's), and `AmbienceLoop` now fades towards a strength, not just on or off.
 - The launch state on the client: the Launch Controller's block entity update (Create's `sendData`, as the wind-up and the last launch already were) now carries `winding`, sent as it starts or stops: a stopped shaft or a last payload fired sent nothing before, so the client could not tell a paused wind-up from a running one. Client packet only, never saved (a server works it out on its first tick). No new payload. The client finds the pad's controller with `LaunchComplex.controllerOf`, once a tick and only while a pad block is touched.
@@ -621,35 +416,12 @@ Mods row: n1209b-da-heavy-two-slots
 - Not seen in a client: a sound cannot be heard headless.
 - Known issues: no test sees the update go out at the moment winding changes (`setWinding`'s `sendData`): the GameTest reads the update the server would send, not that one was sent. The ring (any frame block) does not carry the rumble, only the pad's own blocks and the controller.
 
-## Tools: the lookup keeps its misses (2026-12-08, lookup-misses)
-- `tools/debug_lookup.py` appends each question with no good match (best row under `GOOD_SCORE`) to `build/lookup-misses.txt`, one tab-separated line: date, best score, the question. A worktree writes to the main checkout's `build/`, so the misses of every worktree land in one file; `VR_LOOKUP_MISSES` or `--misses-file` names another. A log that cannot be written never stops a lookup.
-- `--misses` prints them grouped by question (case aside), most asked first, with the last date and the best score seen, for a stretch's end to add synonyms (`tools/debug_lookup_words.txt`) and task rows.
-- Tests: `tools/test_debug_lookup.py` gains three (a miss is logged and a hit is not, and `--misses` groups them; no log says so; a worktree's misses go to the main checkout). The test module sends its own misses to a throwaway file. Fault: with the log call taken out, the first test fails (by hand: `tools/fault.py` drives Gradle tests).
-- Docs: `docs/debug-commands.md` (the lookup row), `docs/debug-tools-backlog.md` (its line gone). Feedback and reranking (`n1207a-lookup-feedback`) wait for the data.
-- Closes: n1202j-lookup-misses
-
-## Data: our materials and fluids take shared `c:` tags (2026-12-08, materials-c-tags)
-- IDEA-006's Create data PR (the owner's rule of 2026-12-07, "our materials take shared `c:` tags"): `ModItemTagsProvider.SHARED` puts eight materials in their `c:` tags (`c:ingots/doped_silicon`, `c:ingots/void_alloy`, `c:dusts/silicon`, `c:dusts/carbon`, `c:plates/micro_alloy`, `c:plates/carbon_composite`, `c:gems/graphite`, `c:strings/carbon`), and every fluid bucket goes in `c:buckets/<name>`. `ModFluidTagsProvider.sharedName` names a fluid by its id less a trailing `_gas` or `_fluid`; every fluid but hydrogen and oxygen (tagged already) now takes `c:<name>`, and `c:liquid_silicon` also holds `tfmg:liquid_silicon` (optional), so TFMG's and ours stand in for each other.
-- Tests: `MaterialsTaggedTest` (unit; reads the generated JSON, and guards every material-shaped id in `ModMaterials` so a new one must get a tag; `plate` and `coolant_frame_plate` are exempt by name) and the GameTest `MaterialsGameTests.ourMaterialsAndFluidsAreInTheirSharedTags` (the tags as the game loaded them, TFMG's Liquid Silicon included).
-- Faults caught (`tools/fault.py`, in the generated JSON): Carbon Thread's tag holding the Plate instead fails the unit test; `tfmg:liquid_silicon` misspelt fails the GameTest ("TFMG's Liquid Silicon is not in c:liquid_silicon").
-- Docs: `docs/design/extension-points.md`, "Shared `c:` tags", lists what is tagged.
-- Not seen in a client: tags only, no text or look.
-- Known issues: none.
-
 ## Data: TFMG plastic and Carbon Thread make Carbon Composite Plate, a second route (2026-12-09, plastic-composite-plate)
 - The create plan's `plastic-composite-plate` (the owner's answer n1207b-big-swaps, IDEA-006: "a plastic composite: TFMG plastic and Carbon Thread make Carbon Composite Plate"). A Create recipe, `create/carbon/carbon_composite_plate_from_plastic` (`ModCreateRecipeProvider.carbon`): one plastic sheet (`#c:ingots/plastic`, TFMG's tag for its Plastic Sheet) and one Carbon Thread, compacted in a Basin under a Press with no heat, make one Carbon Composite Plate, under the `carbonChain` toggle. The paste route (Carbon Paste in a Press) stays; neither is required over the other.
 - Tests: `MaterialsGameTests.plasticAndCarbonThreadCompactIntoACompositePlate` (the recipe unheated, no fluid, a TFMG plastic sheet and a Carbon Thread in, one plate out; the paste route still presses Carbon Paste); the recipe joins `everyChainRecipeLoadsAsItsCreateType` and `itemResultsAreTheDocsItems`, and `BasinRigGameTests.everyCompactingRecipeRuns` runs it on a real Basin and Press.
 - Seen to fail (`tools/fault.py`, 3 of 3 caught, in the generated recipe JSON): the plastic input swapped out ("the first input takes no TFMG plastic sheet"), the thread swapped out ("the second input takes no Carbon Thread"), compacting swapped for mixing ("made by create:mixing, not compacted"; caught once the test asserted the recipe type, 8b76ec11e)
 - Docs: `docs/design/machines-and-materials.md` (the carbon chain), `docs/recipes.md` (regenerated).
 - Not seen in a client: a recipe, shown in JEI's compacting category like the others.
-- Known issues: none.
-
-## Data: TFMG's metal plates count as our Plate (2026-12-08, plate-tag-metals)
-- `#void_reclaimer:components/plate` gains the optional `#c:plates/steel`, `aluminum`, `cast_iron`, `lead` and `nickel` (TFMG's Heavy Plate and its aluminium, cast iron, lead and nickel sheets), beside iron, copper, brass and gold (`ModItemTagsProvider`; IDEA-006, the owner's answer of 2026-12-07: a second route for a player who runs TFMG's lines, never required). Every recipe that asks for a Plate takes them, and a job still spends our own Plate first (the tag's order).
-- Test: `ComponentGameTests.tfmgPlatesCountAsAPlateInTheFabricator` (each of the five counts as a plate; the Fabricator's Motor takes a steel plate for its Plate and still takes ours).
-- Docs: `docs/design/machines-and-materials.md` (Components: what a plate is).
-- Not seen in a client: a tag, no screen changed.
-- Faults caught (`tools/fault.py`, in the generated tag): `#c:plates/steel` misspelt fails the test ("tfmg:heavy_plate is not a plate").
 - Known issues: none.
 
 ## Data: Nebulite Propellant in c:fuel, after checking what TFMG does with it (2026-12-09, propellant-c-fuel)
@@ -672,236 +444,6 @@ Mods row: n1209b-da-heavy-two-slots
 - Not seen in a client: the graveyard's look (`/void_reclaimer relic build` of the graveyard design, or a far region with the share at 1), for the stretch's batch client check.
 - Known issues: picks change only for regions whose lot the graveyard design takes, as for any new design, so ungenerated regions far out may now hold another wreck than before. A graveyard reaches up to about 100 blocks from its spot, inside the 190 a region's wreck is written to.
 
-## Relics: each wreck's beacon sends a kind of signal (2026-12-08, relic-signal-kinds)
-- The ambience plan's `relic-signal-kinds` (IDEA-007, the owner's answer n1207d-signal-kinds: "distress from ships, industrial from freighters and platforms, anomaly from the earlier minds"). A new synced datapack registry `void_reclaimer:relic_signal` (`api.relic.RelicSignal`: a HUD `color` and an optional `name`, else the translation `relic_signal.<ns>.<path>`) ships with `distress`, `industrial` and `anomaly` (Distress, Industrial, Anomaly). `RelicDesign` gains an open `signal` id (default `void_reclaimer:distress`; an id no pack registers is kept as loaded, and `DatapackChecks` names it at load).
-- The built-in designs: the ships send distress, the cargo section industrial and the minds anomaly; the two unclear wrecks send what their frame would (the hulk distress, the lattice anomaly), so the signal never tells what only their logs say (`BuiltinRelics.signalOf`).
-- `RelicScanner.Mark` and the new `RelicBeacons.Beacon` carry the signal, and so do `RelicScanPayload.Result` and `RelicBeaconsPayload` (both payloads changed shape; server and client are one jar). The client keeps drawing as before: the arc and the words that show the kind are `relic-signal-arc` and `relic-signal-words`. Nothing is saved: beacons and marks are worked out from the field each time.
-- No CC: the plan's line "the scanner's peripheral reports it" had nothing to go on, as the Relic Scanner is a body module with no block or peripheral (row n1208k-signal-cc).
-- Tests: `RelicSignalCodecTest` (unit): no signal reads as distress, a bare id is ours, an unknown id is kept and written back, a kind's colour and name. `EveryPayloadRoundTripsTest` round-trips both payloads with a signal no pack registers. GameTests: `RelicGameTests.aPacksSignalKindLoadsAndItsDesignSendsIt` (the test pack's `void_reclaimer_test:hum` loads beside the three, the pack's stone wreck sends it, six built-in designs send theirs) and `RelicScannerGameTests.marksAndBeaconsCarryTheirWrecksSignal` (every mark of a ping, and the beacon at it, carries its design's signal).
-- Seen to fail (`tools/fault.py`, 5 of 5 caught): the design codec's default signal changed ("expected distress but was anomaly"), a signal's name key losing its namespace ("relic_signal.hum"), the scan payload's mark dropping its signal on the way (`EveryPayloadRoundTripsTest`: "sent anomaly, came back" otherwise), the generated lattice design's signal ("the lattice sends distress, not anomaly"), the beacon list's signal ("the beacon ... does not carry anomaly").
-- Docs: `docs/design/relics.md` ("Signals"), `docs/design/extension-points.md` (the registry, the design's field).
-- Not seen in a client: nothing a player sees changes in this PR (no new text is drawn yet).
-- Known issues: none.
-
-## Relics: the earlier minds' two stories, the watch post and the unfinished order (2026-12-08, relic-stories-minds)
-- The ambience plan's `relic-stories-minds` (the owner's answer n1207d-story-five: the five stories as drafted). Two built-in designs drawn from new templates in `tools/relic_templates/` (`watch_post.txt`, `unfinished_order.txt`; `.nbt` written with `python3 tools/relic_templates.py`), earlier minds' wrecks of the mind kind, medium (from 2,500 blocks), with the mind's medium loot and prize, each with two lockers and a data core whose log is still to come (relic-story-logs).
-- **The watch post** (weight 2, 9 by 12 by 7): a casing station with a dish of 31 arrays at its north end, two smashed instruments facing it, a mast. It turns to face the nearest black hole: a new relic design tag `#void_reclaimer:faces_black_hole` (datagen `ModRelicTagsProvider`, the watch post in it) makes `Relics.build` take the quarter turns (`relic/RelicFacing.turnsToward`, config-free) that point a design's north end the nearest way toward the nearest black hole within one ring of the black holes' regions (`RelicFacing.RINGS`), from the black holes' field alone (seed and config, never a saved mass), so every chunk of the wreck agrees. With no hole that near it keeps its spot's heading.
-- **The unfinished order** (weight 3, 11 by 17 by 5): a rock-clearing platform, its drill stopped in a lane through a wall of rock cut three parts in five, an open hold of ten cargo racks with cut rock, a cab with its core.
-- Tests: `RelicFacingTest` (unit: the four headings, the longer offset winning, the turned north end really pointing at the target through the game's own rotations); GameTests `RelicGameTests.eachMindStoryCarriesItsProps` (both whole from their templates at damage 0, with their props, rock or arrays, lockers and core) and `theWatchPostFacesTheNearestBlackHole` (built 300 blocks east of the hole nearest spawn with a spot facing north, the dish lies west; the unfinished order at the same spot keeps north).
-- Seen to fail: unit 3/3 (`RelicFacingTest`), and 3/3 GameTest faults: the watch post out of the generated `faces_black_hole` tag and the facing gate in `Relics` turned off (each caught as "the watch post's dish lies 0.0, -4.3125 from its middle, not toward the hole to the west"), and the generated watch post drawn from the comms buoy ("not drawn from its template").
-- Docs: `docs/design/relics.md` (a bullet after "Clues, not labels"), `docs/design/extension-points.md` (the tag's row).
-- Not seen in a client: the two wrecks' look and the watch post's heading, for the stretch's batch client check (`/void_reclaimer relic build watch_post`).
-- Known issues: none. The tag's GameTest uses the built-in watch post rather than a test-pack design; the path is the same.
-
-## Relics: three ship stories, the survey ship, the ore freighter and the lots ship (2026-12-08, relic-stories-ships)
-- The ambience plan's `relic-stories-ships` (IDEA-007, the owner's answers n1207a-story-templates and n1207d-*: stories in wrecks first, fitted to the lore). Stacked on relic-story-props, whose four props they place.
-- Three hand-drawn templates in `tools/relic_templates/` (`survey_ship.txt`, `ore_freighter.txt`, `lots_ship.txt`, written to `.nbt` by `tools/relic_templates.py`) and three built-in designs in `BuiltinRelics`, each with two lockers (one holds the prize) and a data core, for the story log a later PR (relic-story-logs) ties to it:
-  - **The survey ship** (medium: from 2,500 blocks, weight 3, 15 long, the medium loot and prize): a bridge of three Smashed Instruments and a seat, a chart room of three Crossed-Out Charts, a sensor mast, windows down both sides.
-  - **The ore freighter** (medium, weight 3, 21 long): drill heads at the bow, the crew's cabin, an open hold of 36 Cargo Racks behind bars with a little metallic and silicate rock still clamped (half loaded), the core aft.
-  - **The lots ship** (large: from 6,000 blocks, weight 2, 25 long, the large loot and prize): forty seats in five rows of eight and the pilot's, and a pod bay of eight Empty Pod Cradles, every pod gone (The Lots).
-- Their signal: the ships send distress by default; once relic-signal-kinds has landed too, the ore freighter's should be industrial (`BuiltinRelics.signalOf`), a one-line follow-up.
-- Tests: `RelicGameTests.eachShipStoryCarriesItsProps` (each design is registered and drawn from its template; whole, the survey ship has 3 instruments and 3 charts, the freighter 36 racks and 5 metallic rock, the lots ship 8 cradles and 41 seats; each has two lockers or more, one core, and a block of `#void_reclaimer:relic_props`).
-- Seen to fail: 2/2 GameTest faults on the generated designs (the lots ship drawn from the escape pod, the ore freighter from the survey ship), each caught as "not drawn from its template".
-- Docs: `docs/design/relics.md` ("Stories, signals and rare finds").
-- Not seen in a client: the three wrecks, for the stretch's batch client check after the merge (`/void_reclaimer relic build survey_ship`, `ore_freighter`, `lots_ship`).
-- Known issues: none. The showcase's relic room (`debug/showcase/space/RelicExhibit`) shows only the designs it lists, so the three are not in it; adding them means new slots, a later debug-tool PR.
-
-## Relics: four story props for wrecks to tell their stories with (2026-12-08, relic-story-props)
-- The ambience plan's `relic-story-props` (IDEA-007, the owner's answer n1207a-clues-in-wrecks: "a small set of new prop blocks ... salvageable for scrap and nothing else"). Four plain blocks with placeholder art: Smashed Instruments (`relic_smashed_instruments`), Empty Pod Cradle (`relic_pod_cradle`), Cargo Rack (`relic_cargo_rack`) and Crossed-Out Chart (`relic_crossed_chart`). A new block tag `#void_reclaimer:relic_props` holds them, and is itself in `#void_reclaimer:salvageable` and `mineable/pickaxe`, so a pack's prop joins by the tag alone. The Salvage Tool gives each a scrap's worth of dust (salvage value 3 metal, 1 carbon, as Scrap); any other break drops one Scrap. No state, so no CC peripheral. No design places them yet: the story PRs (relic-stories-ships, relic-stories-minds) do.
-- Tests: `RelicSalvageGameTests.eachStoryPropSalvagesForAScrapsWorth`: every block of the tag (four) salvages for exactly a scrap's metal and carbon and leaves no item; a rack broken otherwise drops one scrap.
-- Seen to fail (`tools/fault.py` on the generated data, 3 of 3 caught): the smashed instruments out of the generated `#salvageable` tag ("gave DustData[amounts={}]"), the pod cradle's `salvage_value` changed ("gave {carbon=1.0, metallic=2.0}", not a scrap's), the cargo rack's loot table dropping stone ("a rack broken otherwise drops [1 minecraft:stone]").
-- Docs: `docs/design/relics.md` ("Clues, not labels"), `docs/design/extension-points.md` (the tag), `docs/art/ASSETS.md` (four placeholders).
-- Not seen in a client: the four props' placeholder look and names, for the stretch's batch client check after the merge.
-- Known issues: none.
-
-## Tests: the ring arrival test reads the scene's own clock (2026-12-08, ring-arrival-clock)
-- The follow-up to the red full CI of 2c3e825a1 (2026-12-08, the Omen, batch order seed 255329393, lane 1 of 2): `RingSceneGameTests.theSceneCommandMovesThePlayerFirstAndBuildsOnceTheChunksAreLoaded` failed with "the ring was built 9 ticks after its chunks loaded, not 80". Its log says the scene itself was right: "Built test scene ring", the player at the ring's view, and no "Took N old ships" line, so it had waited out its grace (`SceneArrival.afterGrace`, 80 looks with the chunks loaded, one a server tick on `ServerTickEvent.Post`) and found no old ships. The test had counted its own polls (`runAfterDelay(1)`, one a test tick) from the first poll that saw the chunks loaded, and set that count against the scene's.
-- Replayed: the same order (`tools/gametest.sh --chunk-saves --lane 1/2 --shuffle 255329393 main`) passed, 1148 of 1148; the two ring tests in the red order (`scene_ring_unloaded` before `scene_arrival`, seeds 365395561 and 617852051) and the other passed too. A trace of every poll (game time, `getTickCount`, the chunks, the ships) found one poll a game tick and one a server tick, the chunks loaded two ticks after the command and loaded from then on, and the ring at poll 82. Ruled out: no old ring came back (the log has the scene's "Built" line), the chunks flickering (the test would have seen them loaded first and counted more, not fewer), a frozen tick rate (`DebugTimeGameTests` puts it back in the same tick, nothing else freezes). What held the polls back that once, for some 71 server ticks while the scene counted, is not known: the `gametest` skill's "20 watches took 42 under load" is the same kind, also unexplained.
-- The fix: the test no longer measures with its polls. An `ArrivalClock` listens on `ServerTickEvent.Post`, where the scene counts, from just before the command: the server tick the chunks round the ring were first all loaded and the one the ring was first in the level. The polls only wait for it. A failure now says the server ticks, the game ticks and the polls that went by, so a run that meets it again names the gap. The listener is unregistered on both ends of the wait.
-- Results: the two ring tests pass in the red order, with chunk saves (`--shuffle 365395561`).
-- Seen to fail (`tools/fault.py`, 1 of 1 caught): the scene's grace cut to 9 looks fails the test with "the ring was built 8 server ticks after its chunks loaded, not 80".
-- Not seen in a client: test-only.
-- Known issues: none. The full CI runs again on `main` after this lands.
-
-## Tests: a stopping ring under a booted and an unbooted body (2026-12-08, ring-stop-gametest)
-IDEA-003 (row `n1207a-ring-stop`: bodies let go and drift once the pull is too weak; Mag Boots keep a body on the deck), now tested as built; no game code changed.
-- `SpinGravityGameTests.aStoppingRingLetsTheUnbootedGoAndTheBootedKeepTheDeck` (batch `hold_bodies_on`): a walled deck spun at 2.5 rad/s holds a pig to a wall by the spin and a Mech with its thrusters off on the floor, two blocks out, by its Mag Boots (up still the floor's, though the spin alone would take it to a wall). Spun down by a tenth every other tick to a stop: the pig is let go at about 1.33 rad/s, where its pull falls under the hold's keep (0.8 of a quarter g), and drifts with no fall toward the world's down; the Mech keeps its hold and its spot to the hundredth all the way.
-- Seen to fail (`tools/fault.py`, 2 of 2): the boots asked only where no spin pulls (spin ranked above the boots: "the Mech not by its boots to the floor"); a held body kept by any pull at all, the hold's keep gone ("the pig was not let go while the ring still turned fast").
-- Docs: `docs/design/world-and-dust.md`, "When a ring stops" names the test.
-- Not seen in a client: a GameTest only, nothing a player reads.
-- Known issues: none.
-
-## Client: a HUD warning as a ring's spin falls toward release (2026-12-08, ring-stop-warning)
-IDEA-003 (row `n1207a-ring-stop` and the owner's answer in chat of 2026-12-07: warn as a ring slows, so there is time to press X).
-- `client/hud/RingStopWarning` (pure): shows while the spin holds the body (not its boots), its pull has fallen over the last 2 s (40 ticks) and is within twice the release pull (the hold's keep, 0.8 of config `gravity.spinHoldShare`: 0.4 g down to 0.2 g by default). A steady or rising pull never shows it; a let-go forgets the trend.
-- `client/hud/RingStopHudLine`: ticks it each client tick from the local player's hold (the pull the server last told: `Holds.PULL_TOLD_STEP`, a hundredth of g), and adds an amber line to the stack right of the hotbar, over the gravity felt: "▲ SPIN FALLING: X FOR MAG BOOTS" (the thrusters key as bound; short "SPIN FALLING: X BOOTS", then "SPIN FALLING") for a body with boots, "▲ SPIN FALLING: YOU WILL FLOAT FREE" for one without. Registered with `ClientResets` ("ring-stop warning") and timed by `FrameCost` (`hud/RingStopHudLine tick`).
-- The rule the line states (boots keep a magnetic deck as the spin goes) is tested by `SpinGravityGameTests.aStoppingRingLetsTheUnbootedGoAndTheBootedKeepTheDeck` (ring-stop-gametest).
-- Tests: `RingStopWarningTest` (falling near release warns; steady, rising or far above does not; only a body the spin holds; one step down, as the server tells a slow fall, warns for exactly the trend's span; a let-go forgets the trend).
-- Seen to fail (`tools/fault.py`, 4 of 4): a steady pull counted as falling; twice the reach; a trend read one tick back instead of 40; a body the spin does not hold warned.
-- Docs: `docs/design/ui.md` ("Ring-stop warning"), `docs/design/world-and-dust.md` ("When a ring stops").
-- Client look: taken in the landing's own heavy job, just before `tools/ship.sh` (the heavy queue ran over an hour that night): the boots scene's spinning ring, a Mech and then a Drone with their thrusters off held on its rim, the spin cut from 1.5 to 1.2 rad/s; shots `build/client-shots/ring-stop-warning-{held,warning,steady,free}.png`. What they showed is in the lane's report, and a fault they show gets a follow-up PR.
-- Known issues: none.
-
-## Tooling: a tilted test ring is seen along its own axis (2026-12-08, ring-tilt-view)
-- The owner's Build it of 2026-12-08 on idea n1208b-ring-tilt-view (from the scene-spin-ring-tilted builder). `scene ring|bigring tilted [deg]` and `inverted` put the player at the upright ring's spot until now, so a ring tilted 90° or more was seen edge-on or from below and every scenario-D check began by turning the camera. `RingScene.view(origin, size, tilt)` now turns the upright view's spot (90 up and 55 south, times the size) with the ring, by the same `turn(tilt)` about the east-west line, and points the camera at the ring's middle, with no roll. The upright view is unchanged, to the block and the degree.
-- Tests: `RingSceneTest.aTiltedRingIsSeenAlongItsOwnAxisAsAnUprightOneIs`, for both sizes and six tilts (45, 90, 135, 180, -45, -120): the spot is as far from the middle and as far off the ring's axis as the upright view's, the yaw and pitch look at the middle, and an inverted ring is seen from below; the upright view is the old one.
-- Seen to fail (`tools/fault.py`, 1 of 1 caught): the tilted spot left unturned fails it ("as far off the axis at 45.0", 0.97 for 0.85).
-- Docs: `docs/debug-commands.md`, the tilted scene's line.
-- Client look (2026-12-08, `quick.sh`, owner's ask): `scene ring`, `scene ring tilted 90`, `tilted 135` and `inverted` each put the camera where the ring is centred and seen at the same slant as the upright one; at 135° and inverted the sun shows behind the ring, the camera turned with it.
-- Known issues: none.
-
-## Dyson: satellites wear out (2026-12-08, satellite-wear)
-- The owner's answer of 2026-12-06 (the Dyson Swarm plan's PR 2, stacked on `dyson-tier-reached`): a satellite lasts `dyson.satelliteLifeTicks` (720,000 game ticks, 10 hours; 0 never wears; a config number, to be checked in a playtest), so a launch line keeps running to replace them. Wearing out lowers the live count and never the tier reached: the tier, and every unlock it gave (the Atmospheric Portal's tier 2 milestone among them), stays.
-- `DysonSphereData` keeps the live satellites as `Launch`es, each a count and the deep space level's game time it went up at (a time that survives restarts), oldest first, saved as `launches`, plus `worn`, the satellites that wore out; `satellites()` is the live count, `launched()` every one ever launched (for the logs and stats to come). Launches within a minute of the newest count with it, dated by the first (`MERGE_TICKS`), and past 1,024 launches the two oldest merge, dated as the newer, so the list stays small and no satellite wears sooner than it would have. The live count is still written as `satellites`, so an older version can read the save. A client is sent the counts only (live, worn, trusses, thresholds, tier reached), not the launches.
-- `Dyson.wearOut`, once a minute of the level's game time (`LevelTickEvent.Post` in deep space): the launches a life old or more are taken out and counted as worn, and `SatellitesWornEvent` (new, `api/event`, told only) fires once for each, oldest first, after the sphere has changed, with the launch's game time, its count and the live satellites left. The tier reached is raised before they go, so the tier stays whatever the counts left give.
-- **An old save** (satellites as a bare count, no `launches`) loads with every satellite live and not yet dated, and the level's load dates them with its game time (`Dyson.onLevelLoad`), so they live a whole life from the load and none wears at once. A count set outright (`dyson set satellites`, `withSatellites`, the tests' `new DysonSphereData(...)`) is dated the same way when `Dyson.set` writes it: more adds a launch dated then, fewer takes from the oldest launches first, and neither counts as worn.
-- What reads what: the live count is what the sky's swarm density, the holo globe, the readouts, `dyson get`, the progress toward tier 2 and the CC `satellites` read, so all of them fall as satellites wear; the tier, the link ranges, the milestones and every gate read the tier, which the tier reached holds. The `first_satellite` hint reads launched ever, so a swarm worn down to nothing does not teach its first launch again. The CC tables (`getSphere()` on the Launch Controller, `getDyson()` on the Sky Sensor) add `satellitesLaunched` and `satellitesWorn` after the old keys; `satellites` keeps its name and is now the live count.
-- Tests: `DysonSwarmWearTest` (pure): launches wear out at their life and not a tick before, and never twice; a life of 0 never wears; the tier reached stays (tier 2 and tier 3, which still climbs to 4 by trusses with no satellites live); a minute's launches count as one; the list stays at 1,024 however long a line runs, losing none; counts set outright are dated when written and taken from the oldest; the save keeps every launch and a client the counts; a save from before wear loads its satellites live and undated, and wears them a whole life from the load. `SkyReadingsTest.theDysonTableCountsTheLiveTheLaunchedAndTheWorn` (and the keys' order). GameTest `DysonGameTests.wornSatellitesLowerTheCountAndKeepTheTier`: 51 launched are dated with the game time, two launches wear one at a time, the count falls, tier 2 and its milestone stay (a player who joins after the wear gets it too), and the event fires once for each launch and never twice. `HintGameTests.theFirstLaunchHintComesWithStarshipAndNotAfterASatellite` adds a swarm worn to nothing. The crash test `anOldDysonSaveKeepsItsTierOverACrash` now also takes `launches` and `worn` out of the file, as a real save from before both, and checks its satellites come back live and dated at the load.
-- Results: `fastTest` passes (with `runData` for the config line, and `dyson.satelliteLifeTicks=720000` added to `config_defaults.txt`); the GameTests of `DysonGameTests` and the eleven classes that set or read the sphere (Hint, MassDriver, Holo, DisplaySource, CCSkySensor, LinkSignal, ClimateShield, LaunchComplex, Replicator, CCPeripheral, UtilityModule) pass but for the new test's first try, which registered its listener as a method reference the event bus cannot read the type of (now a lambda, as the other event tests do); both Dyson restart tests pass (`tools/restart-test.sh`). The crash test's first try also asked that the old save's satellites last a life from the test's time rather than the load's, a slip in the test; it now asks that none has worn. Not run: the full suites and the aero suite (verify runs them before the landing).
-- Faults caught (`tools/fault.py`, 12 of 12, each failure line read): wearing at more than the life, not at it, fails `launchesWearOutAtTheirLife` ("not worn at its life") and three more; a life of 0 wearing fails `aLifeOfNoneNeverWears`; wear not raising the tier reached first fails `aTierReachedStaysWhenTheLiveCountFalls` (2 for 0); no merging within a minute fails `launchesInOneMinuteCountAsOne` (60 launches for 1); the cap at 4,096 fails `theListStaysSmallHoweverLongALineRuns` (1,324 for 1,024); an old save read with no satellites fails `aSaveFromBeforeWearLoadsItsSatellitesLiveAndUndated` (0 for 60); the CC table without `satellitesWorn` fails `theDysonTableCountsTheLiveTheLaunchedAndTheWorn`; a launch dated 0 and not with the game time, the event not fired, and the tier reached lowered by wear each fail `wornSatellitesLowerTheCountAndKeepTheTier` ("dated with the game time 23", "addons were told []", "wearing out dropped the tier"); the hint on the live count fails `theFirstLaunchHintComesWithStarshipAndNotAfterASatellite` ("shown again once the satellites wore out"); the level's load not dating an old save fails the crash test's second half (its launch still `UNDATED`).
-- Docs: `docs/design/machines-and-materials.md` (wear built), `docs/design/extension-points.md` (the event; `first_satellite`), `docs/CC_PERIPHERALS.md` (both tables), `docs/debug-commands.md` (`dyson set satellites`).
-- Not seen in a client: no new text a player reads beyond the config screen's line for the new value; the counts shown fall over hours of play.
-- Known issues: none.
-- Reviewer (one check, no must-fix; left as found): no test runs `Dyson.onLevelTick` itself, so a lost `@SubscribeEvent` or a wrong check tick would pass every test while nothing wears in play; the crash test can't tell satellites dated at the load's game time from ones dated at 0 (the restart world is younger than a life), so the break that would wear an old 10-hour world's whole swarm at its first minute stays untested; a fully worn swarm at tier 1+ still draws one phantom point and keeps the sun dimmed to 0.85 (`DysonSky`, `DysonTiers.sunlight`); `satellites()` walks up to 1,024 launches on every `tier()` read (cheap today); `HintGameTests`' reset keeps `worn`, so it depends on no earlier test leaving worn satellites.
-- Old wording: "the Dyson Sphere has a satellite in orbit"; "launches so far"
-
-## The spin ring scenes, tilted and upside down (2026-12-08, `scene-spin-ring-tilted`)
-**Asked by:** the owner's go of 2026-12-08 on the plan of row n1207a-physics-tools (the ideas file's IDEA-001/003/004; `docs/design/world-and-dust.md`, "Gravity ideas": "tilted and upside-down ring scenes ... before any camera or physics change"). For the owner's scenario D: the camera and a held body on a ring whose spin axis is not straight up.
-
-- **The commands.** `scene ring tilted [degrees]` (45 when none is given, -180 to 180) and `scene ring inverted` (180); `bigring` takes both. Any other scene refuses them in chat.
-- **How it is built (`debug/RingScene`).** The ring and its four vessels are built and assembled as ever, then turned together about the east-west line through the ring's middle (`RingScene.turn`), each ship's position and orientation by the same turn, so every vessel still stands in front of its clamp; after the usual settle the clamps take them in, and the ring is spun about its own axis (`RingScene.axis(tilt)`) at the same speed as the upright ring. The tilt rides through the rebuild and the wait for an unloaded ring. The east and west clamps stay where they are; the view is the upright ring's.
-- **Tests.** `RingSceneGameTests.aTiltedRingDocksItsVesselsAndSpinsAboutItsTiltedAxis` (45°) and `anInvertedRingDocksItsVesselsAndSpinsUpsideDown` (180°), each in a batch of its own: the ring is the only ship, all four clamps hold a vessel, its own up lies along the tilted axis, and it turns at the scene's spin along that axis and not off it. The four older ring tests pass unchanged.
-- **Docs.** The `ring` paragraph and the test scenes line of `docs/debug-commands.md`.
-
-**Result.** `tools/gametest.sh main RingSceneGameTests`: all 6 required tests passed (2026-12-08).
-
-Faults seen to fail (`tools/fault.py`, cold, both tests): the turn left out (`if (false)`): both fail, the inverted ring's up is (0, 1, 0), not (0, -1, 0); the spin set about the world's up instead of the ring's axis: both fail, the inverted ring turns at -0.906 rad/s about its axis, the 45° ring's up wanders off its axis. 2 of 2 caught.
-
-Not seen in a client: a debug command's variant; no screen, HUD or player text but its chat refusal changes.
-
-Known issues: none.
-
-## Tooling: tools/ship.sh warns when a note is not a whole handoff (2026-12-08, ship-handoff-check)
-- The handoff check of the owner's answer n1207a-workflow-tools ("extend the existing tools as listed"; `docs/approved-ideas.md`, line of n1207a-workflow-tools): `tools/ship.sh`, after the player-text warning, reads each `docs/progress/*.md` note the branch adds or changes (README aside) and warns, one line a note, when it lacks what changed (a `- ` bullet), what was tested (`Tests:`, `Seen to fail`, `fault.py`, a GameTest, a unit test), what is not known yet (`Known issues`, `Not seen`, `Client look:`, `Left:`, `Not reproduced`, unverified) or a ref (a row id, a commit hash, a slug in backticks). A warning, never a stop.
-- Measured on the 14 notes on main at 9d995d300: 14 say what was tested, 13 what is not known (lookup-misses does not), 12 give a ref (armored-plating-steel and plate-tag-metals do not).
-- Tests: `tools/test_ship.sh`, a note with no test line is warned about and still lands, a backticked slug counts as a ref, a whole note is not warned about.
-- Seen to fail (by hand, 1 of 1 caught): the tested check inverted fails "a note with no test line is warned about".
-- Docs: `docs/progress/README.md`, "A note is a handoff".
-- Not seen in a client: a tool's warning line.
-- Known issues: none. The blast radius and overlap warning of the same row still wait while Mission is paused, so the row is not closed here.
-
-## Machines: each satellite past 51 adds solar and reach (2026-12-08, swarm-bonus-past-51)
-- The owner's answers of 2026-12-06 (rows n1206d-swarm-past-51 and n1206f-swarm-bonus-numbers): at 500 live satellites, +25% solar and +16,384 blocks of reach, rising evenly from 51. `DysonTiers.swarmBonus(live)` is 0 at 51 and below and 1 at 500 and above, by the live count, so it falls as satellites wear out (satellite-wear) while the tier stays.
-- Solar: `EnergyRules.solarMultiplier(dysonSolar, tier, swarmSolar)` multiplies a Solar Core's charge, its tiers included, by 1 + `dyson.swarmSolarBonus` (0.25) x the bonus; a body whose cores take no Dyson light gains nothing, as it gains nothing from the tiers. `EnergyTicker` passes the sphere's bonus.
-- Reach: every seat and relay reaches `dyson.swarmRangeBonus` (16,384) x the bonus further, on top of the tiers (`SignalMath.seatRange` and `relayRange` with the swarm's blocks; `Signal.swarmBlocks`), a station seat's perk multiplying it too. A link still needs a Relay block (row n1206e-swarm-relays). What reads `Signal.relayRange` (the Cargo Railgun's range, the network map) gains it too; the Jump Drive's least range does not.
-- Tests: `SwarmBonusTest` (unit: the curve at 0, 51, 52, 275, 500 and past; worn satellites give none; a Solar Core at tier 2 with 51, 275 and 500 live; no Solar Core, no gain; relay and seat at 51, 275 and 500, with a station's perk); `DysonGameTests.pastFiftyOneTheSwarmAddsSolarAndReach` (a Solar Core charges a quarter more in a tick at 500 than at 51, and a relay reaches 16,384 blocks further).
-- Seen to fail (`tools/fault.py`): unit, 5 of 5 (the curve shifted by one satellite; the bonus read from every satellite launched, worn ones too; the solar share dropped; the relay's and the seat's swarm blocks dropped; a first try, 0 below 41 in place of 51, changed nothing, as the clamp to 0 hides it, and was replaced); GameTest, 2 of 2 on `pastFiftyOneTheSwarmAddsSolarAndReach` (`EnergyTicker` passing no swarm share; `Signal.relayRange` dropping the swarm's blocks).
-- Not seen in a client: no new text a player reads but the two config options' names.
-- Known issues: none.
-
-## Dyson: the swarm in Ruined Earth's sky (2026-12-08, `swarm-earth-sky`)
-**Asked by:** the Dyson Swarm plan (`swarm-plan.json`, slug `swarm-earth-sky`), the "Look" line of "Dyson Swarm expansion" (`docs/design/machines-and-materials.md`): the swarm shows in Ruined Earth's sky too.
-
-- **The sky (`client/render/RuinedEarthEffects`).** After its sun, Earth's sky draws `DysonSky`'s swarm, shell, sparks, conduits, corona and receiver beams in the sun's own frame, as deep space does, so a closing shell covers Earth's sun as it covers the star. Earth's light and the sun's own disc are unchanged (mirrored light on Earth is `swarm-earth-light`; the night band and lit sectors are `swarm-earth-night`).
-- **Dimmed through the air (`earth/SkyLook.spaceAlpha`).** A new part of the sky's look scales every alpha the Dyson sky draws on Earth: 0.3 in the ruined era, 0.6 healing, 0.85 restored, blended per sector restored like the rest of the look (`SkyLook.blend`), so the swarm clears as the planet heals. `DysonSky.renderThroughAir` sets the scale for one draw and puts it back to 1; deep space draws as before.
-- **Where the numbers come from (`DysonSky.seen`, `lastSeen`).** The Dyson numbers are an attachment of the deep-space level, synced only to clients there, so the deep-space sky records the last numbers it drew and Earth's sky draws those; `ClientResets` clears them on leaving the world ("dyson sky last seen").
-- **Frame cost (`debug/FrameCost.DYSON_EARTH_SKY`).** The Dyson part of Earth's sky is timed on a line of its own, "render/DysonSky in RuinedEarthEffects sky", inside the Earth sky's line.
-- **Tests.** `SkyLookBlendTest.theSwarmShowsMoreThroughTheAirAsTheSkyHeals`: the ruined era lets through more than nothing and at most 0.4, healing more, restored more again and under 1, and every restored sector lets through more than the one before.
-- **Docs.** `docs/design/earth.md` (the swarm in the sky), `docs/design/art.md` (drawn in code), `docs/design/machines-and-materials.md` ("Look": this part built).
-
-**Seen to fail** (`tools/fault.py`, 2 of 2 caught): the healing era's see-through set to the ruined one's: "healing 0.3 after ruined 0.3"; the blend keeping the earlier era's see-through instead of lerping: "sector 1: 0.3 after 0.3".
-
-Client look: (2026-12-08, the test client with Sodium's companions, mid-morning sun, `look.sh` in the audit folder) tier 0: Earth's sun alone; tier 1 under the ruined sky: a few faint grey specks round the orange sun; tier 1 restored: pale blue specks on the blue sky; tier 2 healing: the swarm's bands of cyan points clear round the sun; tier 3 healing: the bands with the faint brass lattice and sparks round the sun; tier 4 ruined: the shell's rings and conduits faint through the smog, the orange sun still showing inside; tier 4 restored: the shell a dark blue-black disc ringed with corona that hides the sun (row n1208g-earth-shell-covers-sun).
-
-Frame cost (`/vrclient framecost 300` at tier 4, 1280 x 720, render distance 12): Earth's sky 413 µs a frame mean (504 worst), of which the Dyson line 170 µs (249 worst), 1.95% of the frame; the deep-space sky in the same session 525 µs mean (691 worst).
-
-**Known issues:** Earth's sky shows the swarm as the client last saw it in deep space: a player who joins the world on Earth sees no swarm there until a visit to deep space, and satellites launched while on Earth show after the next visit (`docs/known-issues/swarm-earth-sky.md`; row n1208g-earth-sky-sync).
-
-## Dyson: a flare's shock ripples out through the bands (2026-12-08, swarm-flare-ripple)
-The Dyson Swarm plan's client PR for row n1206g-swarm-flare-ripple (`docs/design/machines-and-materials.md`, "Looks and extras"): when a solar flare begins, its shock is seen running out through the swarm.
-- `client/render/FlareRipple`: reads the level's synced weather (`ModAttachments.WEATHER`) each frame the swarm is drawn and notes the frame a weather whose cover is a line to the sun (`sun_line`, the built-in solar flare's; a pack's own sun weather too, no id checked) goes from warning to blowing. The first frame in a level only notes it, so arriving while a flare blows starts no ripple. `ClientResets` empties it on leaving a world ("flare ripple").
-- `client/render/DysonSkyMath`: `rippleRadius(age)`, the front from the star's edge (0.08 rad) past the last band (0.6 rad) at an even speed in 100 ticks; `ripple(orbitRadius, age)`, 0 to 1, a bell 0.035 rad wide round the front that weakens as it spreads, 0 before, after and with no flare (NaN); `swarmPoint(i, time, push, ...)`, a point pushed further from the star; `bandRadius(band)`.
-- `client/render/DysonSky`: a point the front passes is pushed out by up to 0.03 rad and drawn up to 80% brighter; at a full swarm the ribbons' edges move with it (worked out again only while a ripple runs).
-- Tests: `DysonSkyMathTest` (`theRippleMovesOutEvenlyFromTheSunPastEveryBand`, `theRippleMovesAPointOnlyAsItsFrontPasses`, `noFlareNoRipple`, `theRippleWeakensAsItSpreads`, `aPushedPointLiesFurtherFromTheSun`).
-- Seen to fail (`tools/fault.py`, 5 of 5): a front that speeds up (`theRippleMovesOutEvenlyFromTheSunPastEveryBand`: tick 1 moved 1.6e-4 for 5.2e-5), no weakening (`theRippleWeakensAsItSpreads`: crests 1.0, 1.0, 1.0), a ripple before the flare (`noFlareNoRipple`: 0.0027 at age -1), the push left out (`aPushedPointLiesFurtherFromTheSun`), and a crest off the front (`theRippleMovesAPointOnlyAsItsFrontPasses`: strongest at 0.218 for 0.27).
-- Docs: `docs/design/art.md` (the ripple, drawn in code), `docs/design/machines-and-materials.md` (built).
-- Client look: deep space at 500 satellites, the camera at the sun, `weather start solar_flare` (the warning said 73 s at tier 2), 24 shots about 0.6 s apart from 3 s before it began (`look.sh` in the audit folder `solo-1208b/swarm-flare-ripple`): in the shots as it began the inner bands brightened and swelled first, then the outer ones and their ribbons, the picture's mean brightness 66 before, 68 to 69 through the ripple and back to 68, then the flare's own light; no point jumped. Frame cost (`/vrclient framecost 600` across the ripple): the deep-space sky 720 µs mean, 1,390 µs worst (678 µs mean with no flare in `swarm-sky-shimmer`).
-- Known issues: none.
-
-## Weather: a longer flare warning with each Dyson tier (2026-12-08, swarm-flare-warning)
-- The swarm watches the sun (rows n1206d-swarm-warning and n1206f-swarm-flare-seconds, the owner's answers of 2026-12-06): weather tagged `#void_reclaimer:swarm_watched` warns `weather.flareWarningPerTier` seconds (15) longer for each Dyson tier, so the solar flare, the one tagged by default, warns 45, 60, 75, 90 or 105 seconds ahead at tiers 0 to 4. The tier is `DysonSphereData.tier()`, which never falls below the tier reached, so a swarm thinned by wear still warns as far ahead. The warning is set as the weather is picked or started (`SpaceWeatherTicker.candidate`), so a tier reached during a warning changes the next one.
-- `WeatherClock.warningSeconds` (pure) holds the rule; the tag is a new extension point (`docs/design/extension-points.md`), hand-written beside the shipped weather files in `src/main/resources`, since datagen's registry lookup does not hold the hand-written space weather.
-- Tests: `WeatherClockTest.aWatchedWarningGrowsFifteenSecondsATierReached` and `weatherTheSwarmDoesNotWatchKeepsItsOwnWarning` (unit); `WeatherGameTests.atDysonTierTwoAFlareWarnsThirtySecondsSooner` (the shipped flare at tier 2 warns 75 seconds, the untagged test storm keeps its 2; batch of its own, since weather and the sphere are world-wide).
-- Seen to fail (`tools/fault.py`, 5 of 5 caught): the tier left out of the rule ("tier 0: expected 45 but was 60") and every weather watched ("expected 30 but was 90") in the unit tests; in the GameTest, the tag check dropped ("the swarm lengthened a storm it does not watch: 32"), the tier read as 0 and the tag holding the ion storm instead (both "a flare at tier 2 warns 45 seconds ahead, not 75").
-- Not seen in a client: the warning line on the HUD reads the same state, only its seconds are more.
-- Known issues: none.
-
-## Dyson: a launched satellite is seen climbing to the swarm (2026-12-08, swarm-launch-climb)
-The Dyson Swarm plan's client PR (`docs/design/machines-and-materials.md`, "Dyson Swarm expansion", its "Look" line): when a Mass Driver fires in deep space, the payload is now seen leaving the pad, not only as the sky's streak.
-- `client/render/LaunchClimb`: on `LaunchStreakPayload` (already sent with every launch, `truss` set for a truss), a small pale-blue glint with a six-ghost trail in the sky streak's blue rises from the muzzle straight towards the sun (`space/DeepSpaceSun.direction`), drawn after particles as plain translucent quads (`RenderType.debugQuads`, as the space specks are; no chunk rendering touched). At most 16 at once; leaving deep space empties the list, and `ClientResets` empties it on leaving a world (`/vrclient statics`: "launch climbs").
-- `client/render/LaunchClimbMath` (pure, config-free): the path. It leaves the muzzle already moving (a quarter of the climb's mean speed) and speeds up evenly, 160 blocks in 80 ticks; fades in over 3 ticks and out over the last 40% as the sky streak carries on; grows by 0.012 blocks of half-size for each block climbed (0.3 for a satellite, 0.45 for a truss at the muzzle), so it stays a few pixels across far off.
-- `client/render/DeepSpaceEffects.onLaunchStreak` starts the climb beside the streak; `network/LaunchStreakPayload`'s javadoc says so.
-- `debug/FrameCost`: the stage handler is timed as `render/LaunchClimb stage` (`FrameCostCoveredTest`).
-- Tests: `LaunchClimbMathTest` (starts at the muzzle and ends the whole climb away; leaves moving and speeds up every tick; climbs along the direction given; fades in and out, nothing before or after; grows, a truss bigger; gone once its trail has passed).
-- Faults caught (`tools/fault.py`, 3 of 3): a launch from rest (`leavesMovingAndSpeedsUp`: 0.025 blocks on the first tick), a climb that never fades out (`fadesInAtTheMuzzleAndOutAtTheEnd`: still 1.0 near the end), and a climb that never ends (`goneOnceItsTrailHasPassed`).
-- Docs: `docs/design/machines-and-materials.md`, the "Look" line says the climb is built. No sprite, so `docs/design/art.md` is unchanged.
-- Client look: `/void_reclaimer scene launch` in the test client, the camera 40 blocks off the pad aimed above it, 40 shots across a launch (the "Dyson Sphere: First Launches" toast came with it): a near-white square glint with a fading blue trail of dots rose from the bottom of the view to the top over about two seconds of shots, speeding up, dimmer near the top, and was gone in the next; nothing else changed. `/vrclient framecost 200` with one in flight: `render/LaunchClimb stage` 1.2 µs mean, 19.4 µs worst, 0.014% of the frame.
-- Known issues: none.
-
-## Machines: the swarm's logs at 100, 250 and 500 satellites (2026-12-08, swarm-logs)
-- Three milestones with logs in the owner's words, approved as drafted (rows n1206f-swarm-log-100/250/500, 2026-12-06): `dyson_swarm_100` "A Hundred Sails", `dyson_swarm_250` "Upkeep" and `dyson_swarm_500` "Full Swarm". They count satellites launched ever, worn-out ones included (row n1206f-swarm-log-count), through a new criterion type `dyson_launched` (`count`), read from `DysonSphereData.launched()` (satellite-wear) into a new `MilestoneContext.dysonLaunched`. They open nothing. Each waits for the one before, and the 100 log for tier 2, so none is an objective before tier 2 is reached: after Starship the objectives stay the two tiers, then Earthfall (`ObjectivesTest`).
-- Orders 56 (after tier 2, before the first truss), 62 (just after tier 3) and 104 (just after tier 4), so each sits in the AI log near when it comes, and each is an objective in its turn ("%s / %s satellites launched, worn-out ones included"). In the milestone tab they are a branch of their own after tier 2, the satellite payload their icon, the 500 a goal.
-- A launch re-checks milestones only when it passes a count some milestone asks for (`Dyson.crossesLaunchedCount`, as `crossesTrussCount`), so the 100th satellite gives its log at once, without a tier change.
-- API: `MilestoneContext` gains `dysonLaunched` (a record component, the old 13-value constructor kept as an overload) and `withDysonLaunched`; the criterion type is listed in `docs/design/extension-points.md`.
-- Tests: `DysonLaunchedCriterionTest` (unit: the count; an older context has none and the count is kept by `withReached` and `withDysonTrusses`; the objective line; the three generated files' counts and orders); `DysonGameTests.theSwarmsLogsCountSatellitesLaunchedEver` (99 worn and none alive is no log, one launch gives the 100 log with one satellite alive, it stays when that one wears, 150 more give the 250 log and not the 500).
-- Seen to fail (`tools/fault.py`, 6 of 6 caught): in the unit test, the count asked for as "more than" ("expected true" at 100), `withDysonTrusses` dropping the launched count ("expected 7 but was 0") and the objective line on the truss key; in the GameTest, the context fed the live satellites in place of launched ever (no 100 log with 99 worn and one alive), the launch's re-check left out (no log at the 100th launch), and the 250 file asking for 400.
-- Not seen in a client: the logs and the objective line use the screens every milestone uses.
-- Old wording: none.
-- Known issues: none.
-
-## Dyson: a slow shimmer on the swarm's bands, and ribbons at 500 (2026-12-08, swarm-sky-shimmer)
-The Dyson Swarm plan's client PR for two of round 4's looks (`docs/design/machines-and-materials.md`, "Looks and extras"): the glints as a slow shimmer, never a flash (row n1206g-swarm-glints), and the bands joined into faint continuous ribbons at 500 satellites (row n1206g-swarm-ribbons).
-- `client/render/DysonSkyMath`: `shimmer(i, time)`, a point's brightness from 1 down to 0.65 and back as a cosine of twice its orbit angle plus a slow drift, so two soft bright patches creep round each band; the fastest point changes by under a hundredth a tick. `ribbonAlpha(satellites)`: 0 below 500 live satellites (`DysonTiers.SWARM_FULL`), 0.15 from there. `bandPoint(band, angle, offset, ...)`: a band's middle orbit, the one its points keep within 0.01 rad of; `swarmPoint` and it share one `onOrbit`, so a point is where it was before to the bit (`theConstantsAreTheOnesTheOldPerFrameDrawsGave`, `everyPointIsWhereTheOldPerFrameWayPutIt` still pass).
-- `client/render/DysonSky.drawSwarm`: every point's alpha times its shimmer; at a full swarm each band's middle orbit is drawn first as a strip 0.02 rad wide in the points' colour (`drawRibbons`, 96 segments a band, the edges worked out once as they never move), fading with the swarm as the shell closes. Both show in Ruined Earth's sky too, through its air.
-- Tests: `DysonSkyMathTest` (`theShimmerStaysInItsRangeAndSweepsIt`, `theShimmerNeverFlashes`, `ribbonsShowOnlyAtAFullSwarm`, `eachRibbonRunsThroughItsBandsPoints`).
-- Seen to fail (`tools/fault.py`, 4 of 4): a fast drift (`theShimmerNeverFlashes`: a jump of 0.073 in a tick), a shimmer over full (`theShimmerStaysInItsRangeAndSweepsIt`: 1.022), ribbons from 250 (`ribbonsShowOnlyAtAFullSwarm`), and a band's orbit off its points (`eachRibbonRunsThroughItsBandsPoints`).
-- Docs: `docs/design/art.md` (the shimmer and the ribbons, drawn in code, no art), `docs/design/machines-and-materials.md` (built).
-- Client look: deep space, the camera at the sun, trusses 0 (`look.sh` in the audit folder `solo-1208b/swarm-sky-shimmer`): at 50 satellites a sparse ring of pale specks, some dimmer than others; at 250 the six bands of cyan points, two shots 6 s apart differing in 13,173 pixels as the points and their bright patches moved, no point blinking; at 499 no ribbons; at 500 six thin pale-teal rings under the points, each running through its band. Frame cost (`/vrclient framecost 300`, 1280 x 720, render distance 12): the deep-space sky 579 µs mean at 499 and 705 µs at 500 with the ribbons worked out each frame, 678 µs with their edges worked out once (about 100 µs for the ribbons, 8% of a frame at the 120 limit for the whole sky).
-- Known issues: none.
-
-## Dyson: worn satellites tumble out of their band and fade (2026-12-08, swarm-worn-tumble)
-The Dyson Swarm plan's client PR for row n1206g-swarm-worn-tumble (`docs/design/machines-and-materials.md`, "Looks and extras"), on `satellite-wear`: a satellite that wears out is seen leaving the swarm.
-- `client/render/DysonSkyMath`: `tumbleOut(age)`, how far out of its orbit a worn satellite has fallen, faster and faster, 0.07 rad (past the next band) in 120 ticks; `tumbleFade(age)`, from full to nothing over the tumble with its mirror turning to the light and away twice, 0 before and after; `tumblePoint(k, worn, pointsBefore, pointsNow)`, the points the sky stopped drawing as the live count fell first, the last first, then points still drawn, spread by the worn count.
-- `client/render/DysonSky`: the worn count is already synced (`DysonSphereData.worn`, no network change); when it goes up, a tumble starts for each worn satellite, at most 24 at once (the oldest replaced). The first frame in a level only notes the count, so arriving starts none; a lower count (a reset) starts none. A tumble is drawn a warm pale white, at least as bright as a tier 1 swarm so a last satellite is seen to go. A swarm worn down to no live satellite now draws no point (it drew one, a finding of `satellite-wear`'s review). `ClientResets` empties the tumbles on leaving a world ("worn satellites tumbling").
-- Debug: `/void_reclaimer dyson wear <count>` (`command/ModCommands.wearDyson`, listed in `docs/debug-commands.md`): wears that many of the oldest live satellites now, the tier reached kept, with no `SatellitesWornEvent`; `dyson set satellites` lowers the count without wearing any, so it tumbles nothing.
-- Tests: `DysonSkyMathTest` (`aWornSatelliteFallsOutOfItsBandFasterAndFaster`, `aWornSatelliteFadesOutWithoutAFlash`, `theSatellitesThatTumbleAreThePointsThatLeftTheSky`).
-- Seen to fail (`tools/fault.py`, 5 of 5): a fall at an even speed (`aWornSatelliteFallsOutOfItsBandFasterAndFaster`: not faster at tick 2), no fading (`aWornSatelliteFadesOutWithoutAFlash`: 0.998 above its fading 0.992), twelve turns for two (the same test: a jump of 0.065 in a tick), tumbles from points still drawn first (`theSatellitesThatTumbleAreThePointsThatLeftTheSky`: 406 for 419), and every tumble from three points (the same test: 24 from 3).
-- Docs: `docs/design/art.md` (the tumble, drawn in code), `docs/design/machines-and-materials.md` (built), `docs/debug-commands.md` (`dyson wear`).
-- Client look: deep space, the camera at the sun (`look.sh` in the audit folder `solo-1208b/swarm-worn-tumble`): at 300 live satellites `dyson wear 10` left 290 with tier 2 kept; the tumbles are hard to pick out among hundreds of moving points, as meant for a slow wear. `dyson wear 1000` at 476 live: the next shot showed the bands gone and about twenty faint grey-white specks scattered round the sun, and a shot 7 s later only the sun and the stars (no phantom point). Frame cost (`/vrclient framecost 200` with 24 tumbling at 476 live): the deep-space sky 563 µs mean, 725 µs worst.
-- Known issues: none.
-
-## Body: the Tractor Beam drags by size class (2026-12-08, tractor-pull-by-size)
-- The size class data gains an optional `tractor_most_mass` (data first): the Drone 50, the Mech 200; the bigger classes set none and take the Mech's (the biggest smaller class that sets one), then the config `tractorMostMass` (200) as the fallback (the owner's answer, row n1207c-more-min-size, asked in chat). The rule is `ship/TractorRules.mostMass` (no level); `TractorBeam.mostMass(player)` reads the body's size class.
-- A vessel too heavy says its mass and this body's limit in the action bar ("Tractor Beam: that vessel weighs 150; this body drags up to 50."); the tooltip names both numbers.
-- Tests: `TractorRulesTest` (the Drone 50, the Mech 200, the bigger classes take the Mech's, the nearest smaller class's number, the config when none sets one, the tooltip's numbers are the built-in ones); `AeronauticsGameTests.aDroneCantDragWhatAMechCan` (`aTractorBeamWontDragAHeavyShip` now drags a 200-mass vessel with a Drone, no config set; a vessel of 75 stone, 150 mass: a Drone's beam does not move it, the same body as a Mech drags it in).
-- Docs: `docs/design/body.md` ("Limits by size"), `docs/design/extension-points.md` (the size class's new field).
-- Not seen in a client: an action-bar line and a tooltip line, both covered by the tests above; owed to the stretch's batch client look (the owner's rule of 2026-11-16 lets it wait to the stretch's end).
-- Old wording: none.
-- Seen to fail (`tools/fault.py`, 3 of 3 caught): the Drone's `tractor_most_mass` 50 to 500 in the generated `drone.json` ("a Drone drags up to 500.0"); the drag reading the config again ("a Drone dragged a vessel of 200.0"); the rule taking a bigger class's number (three of `TractorRulesTest`'s four rule tests).
-- Known issues: none.
-
-## Decisions pending
-- n1208j-da-tractor-inherit (decided alone): a size class with no `tractor_most_mass` takes the number of the biggest class of its rank or below that sets one, then the config; why: "bigger inherit 200 unless set" from the plan, and a pack's new class behaves like the class it grew from.
-
-## Relics: about one wreck in four keeps a few working lights (2026-12-08, wreck-lights)
-- The ambience plan's `wreck-lights` (IDEA-007, the owner's answer n1207a-wreck-lights: "about one wreck in four keeps a few working lights (nav blinks, emergency red, sparks), a config number"). `relic/WreckLights` (config-free) says whether a wreck is lit from its seed against `relics.litShare` (0.25) and places two to five lights in empty cells beside its solid blocks; `Relics.build` adds them to both built shapes and templates, so every chunk of the wreck, the beacons and the tests see the same list. A template's written air counts as taken, so no light lands inside a room a pack left open.
-- Three new blocks, placeholder art: `wreck_nav_light` (Nav Light; light 7; a two-frame texture blinks, so the light level never changes and nothing relights), `wreck_emergency_light` (Emergency Light; light 10) and `wreck_sparks` (Sparking Panel; light 4; `WreckSparksBlock` throws electric sparks client side). Pickaxe, drop themselves, `#void_reclaimer:salvageable` with a salvage value of 1 metal and 1 silicate dust each (placeholder), in the relics creative tab. No block entity, so no CC peripheral and no screen.
-- Tests: `WreckLightsTest` (unit): a quarter of 40,000 seeds are lit (within 1%), a share of 0 lights none and 1 all, lights only in empty cells touching hull, two to five of them, all three kinds, the same for the same seed. `RelicGameTests.aLitWreckKeepsItsLights`: the test box at seed 2 has 2 to 5 lights, each alone in its cell and beside hull, the same every build, written into the world with light; seed 7 has none. The existing template tests use seed 7 and 3, both unlit, so their counts stand.
-- Seen to fail (`tools/fault.py`, 4 of 4 caught): the lit share doubled ("19927 of 40000" seeds lit); a light let onto a written cell (`if (true)`: "a light on a written cell"); the count range shrunk (counts `[2,3,4]`, no 5); and in the GameTest, `Relics.build` not adding the lights to a template ("a lit wreck has 0 lights").
-- Docs: `docs/design/relics.md` ("Lights"), `docs/art/ASSETS.md` (three placeholders), the config comment.
-- Not seen in a client: the three lights' look (the blink, the red, the sparks) and names, for the stretch's batch client check after the merge (`relic build <design>` builds a new wreck each time, about one in four lit).
-- Known issues: none.
-
 ## Docs: the debug-tools backlog names every tool built on 2026-12-09 (2026-12-09, backlog-built-1209)
 - `docs/debug-tools-backlog.md`, "Built on 2026-12-09": adds the eight tools built from "The rest" during the day stretch under the standing yes (debug unreadable hand on a Blueprint, debug rockdust, debug sunlight's quick-check line, assertUntracked, debug anchor's load grace, debug blackhole's inner band, core list's respawn spot, link shells' relay line); their lines had already left the list as each landed.
 - Not seen in a client: docs only.
@@ -916,17 +458,6 @@ The stretch's PRs that added player text, looked at in the test client in two ba
 - Client look: `railgun-cross-dimension`: its two Sensor Card lines were seen in `relay-wear`'s look.
 - Client look: `cave-cache-place`: `/void_reclaimer debug locate hollow` named an ice cave (cache cell 12834 1717 13803 of a giant at 12808 1768 13791); seen from about 13 blocks the locker sits set into the cave wall with its face toward the cavern, and from the cavern's middle it is a small dark block among the ice. Not looked at: whether it shows from outside the cave (the far wall).
 - Tests: none new; this note records looks only. Ref: the stretch's merges `relay-unlock`, `swarm-shield-power`, `relic-story-logs`, `railgun-cross-dimension`, `cave-cache-place`.
-- Known issues: none.
-
-## World: instrument interference near a black hole, static and crackle (2026-12-08, blackhole-interference)
-- The ambience plan's `blackhole-interference` (IDEA-007, the owner's answer n1207a-black-hole-sound: "Instrument interference: HUD static and crackle"). `client/hud/BlackHoleInterference`: a strength from 0 to 1 that follows the hole's pull, (edge/d)² measured from its value at the reach (0) to the edge (1), config-free; 0 with no hole near, out of deep space, or past the reach.
-- The static: the existing static across the view (`client/hud/StaticLayer`, a weak link's and an ion storm's) now also takes the interference, up to 0.5 of its most at the hole's edge (a storm's is 0.4), the strongest of the three shown. So it looks as the other static does and is still with `reduceFlashing`.
-- The crackle: a new sound event `ambience_black_hole_crackle` (subtitle "Instruments crackle"; stand-in: vanilla fire crackle at pitch 1.8), a loop in `AmbienceSounds` as loud as the strength, under `sound.ambienceVolume`. `AmbienceLoop` now also takes a level from 0 to 1, not only on or off.
-- Stacked on ambience-sounds (the ambience volume and loops).
-- Tests: `BlackHoleInterferenceTest` (unit): nothing at or just past the reach or with no hole near, full at and inside the edge, 0.2 at twice the edge of a hole reaching four, stronger at every block closer in. No GameTest: client only (the static and a sound), with no server or data part.
-- Seen to fail (`tools/fault.py`, 3 of 3 caught on the final code): the reach gate moved 50 blocks out ("just beyond it" expected 0), the pull taken as 1/d not 1/d² (0.47 for 0.2), the edge gate moved to half the edge (2.9 for 1.0). Two earlier faults on a clamp were equivalent (the gates already did its work), so the clamp went. A first draft drew its own static layer; it went for the existing one.
-- Docs: `docs/design/ui.md` ("Ambience", the comfort options), `docs/design/plans.md` (the ruined ring and interference line).
-- Client look: 2026-12-09, `solo-1208b/blackhole-interference/look.sh`, `/vrphoto blackhole OUT 20` for OUT 120, 70, 40 and 25, and none: with no hole the view is clean; the black hole row reads "BLACK HOLE: EDGE 25 b, NO RETURN IN 2 b" and so on at each distance; at 25 blocks past a 20-block edge a few faint white dashes of static cross the view, as the pull's curve has it (about a seventh of full strength there), and further out next to none. Not seen: the static right at the edge (the strongest), and the crackle, which a headless client cannot be heard through.
 - Known issues: none.
 
 ## Tests: a seeded test that a turned box's bounds hold all its corners (2026-12-09, bounds-encloses-test)
@@ -1062,25 +593,6 @@ Built under the owner's standing yes for read-only debug commands (2026-11-16), 
 - Not seen in a client: a debug command's chat output, and `SignalMapperLayer` only takes the moved class and its key function (no change on the HUD); no player text changed.
 - Known issues: none.
 
-## Body: the Mech step leaves the old Drone as a Remote Shell (2026-12-08, drone-shell-at-swap)
-- A core section that takes the main body from the Drone's size class to a bigger one (the Mech torso; not in a shell, nor with a body docked) leaves the old Drone ahead of the player as a Remote Shell of its own parts, issued ones and all, each where it was (row n1207a-drone-after), instead of handing them to the inventory. A module on the old core that the new core takes with it (the Mk II core) goes to the new body, as before, so the shell has no core module until one is fitted. A part the shell can't hold (its parent went to the new body) goes to the inventory as before, and the chat line names those modules only.
-- `BodyRules.leftBehind(old, oldLayout, next)` (pure) builds the shell's body; `Bodies.installSection` spawns it with `BodyHost.shellAhead` once the swap is made, ahead of the player, where they see it. No chat line says so yet (n1209k-da-shell-line-later).
-- It is an ordinary shell: the shell list (`Links.note`) and the death screen see it, and it saves and loads as any shell does (the shells' restart tests).
-- Tests: unit `OldDronePartsTest` (`BodyRules.leftParts`, the pure half of `leftBehind`: every part of the old body is in exactly one of the new body and the shell, the core module the new core took stays off the shell, a displaced section keeps its own modules; it boots the game, so it is on fastTest's exclude list). GameTests: `OldDroneShellGameTests.theMechStepLeavesTheOldDroneAsAShellToLinkTo` (the swap hands out none of the old parts; one shell, the Drone's sections, its issued hull, all its modules but the core; the shell list knows it; a link to it is a Drone; a wake back). `BodyGameTests.mechTorsoSwitchesTheLayout` now checks the inventory gains none of the Drone's modules, and the chat line naming returned modules (n1124c) moved to `ExtensionGameTests.datapackChassisSetsTheLayout`, a swap to a smaller size class, which leaves no shell.
-- Docs: `docs/design/body.md`, `docs/design/plans.md`.
-- Not seen in a client: the shell appearing ahead of the player at the swap (an entity, no HUD, screen or chat change); owed to the stretch's batch client look.
-- Seen to fail (tools/fault.py, 6 of 6 caught): `OldDronePartsTest` by the core module checked on its old mount, by a displaced section's modules no longer leaving with it, and by the old core section kept off the shell; `datapackChassisSetsTheLayout` by a swap to an equal size class leaving a shell; `theMechStepLeavesTheOldDroneAsAShellToLinkTo` by no shell spawned; `mechTorsoSwitchesTheLayout` by the old Drone's parts handed to the inventory too.
-- A Mech blueprint applied to a Drone (`Blueprints`) swaps the core through the same `Bodies.installSection`, so it leaves the old Drone as a shell too.
-- Old wording: none.
-- Known issues: no restart test of its own (the shell is an ordinary `BodyHost` shell; see the decided row).
-
-## Decisions pending
-- n1208j-shell-core (open): the old Drone's shell has no core module, since the Mk II core goes to the Mech. Default taken: none (the player fits a made core; issued ones fit no shell). Options: keep; put the issued Mk I from the inventory into the shell at the swap; give the shell a new Mk I core.
-- n1208j-shell-which-swaps (open): which swaps leave a shell. Default taken: only a main body leaving the Drone's size class for a bigger one. Options: keep; every swap to a bigger size class (Mech to Ship too); never in a shell, as now.
-- n1208j-da-shell-restart (decided alone): no restart test of its own; why: the shell is made by `BodyHost.shellAhead`, the same as the Remote Shell item's, whose save and load the existing shell restart tests already cover.
-- n1209k-da-shell-line-later (decided alone; replaces the draft's n1208j-da-shell-line): no chat line at the swap yet; why: a new chat line needs a look in the test client before it lands (`tools/ship.sh`), and the client queue was hours long tonight. The drafted line, "Your old Drone stays beside you as a Remote Shell, its parts and all: link to it to fly it again." (gray, in chat), waits for the next batch client look, as one small PR.
-- n1209k-da-parts-split (decided alone): `BodyRules.leftBehind` is `normalize(leftParts(old, next), oldLayout)`, with `leftParts` reading only the stacks; why: so the no-duplicate, no-loss rule gets a unit test with vanilla items.
-
 ## Debug: debug experiment runs a named hypothesis from a snapshot (2026-12-09, experiment)
 - The last of the physics tools from the owner's ideas file (plan n1207a-physics-tools, `experiment`): `debug experiment <name>` reads `void_reclaimer/experiments/<name>.json` in the world's folder (`debug/Experiment`, pure): the snapshot to start from, ticks to watch, a sample interval, pushes (a vessel by name, a speed and a spin) and expectations (a vessel's or player's distance moved, end speed or top speed within a range). `debug/ExperimentRun` restores the snapshot, pushes 3 ticks later, watches every vessel in the cube and every saved player tick by tick, and `debug/ExperimentRecord` (pure) reports each one's numbers and samples and each expectation's verdict, to chat and to `<name>.result.txt`. Dev runs only, as snapshots.
 - Tests: `ExperimentTest` (3 unit: a file read with its defaults, a wrong file's words, a known run's numbers and verdicts); `WorldSnapshotGameTests.aKnownExperimentGivesItsKnownNumbers`: a vessel pushed at 2 b/s up for 40 ticks moves 3 to 5 blocks ("holds"), a top of 50 to 60 "fails", the result file holds the report.
@@ -1154,22 +666,6 @@ From n1209e-idea-heavy-batch (the owner, 2026-12-09: Build it).
 - Docs: `docs/debug-commands.md` (a new row), the headers of both scripts.
 - Left: `tools/spots-first.sh` is not run for a GameTest step inside a batch (it reads heavy.sh's own command line, here the runner's). The go-file wait between a look and its landing is the next PR (heavy-ship-gate).
 - Not seen in a client: a tool change.
-
-## Relics: the heavy parts, engine assembly, reactor housing and cargo crane (2026-12-08, heavy-part-blocks)
-- Three plain blocks, `engine_assembly`, `reactor_housing` and `cargo_crane` (the owner's answer, row n1207c-heavy-what), as hard as obsidian (50, blast 1200), in `#void_reclaimer:heavy_salvage`: only the Heavy Salvage Tool breaks one. No block entity, no state: no CC peripheral, and no line under "Blocks with no peripheral" (that list is of block entities).
-- Cut free, each drops what it held where it stood and nothing of itself (rows n1207c-heavy-gives and n1207c-heavy-carry), by its block loot table: the engine 2 to 3 power cells and a 25% chance of a superconductor; the reactor 1 to 2 superconductors and a 50% power cell; the crane 2 to 4 motors and a 50% power cell; each a 10% chance of an artifact part, rolled as a medium wreck's (`roll_artifact`). Placeholder amounts.
-- No recipe: they are found, not made (heavy-parts-in-wrecks puts them in ship wrecks). Block items in the creative tab beside the relic blocks.
-- Tests: `HeavyPartGameTests.onlyTheHeavyCutterFreesAHeavyPartAndItsGoodsDropWhereItStood` (each of the three: the Salvage Tool can't break it; the Heavy Salvage Tool cuts it free; its main component lies within a block of where it stood; it never drops itself).
-- Seen to fail: NOT YET RUN (the heavy queue ran out at the stretch's end; runData has not run on this branch either). The planned faults, on the generated data: the engine assembly taken out of `#void_reclaimer:heavy_salvage`, and the cargo crane's motors swapped for stone in its loot table.
-- Docs: `docs/design/relics.md` ("Heavy parts").
-- Placeholder art: `textures/block/engine_assembly.png`, `reactor_housing.png`, `cargo_crane.png` (16 x 16, drawn by script), rows in `tools/art/asset_list.py`.
-- Not seen in a client: three block names and their placeholder textures; owed to the stretch's batch client look.
-- Old wording: none.
-- Known issues: none checked beyond the player's break: a Create drill or a deployer may still break a heavy part (not tried); a blast of 1200 resistance stops vanilla explosions.
-
-## Decisions pending
-- n1208j-heavy-part-loot (open): what each heavy part gives. Default taken (placeholders): engine 2-3 power cells and 25% superconductor; reactor 1-2 superconductors and 50% power cell; crane 2-4 motors and 50% power cell; 10% artifact part each (a medium wreck's roll). Options: keep; fewer (1 of the main component); more, scaled by wreck size.
-- n1208j-da-heavy-hardness (decided alone): heavy parts are as hard as obsidian (50, blast 1200); why: with the cutter's speed 20 a cut takes about 3.75 seconds, and explosions leave them.
 
 ## Relics: ship wrecks hold heavy parts (2026-12-09, heavy-parts-in-wrecks)
 - `api/relic/RelicDesign` gains an optional `heavy_parts`, a list of block states (data first, none by default): a built shape stands them inside the wreck on its floor, one block each, in order (`relic/HeavyParts.spots`, pure): an empty spot over a hull or trim block with a block above it within 12, picked by the wreck's own random after everything else drew from it, so a design without heavy parts is built exactly as before. A template design places none (its blocks are its own).
@@ -1399,16 +895,6 @@ Built under the standing yes for read-only debug commands (owner, 2026-11-16), w
 ## Decisions pending
 - n1209m-da-relays-readout-lines: the relays go under the crates in `debug railguns` (no new command), with the full id so a computer or a later relay PR can use it as it is.
 
-## Relics: the Signal Mapper draws each signal's bearing as an arc that narrows (2026-12-08, relic-signal-arc)
-- The ambience plan's `relic-signal-arc` (IDEA-007, the owner's answers n1207d-signal-hear: "the Relic Scanner, as an arc that narrows", and n1207a-typed-signals). Stacked on relic-signal-kinds, whose scanner marks carry their signal.
-- `client/hud/SignalArc` (pure): half the arc's width, 40° at the scanner's range (`relics.scanRange`) or past it, straight down to 3° at the wreck; the arc's pixels on the map's rim, one per pixel of its length, none twice; the kind's colour from the synced `relic_signal` registry, else a built-in's, else the scanner's amber.
-- `SignalMapperLayer` draws one arc for each of the Relic Scanner's last marks while they show (`RelicScannerLayer.shownMarks`: a scanner or the Mind's Eye, within the cooldown, no ion storm), 3 pixels in from the rim, with the relic's diamond at its middle in the same colour. The scanner's marks on the screen are unchanged.
-- Tests: `SignalArcTest` (unit): the arc narrows at every step in, 40° at and past the range, 3° at the wreck, the half-way width; due east and due north land on the right and top of the rim; a wide arc has more pixels than a narrow one, about its length, none twice; nothing for a wreck right on the body. No GameTest: client only, with no server or data part (the signal reaching the client is relic-signal-kinds' `RelicScannerGameTests.marksAndBeaconsCarryTheirWrecksSignal`).
-- Seen to fail (`tools/fault.py`, 5 of 5 caught): the width share left unclamped past the range (77° for 40), the arc widening as the body closes in (3° at the range), the bearing's axes swapped (east drawn at x 31 for 61), the de-duplication dropped (42 pixels, 39 distinct), a quarter of the steps (12 pixels for about 40).
-- Docs: `docs/design/ui.md` (signal arcs), `docs/design/relics.md` ("Signals").
-- Client look: 2026-12-09, `solo-1208b/relic-signal-arc/look.sh`: a Mech with a Relic Scanner and a Signal Mapper side by side, `J` pinged 300 blocks east of the nearest wreck, then moved out along the same line: on the Signal Mapper's rim each mark is an arc in its kind's colour (red and purple), short at 300 blocks, about a quarter of the rim at 6,000 and longer still at 11,500, and from 2,000/2,000 off the arcs sit on the top-left rim, the way to the wrecks. The marks and arcs share the rim without hiding each other's middle mark.
-- Known issues: none.
-
 ## Relics: a signal's broken words fill in as you close in (2026-12-09, relic-signal-words)
 - The ambience plan's `relic-signal-words`, with the owner's Keep on row n1208k-lore-signal-fragments (the words of `docs/design/lore-drafts.md`, "Signal fragments", word for word, without the quotes). Three lang lines, `hud.void_reclaimer.signal_words.void_reclaimer.distress`, `.industrial` and `.anomaly`, mark with `*` the words heard from any distance. `client/hud/SignalWords` (pure): closeness from the distance (0 at the Relic Scanner's range, 1 on the wreck), and the fragment as heard: marked words always, every other letter once the closeness passes its own seeded threshold, `-` before; spaces and punctuation always.
 - Shown under the Signal Map's label while the scanner's marks show, for the nearest marked wreck, in its signal colour, right-aligned to the map and wrapped at 150 GUI pixels (`SignalMapperLayer.drawWords`); the map's keep-out and `bottom()` grow with it, so the Swarm Uplink's lines go under it. A datapack's signal kind with no lang line shows no words.
@@ -1514,20 +1000,6 @@ Built under the owner's standing yes for read-only debug commands (2026-11-16), 
 - Not seen in a client: a debug command's chat lines, which no player reads in play; the GameTest checks them.
 - Known issues: none.
 
-## Machines: the Swarm Dish gives Forge Energy from the swarm (2026-12-08, swarm-dish-block)
-- The owner's answers of 2026-12-06 (rows n1206d-swarm-power, n1206d-swarm-tier1, n1206f-swarm-names, n1206f-swarm-dish-power, n1206f-swarm-prices): the **Swarm Dish**, a half-height block that takes its share of the swarm's beamed light as Forge Energy while it sees the sun. The swarm beams 2 FE a tick per light satellite at Dyson tier 1, x1.5 for each tier above (`dyson.dishFePerSatellite`, 2; `SwarmDishRules`), shared evenly among the loaded dishes that see the sun (`SwarmDishes`, once a server tick). 51 satellites at tier 2 give 153 FE a tick; 500 at tier 4, 3,375. Light satellites are the live ones until the mapping split comes (swarm-mapping-split). The tier is the one reached, so worn satellites lower the power but not the rate.
-- It sees the sun as a Solar Panel does (`Sunlight.at` above 0, looked at once a second): a block or a hull overhead puts it in the dark, and a dark dish is not counted. It holds `dyson.dishBuffer` (20,000) FE, pushes into every touching block that takes Forge Energy each tick, and cables can pull from it; nothing goes in.
-- Replicator, Blocks tab, opened by the Dyson tier 1 log; placeholder price `DustCost.of(120, 60, 40, 60)` with a motor, a power cell and four plates, 120 s (row n1206f-swarm-prices: placeholders in the house style).
-- CC: `SwarmDishPeripheral` (`getGeneration`, `getEnergy`, `getEnergyCapacity`, `seesSun`, `getDishesSharing`, `getSwarmPower`), in `docs/CC_PERIPHERALS.md`. A Display Link reads it (the energy stores list).
-- Also: `WarmRuns.SESSION_STATE` lists `SwarmDishes` (its stop listener); `docs/ponder-catalog.md` lists the dish under a scene to come.
-- Tests: `SwarmDishRulesTest` (unit: the rate by tier, the design's sums, the even share, the buffer); `SwarmDishGameTests.twoDishesShareTheSwarmsPowerAndADarkOneTakesNone` (batch `swarm_dish`: 51 satellites, two dishes take 76 each, a block on one gives the other all 153, no satellites give none); `CCPeripheralGameTests.theSwarmDishIsAPeripheral`.
-- Seen to fail (`tools/fault.py`): unit, 5 of 5 (a tier too many in the rate; power at tier 0; a dish not counted taking all; the buffer overfilling; the power past an int); GameTest, 3 of 3 (every dish taking the whole power, not a share; a dark dish taking its share; the computer's `getDishesSharing` reading none).
-- Placeholders: the Solar Panel's half-height model, with faces copied from its own (`block/swarm_dish_top`, `_side`, `_bottom`), listed in `docs/art/ASSETS.md`. No Ponder scene yet (swarm-dish-ponder).
-- Client look: in the test client at 51 satellites (look script `swarm-mapping-split/look.sh`, 2026-12-09), a right-click on a dish in the sun reads "Swarm Dish: taking 153 FE a tick, shared among 1 dishes, holding 14382 of 20000 FE" on the action bar, and covered by a block "Swarm Dish: it cannot see the sun, so it takes nothing; holding 20000 of 20000 FE"; both fit the bar. Its name, block and Replicator line were not looked at: owed to the batch look.
-- Left: with one dish the line says "1 dishes"; a wording fix for a later PR (it needs a runData).
-- Old wording: none.
-- Known issues: none.
-
 ## Machines: mirrored light speeds Spires and Greenhouses on Earth (2026-12-09, swarm-earth-light)
 - The owner's answers of 2026-12-06 (rows n1206d-swarm-earth, n1206f-swarm-earth-speed): the swarm's light satellites brighten Ruined Earth's sun, up to +50% at 500 light satellites, rising evenly from none. `dyson/MirroredLight.factor(light, bonus)` is 1 + bonus x (light / 500), capped at 500; `MirroredLight.at(level)` is that on Ruined Earth (the light count from deep space's attachment, `DysonSphereData.lightSatellites`, so the mapping share beams none) and 1 anywhere else. Config `dyson.earthLightBonus` (0.5).
 - A Terraforming Spire's charge gains the factor each tick (a pulse costs the same). A Greenhouse's oxygen a second and the water it drinks both scale by it (rounded), on top of its sun and Earth's sky-era share.
@@ -1557,16 +1029,6 @@ Built under the owner's standing yes for read-only debug commands (2026-11-16), 
 - Docs: `docs/design/ui.md` (the Signal Mapper's marks), `docs/design/plans.md` (Signal Mapper), `docs/design/machines-and-materials.md` ("Dyson Swarm expansion", mapping), the config comment.
 - Client look: in the test client far out (412000, -387000) with a Signal Mapper fitted, 40 satellites at a mapping share of 0.5 (20 mapping): the map read ±8000 b with 16 wreck diamonds in their signal colours (anomaly violet, distress red, industrial amber) round the body and a black hole's mark on the rim to the west; at a share of 0 it went back to ±256 b with no marks. Look script: `~/Projects/reclaimer-audit/solo-1209/swarm-mapping-marks/look.sh`.
 - Debug: `/void_reclaimer dyson set mapping <share>` (new, `docs/debug-commands.md`) sets the swarm's mapping share as a Swarm Dish's computer does and says the reach, for the look.
-- Known issues: none.
-
-## Machines: a share of the swarm maps instead of beaming light (2026-12-08, swarm-mapping-split)
-- The owner's answers of 2026-12-06 (rows n1206d-swarm-watch, n1206f-swarm-split-where): one split for the whole swarm, the share of the live satellites that map signals instead of beaming light. `DysonSphereData` keeps it, saved as `mapping_share` (0 to 1; a save from before it loads at 0, all light) and synced to clients; `mappingSatellites()` is the live count times the share, rounded down, and `lightSatellites()` the rest.
-- What reads it: a Swarm Dish shares the light satellites' power, and a Solar Core's part of the bonus past 51 counts the light satellites (`lightBonus()`); the reach past 51 keeps every live satellite. Mapping itself comes next (swarm-mapping-marks); Earth's mirrored light will read the light satellites too (swarm-earth-light).
-- Set at any Swarm Dish's computer: `setMappingShare(share)`, `getMappingShare()`, `getSatellites()` (`docs/CC_PERIPHERALS.md`), through `Dyson.setMappingShare`. The dish's screen and its Control Panel setting, both in the owner's answer, are left for their own PRs.
-- Tests: `SwarmSplitTest` (unit: light and mapping are every live one; the share clamps; every change to the sphere keeps it; the save, a client's copy and an old save; the Solar Core's bonus by light, the reach by all); `SwarmDishGameTests.halfTheSwarmMappingHalvesADish` (51 at tier 2 with half mapping: one dish takes 78 FE a tick); the restart pair `aDysonTierReachedOutlivesARestart` now also sets a quarter and finds it after the restart (one pair, as the restart batch runs every main pair on one server).
-- Seen to fail (`tools/fault.py`): unit, 6 of 6 (the mapping count rounding up; a truss change dropping the share; a client's copy dropping it; the share not clamped; the Solar Core's bonus by every live satellite; a launch dropping the share); GameTest, 1 of 1 (the dish reading every live satellite); restart, 1 of 1 (the save leaving the share out).
-- Not seen in a client: no new text a player reads.
-- Old wording: none.
 - Known issues: none.
 
 ## Earth: the swarm's Forge Energy carries part of a pylon's stress (2026-12-09, swarm-shield-power)
@@ -11816,6 +11278,639 @@ The first half of the Waker pack. Nothing in the game wakes a wreck yet: the pac
 - Known limit: a Sealed Door built into a vessel before its wreck is woken is never opened by the wake, as it no longer lies at the wreck. From inside a hand still opens it; from outside it stays shut until it is cut (row `n1222z-q-locked-room-vessel`).
 - Known issues: a heavy part can stand where a crawlspace's cache was put, and the cache is lost (from before this branch, found by its test; 1 of 240 great arks with a crawlspace, none of 184 arks or 48 transports). Not fixed here: it would change wrecks that worlds have.
 - Left: the pack that wakes a wreck, its lights and its story line; real art for the door.
+
+## 2026-12-23: the art style is written down (`art-code-first`)
+- `docs/design/art.md` and the `art` skill say what the owner settled on 2026-12-22: andesite and brass, all of it drawn in code, icons too, and nothing waits for a paid run.
+- Docs only.
+- Known issues: none.
+
+## 2026-12-22: the Carved Block, a block made of up to 128 pieces of other blocks (`carved-block`)
+- A block cut into flat pieces, 128 to a full one, each a quarter wide and high and an eighth thick, of any blocks together (the owner's answers of 2026-12-22: "128 flat pieces", several blocks in one). The tool that cuts it comes in the next change; until then a command or a schematic places one.
+- It looks like its pieces: a cut plate keeps its rivets where they were, glass lets you see through, and a glowing piece shines.
+- It weighs and holds as a Hull Plate whatever it is made of (row n1222k-shape-weight). You bump into it by half cubes; your aim finds the single pieces.
+- Broken, it comes back as an item with its pieces and shows them in the hand. A sneaking wrench picks it up, a plain one turns it. A piece of a mod that is gone is kept and shows as plain steel until the mod is back.
+- A schematic turns and mirrors the pieces with the block and asks for one block of each kind.
+- A crash's ghost of one keeps its pieces and asks for the blocks they are made of, so a repair puts the same thing back and is paid for it (new block tag `#void_reclaimer:ghost_keeps_data`: a pack's block whose data is what it is made of, and never what it holds, may join it).
+- For computers: `carved_block` peripheral, `getPieces()` counts its pieces by block.
+- Tests: `CarvingTest`, `CarvedFacesTest`, `CarvedBlockGameTests` (its item, its light, a gone mod's pieces, a bearing's turn, a schematic's turn), `BayCopyGameTests` and `HelperRepairGameTests` with a broken one, and one in `RemovalPathsGameTests`. 25 planted faults, all caught.
+- The review (saved data, rule 9) found that a carved block broken in a crash was filled again for nothing; fixed here as above.
+- Client look: carvings of one and two materials beside each other, glass and glowing ones among them, each piece with its block's own face.
+- Known issues: a carving that can't be read at all, which only a damaged save has, is lost when its block is broken.
+
+Decisions pending (for the owner):
+- n1222k-shape-weight: what a shaped plate and a carved block weigh. Default: a whole plate, whatever is cut away, as Create weighs stairs. I recommend by how much metal is left.
+
+## 2026-12-23: the Plate Carver remembers several patterns to stamp (`carver-patterns`)
+- The carver now keeps up to 8 copied blocks, not one (the owner's answer on row n1222k-carver-stamp: "Several patterns to pick from"). Stamping over a carved block stays refused.
+- A copy is added and is the one it stamps. A block it has already gets no second place: it is picked, and stands as you saw it this time.
+- When it is full, its oldest pattern is forgotten, and the message says so. The one you were stamping with is never the one that goes.
+- The wheel shows the patterns as small pictures left of Copy and Stamp. Click one to stamp it, right-click it to forget it. A line under the wheel says so.
+- The tooltip says how many it remembers.
+- A carver from an older save keeps the one pattern it had. A pattern with a gone mod's block is kept and can't be stamped, as before.
+- What is sent to the client is much smaller: eight patterns of 128 different blocks each are under 6,000 bytes. A Carved Block's item is sent the same way.
+- The server checks each click on the wheel: the carver in hand, that the pattern is there, and that the player saw as many as there are.
+- Tests: `CarvePatternsTest`, `CarveWheelScreenTest`, `PlateCarverGameTests.aCarverStampsThePatternPicked`, `aCarverSavedWithOnePatternKeepsIt` and `aFullCarverIsSmallToSend`; the thousand random clicks copy and stamp several patterns too.
+- A carving said to be of more than 128 blocks is refused before any is read (found in review: a made-up packet could have used up the server's memory).
+- 8 of 8 faults caught.
+- Client look: the wheel with three and with eight patterns at GUI scale 2 and 3, on 2026-12-23. Every picture is clear and nothing overlaps.
+- Not seen in a client: the hint line and the tooltip line.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1223a-carver-patterns-kept: how many patterns a carver keeps. Default: 8. A ninth pushes out the oldest, never the one picked so far, and says so.
+- n1223a-carver-patterns-again: copying a block it already has, from another side. Default: it keeps its one place and turns to how you saw it last.
+- n1223a-carver-patterns-forget: forgetting the pattern it stamps. Default: the next one in the list takes its place, and the carver stays set to stamp.
+
+## 2026-12-22: the Plate Carver copies a carved block and stamps it elsewhere (`carver-stamp`)
+- Two more settings on the carver's wheel (the owner's answer of 2026-12-22: "copy a carved block and stamp it elsewhere"). Set to copy, a click remembers the carved block and sets the carver to stamp.
+- Set to stamp, a click cuts a plain block down to the same pieces, and the rest comes back into the tool. A sneaking click builds the whole block again in the place beside, out of the same blocks.
+- It turns with you: what stood away from you as you copied stands away from you as you stamp. The outline shows what goes or comes first.
+- A stamp is paid in full or not at all: pieces from the tool first, then one plain block of each kind it is short of, taken apart.
+- The wheel's Stamp cell shows the block it remembers. A copy of a gone mod's block is kept but can't be built.
+- Tests: `CarveBrushTest.aStampStandsToTheLookAsTheCopyDid`, `PlateCarverGameTests.aCopiedBlockIsStampedAsItWasSeen`, and the thousand random clicks now copy and stamp as well.
+- 7 planted faults, all caught.
+- Client look: the copy and stamp places on the wheel. The stamp's was blank until a block is copied; `look-touches` gives it an outline.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-carver-stamp: how a stamp works. Default: it stamps only a plain block or an empty place, never over another carved block, and remembers one copy at a time.
+
+## 2026-12-22: a docked ship's own Docking Clamp keeps its hold (`clamp-holds-on`)
+- Found while reading the clamp: a freighter with a shuttle on its own Docking Clamp docks to a station. From then on the shuttle could not be let go any more, by the station or by the freighter after it left. It stayed welded on for good.
+- Why: a clamp knows its ship by where that ship's blocks lie. As the freighter's blocks moved into the station, its clamp still named the old places. Now every clamp aboard is told where its ship's blocks went, on docking and on letting go.
+- The other order was broken too, found by the tests of `links-through-dock`: a shuttle that docks to the freighter's clamp while the freighter is docked itself stayed behind on the station when the freighter was let go, welded to it. It leaves with the freighter now, held by the freighter's clamp as before.
+- A clamp of an older save can still name cells that were given to another ship since, and letting go would have torn blocks out of that ship. It takes only blocks of the ship it is part of now, and forgets the other cells at its next look, or before its ship moves (review).
+- The shuttle let go by the freighter while that is docked: the station's clamp forgets the shuttle's cells at once. Before, a block built there within the next second left with the freighter (review).
+- Tests: `DockChainGameTests`, five (new rig `DockRig`: station, freighter and shuttle in a row).
+- Tests pass, and 7 of 7 faults on purpose were caught.
+- Not seen in a client: nothing new to look at.
+- Known issues: `dock-chain-piston-load` (new). A ship saved in this state before stays welded: its clamp no longer says which blocks were the shuttle's.
+
+## 2026-12-23: every block face that was a placeholder is drawn in code (`code-art-blocks`)
+- 134 block faces that were flat coloured squares waiting for a Retro Diffusion run are drawn by `tools/art/faces/make_faces.py` (the owner, 2026-12-22: "Anything that was waiting for a rd pass, let's make sure we get art by code first"). Machines are andesite with a sunk panel, brass bolts and their own colour in the lens, band or coil; wrecks are rusty; ores are shaded lumps in the finished rock faces.
+- The paint box is `tools/art/faces/paint.py`; `tools/verify.sh` runs `make_faces.py --check`, which fails when a face is not what the script makes.
+- The asset list says "made in code" for them, and for the bare Cover Frames, the trims, the housing, the vents and the Plate Carver's icon. The 4 rock faces and the hull plates keep their earlier art.
+- Things stay where they were on each face, so no model changed.
+- Client look: 94 faces side by side in the game, each block told from its neighbours at a glance. One fault: the wreck plate's rust repeated over a big wall, mended in `look-touches`.
+
+## 2026-12-23: every icon that was a placeholder is drawn in code (`code-art-icons`)
+- 82 item icons and the 5 dust icons are drawn by `tools/art/faces/make_icons.py`, with the paint box of the block faces and a dark line round each (the owner, 2026-12-22: art by code first, icons too). A module's icon shows the thing itself, not a coloured square.
+- `tools/verify.sh` runs `make_icons.py --check`.
+- The asset list has no placeholder left. Two kinds of row were wrong and are put right: the module models of the October run were finished art, and the scripts' HUD panel, core mark and holo pictures are good as they are.
+- The dust icons keep their four different outlines, which tell them apart without their colour.
+- Client look: 82 icons in item frames, none blank or missing.
+
+## 2026-12-23: the first modules and the Spinner are drawn in code (`code-art-modules`)
+- The 13 body modules an art service had made come from the model kit now, as the other 45 do: the Core Mk I and II, the four Solar Cores, the Dust Sensor, the Matter Harvester, the Mechanical Drill, the Nanite Swarm, the Salvage Tool and both Storage Pods. Same places on the body, same names, nothing else changed.
+- The Solar Cores were one model four times. Each mark has its own shape: one patched sail, two wings, a fan of five, a flower of eight.
+- The Cores read as a family: one gear, two, then the three and four of the later marks. The Mk I parts are rusty and patched, the later ones clean.
+- The Salvage Tool is a toothed cutting wheel, so it can't be taken for the Heavy one's arc. Storage Mk I is one barrel, Mk II two.
+- The Spinner's side shows thread wound on a brass spool, its end the shaft's hole. Both are in `tools/art/faces/make_faces.py`.
+- With these, no picture or model an art service made is left in the mod but the Colossus's (`docs/art/ASSETS.md`).
+- Tests: `test_models.js` holds the 13 to their specs; `truth.js` loaded all of them in GeckoLib, no quad apart; `make_faces.py --check`.
+- Looked at on both marks of the Drone, the Diver and the knight, drawn from the game's files.
+- Client look: all three bodies in the arena with these modules on (each Solar Core, both Cores, the tools, the pods), and the Spinner lying each way, on 2026-12-23.
+- Known issues: none. Their idle animations (gears that turn) are in the files and are not played: no module plays its own today.
+
+Decisions pending (for the owner):
+- n1223b-code-modules: the 13 modules and the Spinner redrawn in code. Default: all of them, one shape a Solar Core.
+- n1223b-idea-module-idles: play the modules' own small movements in the game (gears turn, feelers sway, sails follow). Default: not built.
+
+## 2026-12-23: the item icons an art service had made are drawn in code (`code-art-old-icons`)
+- The owner's answer to `n1222k-rd-shading`: "Draw the promoted icons in code too", with the note "If they look better keep". Every `item/` line of `docs/art/promoted.txt` was drawn again by `tools/art/faces/make_icons.py` and laid beside the old picture, on a light and a dark slot and at real size.
+- 40 icons are replaced. None of the old ones is kept: each new one has a clearer outline and stands apart from its neighbours better.
+- The colours stay what they were, so an item is still known by them. The Mechanical Drill now points up to the right like the other tools, and the Dyson parts, which did not show what they were, are a satellite and a girder with heat tiles.
+- The chains read as steps of one thing: the carbon parts share one ramp, and a powder is a heap, a paste a wet lump. All seven buckets are one bucket; a gas curls up from its bucket and a liquid does not.
+- Every unfinished item is drawn by its finished item's own function, with parts still off it.
+- The block and body textures in the list stay as they are.
+- Client look: nine of them in the hotbar on 2026-12-23, and all 40 on a sheet beside the old ones.
+- Known issues: none.
+
+## 2026-12-23: The hull plates are drawn in code (`code-art-plates`)
+- Light Alloy, the Hull Plate and its paints, hazard stripes, Armored Plate and the Wired Hull Plate were made from Retro Diffusion takes, their light and dark laid along our own metals. Code draws them now (the owner's answer n1222k-rd-shading: "Draw the plates in code too", "If they look better keep").
+- Crisper bevels, a bolt in each corner, soft wear at the lower edge. Armored Plate has a second step and big studs; black paint is a little lighter than the painter's own, so its bolts show. The wired plate's cable is held by copper clips, and its ends show the cable in a copper socket.
+- The painters are in `tools/art/plates/looks.py`. The takes are gone from the repo (`tools/art/plates/takes/`, in git's history).
+- Same names, sizes and places: no model, recipe or save changes.
+- Tests: `make_plates.py --check` (in `tools/verify.sh`) compares the files.
+- Client look: a wall of all eight plates and the wired one, near and far, on 2026-12-23. The seams meet and no block stands out.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1223a-code-plates: the new plates beside the old. Taken: the new ones, all eight, with the wired plate.
+
+## 2026-12-23: The asteroid rock is drawn in code (`code-art-rock`)
+- The four rocks (carbon, ice, metallic, silicate) were promoted Retro Diffusion art. Code draws them now, in the same colours (the owner's answer n1222k-rd-shading: "Draw the rock in code too", "If they look better keep"): broken lumps with cracks between them, worked out as a height map and lit from the top left.
+- The twelve ores and the four rich rocks lie on the same rock, so they changed with it. The plain rock has small glints; under an ore it has none, so the ore stands out.
+- `ROCKS`, `ROCK_RAMPS` and `GLINTS` in `tools/art/faces/make_faces.py`. No model, world or save changes.
+- Tests: `make_faces.py --check` (in `tools/verify.sh`) compares the files.
+- Client look: walls of the four rocks and one of each ore in deep space on 2026-12-23. The rocks repeat without a seam and each ore shows its colour.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1223a-code-rock: the new rock beside the old. Taken: the new one, all four.
+
+## 2026-12-22: the Cover Frame, a hull block that wears another block's look (`cover-frame`)
+- Three frames, light, standard and armored, one a hull grade. Click one with a full block and it takes one of them and looks like it: its texture, its sound, its light, and glass lets you see through. A sneaking wrench gives the block back; a plain wrench turns a log or a faced block (the owner's answers n1222b-q-cover, -cover-weight and -cover-cost).
+- The frame alone decides weight, hardness and blast strength, whatever it shows, so a stone look weighs no more than the plate.
+- It comes in every shape on the wheel, and reshaping a placed one keeps its cover.
+- Any full block of any mod goes, glass, leaves and lamps too. Blocks that hold things or open a screen do not. Two tags change that: `cover_frame_allowed` (ours: the Hull Lamp and the Wired Hull Plate, for their look alone) and `cover_frame_refused`.
+- A lamp that needs power stays dark as a cover; a block that always glows shines (row n1222k-cover-lamps).
+- Eight frames from eight plates of the grade, one andesite alloy and four silicate dust, in the Fabricator, from the Expansion milestone (row n1222k-cover-price).
+- A cover whose mod is gone is kept as saved, and the frame is bare until the mod is back. A schematic keeps the look and asks for the block beside the frame.
+- For computers: `cover_frame` peripheral, `getCover()` says which block it wears, or nothing (row n1222k-cover-cc).
+- Placeholder textures: the three bare frames, made in code (`tools/art/plates/make_plates.py`).
+- Tests: `CoverFrameGameTests` (the look taken and given back, what is refused, reshaping, a gone mod's cover, what a print asks for), three in `RemovalPathsGameTests` (its cover comes back exactly once through every way a block can go, whole and shaped, and it still shines aboard a station), `CCPeripheralGameTests.theCoverFrameIsAPeripheral`, `HullShapeGameTests` now takes the frames too, `WornDropsTest`.
+- The review (saved data, rule 9) found these, fixed here: a client kept drawing a cover that had come off; a frame put in by a repair or a command could hide what is behind it while it wore glass; a frame could be told to look like a frame, which then asked itself what it looks like without end; a lamp set in beside power went in lit and never went out.
+- Two older faults found on the way, fixed for every block and not only this one: a print or a repair that was refused gave away what the block had come with (`SchematicPrint.undo`, now used by the print, the Nanite Swarm, the Blueprint Printer and a repair); and a Repair Bay put a block that keeps only part of its data for a schematic, as most Create machines do, back with none of it (`blockwear/Ghosts`).
+- Tests for those: `aClientSeesACoverComeOffAndNoFrameLooksLikeAFrame`, `aFrameOthersPutHereIsAsItsCoverSays`, `aTurnedPrintTurnsItsCoversAndARefusedOneGivesNone`, and `BayCopyGameTests.aCopyPutsBackWhatABlockHeldButNoItems` now has a covered frame too.
+- Faults planted: 27, each caught by a test. Two were missed at first, both of the light, and are caught by other tests than the one first named (`aFrameOthersPutHereIsAsItsCoverSays`, `aReshapedFrameKeepsItsOneCover`).
+- Client look (2026-12-23, the whole hull stack in one client, 61 pictures): plates and their joints in eleven paints, seventeen shapes, the shape wheel with its large picture, a sloped lamp, window, light strip, wired plate and pipe; the First Ship with its nose, canopy, wings and fins; covers of stone, glass, glowstone, wood, planks, crates, iron and hull plates on a cube, a slope and a column, and a wall of covers that joins like plates. All as meant.
+
+## 2026-12-23: A wrench takes a cover off while you fly (`covers-in-flight`)
+- While you fly, holding Shift and using a wrench on a Cover Frame takes its cover off, and on a Carved Block picks it up, as it does when you stand. Shift is the down thruster in flight, so the game never saw the sneak: a log only turned, and a stone cover did nothing.
+- A Carved Block in a damaged save or schematic with no pieces at all is kept as saved. It stood as a block nobody could see or aim at, and a mirrored print of it could stop with an error.
+- Both were found by an independent review of the covers and the carver; it found no way to double or lose a cover or a piece by hand, and two rare losses, now known issues.
+- Tests: `CoverFrameGameTests.aFrameTakesABlocksLookAndGivesItBack`, `CarvedBlockGameTests.aCarvedBlocksItemHasItsPieces` and `.aGoneModsPiecesAreKeptAndAPrintPaysForWholeBlocks` (the wrench with the thrust-down key held and no sneak; a carving with no pieces).
+- Seen to fail: `tools/fault.py`, 4 of 4 caught.
+- Not seen in a client: the wrench in flight.
+- Known issues: `carved-cover-contraption-occupied`, `carved-unread-lost-when-broken`.
+
+Ideas for the owner:
+- (n1222k-idea-wrench-sneak-in-flight) **A wrench counts as sneaking on every block while you fly with Shift.** As it is: a flying player can't pick up a Create block with the wrench, because Shift is the down thruster. Now only covers and carved blocks answer. (section: held)
+
+## 2026-12-23: four restart tests read what the game saved (`crash-tests-own-traces`)
+- The Lifter's crash tests asked for their area right on the chest. `TestAreas.inLoadedArea` clears that area first, so the second half wiped the chest it then looked for: `aLiftCutInTwoNeverHappened`, `aSetDownOutlivesACrash` and `aSavedSetDownOutlivesACrash` could not pass, and the ones that expect an empty world proved nothing about it. They ask for it 40 blocks up now, as the Runner's do.
+- `aRelayListOutlivesARestart`: the relay stops running once it is on the list. In the batch, beside slower tests, it ran out before the server stopped.
+- `aWokenWreckOutlivesARestart`: looks only for its own wreck. The lights' test wakes another in the same level.
+- `aWokenWrecksLightsOutliveARestart`: a light taken down left glass in its place, where none would be hung again whatever was saved. It passed with the saved mark taken out of the code. The place is left empty now.
+- Tests only; the mod is unchanged.
+- Results on the joined second stack: 27 of 31 restart tests green at first and all of them with these; 17 of 17 faults caught, one of them only since the lights' test was mended.
+- Not seen in a client: tests only.
+- Known issues: none.
+
+## 2026-12-22: `debug lifter` says what a Lifter carries (`debug-lifter`, the owner's "Build it" on n1222z-idea-debug-lifter)
+- `/void_reclaimer debug lifter [player]`, read only (`body/lifter/LifterReadout`): every Lifter pack on the body and in the inventory, with the block it carries, its state, the stacks in it and its id.
+- While a move is in doubt (a crash cut it off): the place the block may stand in as well, what stands there now and whether it is the very block, asked of the check that settles the move (`Lifters.stands`), so which copy goes. A place whose chunk or vessel is not loaded is said to be not known: the command loads nothing and settles nothing.
+- A move in doubt is settled within a second of the player coming back, so the command shows one only while its vessel is not loaded, or the disk did not answer. The saved place is one cell, which is where the block was lifted from or was being set down: the save does not say which.
+- Tests: `LifterGameTests.theLifterReadoutTellsWhatIsCarriedAndWhatStandsThere`: empty, carrying, a move cut off with the very block there, another block there and a chunk not loaded (still not loaded after), no Lifter, one in the inventory; the pack is the same after each.
+- Seen to fail: `tools/fault.py`, 4 of 4 caught: the very block and another swapped, a chunk loaded to look, a move in doubt read the wrong way round, the inventory cut short. All 16 `LifterGameTests` pass.
+- Not tested: the lines for a gone dimension, a gone or unloaded vessel, and a block set down that is not yet on the disk.
+- Not seen in a client: the command prints to the chat only.
+
+## 2026-12-22: A jump takes a drone that hovers over the ship (`drone-aboard-jump`)
+- The owner's pick on the Running Decisions page (`n1222z-q-drone-aboard-reach`, "2.5 for both"): a jump takes a Helper Drone up to 2.5 blocks off the hull (`HelperDrone.HOVER` plus `helper.reach`), as the Atmospheric Portal does. It took only those within 1 block before, so a drone at a tall chest stayed behind.
+- `ShipPortalTravel.dronesAboard` holds the rule once, for both; `Jumps.looseRound` asks it for every hull that goes. `debug jumpcheck` lists the same riders. Everything else loose keeps the 1 block.
+- Test: `JumpCheckGameTests.aJumpTakesADroneThatHoversOverTheHull`: a drone 2 blocks over the hull goes; a drone 3 over it and a pig 2 over it do not. Green; seen to fail: 2 of 2 faults. The portal riders' 7 game tests stay green.
+- Not seen in a client: a jump with a drone over a tall chest.
+
+## 2026-12-23: every block that empties tells its client (`empty-update-tags`)
+- A client skips a block's update when there is nothing in it, so a block that empties goes on showing what it held until its chunk is sent again. The Dust Tank, the Hull Camera and the Cover Frame each did this once and were mended one by one. One test now asks it of every block of ours that sends updates, and any block added later is asked too.
+- It named two more, both mended: pooled dust and the Carved Block. Neither could be seen in play today, as each is taken away when the last of it goes. They would have shown it as soon as something emptied one in place, such as a pack or a command.
+- Tests: `SentUpdatesGameTests.aBlockWithNothingInItStillTellsItsClient`.
+- Tests pass (13 of 13 in a filtered run), and 2 of 2 faults on purpose were caught: each of the two blocks sending nothing again.
+- Not seen in a client: nothing a player sees changes.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-da-empty-update-test: one test over all our blocks, and not one for each block. Decided alone (a test).
+
+## 2026-12-22: engine housings that wrap a thruster (`engine-housing`)
+- A cowling block (the owner's answer on details of 2026-12-22: "Engine housings that wrap a thruster"). Eight round a thruster make one eight-sided housing with a copper lip at the exhaust; more rows make it longer.
+- It turns itself to the thruster or the housing it is put beside, and a wrench turns it.
+- A look only: the thruster works the same with or without it, and you can fly into its real, sloped outline.
+- 8 for two plates in the replicator, or eight plates round a copper sheet at a crafting table (row n1222k-details).
+- Made in code: both textures (`tools/art/plates/make_plates.py`).
+- Tests: `HousingShapeTest` (the outline of every ring and row), `HullDetailGameTests.housingsMakeARingRoundAThruster`.
+- Faults: 6 planted, all caught.
+- Client look: two housings, one closed and one wrapped round an opening, three high.
+- Known issues: none.
+
+## 2026-12-22: The Fabricator makes Super Glue (`fabricator-super-glue`)
+- One Super Glue from an iron sheet, an iron nugget, 8 Carbon and 4 Ice, open from the start: the owner's price (`n1222z-q-glue-price`). Create's own recipe takes two slimeballs, which deep space has none of, so a Physics Assembler could join no ship there.
+- `fabricator/super_glue`, by the shared tags `c:plates/iron` and `c:nuggets/iron`. It takes 2 energy and 40 ticks, as the Fabricator's other small recipes do.
+- The Codex page "First vessel" says the Fabricator makes it. It said "made with slime".
+- Tests: `theFabricatorMakesSuperGlue` (the price, a unit of Ice short, one glue out) and `theFabricatorMakesSuperGlueAndHoneyGlueTakesHoney`, the page's rule. Seen to fail: 2 of 2 faults (`reclaimer-audit/solo-1222b/glue-tests.log`).
+- Not seen in a client: the page's changed line and the recipe in the Fabricator's list.
+
+## 2026-12-22: Tools, several faults share one server run (`fault-groups`)
+- `tools/fault.py --group` puts up to eight GameTest faults into one server run. Most of a run is the server's start, so a branch with twenty faults waited on twenty starts; made by hand on 2026-12-22, 21 faults of five branches took four runs and two minutes.
+- It is stricter than a hand-made group, which reads "Caught" when any one test fails: here a fault is caught only when a test it names failed. Those not caught share the next run, and run alone once a run catches none. The line is printed under each fault, because two faults in at once can still break each other's tests: read that it is the fault's own. **A fault that names several tests is caught by one of them, so the others are listed as `NOT SEEN TO FAIL`**, with `--group` and without it (added after a run of 2026-12-22 said "caught" for a fault one of whose two tests had passed; one test of a new branch was too weak, and the line would have said so).
+- Tests: `tools/test_fault.py`: what may share a run (two tests, two places, one suite, eight faults, ten tests), what runs alone, one baseline a suite, that the missed ones share the next run until one catches none, and that a test failing says nothing of a fault that names another, and that a named test which passed is listed, in a group and alone. All 15 faults of the tool caught.
+- Tried on real faults: nine of the falling-asleep items' (all in two files), 9 of 9 caught in six server runs in place of nine. Four of the eight in one run were hidden by the others and ran alone; so many in one file is the worst case, and since then they share a run first (not tried again on a server).
+- Not seen in a client: a tool.
+
+## 2026-12-22: a Replicator recipe for another First Ship schematic (`first-ship-copy`)
+- The Replicator makes a copy of the schematic Starship gives, from Starship on (the owner's answer to n1222z-q-first-ship-lost, "A Replicator recipe for a copy"). Create's Schematicannon uses the schematic up as it prints, so a second ship needs one.
+- 2 silicate and 4 carbon dust in 10 seconds: what an Empty Schematic costs in a Fabricator (row n1222k-first-ship-copy-price).
+- It is the same item to the last component, so it stacks up with nothing new to learn: name, tooltip and outline are Starship's. A recipe names only the structure; its size is read as the item is made, so a pack that swaps the ship need not swap the recipe.
+- Tests: `MilestoneRewardGameTests.theReplicatorMakesAnotherFirstShipSchematic`.
+- Faults: 2 planted, both caught.
+- Not seen in a client: one more row in the Replicator, drawn as any other.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-first-ship-copy-price: a copy costs 2 silicate and 4 carbon dust and 10 seconds. Default: as an Empty Schematic. Recommended: keep it.
+
+## 2026-12-22: the First Ship's schematic only for a Starship reached from now on (`first-ship-from-now-on`)
+- A save already past Starship gets no schematic at log-in any more (the owner's answer to n1222z-q-first-ship-old-saves, "Only when Starship is reached from now on"). The same goes for any milestone a pack gives a reward later.
+- What the packs could not give as the milestone was reached (a missing loot table or structure) is still tried again at each log-in: it is saved as owed, beside what was given.
+- `/void_reclaimer milestone grant` still gives a milestone's reward to a player who never had it, so an old save can ask for it; `milestone why` says "not given, the milestone was reached before it had this reward".
+- Tests: `MilestoneRewardGameTests.aMilestoneReachedBeforeItsRewardGivesNone`, `aLogInGivesWhatWasOwed`, `aRewardNoPackCanGiveIsStillOwed`.
+- Faults: 5 planted, all caught.
+- Not seen in a client: nothing on the screen changes.
+- Known issues: none.
+
+## 2026-12-22: the First Ship has new lines (`first-ship-lines`)
+- The ship Starship gives is redrawn with the plate shapes (the owner's answer to n1222b on the hull page: "rebuilt with new lines, same rooms and machines"). Every machine, light and the seat stand where they stood; the stairs that stood in for slopes are gone.
+- A pointed nose with a sloped lamp under it, a sloped canopy of seven windows, a delta wing, thin tail fins and rounded engine pods. 120 blocks, eight more than before, still 11 wide, 4 high and 10 long; the eight are plates and windows.
+- It asks for nothing new: a shape is its plate, lamp or viewport, so the same recipes, all open by Starship.
+- Only a new print has it. A ship already built, or a schematic already placed, stays as it is: a schematic in a pack reads the structure again, so an old First Ship schematic prints the new ship.
+- Tests: `FirstShipGameTests` (every block has an item and a recipe by Starship, 14 lights lit, red left and green right, it flies straight on its own sunlight, turns about all three axes and stops; the Blueprint Printer prints it shape for shape).
+- Client look: with the look at the whole stack (`cover-frame`).
+- Known issues: none.
+
+## 2026-12-23: The guard's slowest test is four tests (`guard-test-split`)
+- One test tried all 1,592 hidden commands in a row and had five seconds. On a busy machine it ran over and failed two full checks. It is four tests now, each with every fourth command and its own five seconds (the owner's Build it, n1222k-idea-guard-test-split).
+- The same commands are all still tried, and each part checks how many it has. No rule of the guard changed.
+- Mods row: n1222k-idea-guard-test-split
+- Tests: the guard's own, and `tools/test_mods_refusals.py`.
+- 2 of 2 faults caught.
+- Not seen in a client: a test.
+- Known issues: none.
+
+## 2026-12-23: the half chest's test has a place of its own (`half-chest-own-spot`)
+- The full run on `main` of b6af91f7b (51312858096, seed 3064959479) failed `aContainerThatReachesIntoAnUnloadedChunkIsLeftOut`: "its other half's chunk loaded true". The Crew Pack's test works at the same x and z, 220 blocks up, and loads the chunks round it, so in some orders the chunk the test needs unloaded was there. `GameTestSpotsTest` compares cubes, not columns, and saw nothing.
+- The test has a new spot and writes the chunk down with `WaitSpots.waitsOn`, so another test beside it in one batch fails at once by name.
+- The same run's three crash tests of the Lifter (`aSetDownOutlivesACrash`, `aSavedSetDownOutlivesACrash`, `aLiftCutInTwoNeverHappened`) wiped the chest they then looked for: `crash-tests-own-traces` is their fix. No item is lost in the game.
+- Tests only; the mod is unchanged.
+- Seen to fail: 1 of 1 fault. Put back at the old spot and run with the Crew Pack's test, it fails with "a wait-spot clash in one batch".
+- Not seen in a client: tests only.
+- Known issues: none.
+
+## 2026-12-22: a hull's plates join into bigger panels (`hull-joined-seams`)
+- Plates beside each other are drawn as one skin: bricks of two blocks for the Hull Plate and its paints, long and short panels for Light Alloy, two by two slabs with a copper line for the Armored Plate, and hazard stripes that run on from block to block. Slabs and stairs lie on the same skin (the owner's answer n1222b-q-look, and the pictures they picked it from).
+- It is drawn, not saved: `client/render/JoinedPlateModel` swaps a plate's texture for the part of a 4 x 4 block sheet at the block's place (`PlateSheet`). An item, a copycat or a moving contraption shows the single plate. A ship keeps its pattern where it goes, but it may shift by a block or two when the ship is assembled or taken apart, since it follows the block's place.
+- The sheets are made by `tools/art/plates/make_plates.py` (`--sheets OUT.png` draws them all).
+- Tests: `PlateSheetTest`: every face goes on where the block beside it stops, also across the repeat and below nought; seen to fail with `tools/fault.py` (the north face not turned round; the repeat taken with a plain remainder).
+- Known issues: none.
+
+## 2026-12-23: three hull paints from the style test (`hull-paints`)
+- **Steel Hull Plate** (broad plain yard steel), **Freighter Hull Plate** (old olive paint chipped to rust) and **Brass Hull Plate** (bronze with rows of bright rivets): the looks the owner liked beside andesite and brass, as paints. Eight Hull Plates round a light gray, green or orange dye make eight.
+- Each is the whole set: block, slab, stairs and every shape of the wheel. They weigh, break and wear as a Hull Plate does, and a flat hull joins them into bigger panels.
+- Drawn in code (`tools/art/plates/looks.py`): no Retro Diffusion picture behind them.
+- Tests: the ones every paint is held to (`HullGameTests.paintedPlatesAreHullPlatesInColour`, `WearLookModelsTest`, `BlockCategoriesTest`), widened to the three.
+- Seen to fail: `tools/fault.py`, 1 of 1 caught (a paint that breaks otherwise than a plate).
+- Client look: the three beside the other eight, as a wall with slopes, slab and stairs: each reads as its own hull, the joints and rivets run on from block to block.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-hull-paints: which liked looks become paints, their names and dyes. Default: Working steel, Worn freighter and Brass age, as Steel, Freighter and Brass Hull Plate; Plain and flat is left out, as a flat plate has nothing to show beside the Pale one. Recommended: keep it.
+
+## 2026-12-22: the hull plates have their new art (`hull-plate-art`)
+- Light Alloy is smooth and pale, the Hull Plate is riveted grey steel, the Armored Plate is dark iron with a copper band. The five paints are the same riveted plate painted over: plum, teal, warm white, near-black, and slanting yellow and black stripes. The Wired Hull Plate is a Hull Plate with a cyan cable set into its sides and a copper socket on its top and foot (the owner's answers n1222b-q-look and n1222b-q-paints, and their yes at the briefing of 2026-12-22 to use the art run now).
+- The art comes from the owner's Retro Diffusion run of 2026-12-22: the picked takes are kept in `tools/art/plates/takes/`, and `tools/art/plates/make_plates.py` draws the textures from their light and dark in our own colour ramps. Another look is other ramps there and one run; `--sheet OUT.png` draws them all to look at.
+- `ASSETS.md` marks these files "RD art (plate script)", so a run for placeholders leaves them alone.
+- The cracks of worn plates are unchanged: they are drawn over whatever plate is there.
+- Tests: `tools/verify.sh` runs `make_plates.py --check` with the art tools' tests; it fails when a plate texture is not what the script makes.
+- Known issues: none.
+
+## 2026-12-22: pick a plate's shape from a wheel (`hull-shape-wheel`)
+- With a hull plate in hand, hold the key under Esc: a wheel shows the full block and the seventeen shapes, drawn in that plate's own look. Let go on one and every plate goes in as it, one plate each; an outline shows which way round the next one will lie (the owner's answer n1222b-q-pick).
+- A right-click on the wheel reshapes the placed plate the crosshair is on, for nothing, and keeps its wear; on the shape it already has, it turns it.
+- It is the Module Wheel's key: a tool works from an empty main hand, so with a plate in it that wheel has nothing to pick. With the plates in the other hand and the main hand empty the key still opens the Module Wheel. It is a binding of its own in Controls. The default was taken alone (n1222k-wheel-key).
+- Stairs and slabs from the crafting table stay as they are and are not on the wheel (n1222k-stairs-slabs).
+- Every plate's tooltip names the key.
+- Tests: `ShapeWheelScreenTest` (the mouse on a cell points at its shape, every shape has a cell, they fit the smallest window), `HullShapeGameTests.theWheelReshapesAPlacedPlateForNothing` (what the server does and refuses), the message in `EveryPayloadRoundTripsTest`, the key in `KeyDefaultsTest`.
+- 7 of 7 faults caught.
+- Client look: with the look at the whole stack (`cover-frame`).
+- Known issues: none.
+
+## 2026-12-22: sloped wired plates, lamps and windows (`hull-shapes-working`)
+- A wired plate comes in all seventeen shapes. A hull lamp and a viewport come in the six sloping ones: slope, corner, inner corner, low slope, high slope and upright slope, for a canopy, a raked window or a light in a hull's slant (the owner's answer n1222b-q-shapes).
+- The same wheel and the same rules as a plate: one item each, one back, the right-click on a placed one. With a shape picked that a lamp or window lacks, it goes in whole; asked for one on the wheel, it says so and nothing changes.
+- Reshaping a placed one keeps what it holds: a wired plate's power and water, a lamp's power, dye and light. Power runs through them as through whole ones, and each weighs and breaks as its whole block.
+- A lamp and a window do not come in the thin shapes: a lamp's state also holds its dye and its light, so each shape more is 512 states (n1222k-lamp-window-shapes, on the Running Decisions page).
+- `hull/ShapedBlock` has what every shaped block shares, and `hull/PlateFamily` a block with its shapes, so the frames that wear another block's look can use both.
+- Tests: `HullShapeGameTests.aLampOrWindowTakesTheShapesItHas`, `aReshapedWireAndLampKeepTheirPower`; turning and mirroring now runs over all of them; `ShapeWheelScreenTest` over the short wheel too.
+- 6 of 6 faults caught.
+- Client look: with the look at the whole stack (`cover-frame`).
+- Known issues: none.
+
+## 2026-12-22: seventeen shapes for every hull plate (`hull-shapes`)
+- Every hull plate, in all three grades and five paints, can now be a slope, an outer or inner corner, a low or high slope, an upright slope, a fin, a wing, a thin wall, a slab, a floor panel, a half wall, a panel, a half beam, a half cube, a post or a round pillar (the owner's answers n1222b-q-shapes and n1222b-q-pick). Each can be turned four ways and hung upside down, or laid on its side.
+- One plate makes any of them, and breaking one gives the plate back. Each weighs and breaks as its plate. A wrench turns a placed one.
+- The key and the wheel to pick a shape come in the next change (`hull-shape-wheel`); until then a plate goes in whole.
+- It is one more block for each grade and paint, `<grade>_shaped`, with the shape in its state, because a ship's physics reads collision and mass from the state. Nothing in an old save changes.
+- Defaults taken alone, on the Running Decisions page: a shape weighs a whole plate, as stairs do (n1222k-shape-weight); four shapes go beyond the page's picture: high slope, thin wall, floor panel and wing (n1222k-more-shapes).
+- Tests: `PlateShapeTest` (every shape is closed, faces outward, fills what its collision says, and turns by the placing rules), `HullShapeGameTests` (one plate a shape and one back, weight and strength, turning and mirroring with a ship), `WornDropsTest` (a worn shape drops what its plate would). 6 of 6 faults caught.
+- Client look: with the look at the whole stack (`cover-frame`): every shape in two paints, and a wall with slopes on its corners in every paint; the joints run on over the slopes.
+- Known issues: none.
+
+## 2026-12-22: brass and copper trim strips (`hull-trim`)
+- Thin strips for the edges of a hull (the owner's answer on details of 2026-12-22: "Brass and copper trim strips"). Click near an edge of a block's face for a strip along it, or nearer the middle for one across it. A face takes up to six, and an outline shows which one the next click lays.
+- A wrench takes off the strip it points at. Each strip is one item, and all come back when the block or its face goes.
+- They lie on any solid face, stop nobody and weigh next to nothing.
+- 12 for one plate and a little dust in the replicator, or 16 from two brass or two copper plates at a crafting table (row n1222k-details).
+- Made in code: both textures and icons (`tools/art/plates/make_plates.py`).
+- Tests: `TrimLineTest` (which line a click means, on every face; the outline is where the model is), `HullDetailGameTests.aStripGoesWhereTheClickPointsAndComesBack`.
+- Faults: 11 planted, all caught. One was missed at first: a strip that is already there refused a second one only because the game sets no block twice. The test now asks the strip itself.
+- Client look: brass and copper strips along the edges of a wall, one unbroken line over many blocks.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-details: the names, prices and milestone of the hull details. Default: Brass and Copper Trim Strip, 12 for a plate at First Structure, only for looks.
+
+## 2026-12-22: hull vents, grilles and pipe runs (`hull-vents`)
+- Three blocks for the look of a hull (the owner's answers on details of 2026-12-22: "Vents and grilles" and "Pipe runs with bends and joints"). None does anything else.
+- Hull Vent: a full block with tilted louvres facing you as you set it. Hull Grille: a thin panel of bars for any face, which you see through.
+- Hull Pipe: pieces bend and branch as you lay them. A new piece joins the pipe you click and any open end beside it; a wrench opens or shuts the arm it points at. It carries nothing, and says so.
+- 4 vents, 8 grilles or 12 pipes for a plate or so in the replicator, and recipes at a crafting table (row n1222k-details).
+- Made in code: the four textures (`tools/art/plates/make_plates.py`).
+- Tests: `HullDetailGameTests.pipesJoinAsTheyAreLaid`.
+- Faults: 7 planted, all caught.
+- Client look: vents and grilles in a wall. Pipes: a run along a wall joins into one line, with corners, a branch and open ends.
+- Known issues: none.
+
+## 2026-12-22: A jump asks before it takes a station or breaks a joint (`jump-asks-twice`)
+- The owner's "Just double maybe triple check before moving stations": a jump that would take a station along asks its pilot twice, so the place is chosen three times; and "Maybe being able to force the jump is an option": a vessel tied to a fixed block is refused once, the refusal says how, and choosing the place again within 10 seconds breaks the joint and jumps. A vessel with neither is asked nothing.
+- `ship/jump/JumpAsk` (pure) keeps the question: same pilot, vessel, place, hulls, stations and joints, in time and no sooner than a double click; anything else starts over. Nothing is saved. Every other rule comes first, so a question is only put when the answer would start the jump.
+- The spool keeps what was allowed (`Jumps.Allowed`): a station or joint that joins while it spools stops it (new refusal `station`). The joint breaks as the vessel jumps, not at the press: a cancelled or refused spool breaks nothing. Nothing is lost: a rope drops its coupling, a docking connector only lets go, the others drop as items.
+- The jump list shows it on the row ("tied: choose twice", "a station goes too", then "choose again"), with the price in its tooltip, and comes back after each question.
+- A computer: `jump(name [, options])` and `canJump` take `station = true` and `force = true`; without them such a jump is refused.
+- Config `jump.confirmTicks` (200).
+- Tests: `JumpAskTest`, `JumpRulesTest`, `JumpAskGameTests` (four).
+- Client look: the jump list with its asking rows ("tied: choose twice", "station too: choose again"): both fit and read well. Not seen in a client: the joint breaking at a real jump.
+- Left: a joint tied to a hull that is not loaded can't be broken from here (known issue `jump-tied-by-lost-rope-end` stays).
+
+Decisions pending (for the owner):
+- (n1222k-q-jump-ask-ticks) **How long a second choice counts.** Default taken: 10 seconds, config `jump.confirmTicks`.
+- (n1222k-q-jump-own-station) **A station that jumps itself.** Default taken: asked about twice too, as a station taken along is.
+- (n1222k-q-jump-cc-options) **A computer's say.** Default taken: `jump(name, {station = true, force = true})`; without them it is refused `station` or `tied`.
+- (n1222k-q-jump-break-when) **When the joint breaks.** Default taken: as the vessel jumps, so a cancel costs nothing.
+
+## 2026-12-22: A jump's price counts every ship that goes (`jump-chain-price`)
+- The owner's answer to `n1222z-q-jump-chain-price`, "Count the mass of every ship that goes": a jump cost only the mass of the vessel with the drive, so a small tug took a heavy docked barge along for its own small price. It now costs the mass of the vessel and of every hull joined to it (`JoinedHulls.mass`), for the way it goes. The vessel's own drives still pay it, alone.
+- Every place tells the one sum, `Jumps.cost`: the jump list's rows, a computer's `getPlaces()`, `canJump` and its jump events, `debug jumpcheck`, the line as it spools, `ShipJumpEvent`'s `getCost()`, and what the drives pay. A hull joined while the vessel spools raises the price at the next look, and too little charge then stops the spool with nothing paid.
+- The refusal for too little charge says what it is for: "Jump refused: the drives aboard hold too little charge to move this vessel and what is joined to it". Config `jump.fePerMassBlock` keeps its name and number, its comment says whose mass counts. The Jump Drive's goggles and Jade show its charge and no price, so nothing changes there.
+- Tests: `JumpChainGameTests.aJumpsPriceCountsEveryHullThatGoes` (the list, the rules and the price asked are one number; a drive with only the vessel's own price is refused; let go, the vessel pays its own), the six rigs of `jumpsWhole` (what the drive paid, by both masses), `JumpMathTest` (a hull not weighed yet costs more than any drive holds).
+- Not seen in a client: the longer refusal on the action bar.
+
+## 2026-12-22: The jump event lists the ships that moved (`jump-event-hulls`)
+- The owner's answer to `n1222z-q-jump-event-hulls`, "Add the list of ships that moved": `ShipJumpEvent.Post` has `getHulls()`, every hull that jumped by its Sable id, the vessel with the drive first and then each one joined to it. An addon that follows a joined ship can now tell why it moved. A vessel that jumped alone lists itself.
+- Nothing else of the event changed, and its old constructor stays (it lists the vessel alone), so an addon built before this loads and reads the event as before.
+- Tests: the six rigs of `JumpChainGameTests.jumpsWhole` (the vessel, then the joined hull, on the test listener) and `JumpGoGameTests.aChargedDeckJumpsToAMarkWithWhatFloatsInsideItAndPaysForIt` (a vessel alone).
+- Client look: none needed, nothing a player sees changed.
+- Left: `Pre`, `Spooling` and `Stopped` still name the vessel only, as what is joined may change until the jump itself.
+
+## 2026-12-22: the Lifter takes half a double chest (`lift-half-chest`)
+- Sneak-use one half of a double chest and the Lifter lifts that half with what it holds. The other half stays as a single chest with its own things (the owner's answer to n1222z-q-lifter-double-chest: "Lift one half; the other becomes a single chest"). Before, it refused.
+- The action bar says "Lifted: half of a double chest. The other half stays, as a single chest." Set down beside it again, they stay two chests.
+- Whoever has the double chest open is put out of it first. A half stays put when the other half is locked or not yours to change.
+- Only vanilla's chests and those built on them come apart. Another mod's pair may keep everything in one half, so it is still refused.
+- After a crash both halves are where they were, or the one is in the pack and the other stays single: across a chunk border both are written before the pack has the half, and again after (review).
+- A half whose other half lies beyond the world's border, or in a place you may not build, stays put.
+- Tests: `LifterGameTests.halfADoubleChestComesOff` and `whatItRefusesStaysAsItWas`; the crash test `aHalfLiftOutlivesACrash` (new in the CI list).
+- Tests pass, with all seven Lifter crash tests, and 6 of 6 faults on purpose were caught, one of them by the crash test.
+- Not seen in a client: nothing new to look at but the line on the action bar.
+- Known issues: none.
+
+## 2026-12-22: A Lifter with nothing to carry rests its hands on the shoulders (`lifter-hands-shoulders`)
+- The owner's pick on the Running Decisions page (`n1222z-q-pack-models-empty-hands`): the empty hands lie on the Diver's shoulders. They folded down behind the back before (`lifter-look`).
+- Client only: six turns in `client/render/body/LifterLook`. They were worked out from the models, not by eye: each palm lies on top of its shoulder, its lips before and behind it, the elbow up beside the helmet. At rest no part of an arm touches the helmet; the palms go up to 0.03 of a block into the chest's edge and the tanks, where it does not show.
+- Test: `LifterLookTest` puts both looks of the pack on both Divers by the rig's own place for it, and asks that each hand is over its shoulder and within a pixel of its top. Seen to fail: 4 of 4 faults (`reclaimer-audit/packs-1222/lifter/f-shoulders.log`).
+- Not seen in a client: the pose was looked at in a drawing of the models' boxes only. In the game it still needs a look standing, running (the helmet nods, the arms swing) and in first person: `reclaimer-audit/packs-1222/lifter/look-lifter.sh`.
+
+## 2026-12-23: A light job waits for memory beside a heavy one (`light-memory-gate`)
+- At 02:30 a landing, a full check and the unit tests ran at once beside a local language model of the owner's. The machine ran out of memory, and the session ended with them. `tools/heavy.sh` looks at the free memory before it starts a second job; `tools/light.sh` did not.
+- `tools/light.sh` now waits until 5 GB are available (`VR_LIGHT_MEM_GB`) while a heavy job holds either slot. With no heavy job it goes at once, as nothing would give the memory back.
+- Tests: `tools/test_light.sh` (both slots, and no heavy job).
+- 3 of 3 faults caught.
+- Not seen in a client: a tool.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-da-light-memory: a light job waits for 5 GB beside a heavy one. Decided alone (a tool).
+
+## 2026-12-23: Three ship tests follow two earlier changes (`line-tests-agree`)
+- The full check of the whole line failed three tests that no single branch had run.
+- `theFirstShipFliesOnItsOwnSunlight` and `theSchematicStarshipGivesPrintsAShipThatFlies` charged the First Ship from empty for 20 seconds. Since `wired-plate-shares` its side thrusters fill as fast as its two engines, so the engines held less by then: it flew 5.5 blocks in 4 seconds, where it had flown 8.7. The tests charge it for 26 seconds now, and it flies 7.1. Its engines hold 4,200 FE by then and burn that in two seconds, so the distance is a measure of the charge, and the tests ask for 6 blocks. With the lighter plates of `shape-weight` it flies 8.6.
+- `aShipWithSomethingDockedStaysBehind` gave its clamp a docked block out in the world, which no game makes. Since `clamp-holds-on` a clamp forgets a block that is not its own ship's. The test now names one of the ship's own blocks.
+- `own-arm` wrote `first_person` into the Diver's and the knight's body files by hand, and not into the specs in `tools/art/models/` that make them, so the next export would have dropped the arm. The specs say it now.
+- Tests: the three above, and `tools/art/models/test_models.js`; no game code changed.
+- 2 of 2 faults caught: the docked block's (run with those of `shape-weight`) and engines at half their push.
+- Not seen in a client: only tests.
+- Known issues: none.
+
+## 2026-12-22: Helper Drones and Runners keep their links through a dock (`links-through-dock`)
+- The owner's Build it on n1222z-idea-links-survive-dock. A Docking Clamp makes a docked ship's blocks a part of the station, and letting it go makes a new ship. To a drone or a Runner its links' ship was gone each time, and they had to be made again.
+- Now the links go where the blocks go: into the station, out of it with the ship, and through a chain of docks (a shuttle on a freighter on a station).
+- It also works for one that was not there: a drone in an unloaded chunk, one picked up, a Runner pack on a parked body. It finds its ship again when it is next at work.
+- A link to one of the station's own blocks never leaves with a ship, also when a new chest stands where the ship's was.
+- How: the station's data says what each clamp holds and how it lies there; a ship let go carries what it was, as after the Atmospheric Portal (`earth/FormerShips`). A link to a docked ship's block keeps a berth (`HelperLinks.Berth`): which ship it came with and where that one had it. Neither is ever used again for another block.
+- Saved data: `HelperLinks` has an optional `berths`; links saved before load with none.
+- A ship docked by an older version is not known: links made on it before still have to be made again. What docks to its own clamps from now on is known, and goes along with it (review).
+- A clamp whose ship was mined away is forgotten by the station too. A Runner's home set aboard a docked ship says so at once (review).
+- A link still held on a drone item is told its ship when the drone is set out, as before: made aboard a docked ship that leaves before that, it has to be made again.
+- Tests: `FormerShipsTest`, `HelperLinksTest`, `RelaidTest`, `DockLinksGameTests` (two), `StationGameTests.aShipDockedSinceItCrossedIsFoundByWhatItWas` (it checked the opposite before).
+- Tests pass (78 of 78 with the station and link tests round them), and 17 of 17 faults on purpose were caught (11 by unit tests, 6 in the game).
+- Not seen in a client: nothing is drawn differently.
+- Known issues: none.
+
+## 2026-12-22: A client look says what earlier looks left near the player and clears it (`look-leftovers`, the owner's "Build it" on n1222z-idea-look-leftovers)
+- `tools/client-test/quick.sh leftovers [RADIUS] [list]`: names every parked body and wreck within 48 blocks and where it stands, then removes them for good and looks again until none is left. `list` only says.
+- Every look made with `look_lib.sh` does it as it starts (`look_start`), and may again where it goes next (`look_clear [RADIUS]`). `LOOK_LEFTOVERS=keep` leaves them; `look-regress.sh` sets it, as its pictures are compared with a baseline shot in a pinned world.
+- Only the test client's own world: `quick.sh start` notes the game's process and the world it opened, and `leftovers` refuses unless that is this game and `vrtest`. A server, any other world, and a client `window` opened are refused with nothing sent.
+- It sends vanilla's `/kill` and `/execute ... data get`, so the mod has no command that could clear a world. A main body's stand-in while its player is linked away is left alone. Vessels, helper drones and loose items are left too.
+- Tests: `tools/test_quick_leftovers.py` with a stand-in game: each body named, a parked body's wreck taken too, the reach, the stand-in spared, `list`, none there, one that stays, five clients it refuses, bad words. `tools/test_look_lib.sh`: a look starts with it, the radius, `keep` and `list`. `test_quick_wait.py` follows `cmd`'s lines into the function `ask`.
+- Seen to fail: `tools/fault.py`, 7 of 7 caught.
+- Not seen in a client: no client could run tonight. The first look should check that the real game's lines read as the stand-in's ("Remote Shell has the following entity data: [...]") and that a parked body is gone after it.
+- Left: a look that starts the client with `quick.sh start` alone, without `look_lib.sh`, has to call `leftovers` itself.
+
+## 2026-12-23: what the first client look at the hull stack put right (`look-touches`)
+- **A wreck's wall no longer looks like wallpaper.** The Old Hull Plate had one face, so its rust spot stood in the same corner of every block. It has four now, drawn in code (`tools/art/faces/make_faces.py`): plain on half the blocks, and worn, patched and rusty on a sixth each. The game picks one by where the block stands, so a wreck always looks the same. The item's picture stays, and wrecks already in a world get the new faces too.
+- **The Plate Carver's wheel:** the stamp's place was blank until a block was copied, and read as a fault. It shows an empty outline now.
+- Tests: `WreckPlateFacesTest` (four pictures, the rusty one a quarter at most, the item's picture kept).
+- 2 of 2 faults on purpose were caught: the rusty face three times as common, and two faces with one picture.
+- Client look: three wrecks and their locked rooms, from outside and inside: the faces mix and no row repeats. The carver's wheel shows the empty outline.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-da-wreck-faces: how often each face shows. Default: plain three in six, the others one in six each. Decided alone, as art follows the settled style.
+
+## 2026-12-23: the mods' tests run with nothing beside them (`mods-tests-alone`)
+- `tools/verify.sh` runs `mods-tests` alone among the tool tests. One of its tests tries 1,592 hidden commands in a row and has 5 seconds: about 4 by itself, 5.5 beside three other tool tests, so two full runs of 2026-12-22 failed on it and on nothing else of the mods.
+- Tools only. The guard and its tests are as they were.
+- Known issues: none.
+
+Seen to fail: 4 of 4 planted faults (no wait before it, none after it, the mods' tests put back beside the others, its failure lost).
+
+Ideas for the owner:
+- Split that one test in four, so no load can reach its limit. It is the test that holds the guard's hidden-command list, which `tools/mods_refusals.py` protects word for word, so the split waits for a Keep (row n1222k-idea-guard-test-split).
+
+## 2026-12-23: seven module icons match their new models (`module-icons-match`)
+- The Core Mk I and II, the Dust Sensor, the Nanite Swarm, the Salvage Tool and both Storage Pods have icons drawn in code after their new models (`code-art-modules`). They showed the shapes of the first art drop, which those modules no longer have.
+- The Nanite Swarm's icon stands still now. It was four frames of specks two texels wide, hard to see in a slot.
+- The other pictures of the first art drop stay: the body parts, the thrusters, the Brass Trim, the Cogwheel Crown and two blocks. They came from the owner.
+- Tests: `make_icons.py --check`.
+- Client look: all seven in the inventory on 2026-12-23. Each can be told from the others.
+- Known issues: none.
+
+## 2026-12-23: the last two screens with the old blue circuit frame get the thin one (`one-frame`)
+- The settled look is andesite and brass, and the owner's order was blocks, then items, then screens. Every screen had the thin andesite frame with brass studs but two: the Probe's map, and the body shown beside the Replicator. They have it now, so all screens are one look.
+- The body beside the Replicator gets 4 pixels more room on each side, as the frame is thinner.
+- The owner's circuit panel and button (art of 11-03) stay in the assets. Nothing draws them any more.
+- Tests: `KitLookLintTest` fails for a screen that draws either again.
+- 1 of 1 fault on purpose was caught: the old frame back in one of the two.
+- Client look: the Probe's map, and the body beside the Replicator, with the thin frame.
+- Known issues: none.
+
+## 2026-12-22: your body's own arm in first person (`own-arm`)
+- With an empty hand you see the arm of the body you wear, not a bare arm in your player's skin: the knight's gauntlet (its shield arm on the left), the Diver's claw, the Drone's gripper, the Colossus's gun arm. Both hands on a map are the body's too (the owner's answer to n1222z-q-knight-first-person-arm: "Show the body's own arm").
+- It wears the body's paint, and swings as the old arm did. Take the arm off, and there is none.
+- A resource pack or an addon names its own body's arms with `first_person` in the rig file (`docs/design/extension-points.md`).
+- Tests: `FirstPersonArmTest` (where it hangs, which way round, only with its section), `BodyRigSpecTest.everyRigHasItsOwnArmsInFirstPerson`.
+- Faults: 9 planted, all caught.
+- Client look: the empty hand in the Drone, Diver, Mech and Colossus is that body's own arm. With a map held, looking straight ahead, the map covers the hands in each.
+- Known issues: none.
+- Left: a module on the arm, such as a drill, is not drawn in first person. The two old first-person models of art drop 1 (`geo/first_person/`) are still unused.
+
+## 2026-12-22: The model kit measures where a part touches its body (`pack-clearance`, the owner's "Build it" on n1222z-idea-pack-clearance-tool)
+- `node tools/art/models/kit/clearance.js BODY PART...`: for every animation, how near a section (a pack) or a bone of the body (a helmet, a boot) comes to the rest of the body and its modules, or how deep it goes in, with the pose, the two bones and the second. How: `kit/HOWTO.md`.
+- It poses the body as `frames.js` draws it: what the two share moved to `kit/body.js` (the Waker's pictures of two animations came out byte for byte the same). Cubes are measured as solids (`geom.js`, `gap`): the true gap between two boxes, or the shortest push that would part them. What touches at rest is told once.
+- **What it finds for the four packs,** on the Diver with Cogwheel Crown and a module on every mount, 16 moments a move, deepest in units of the Diver's file (1 is 0.0425 of a block), salvaged / clean:
+
+| Pack | Boots, walking | Boots, running | Helmet, walking | Helmet, running | Helmet, braking | Helmet, seated | Tanks |
+|---|---|---|---|---|---|---|---|
+| Waker | 0.94 / 0.98 | 0.89 / 0.97 | 0.34 / 0.37 | 0.82 / 0.86 | 0.42 / 0.46 | 0.49 / 0.56 | clear |
+| Crew | 1.10 / 1.31 | 0.66 / 0.86 | 0.20 / 0.13 | 0.69 / 0.62 | 0.24 / 0.20 | 0.27 / 0.24 | 0.20 / 0.14 |
+| Lifter | 0.66 / 0.72 | 0.55 / 0.55 | clear | 0.39 / 0.31 | clear | clear | 0.16 / 0.08 |
+| Runner | 0.98 / 1.05 | 0.99 / 1.07 | clear | clear | clear | clear | clear |
+
+- Also: the Waker's frame goes 0.22 / 0.26 into the helmet while strafing. Every pack is clear of the body in the two idles, flying ahead and back, out of power and at work with a tool. The worst is the Crew's case at a walking heel, 0.056 of a block.
+- Against the figures taken by hand (`pack-models.md`): the same places. The boots read deeper here (up to 1.31, by hand 0.7) and the running helmet a little less (0.86, by hand 1.1): the two do not measure the same way, and more moments change it little (0.87 at 32). By hand the Lifter touched the crown by 0.1; here nothing goes over 0.05 into it. New since then: the seated pose, where the Waker and the Crew meet the helmet.
+- Nothing was mended: the packs' shapes are the owner's picks (n1222z-q-pack-models-helmet).
+- It measures cubes, not what is seen: a corner deep inside another cube counts though no one sees it. Turns that code gives a pack's bones in the game are not in it: a pack stands as its file has it. No Helm or seat is measured.
+- Tests: `kit/selftest.js` (run by `test_models.js` in `tools/verify.sh`): five gaps of boxes worked out by hand, and a small body with a pack and a sliding head: the hatch left out, what touches at rest, how deep and when, the report's words, a gap across a corner, a bone not measured against the one it hangs on.
+- Seen to fail: `tools/fault.py`, 6 of 6 caught: edges left out of a gap, a depth read as none, the hatch counted, the first moment taken for the worst, a bone measured against its holder, and near places skipped (missed at first; the corner case was added for it).
+- No client look: a tool only.
+
+## 2026-12-22: the Plate Carver cuts blocks into pieces and builds with them (`plate-carver`)
+- A new tool, from the Fabricator (Expansion): click a full block to cut pieces out of it, 128 to a block; sneak and click to fill pieces in, of the block in your other hand or of the last one it used. Several blocks can share one place (the owner's answers of 2026-12-22: 128 flat pieces, several blocks in one, cut pieces come back).
+- Hold the shape wheel's key with it in hand to pick how much a click cuts: one piece, a small cube, a half cube, a row across, a row up and down, or a whole layer an eighth thick. An outline shows what the click would change, amber to cut and cyan to fill.
+- The cut pieces stay in the tool, listed on its tooltip. 128 of one block come back as that block; a fill that is short takes one plain block from you, never a named one. In creative it costs nothing.
+- It does not cut machines, blocks that are not whole, worn plates, rock that needs a drill, ores, or what needs a diamond pickaxe. A pack changes that with `#void_reclaimer:plate_carver/refused`, and an addon can refuse any cut or fill (`CarveEvent`).
+- Two iron ingots, two andesite alloy and a little dust (row n1222k-carver-price).
+- Placeholder art: the tool's icon, made in code (`tools/art/plates/make_plates.py`).
+- Tests: `CarveBrushTest` (each brush falls a block into even parts; the pieces are saved), `PlateCarverGameTests` (cut and filled on all six sides, a thousand random clicks that lose and make no piece, what it refuses, what a fill costs, in flight and in creative).
+- 28 planted faults, all caught. The last one needed a new case: a cut past the world's border.
+- The review (saved data, rule 9) found these, fixed here: a relic prop could be cut and rebuilt whole; an addon that broke the block as it was cut could give its pieces twice; leaves and wet blocks gave pieces that were not plain; the wheel opened for a carver that was not the one in use.
+- Client look: the wheel, each brush shown as the pieces it takes out. The tool was not used by hand in the client: what it cuts is tested on the server.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-carver-price: what the Plate Carver costs. Default: two iron ingots, two andesite alloy, 8 silicate, 4 metallic and 2 volatile dust in the Fabricator, from Expansion.
+- n1222k-carver-hands: how it is used. Default: a click cuts, a sneaking click fills; the pieces stay in the tool and are no items of their own.
+- n1222k-carver-cuts: what it may cut. Default: any whole plain block, but not worn plates, rock for a drill, ores, or what needs a diamond pickaxe.
+
+## 2026-12-22: Wrecks, crates, items and animals cross the Atmospheric Portal with their ship (`portal-rest-aboard`)
+- The owner's answer to row n1221r-q-portal-rest-aboard: what is loose on deck goes through the portal with the ship, both ways, as a jump takes it (`earth/PortalRiders`): wrecks, crates, items, animals, carts and boats with what they hold and who rides them. An animal on a lead stays on it if it is tied to a fence of the ship's or its holder came too.
+- Each is there exactly once whatever crashes. A wreck whose owner is in the game goes by its owner's file, as a parked body does (`link/Crossings`), and its death marker follows. The rest are nobody's, so a list saved with the overworld keeps each one's crossing number, place and whole tag (`earth/PortalLoads`, `PortalLedger`), written to the disk in the tick of the crossing: an old copy in an old save is dropped as it loads, and one that never reached the disk is made again.
+- Stays behind, now counted in the chat line: a wreck whose owner is not in the game, an animal in a seat of the ship's, and what may not change dimension. The line says "things aboard" instead of "parked bodies or Helper Drones".
+- The portal's panes leave a loose thing to the ship it goes with, as they do a drone.
+- A crate that came by railgun is not brought again after a crash: its flight leaves both levels' lists, on the disk too, as the crate goes. The flight is saved as still on its way on purpose, so writing the levels alone would not do.
+- A row goes at the second save of both levels, as an outbox's; a thing the far side refuses is on the disk all the same and tried again.
+- A thing that ended on the far side is off the list at once, with no settling time: kept, a picked-up item would come back beside the one in the player's saved file. So one taken into a chest by a hopper is lost if a crash comes after a player's save and before the chest's.
+- A crate that goes leaves deep space's crate list at once and is on Earth's from its first tick.
+- Tests: `PortalLedgerTest`, `PortalRiderGameTests` (`looseThingsAboardCrossOnceWithAllTheyHold`, `aThingTheFarSideRefusesIsNotLost`, `aLeadTiedToTheShipsFenceHoldsThroughThePortal`, and who stays), and a crash pair in CI's aeronautics job, `looseThingsThroughThePortalOutliveACrash`.
+- Seen to fail: every fault on purpose was caught. One got through at first, as a boat takes up an animal beside it by itself; a chicken on the chest cart proves the ride now. The crash pair passes.
+- Not seen in a client: the crossing itself; no screen changed, only two chat lines.
+- Known issues: `portal-leaves-wrecks-items` fixed. `portal-crossing-crash-ship-back` now holds for these things too: after a crash the ship may be back in the level it left while they are on the far side.
+- Left: a crossing with loose things waits for the overworld's saved data to be written (a short pause); not measured.
+
+Decisions pending (for the owner):
+- (n1222k-q-portal-loads-file) **A new list in the save.** Default taken: `void_reclaimer_portal_loads.dat`, saved with the overworld, and one number in the data of each thing that crossed. An older version ignores both.
+- (n1222k-q-portal-animals-near) **Animals near a landed ship.** Default taken: the jump's rule, so an animal or item within 1 block of the ship's box goes along, a wild one on Earth too.
+- (n1222k-q-portal-wreck-owner-away) **A wreck whose owner is not in the game.** Default taken: it stays, and the crew is told, as for a parked body.
+- (n1222k-da-portal-stayed-words) the chat line for what stayed says "things aboard" and names all three reasons.
+
+## 2026-12-23: A cut plate weighs what is left of it (`shape-weight`)
+- A slope weighs half its plate, an outer corner a third, a floor panel a quarter: every shape of every grade, paint, Cover Frame, lamp, window and wired plate weighs its share (the owner's answer n1222k-shape-weight, "Weigh them by how much metal is left"). It still costs one plate and is as hard as one.
+- A Carved Block weighs an eighth of a Hull Plate for each half cube of it that has a piece: physics reads a block's state, which knows the half cubes and not the 128 pieces.
+- A crafted slab weighs half a plate, as before, and stairs a whole one until `wheel-slabs-stairs`.
+- A ship already built gets lighter when its world loads, if it has cut plates. Nothing in the save changes.
+- The numbers are made by datagen (`ModShapeWeightProvider`, `physics_block_properties/cut/`) from the shapes themselves, so a pack can still change one.
+- Tests: `PlateShapeTest.aShapeFillsWhatItShould`, `HullShapeGameTests` (every shape in every grade against a count of points inside it; frames and carved blocks; lamps, windows and wired plates).
+- 6 of 6 faults caught (the sixth in `PlateShapeTest`; one is for `aShipWithSomethingDockedStaysBehind` of `line-tests-agree`).
+- Not seen in a client: weights only.
+- Known issues: none.
+
+## 2026-12-23: the status tool's test no longer counts every merge 19 times (`status-test-quick`)
+- The full CI on `main` was stopped at its 40-minute limit in "Tool tests": `tools/test_stretch_status.py` runs the status tool 19 times, and each run counted all merges since the last full CI. After 43 merges in one landing that was over a minute each time.
+- `ci-due-one-read` made one count take about 5 seconds. Here only the test of the count's own line asks for it (`VR_CI_DUE_TOOL` names another program for the rest), so the test's length no longer grows with each merge.
+- Measured with both changes on a busy machine (load 20 to 38): 19 tests in 103 s.
+- Tests: `test_stretch_status.py` also asks that the line says "not counted" when the count can't run.
+- Seen to fail: `tools/fault.py`, 1 of 1 caught (the line says "counted" when the count never ran).
+- Not seen in a client: a tool's test.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-da-status-test: the test asks for the real count once and not 19 times. Decided alone (a test).
+
+## 2026-12-23: a locked room in three hand-drawn wrecks (`template-locked-room`)
+- The survey ship, the ore freighter and the lots ship each have a shut room behind their aft bulkhead (the owner's Build it on n1222z-idea-template-locked-room): a two-block Sealed Door, a Relic Locker with one roll of the crawlspace's cache, as the generated rooms have. Waking the wreck opens it, and nobody is held in.
+- Every wreck of the three has its room, and it is shut: the damage leaves the walls round it. The rest of the ship is damaged as before.
+- Each ship is three blocks longer (18, 24 and 28).
+- For packs: a template with a Sealed Door has a locked room of its own, and a locker or chest saved in a template with a loot table keeps it. Until now the design's loot went over it.
+- Known limit: one of these wrecks that was only half made when this version came in gets its other half from the new drawing, so its hull can have a step at the chunk's edge.
+- Tests: `LockedRoomGameTests.aDrawnLockedRoomIsShutInEveryWreck` (60 wrecks of each), `aDrawnLockedRoomHoldsItsOwnCache`, `aDrawnDoorWithNoRoomKeepsNoWall`.
+- Seen to fail: `tools/fault.py`, 4 of 4 caught.
+- Client look: the three ships placed whole, from four sides and above: longer by the room, shut, with the door aft. The room itself was not looked into from inside.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1222k-template-rooms: which drawn wrecks have a room, and what lies in it. Default: the three crewed ships, one each, with the cache the generated rooms have. Recommended: keep it.
+
+## 2026-12-23: stairs on the shape wheel (`wheel-slabs-stairs`)
+- The shape wheel of a plain hull plate, in every grade and paint, has a cell for stairs, beside the slab (the owner's answer n1222k-stairs-slabs: "Put slabs and stairs on the wheel too, and keep the items").
+- Picked, a plate goes in as its grade's own Stairs block, for one plate. It is the block the crafting table makes, so a flight joins at its corners, and a schematic counts it as stairs. The outline shows how it will join.
+- Broken, it gives one Stairs item, not a plate. The plate's tooltip says so.
+- A right-click on the wheel makes a placed plate stairs, turns placed stairs, or makes them a plate or any other shape again, for nothing, wear kept. That works on crafted stairs too. A wrench does not turn stairs, as before.
+- The slab was on the wheel already, as a shape: it takes a whole plate and gives the plate back. There is no second slab cell. The crafted slab, half a plate, keeps its item and its recipes, and the wheel does not reshape it.
+- Nothing can be gained: stairs cost one plate from the stonecutter and one and a half from the crafting table, no recipe takes them, and worn ones drop and mend as a plate does.
+- Stairs weigh what is left of the plate, as the other shapes do since `shape-weight`: three quarters, five eighths at an outer corner, seven at an inner one. They weighed a whole plate. Slabs weighed half already.
+- Wired plates, lamps, windows and Cover Frames have no stairs block, so their wheels have no such cell.
+- The wheel's cells are two pixels smaller, for nineteen to fit the smallest window. Nothing in an old save changes.
+- Tests: `PlateStairsWorthTest` (stairs cost a plate or more and no recipe takes them), `ShapeWheelScreenTest` (nineteen cells fit; only a plain plate has stairs), `PlateShapeTest` (the names a saved shape can have; how stairs lie), `HullShapeGameTests.stairsFromTheWheelAreThePlatesOwnStairs` (placed, joined, dropped, reshaped both ways in every grade; none for the others), `everyShapeWeighsWhatIsLeftAndBreaksAsItsPlate` (stairs too).
+- 7 of 7 faults caught.
+- Client look: the wheel at GUI scale 2 and 3 and a flight of stairs with a corner, on 2026-12-23. No cells overlap.
+- Not seen in a client: the outline of stairs before they are placed, and the new tooltip line.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- n1223a-stairs-drop: stairs placed from the wheel break into a Stairs item, as all stairs do, and the wheel makes placed stairs a plate again. The other way is stairs that give a plate back, but then crafted stairs would too.
+- n1223a-slab-cell: the wheel's slab stays the shape that takes and gives a whole plate. Placing the crafted slab instead would use up a plate and give back half.
+- n1223a-stairs-weight: stairs, crafted ones too, weigh the metal they have and not a whole plate.
+
+## 2026-12-23: The handbook's ships page tells how to shape a hull (`wiki-hulls`)
+- `docs/wiki/ships.md`: the plate shapes and their wheel, the Cover Frame, the Plate Carver with its stamp, and the details that are for looks only.
+- Docs only: no game code. The handbook's page is rebuilt once this is in `main`.
+- Known issues: none.
+
+## 2026-12-23: The handbook knows the new paints and the kept links (`wiki-late`)
+- `docs/wiki/ships.md`: a Hull Plate is painted in eight ways, and Helper Drones keep their links to a vessel's chests through a dock and after it leaves.
+- Docs only: no game code.
+- Known issues: none.
+
+## 2026-12-23: a wired plate shares its power evenly (`wired-plate-shares`)
+- A Wired Hull Plate or Wired Conduit gives each light, Relay or machine it touches an equal share of the power it has (the owner's Build it on n1222z-idea-wired-plate-shares). Until now the first was filled before the next got any, so with little power some lights stayed dark for minutes.
+- What one has no room for goes to the others. The plates it touches still come first and Hull Batteries last.
+- Tests: `WirePowerTest` (equal shares, the rate, leftovers, a trickle in turn), `HullGameTests.aWiredPlateGivesEachLampItTouchesAnEqualShare` (five lamps round one plate).
+- Seen to fail: `tools/fault.py`, 5 of 5 caught (3 by unit tests, 2 by GameTests).
+- Not seen in a client: only numbers change, and the test reads the lamps lit.
+- Known issues: none.
+
+Decisions pending (for the owner):
+- None.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

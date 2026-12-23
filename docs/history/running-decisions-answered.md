@@ -2,6 +2,48 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-23: 39 answers
+
+- `n1222a-da-lifter-elbows` An empty Lifter's elbows stand up beside the helmet: **Keep** Kept as built.
+- `n1222a-da-glue-energy` Super Glue in the Fabricator takes 2 energy and 40 ticks: **Keep** Kept as built.
+- `n1222k-da-mods-tests-alone` The mods' tests run with nothing beside them: **Keep** Kept as built.
+- `n1222k-da-portal-stayed-words` The chat line for what stayed behind says things aboard: **Keep** Kept as built.
+- `n1222k-da-debug-lifter-place` debug lifter names one place for a move that was cut off: **Keep** Kept as built.
+- `n1222k-da-debug-sort-name` The sorting readout keeps its name, fabricator sort: **Keep** Kept as built.
+- `n1222k-da-look-leftovers` A look in the test client first takes away old parked bodies: **Keep** Kept as built.
+- `n1222a-q-colossus` Does the Colossus leave the game?: **Keep: the Colossus stays as it is** Kept as built.
+- `n1222k-idea-clamp-says-links` The clamp readout shows what the station remembers: **Later** Left for later.
+- `n1222k-idea-lifted-half-joins-again` A half chest set down beside its other half joins it again: **Later** Left for later.
+- `n1222k-idea-guard-test-split` Split the guard's slowest test in four: **Build it** Built (guard-test-split, 2026-12-23).
+- `n1222k-q-portal-loads-file` A new list in the save for what crossed the portal: **Keep: the list** Kept as built.
+- `n1222k-q-portal-animals-near` Animals close to a ship that goes through the portal: **Keep: within one block** Kept as built.
+- `n1222k-q-portal-wreck-owner-away` A wreck aboard whose owner is not in the game: **Keep: it stays** Kept as built.
+- `n1222k-q-jump-cc-options` How a computer allows such a jump: **Keep: the two words** Kept as built.
+- `n1222k-q-jump-break-when` When a forced jump breaks the joint: **Keep: as the ship jumps** Kept as built.
+- `n1222k-q-jump-own-station` A station that jumps by its own drive: **Keep: ask for it too** Kept as built.
+- `n1222k-q-jump-ask-ticks` How long the second choice for a jump counts: **Keep: 10 seconds** Kept as built.
+- `n1222k-template-rooms` Which hand-drawn wrecks have a locked room: **Keep: these three** Kept as built.
+- `n1222k-first-ship-copy-price` What another First Ship schematic costs: **Keep: as an Empty Schematic** Kept as built.
+- `n1222k-rd-shading` Plates and rock still use Retro Diffusion's shading: **Draw the plates in code too; Draw the rock in code too; Draw the promoted icons in code too** Built (code-art-plates, code-art-rock, code-art-old-icons, 2026-12-23). The note: "If they look better keep".
+- `n1222k-code-art-icons` The placeholder icons are drawn in code now: **Keep: all of them** Kept as built.
+- `n1222k-code-art-faces` Every placeholder block face is drawn in code now: **Keep: all of them** Kept as built.
+- `n1222k-old-schematic` An old First Ship schematic prints the new ship: **Keep: it prints the new ship** Kept as built.
+- `n1222k-hull-paints` Three hull paints from the looks you liked: **Keep: these three** Kept as built.
+- `n1222k-details` What the hull details cost: **Keep: cheap, for looks** Kept as built.
+- `n1222k-carver-names` New names: Carved Block, trim strips and vents: **Keep: these names** Kept as built.
+- `n1222k-carver-stamp` How the stamp works: **Several patterns to pick from** Built (carver-patterns, 2026-12-23).
+- `n1222k-carver-cuts` What the Plate Carver may cut: **Keep: plain blocks** Kept as built.
+- `n1222k-carver-hands` How the Plate Carver is used: **Keep: pieces stay in the tool** Kept as built.
+- `n1222k-carver-price` What the Plate Carver costs: **Keep: this price** Kept as built.
+- `n1222k-cover-cc` What a computer can ask a Cover Frame: **Keep: read only** Kept as built.
+- `n1222k-cover-lamps` A lamp as a cover: **Keep: only what always glows** Kept as built.
+- `n1222k-cover-price` What a Cover Frame costs: **Keep: about a plate each** Kept as built.
+- `n1222k-lamp-window-shapes` Lamps and windows come in the sloped shapes only: **Keep: the six slopes** Kept as built.
+- `n1222k-stairs-slabs` Hull slabs and stairs stay as items: **Put slabs and stairs on the wheel too, and keep the items** Built (wheel-slabs-stairs, 2026-12-23).
+- `n1222k-wheel-key` The key that opens the shape wheel: **Keep: the Module Wheel's key** Kept as built.
+- `n1222k-more-shapes` Four shapes beyond the picture you saw: **Keep: all four** Kept as built.
+- `n1222k-shape-weight` What a shaped plate and a carved block weigh: **Weigh them by how much metal is left** Built (shape-weight, 2026-12-23).
+
 ## Moved 2026-12-22: 174 answers
 
 - `n1222z-q-locked-room-art` The Sealed Door's textures: **With the next batch (recommended)** Taken as answered.

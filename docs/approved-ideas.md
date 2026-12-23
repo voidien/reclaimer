@@ -235,22 +235,22 @@ The debug and development-speed tools among these that are not built yet, ranked
 
 ### Moved from "Ideas for the owner" on 2026-12-22
 
-- (n1221j-idea-bay-let-go-button) **A "Let go" button on the Repair Bay's screen**, so a vessel with no Helm can leave without a frame block being broken. (section: ships)
+- ~~(n1221j-idea-bay-let-go-button) **A "Let go" button on the Repair Bay's screen**, so a vessel with no Helm can leave without a frame block being broken. (section: ships)~~ **Built (2026-12-22, `bay-let-go`).**
   - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221j-idea-bay-let-go-button`): Idea: A "Let go" button on the Repair Bay's screen: **Build it** Being built in the stretch of 2026-12-22.
-- (n1221i-idea-dust-bucket) **A Dust Bucket** (from dust-pour): today only an open Create pipe end pours a pool of dust and takes one back; a bucket that picks up a pool and pours it elsewhere, its kind kept on the bucket (`void_reclaimer:dust_kind`), would let a player move dust by hand as with every other fluid.
+- ~~(n1221i-idea-dust-bucket) **A Dust Bucket** (from dust-pour): today only an open Create pipe end pours a pool of dust and takes one back; a bucket that picks up a pool and pours it elsewhere, its kind kept on the bucket (`void_reclaimer:dust_kind`), would let a player move dust by hand as with every other fluid.~~ **Built (2026-12-22, `dust-bucket`).**
   - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221i-idea-dust-bucket`): Idea: a Dust Bucket: **Build it** Being built in the stretch of 2026-12-22.
-- (n1221j-idea-guard-lighter) **Let the guard pass commands that only name a heavy job** (a syntax check, a fault list check and saving a script were each stopped because the text names a test run or a client start; loosening a refusal is the owner's, rule 11). (section: tooling)
+- ~~(n1221j-idea-guard-lighter) **Let the guard pass commands that only name a heavy job** (a syntax check, a fault list check and saving a script were each stopped because the text names a test run or a client start; loosening a refusal is the owner's, rule 11). (section: tooling)~~ **Built (2026-12-22, `guard-lighter`).**
   - *Moved 2026-12-22 from "Ideas for the owner":* the owner's answer on the Running page (`n1221j-idea-guard-lighter`): Idea: let the guard pass commands that only name a heavy job: **Build it** Being built in the stretch of 2026-12-22.
 
 ### From the Running page's answers of 2026-12-22
 
-- (n1222z-idea-pack-clearance-tool) **A tool that says where a pack or part touches the body.** As it is: the check that a pack stays clear of the helmet and heels was written by hand twice. (section: art)
-- (n1222z-idea-wired-plate-shares) **A wired plate shares its power between lights.** As it is: a Wired Hull Plate fills one light before it serves the next, so a new ship's lights come on one after another, and some stay dark for half a minute. (section: ships)
-- (n1222z-idea-debug-sort) **A debug command that says where an item would go.** As it is: to see why storage put something in a chest, you have to try it. (section: machines)
-- (n1222z-idea-look-leftovers) **The test client clears old bodies first.** As it is: the test world keeps wrecks and parked bodies of earlier looks. One stood where a look needed clear floor and took its clicks. (section: tooling)
-- (n1222z-idea-template-locked-room) **Locked rooms in hand-drawn wrecks.** As it is: the wreck's wake opens every Sealed Door that stands in the wreck, wherever it is. Only the generated wrecks get a locked room now. (section: relics)
-- (n1222z-idea-debug-lifter) **A readout of what a Lifter carries.** As it is: what a Lifter pack holds can only be read from the saved file. (section: tooling)
-- (n1222z-idea-links-survive-dock) **Drones and Runners keep their links through a dock.** As it is: a ship that docks and undocks is a new ship to a Helper Drone that was away, so the drone's links say the ship is gone and must be made again. After a trip through the Atmospheric Portal they now find it. (section: control)
+- ~~(n1222z-idea-pack-clearance-tool) **A tool that says where a pack or part touches the body.** As it is: the check that a pack stays clear of the helmet and heels was written by hand twice. (section: art)~~ **Built (2026-12-23, `pack-clearance`).**
+- ~~(n1222z-idea-wired-plate-shares) **A wired plate shares its power between lights.** As it is: a Wired Hull Plate fills one light before it serves the next, so a new ship's lights come on one after another, and some stay dark for half a minute. (section: ships)~~ **Built (2026-12-23, `wired-plate-shares`).**
+- ~~(n1222z-idea-debug-sort) **A debug command that says where an item would go.** As it is: to see why storage put something in a chest, you have to try it. (section: machines)~~ **Built (2026-12-22, `fabricator-sort`).**
+- ~~(n1222z-idea-look-leftovers) **The test client clears old bodies first.** As it is: the test world keeps wrecks and parked bodies of earlier looks. One stood where a look needed clear floor and took its clicks. (section: tooling)~~ **Built (2026-12-23, `look-leftovers`).**
+- ~~(n1222z-idea-template-locked-room) **Locked rooms in hand-drawn wrecks.** As it is: the wreck's wake opens every Sealed Door that stands in the wreck, wherever it is. Only the generated wrecks get a locked room now. (section: relics)~~ **Built (2026-12-23, `template-locked-room`).**
+- ~~(n1222z-idea-debug-lifter) **A readout of what a Lifter carries.** As it is: what a Lifter pack holds can only be read from the saved file. (section: tooling)~~ **Built (2026-12-23, `debug-lifter`).**
+- ~~(n1222z-idea-links-survive-dock) **Drones and Runners keep their links through a dock.** As it is: a ship that docks and undocks is a new ship to a Helper Drone that was away, so the drone's links say the ship is gone and must be made again. After a trip through the Atmospheric Portal they now find it. (section: control)~~ **Built (2026-12-23, `links-through-dock`).**
 
 ## Waiting on the owner
 

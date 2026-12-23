@@ -2,7 +2,7 @@
 
 The current state of Void Reclaimer, and nothing else (the owner, 2026-11-28): what comes next, what waits on the owner, the owner's pages and the last full CI. Read `CLAUDE.md` first: it holds the project rules, the owner's standing rules and an index of `docs/design/`. What is finished is in `PROGRESS.md` (read only the part you need; `CLAUDE.md`, "New session?"); a PR's note and the fold put it there, never this file.
 
-Last updated 2026-12-22.
+Last updated 2026-12-23.
 
 ## Where things stand (2026-12-03): read this first
 **Next.** The build order is built through its last step (`docs/design/plans.md`, "Build order"; what was built, step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
@@ -14,7 +14,8 @@ Last updated 2026-12-22.
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - The owner's perf asks of 2026-12-01 and 12-02 are built; left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
-- **New bodies (the owner, 12-21/22):** the Drone a nested gyroscope, a Diver of about 1.2 blocks, the Mech an armoured knight of 1.8; Ship, Shuttle and Titan go, the Colossus stays. GO given 12-22. Built in two stacks: the owner's own job merges the first (43 branches); the second has the owner's yes (12-22), once its crash tests pass. **START HERE: `~/Projects/reclaimer-audit/solo-1222b/STATE.md`.**
+- **New bodies (the owner, 12-21/22):** a gyroscope Drone, a Diver (1.2 blocks), a knight Mech (1.8); Ship, Shuttle and Titan gone, the Colossus stays (`n1222a-q-colossus` open). In main.
+- **Hulls (the owner, 12-22):** 17 shapes from one wheel, Cover Frames, the Plate Carver, trim, vents, pipes, housings, a new First Ship. In main. **The look is settled: andesite and brass, all art drawn by code, no Retro Diffusion** (`docs/design/art.md`).
 - **New models (12-22):** made with the model kit (`tools/art/models`), "all the good ones in"; the owner ticks any to take out or change: https://claude.ai/artifact/PmRz9nULfmnyZFqjwAK5j1.
 - **Exploration (12-19):** `docs/design/world-and-dust.md`, "Exploration: discoveries", built through item 11 (12-20); item 12 (signals, ruins) waits on the owner reading the drafts (`n1219d-q-discovery-log-text`).
 - **Logistics (the owner, 12-21: more automation, an endgame with no hand-grinding):** dust is a Create fluid (one fluid, its kind a component); drones ferry fluid; Station Cores keep their drones' chunks loaded (miners too); our fluids pour into the world (blocks, touch effects, gases shimmer, dust pools keep their kind). Its rows were answered 12-22 (any field flows, a Dust Bucket).
