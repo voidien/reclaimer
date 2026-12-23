@@ -5,3 +5,4 @@
 
 ## Decisions pending (for the owner)
 - (n1223e-da-helm-no-push) The six lines read "No thruster pushes this vessel forward / back / right / left / up / down", in yellow, once as the key goes down.
+- Client look: seen, 2026-12-23 (play run 4). At the scene ship's Helm, S showed "No thruster pushes this vessel back" in yellow over the hotbar.
