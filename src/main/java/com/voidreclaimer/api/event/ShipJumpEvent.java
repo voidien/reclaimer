@@ -13,7 +13,8 @@ import net.neoforged.bus.api.ICancellableEvent;
  * A vessel's jump (the jump drive, {@code ship/jump}): about to start spooling for one ({@link Pre}), spooling ({@link Spooling}), stopped
  * with no jump ({@link Stopped}), or just jumped ({@link Post}), on the
  * game bus and the server side. A vessel jumps with its Jump Drives' pooled charge to a place its pilot knows, turned and moving as it
- * was, and everything aboard and floating loose inside its hull's box goes with it.
+ * was, and everything aboard and floating loose inside its hull's box goes with it. What a swivel bearing, a rope, a spring or a docking
+ * connector joins to it jumps with it, the whole chain; one jump, so one event of each kind, and it names the vessel whose drives pay.
  */
 public abstract class ShipJumpEvent extends Event {
     private final ServerLevel level;
@@ -152,7 +153,7 @@ public abstract class ShipJumpEvent extends Event {
         }
     }
 
-    /** The vessel has just jumped: it is at {@link #getTo()}, the drives have paid {@link #getCost()}, its riders have come along. */
+    /** The vessel has just jumped: it is at {@link #getTo()}, the drives have paid {@link #getCost()}, its riders and the hulls joined to it have come along. */
     public static final class Post extends ShipJumpEvent {
         private final Vec3 to;
         private final String place;
@@ -177,12 +178,12 @@ public abstract class ShipJumpEvent extends Event {
             return to;
         }
 
-        /** FE the drives aboard paid. */
+        /** FE the drives aboard the vessel paid, by its own mass: the hulls joined to it cost nothing more. */
         public long getCost() {
             return cost;
         }
 
-        /** How many loose things inside the hull's box were moved with the vessel (what Sable carries itself is not counted). */
+        /** How many loose things inside the vessel's box, or that of a hull joined to it, were moved with them (what Sable carries itself is not counted). */
         public int getRiders() {
             return riders;
         }

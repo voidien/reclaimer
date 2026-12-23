@@ -4,6 +4,7 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -54,13 +55,23 @@ public final class JumpClear {
     @Nullable
     public static Vec3 find(ServerLevel level, ServerSubLevel ship, AABB box, Vec3 middle, Vec3 target, double margin, double reach,
                             Predicate<Vec3> allowed, List<AABB> taken) {
+        return find(level, List.of(ship), box, middle, target, margin, reach, allowed, taken);
+    }
+
+    /**
+     * As {@link #find(ServerLevel, ServerSubLevel, AABB, Vec3, Vec3, double, double, Predicate, List)} for hulls that arrive together
+     * ({@link JoinedHulls}): {@code box} is the one round them all, and none of {@code hulls} stands in its own way.
+     */
+    @Nullable
+    public static Vec3 find(ServerLevel level, Collection<ServerSubLevel> hulls, AABB box, Vec3 middle, Vec3 target, double margin, double reach,
+                            Predicate<Vec3> allowed, List<AABB> taken) {
         double size = Math.max(box.getXsize(), Math.max(box.getYsize(), box.getZsize())) + 2.0 * margin;
         for (Vec3 spot : candidates(target, size, reach)) {
             if (!allowed.test(spot)) {
                 continue;
             }
             AABB moved = box.move(spot.subtract(middle)).inflate(margin);
-            if (taken.stream().noneMatch(moved::intersects) && clear(level, ship, moved)) {
+            if (taken.stream().noneMatch(moved::intersects) && clear(level, hulls, moved)) {
                 return spot;
             }
         }
@@ -68,10 +79,31 @@ public final class JumpClear {
     }
 
     /**
+     * How many chunks each way round where {@code middle} arrives must be loaded for {@code box} (in the world now, round {@code middle})
+     * and {@code margin} round it to lie in loaded chunks there, with one to spare so what lands ticks; at least {@code least}, at most
+     * {@code most}. Pure.
+     */
+    public static int chunksRound(AABB box, Vec3 middle, double margin, int least, int most) {
+        return Math.max(least, Math.min(most, chunksNeeded(box, middle, margin)));
+    }
+
+    /** As {@link #chunksRound} with no least and no most: a vessel that needs more than a jump holds would land where nothing ticks. Pure. */
+    static int chunksNeeded(AABB box, Vec3 middle, double margin) {
+        double x = Math.max(middle.x - box.minX, box.maxX - middle.x);
+        double z = Math.max(middle.z - box.minZ, box.maxZ - middle.z);
+        return (int) Math.ceil((Math.max(x, z) + margin) / 16.0) + 1;
+    }
+
+    /**
      * Whether {@code box} lies in chunks loaded now (not only asked for: a chunk is never loaded here, so the server thread never waits),
      * inside the world's height, and touches no block and no vessel but {@code self}.
      */
     public static boolean clear(ServerLevel level, ServerSubLevel self, AABB box) {
+        return clear(level, List.of(self), box);
+    }
+
+    /** As {@link #clear(ServerLevel, ServerSubLevel, AABB)}, touching no vessel but {@code selves}, which may be none. */
+    public static boolean clear(ServerLevel level, Collection<ServerSubLevel> selves, AABB box) {
         int minX = (int) Math.floor(box.minX);
         int minY = (int) Math.floor(box.minY);
         int minZ = (int) Math.floor(box.minZ);
@@ -82,7 +114,7 @@ public final class JumpClear {
             return false;
         }
         for (ServerSubLevel other : SubLevelContainer.getContainer(level).getAllSubLevels()) {
-            if (other != self && !other.isRemoved() && touches(other.boundingBox(), box)) {
+            if (!selves.contains(other) && !other.isRemoved() && touches(other.boundingBox(), box)) {
                 return false;
             }
         }
