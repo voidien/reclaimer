@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.VoidReclaimer;
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -18,9 +19,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.VarInt;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -90,7 +93,8 @@ public final class Carving {
                 pieces.duplicate().get(read);
                 return new Carving(thin, materials, read);
             })).validate(Carving::check);
-    public static final StreamCodec<ByteBuf, Carving> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
+    /** Far smaller than what is saved, for a carver sends several at once: a block state goes as its number, only one that is gone as its whole tag. */
+    public static final StreamCodec<ByteBuf, Carving> STREAM_CODEC = StreamCodec.of(Carving::write, Carving::read);
 
     private final Direction.Axis thin;
     private final List<Material> materials;
@@ -105,9 +109,42 @@ public final class Carving {
         this.pieces = pieces;
     }
 
+    private static void write(ByteBuf to, Carving carving) {
+        to.writeBoolean(carving.thin == Direction.Axis.Y);
+        VarInt.write(to, carving.materials.size());
+        for (Material each : carving.materials) {
+            VarInt.write(to, each.state() == null ? 0 : Block.getId(each.state()) + 1);
+            if (each.state() == null) {
+                ByteBufCodecs.COMPOUND_TAG.encode(to, each.saved());
+            }
+        }
+        to.writeBytes(carving.pieces);
+    }
+
+    private static Carving read(ByteBuf from) {
+        Direction.Axis thin = from.readBoolean() ? Direction.Axis.Y : Direction.Axis.Z;
+        int count = VarInt.read(from);
+        if (count > PIECES) {
+            // Before any is read: each is one byte to send and a tag to keep.
+            throw new DecoderException("a carving of " + count + " blocks");
+        }
+        List<Material> materials = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            int id = VarInt.read(from);
+            // Through what a saved one goes through: air and a block that looks like others are none.
+            materials.add(id == 0 ? Material.read(ByteBufCodecs.COMPOUND_TAG.decode(from)) : Material.read(Material.of(Block.stateById(id - 1)).saved()));
+        }
+        byte[] pieces = new byte[PIECES];
+        from.readBytes(pieces);
+        return check(new Carving(thin, materials, pieces)).getOrThrow(DecoderException::new);
+    }
+
     private static DataResult<Carving> check(Carving read) {
         if (read.thin == Direction.Axis.X || read.pieces.length != PIECES) {
             return DataResult.error(() -> "a carving of " + read.pieces.length + " pieces, thin along " + read.thin);
+        }
+        if (read.materials.size() > PIECES) {
+            return DataResult.error(() -> "a carving of " + read.materials.size() + " blocks");
         }
         for (byte piece : read.pieces) {
             if ((piece & 0xFF) > read.materials.size()) {
