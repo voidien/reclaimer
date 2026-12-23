@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
-| Blocks | 211 | 139 | 0 | 2 | 24 | 0 | 46 |
+| Blocks | 213 | 141 | 0 | 2 | 24 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (211)
+### Blocks (213)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -352,6 +352,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_frame_end | `block/hull_frame_end.png` | 16x16 | yes | placeholder | the end of the same steel I-beam: an I profile on dark steel |  |
 | brass_trim_strip_face | `block/brass_trim_strip.png` | 16x16 | yes | placeholder | thin brass strips along the four edges and through the middle, a rivet every eight pixels | Made in code: tools/art/plates/make_plates.py. Each strip of the block shows its own two rows or columns. |
 | copper_trim_strip_face | `block/copper_trim_strip.png` | 16x16 | yes | placeholder | the same strips in copper | Made in code: tools/art/plates/make_plates.py. |
+| engine_housing | `block/engine_housing.png` | 16x16 | no | placeholder | the side of an engine cowling: a heat-stained copper lip at the top, a dark gap, upright cooling ribs, a brass band and a foot | Made in code: tools/art/plates/make_plates.py. The exhaust end is up. |
+| engine_housing_end | `block/engine_housing_end.png` | 16x16 | no | placeholder | the end of the same cowling: dark plate with a grid of round heads | Made in code: tools/art/plates/make_plates.py. |
 | hull_truss | `block/hull_truss.png` | 16x16 | yes | placeholder | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |
 | gravity_generator_face | `block/gravity_generator_face.png` | 16x16 | no | placeholder | the emitter face of a gravity generator: a dark steel ring around a deep violet lens, unlit, four brass clamps at the edges |  |
 | gravity_generator_face_lit | `block/gravity_generator_face_lit.png` | 16x16 | no | placeholder | the same emitter face running: the violet lens glowing bright with a soft pale-violet ring around it |  |

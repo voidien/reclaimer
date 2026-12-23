@@ -99,36 +99,38 @@ final class ShapedPlateModel implements IDynamicBakedModel {
     /** One quad of a side, its texture laid as the same spot of a whole block's has it. */
     static BakedQuad quad(PlateShape.Side side, int[] corners, TextureAtlasSprite sprite, int tint) {
         Direction face = side.paintedAs();
-        int[] vertices = new int[4 * STRIDE];
-        boolean flat = Math.abs(side.nx()) > 0.999f || Math.abs(side.ny()) > 0.999f || Math.abs(side.nz()) > 0.999f;
-        int light = flat ? 0xFF : Math.round(255 * shade(side.nx(), side.ny(), side.nz()));
-        int normal = (Math.round(side.nx() * 127) & 0xFF) | (Math.round(side.ny() * 127) & 0xFF) << 8 | (Math.round(side.nz() * 127) & 0xFF) << 16;
+        float[] at = new float[12];
         float[] u = new float[4];
         float[] v = new float[4];
-        float midU = 0;
-        float midV = 0;
         for (int i = 0; i < 4; i++) {
-            float x = side.corners()[3 * corners[i]];
-            float y = side.corners()[3 * corners[i] + 1];
-            float z = side.corners()[3 * corners[i] + 2];
-            int at = i * STRIDE;
-            vertices[at] = Float.floatToRawIntBits(x);
-            vertices[at + 1] = Float.floatToRawIntBits(y);
-            vertices[at + 2] = Float.floatToRawIntBits(z);
-            vertices[at + net.neoforged.neoforge.client.model.IQuadTransformer.COLOR] = 0xFF000000 | light << 16 | light << 8 | light;
-            vertices[at + net.neoforged.neoforge.client.model.IQuadTransformer.NORMAL] = normal;
+            System.arraycopy(side.corners(), 3 * corners[i], at, 3 * i, 3);
             // The first place on a sheet is a whole block's own texture, a quarter of the sheet across and down.
-            u[i] = PlateSheet.across(0, face, x, z) * PlateSheet.BLOCKS;
-            v[i] = PlateSheet.down(0, face, y, z) * PlateSheet.BLOCKS;
-            midU += u[i] / 4;
-            midV += v[i] / 4;
+            u[i] = PlateSheet.across(0, face, at[3 * i], at[3 * i + 2]) * PlateSheet.BLOCKS;
+            v[i] = PlateSheet.down(0, face, at[3 * i + 1], at[3 * i + 2]) * PlateSheet.BLOCKS;
         }
+        return quad(at, u, v, side.nx(), side.ny(), side.nz(), sprite, tint);
+    }
+
+    /** A quad from its four corners (x, y, z each, in blocks), where each is on the texture (0 to 1), and the way it faces. */
+    static BakedQuad quad(float[] corners, float[] u, float[] v, float nx, float ny, float nz, TextureAtlasSprite sprite, int tint) {
+        int[] vertices = new int[4 * STRIDE];
+        boolean flat = Math.abs(nx) > 0.999f || Math.abs(ny) > 0.999f || Math.abs(nz) > 0.999f;
+        int light = flat ? 0xFF : Math.round(255 * shade(nx, ny, nz));
+        int normal = (Math.round(nx * 127) & 0xFF) | (Math.round(ny * 127) & 0xFF) << 8 | (Math.round(nz * 127) & 0xFF) << 16;
+        float midU = (u[0] + u[1] + u[2] + u[3]) / 4;
+        float midV = (v[0] + v[1] + v[2] + v[3]) / 4;
         float shrink = sprite.uvShrinkRatio();
         for (int i = 0; i < 4; i++) {
-            vertices[i * STRIDE + net.neoforged.neoforge.client.model.IQuadTransformer.UV0] = Float.floatToRawIntBits(sprite.getU(Mth.lerp(shrink, u[i], midU)));
-            vertices[i * STRIDE + net.neoforged.neoforge.client.model.IQuadTransformer.UV0 + 1] = Float.floatToRawIntBits(sprite.getV(Mth.lerp(shrink, v[i], midV)));
+            int at = i * STRIDE;
+            for (int axis = 0; axis < 3; axis++) {
+                vertices[at + axis] = Float.floatToRawIntBits(corners[3 * i + axis]);
+            }
+            vertices[at + net.neoforged.neoforge.client.model.IQuadTransformer.COLOR] = 0xFF000000 | light << 16 | light << 8 | light;
+            vertices[at + net.neoforged.neoforge.client.model.IQuadTransformer.NORMAL] = normal;
+            vertices[at + net.neoforged.neoforge.client.model.IQuadTransformer.UV0] = Float.floatToRawIntBits(sprite.getU(Mth.lerp(shrink, u[i], midU)));
+            vertices[at + net.neoforged.neoforge.client.model.IQuadTransformer.UV0 + 1] = Float.floatToRawIntBits(sprite.getV(Mth.lerp(shrink, v[i], midV)));
         }
-        return new BakedQuad(vertices, tint, face, sprite, flat);
+        return new BakedQuad(vertices, tint, new PlateShape.Side(corners, nx, ny, nz, null).paintedAs(), sprite, flat);
     }
 
     /** How light a slanting side is: between what the game gives the sides, the top and the foot, by how far it faces each. */

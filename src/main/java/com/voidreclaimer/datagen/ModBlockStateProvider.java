@@ -468,6 +468,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 modLoc("block/hull_truss"));
         trim(ModBlocks.BRASS_TRIM_STRIP.get(), "brass_trim_strip");
         trim(ModBlocks.COPPER_TRIM_STRIP.get(), "copper_trim_strip");
+        // An Engine Housing: the client cuts it to what it touches (HousingModel); the whole block stands in, and is what the item shows.
+        simpleBlockWithItem(ModBlocks.ENGINE_HOUSING.get(), models().cubeColumn("engine_housing", modLoc("block/engine_housing"), modLoc("block/engine_housing_end")));
         // Doors and hatches, cut out for the window.
         doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");
         itemModels().basicItem(ModItems.HULL_DOOR.get());

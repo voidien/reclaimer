@@ -5,9 +5,12 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.hull.EngineHousingBlock;
+import com.voidreclaimer.hull.HousingShape;
 import com.voidreclaimer.hull.OnFace;
 import com.voidreclaimer.hull.TrimBlock;
 import com.voidreclaimer.hull.TrimLine;
+import com.voidreclaimer.hull.Turns;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -21,9 +24,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -109,6 +116,78 @@ public class HullDetailGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /**
+     * Housings put round a thruster by clicking its sides, and then theirs, take its front and make one ring, eight-sided, for one each. One that
+     * loses what it touched is cut again; a wrench turns it; and turned with a ship each keeps the shape it had.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void housingsMakeARingRoundAThruster(GameTestHelper helper) {
+        BlockPos middle = new BlockPos(1_783_000, 80, 0);
+        TestAreas.inLoadedArea(helper, middle, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, middle.getX() + 0.5, middle.getY() + 0.5, middle.getZ() - 3.5);
+            Block housing = ModBlocks.ENGINE_HOUSING.get();
+            try {
+                for (Direction front : Direction.values()) {
+                    clear(level, middle);
+                    level.setBlock(middle, ModBlocks.ION_THRUSTER.get().defaultBlockState().setValue(EngineHousingBlock.FACING, front), 3);
+                    player.getInventory().clearContent();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(housing, 9));
+                    for (int i = 0; i < 4; i++) {
+                        Direction side = OnFace.world(front, HousingShape.SIDES.get(i));
+                        click(player, middle, side, 0.5, 0.5);
+                        click(player, middle.relative(side), OnFace.world(front, HousingShape.SIDES.get((i + 1) % 4)), 0.5, 0.5);
+                    }
+                    helper.assertTrue(held(player, housing) == 1, "a ring of eight cost " + (9 - held(player, housing)));
+                    for (int i = 0; i < 4; i++) {
+                        Direction side = OnFace.world(front, HousingShape.SIDES.get(i));
+                        Direction next = OnFace.world(front, HousingShape.SIDES.get((i + 1) % 4));
+                        BlockState beside = level.getBlockState(middle.relative(side));
+                        BlockState corner = level.getBlockState(middle.relative(side).relative(next));
+                        helper.assertTrue(beside.is(housing) && beside.getValue(EngineHousingBlock.FACING) == front && HousingShape.outline(EngineHousingBlock.sides(beside)).size() == 4
+                                && corner.is(housing) && corner.getValue(EngineHousingBlock.FACING) == front && HousingShape.outline(EngineHousingBlock.sides(corner)).size() == 3,
+                                "round a thruster facing " + front + ": " + beside + " and " + corner);
+                        // The corner is cut on its outside: its middle is solid nearer the thruster only.
+                        Vec3 out = Vec3.atLowerCornerOf(side.getNormal()).add(Vec3.atLowerCornerOf(next.getNormal())).scale(0.2);
+                        var shape = corner.getShape(level, middle.relative(side).relative(next));
+                        helper.assertTrue(inside(shape, new Vec3(0.5, 0.5, 0.5).subtract(out)) && !inside(shape, new Vec3(0.5, 0.5, 0.5).add(out)), "the corner toward " + side + " and " + next
+                                + " is cut on the wrong side");
+                    }
+                    Direction side = OnFace.world(front, Direction.NORTH);
+                    BlockPos end = middle.relative(side).relative(OnFace.world(front, Direction.EAST));
+                    level.setBlock(end.relative(side), Blocks.STONE.defaultBlockState(), 3);
+                    helper.assertTrue(HousingShape.outline(EngineHousingBlock.sides(level.getBlockState(end))).size() == 4, "a housing with a block against it stays cut away from it");
+                    level.setBlock(end.relative(side), Blocks.AIR.defaultBlockState(), 3);
+                    helper.assertTrue(HousingShape.outline(EngineHousingBlock.sides(level.getBlockState(end))).size() == 3, "a housing with nothing against it is not cut");
+                    player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+                    BlockState before = level.getBlockState(end);
+                    click(player, end, side, 0.5, 0.5);
+                    BlockState turned = level.getBlockState(end);
+                    helper.assertTrue(turned.is(housing) && turned.getValue(EngineHousingBlock.FACING).getAxis() != front.getAxis() && before != turned, "a wrench made of it " + turned);
+                }
+            } finally {
+                clear(level, middle);
+            }
+            for (BlockState state : housing.getStateDefinition().getPossibleStates()) {
+                for (Rotation turn : Rotation.values()) {
+                    helper.assertTrue(!Shapes.joinIsNotEmpty(Turns.turn(state.getShape(level, middle), turn), state.rotate(turn).getShape(level, middle), BooleanOp.NOT_SAME),
+                            state + " turned " + turn + " is " + state.rotate(turn));
+                }
+                helper.assertTrue(state.mirror(Mirror.LEFT_RIGHT).mirror(Mirror.LEFT_RIGHT) == state && state.mirror(Mirror.LEFT_RIGHT).mirror(Mirror.FRONT_BACK) == state.rotate(Rotation.CLOCKWISE_180),
+                        state + " mirrored is " + state.mirror(Mirror.LEFT_RIGHT));
+            }
+            helper.succeed();
+        });
+    }
+
+    private static boolean inside(net.minecraft.world.phys.shapes.VoxelShape shape, Vec3 at) {
+        return shape.toAabbs().stream().anyMatch(box -> box.contains(at));
+    }
+
+    private static void clear(ServerLevel level, BlockPos middle) {
+        BlockPos.betweenClosed(middle.offset(-2, -2, -2), middle.offset(2, 2, 2)).forEach(at -> level.setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16));
     }
 
     /** What is in hand used on the strips at {@code at} themselves. */

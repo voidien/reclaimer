@@ -477,6 +477,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_TRUSS.get(), "Hull Truss");
         add(ModItems.BRASS_TRIM_STRIP.get(), "Brass Trim Strip");
         add(ModItems.COPPER_TRIM_STRIP.get(), "Copper Trim Strip");
+        add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_DOOR.get(), "Hull Door");
         add(ModItems.HULL_HATCH.get(), "Hull Hatch");
         add(ModItems.SLIDING_HATCH.get(), "Sliding Hatch");
@@ -3605,6 +3606,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off. One cable lights a row. Four to a batch; three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.brass_trim_strip", "Twelve brass strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.copper_trim_strip", "Twelve copper strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
+        add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.storage_link_cable", "A cable that carries a Fabricator's storage link to more chests. Four to a batch.");
         add("replicator.void_reclaimer.description.storage_label", "A plate on a container: a Fabricator's storage puts the item or filter it shows there first. A wrench flips it to overflow, for what has no other place. Four to a batch.");
@@ -3823,6 +3825,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("repair_bay_frame", "Build it along the 12 edges of a box, with a Repair Bay on one of them.");
         blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
+        blockLine("engine_housing", "Put eight round a thruster and they make one eight-sided housing, copper lip at the exhaust. More rows make it longer; a wrench turns one.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
         blockLine("helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down to steer. The nose is the way it faces. Forge Energy charges its pilot.");
         blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");

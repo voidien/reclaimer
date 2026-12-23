@@ -217,6 +217,39 @@ def trim(ramp):
     return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
 
 
+def housing():
+    """An Engine Housing's side, the exhaust at the top: a heat-stained copper lip, a dark gap, cooling ribs, a brass band and a foot."""
+    steel, iron, copper, brass = (RAMPS[r] for r in ('andesite', 'iron', 'copper', 'brass'))
+
+    def one(x, y):
+        if y < 3:
+            return copper[(4, 3, 1)[y]] if (x * 7 + y * 3) % 11 else copper[(5, 2, 1)[y]]
+        if y == 3 or y == 15:
+            return iron[1]
+        if y == 11 or y == 14:
+            return steel[4 if y == 11 else 1]
+        if y in (12, 13):
+            return brass[(5 if y == 12 else 1) if x % 8 in (3, 4) else (4 if y == 12 else 2)]
+        return (steel[4], steel[3], steel[2], iron[2 if y > 4 else 1])[x % 4]
+    return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+
+
+def housing_end():
+    """Its two ends: dark plate with a grid of heads, a lit rim to the top left."""
+    steel, iron = RAMPS['andesite'], RAMPS['iron']
+
+    def one(x, y):
+        edge = min(x, y, 15 - x, 15 - y)
+        if edge == 0:
+            return steel[3 if 0 in (x, y) else 1]
+        if x % 4 == 2 and y % 4 == 2:
+            return steel[3]
+        if x % 4 == 3 and y % 4 == 3:
+            return iron[0]
+        return iron[4 if (x // 4 + y // 4) % 2 else 3]
+    return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+
+
 def trim_icon(ramp):
     """A trim in the hand: two strips side by side, slanting up to the right, with their rivets."""
     def one(x, y):
@@ -249,6 +282,7 @@ def pictures():
         out[name] = px
     out.update({name: frame(RAMPS[ramp]) for name, ramp in FRAMES.items()})
     out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
+    out.update(engine_housing=housing(), engine_housing_end=housing_end())
     return out
 
 

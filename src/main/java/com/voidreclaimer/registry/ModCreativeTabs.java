@@ -199,6 +199,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HULL_TRUSS.get());
                 output.accept(ModItems.BRASS_TRIM_STRIP.get());
                 output.accept(ModItems.COPPER_TRIM_STRIP.get());
+                output.accept(ModItems.ENGINE_HOUSING.get());
                 output.accept(ModItems.HULL_DOOR.get());
                 output.accept(ModItems.HULL_HATCH.get());
                 output.accept(ModItems.SLIDING_HATCH.get());
