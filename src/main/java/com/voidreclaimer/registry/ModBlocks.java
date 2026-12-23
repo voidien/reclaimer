@@ -537,6 +537,16 @@ public final class ModBlocks {
             com.voidreclaimer.hull.EngineHousingBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL)
                     .isValidSpawn((state, level, pos, type) -> false));
 
+    /** A Hull Plate with louvres on one side. A look and no more, as the two after it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.HullVentBlock> HULL_VENT = BLOCKS.registerBlock("hull_vent",
+            com.voidreclaimer.hull.HullVentBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL));
+    /** A thin panel of bars on any face. */
+    public static final DeferredBlock<com.voidreclaimer.hull.HullGrilleBlock> HULL_GRILLE = BLOCKS.registerBlock("hull_grille",
+            com.voidreclaimer.hull.HullGrilleBlock::new, seeThrough(1.0f, SoundType.COPPER_GRATE));
+    /** A pipe that carries nothing. */
+    public static final DeferredBlock<com.voidreclaimer.hull.HullPipeBlock> HULL_PIPE = BLOCKS.registerBlock("hull_pipe",
+            com.voidreclaimer.hull.HullPipeBlock::new, seeThrough(1.0f, SoundType.COPPER));
+
     /** A steel door two blocks tall, opened by hand, redstone or a script. */
     public static final DeferredBlock<com.voidreclaimer.hull.HullDoorBlock> HULL_DOOR = BLOCKS.registerBlock("hull_door",
             p -> new com.voidreclaimer.hull.HullDoorBlock(com.voidreclaimer.hull.HullDoors.HULL, p),

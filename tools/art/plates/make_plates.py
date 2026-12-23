@@ -250,6 +250,37 @@ def housing_end():
     return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
 
 
+def vent():
+    """The Hull Vent's louvres and the dark well behind them, the Hull Grille's bars and the Hull Pipe: (its barrel, 4 x 9, at the top left; its
+    collar's edge and a joint's face at 5, 0; the open end below them)."""
+    steel, iron, copper = RAMPS['andesite'], RAMPS['iron'], RAMPS['copper']
+    clear = (0, 0, 0, 0)
+
+    def solid(one):
+        return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+
+    def bar(x, y):
+        edge = min(x, y, 15 - x, 15 - y)
+        if edge < 2:
+            corner = {x, y} <= {1, 14}
+            return steel[5 if corner else (4 if 0 in (x, y) else 2) if edge == 0 else 3] + (255,)
+        return (steel[(4, 2)[y % 4 // 2 if y % 4 > 1 else 0]] if y % 4 == 2 else steel[1]) + (255,) if y % 4 in (2, 3) else iron[2] + (255,) if x in (7, 8) else clear
+
+    def pipe(x, y):
+        if x < 4:
+            return copper[(3, 5, 4, 2)[x]] if y % 8 != 7 else copper[(2, 4, 3, 1)[x]]
+        if y < 2:
+            return copper[(5, 2)[y]]
+        if y < 8 and 5 <= x <= 10:
+            edge = min(x - 5, 10 - x, y - 2, 7 - y)
+            return copper[(4 if x == 5 or y == 2 else 1) if edge <= 0 else 5 if (x, y) in ((6, 3), (9, 6)) else 3]
+        edge = min(x - 4, 9 - x, y - 9, 14 - y)
+        return copper[4] if edge <= 0 else copper[2] if edge == 1 else iron[0]
+    return {'hull_vent_slat': solid(lambda x, y: steel[(5, 4, 4, 3)[y % 4]] if x % 8 != 7 else steel[2]),
+            'hull_vent_well': solid(lambda x, y: iron[1] if min(x, y, 15 - x, 15 - y) < 3 or (x + y) % 4 else iron[2]),
+            'hull_grille': [[bar(x, y) for x in range(16)] for y in range(16)], 'hull_pipe': solid(pipe)}
+
+
 def trim_icon(ramp):
     """A trim in the hand: two strips side by side, slanting up to the right, with their rivets."""
     def one(x, y):
@@ -283,6 +314,7 @@ def pictures():
     out.update({name: frame(RAMPS[ramp]) for name, ramp in FRAMES.items()})
     out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
     out.update(engine_housing=housing(), engine_housing_end=housing_end())
+    out.update(vent())
     return out
 
 

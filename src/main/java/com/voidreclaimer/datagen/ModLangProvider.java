@@ -478,6 +478,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.BRASS_TRIM_STRIP.get(), "Brass Trim Strip");
         add(ModItems.COPPER_TRIM_STRIP.get(), "Copper Trim Strip");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
+        add(ModItems.HULL_VENT.get(), "Hull Vent");
+        add(ModItems.HULL_GRILLE.get(), "Hull Grille");
+        add(ModItems.HULL_PIPE.get(), "Hull Pipe");
         add(ModItems.HULL_DOOR.get(), "Hull Door");
         add(ModItems.HULL_HATCH.get(), "Hull Hatch");
         add(ModItems.SLIDING_HATCH.get(), "Sliding Hatch");
@@ -3607,6 +3610,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.brass_trim_strip", "Twelve brass strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.copper_trim_strip", "Twelve copper strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
+        add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
+        add("replicator.void_reclaimer.description.hull_grille", "Eight thin panels of bars for any face. You see through them.");
+        add("replicator.void_reclaimer.description.hull_pipe", "Twelve pieces of copper pipe that bend and branch as you lay them. A look only: they carry nothing.");
         add("replicator.void_reclaimer.description.deck_grating", "Eight open steel floors: you see through them, and they weigh a third of a plate. Three make six catwalk slabs.");
         add("replicator.void_reclaimer.description.storage_link_cable", "A cable that carries a Fabricator's storage link to more chests. Four to a batch.");
         add("replicator.void_reclaimer.description.storage_label", "A plate on a container: a Fabricator's storage puts the item or filter it shows there first. A wrench flips it to overflow, for what has no other place. Four to a batch.");
@@ -3832,6 +3838,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("hull_camera");
         blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");
         blockLine("ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Nozzle out; redstone opens the throttle.");
+        blockLine("hull_pipe", "Carries nothing: it is for the look of a hull. Pieces join the pipe you put them on and open ends beside them; a wrench opens or shuts an arm.");
         blockLine("iris_hatch", "Lay iris segments in a square on a floor, ceiling or wall, up to 16 by 16, and they open as one iris: by hand, redstone or a computer.");
         blockLine("launch_controller", "The heart of the Launch Complex. Build a 15 x 15 ring of Scaffold or Portal Frame round it, sneak-use it to assemble, and wind it up with a shaft.");
         blockLine("mag_clamp", "Build it in, face outward. On redstone or a computer it pulls a vessel in front of it close on Forge Energy and locks to it.");

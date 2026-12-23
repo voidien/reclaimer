@@ -7,6 +7,7 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.EngineHousingBlock;
 import com.voidreclaimer.hull.HousingShape;
+import com.voidreclaimer.hull.HullPipeBlock;
 import com.voidreclaimer.hull.OnFace;
 import com.voidreclaimer.hull.TrimBlock;
 import com.voidreclaimer.hull.TrimLine;
@@ -180,6 +181,91 @@ public class HullDetailGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /**
+     * Pipe laid piece by piece on a deck is one run: the first holds to the deck, each next one joins the open end beside it and nothing else, and
+     * a run laid past another stays its own. Put on a pipe's side it branches there. A wrench on an arm shuts it on both pieces and opens it again,
+     * and a piece broken leaves its neighbour's arm open. Turned with a ship, a pipe's arms are where its metal is.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void pipesJoinAsTheyAreLaid(GameTestHelper helper) {
+        BlockPos middle = new BlockPos(1_784_000, 80, 0);
+        TestAreas.inLoadedArea(helper, middle, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, middle.getX() + 0.5, middle.getY() + 2.5, middle.getZ() - 3.5);
+            Block pipe = ModBlocks.HULL_PIPE.get();
+            try {
+                clear(level, middle);
+                BlockPos.betweenClosed(middle.offset(-2, -1, -2), middle.offset(2, -1, 2)).forEach(at -> level.setBlock(at, Blocks.STONE.defaultBlockState(), 3));
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(pipe, 20));
+                // Along the deck to the east, round a corner to the south.
+                BlockPos[] run = {middle.west(), middle, middle.east(), middle.east().south()};
+                for (BlockPos at : run) {
+                    click(player, at.below(), Direction.UP, 0.5, 0.5);
+                }
+                arms(helper, level, run[0], "the first piece", Direction.DOWN, Direction.EAST);
+                arms(helper, level, run[1], "the second", Direction.WEST, Direction.EAST);
+                arms(helper, level, run[2], "the bend", Direction.WEST, Direction.SOUTH);
+                arms(helper, level, run[3], "the end", Direction.NORTH);
+                // Beside the middle of the run and off its open end: a run of its own.
+                click(player, middle.north().below(), Direction.UP, 0.5, 0.5);
+                arms(helper, level, middle.north(), "a piece beside the run", Direction.DOWN);
+                arms(helper, level, middle, "the run beside it", Direction.WEST, Direction.EAST);
+                level.removeBlock(middle.north(), false);
+                // On the pipe itself: a branch upward.
+                click(player, middle, Direction.UP, 0.5, 0.5);
+                arms(helper, level, middle.above(), "the branch", Direction.DOWN);
+                arms(helper, level, middle, "the run under the branch", Direction.WEST, Direction.EAST, Direction.UP);
+                helper.assertTrue(player.getMainHandItem().getCount() == 14, "six pieces cost " + (20 - player.getMainHandItem().getCount()));
+                player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+                Vec3 east = Vec3.atLowerCornerOf(middle).add(0.9, 11 / 16.0, 0.5);
+                for (boolean open : new boolean[] {false, true}) {
+                    player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(east, Direction.UP, middle, false));
+                    helper.assertTrue(level.getBlockState(middle).getValue(HullPipeBlock.arm(Direction.EAST)) == open
+                            && level.getBlockState(middle.east()).getValue(HullPipeBlock.arm(Direction.WEST)) == open && level.getBlockState(middle).getValue(HullPipeBlock.arm(Direction.UP)),
+                            "a wrench on the east arm, to be " + (open ? "open" : "shut") + ": " + level.getBlockState(middle) + ", " + level.getBlockState(middle.east()));
+                }
+                level.removeBlock(middle.above(), false);
+                arms(helper, level, middle, "the run once the branch is gone", Direction.WEST, Direction.EAST, Direction.UP);
+                // The two others: a grille lies on the face it is put on, a vent looks at who puts it down.
+                for (Direction face : Direction.values()) {
+                    clear(level, middle);
+                    level.setBlock(middle, Blocks.STONE.defaultBlockState(), 3);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.HULL_GRILLE.get()));
+                    click(player, middle, face, 0.5, 0.5);
+                    BlockState grille = level.getBlockState(middle.relative(face));
+                    var box = grille.getShape(level, middle).bounds();
+                    helper.assertTrue(grille.is(ModBlocks.HULL_GRILLE.get()) && box.getCenter().subtract(0.5, 0.5, 0.5).dot(Vec3.atLowerCornerOf(face.getNormal())) < -0.4,
+                            "a grille on the " + face + " face is " + grille + ", " + box);
+                }
+                clear(level, middle);
+                level.setBlock(middle, Blocks.STONE.defaultBlockState(), 3);
+                player.setYRot(0);
+                player.setXRot(0);
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.HULL_VENT.get()));
+                click(player, middle, Direction.UP, 0.5, 0.5);
+                helper.assertTrue(level.getBlockState(middle.above()).getOptionalValue(EngineHousingBlock.FACING).orElse(null) == Direction.NORTH, "looking south, a vent went in as "
+                        + level.getBlockState(middle.above()));
+            } finally {
+                clear(level, middle);
+            }
+            for (BlockState state : pipe.getStateDefinition().getPossibleStates()) {
+                for (Rotation turn : Rotation.values()) {
+                    helper.assertTrue(!Shapes.joinIsNotEmpty(Turns.turn(state.getShape(level, middle), turn), state.rotate(turn).getShape(level, middle), BooleanOp.NOT_SAME),
+                            state + " turned " + turn + " is " + state.rotate(turn));
+                }
+                helper.assertTrue(state.mirror(Mirror.LEFT_RIGHT).mirror(Mirror.FRONT_BACK) == state.rotate(Rotation.CLOCKWISE_180), state + " mirrored is " + state.mirror(Mirror.LEFT_RIGHT));
+            }
+            helper.succeed();
+        });
+    }
+
+    /** That the pipe at {@code at} has just these arms. */
+    private static void arms(GameTestHelper helper, ServerLevel level, BlockPos at, String what, Direction... arms) {
+        BlockState state = level.getBlockState(at);
+        int want = java.util.Arrays.stream(arms).mapToInt(side -> 1 << side.ordinal()).sum();
+        helper.assertTrue(state.is(ModBlocks.HULL_PIPE.get()) && HullPipeBlock.arms(state) == want, what + " is " + state);
     }
 
     private static boolean inside(net.minecraft.world.phys.shapes.VoxelShape shape, Vec3 at) {

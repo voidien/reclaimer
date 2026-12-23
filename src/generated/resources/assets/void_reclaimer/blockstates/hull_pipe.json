@@ -1,0 +1,125 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_pipe_arm"
+      },
+      "when": {
+        "down": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_pipe_arm",
+        "x": 180
+      },
+      "when": {
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_pipe_arm",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "north": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_pipe_arm",
+        "x": 90
+      },
+      "when": {
+        "south": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_pipe_arm",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "west": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_pipe_arm",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "east": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hull_pipe_joint"
+      },
+      "when": {
+        "OR": [
+          {
+            "down": "true",
+            "north": "true"
+          },
+          {
+            "down": "true",
+            "south": "true"
+          },
+          {
+            "north": "true",
+            "up": "true"
+          },
+          {
+            "south": "true",
+            "up": "true"
+          },
+          {
+            "down": "true",
+            "west": "true"
+          },
+          {
+            "up": "true",
+            "west": "true"
+          },
+          {
+            "north": "true",
+            "west": "true"
+          },
+          {
+            "south": "true",
+            "west": "true"
+          },
+          {
+            "down": "true",
+            "east": "true"
+          },
+          {
+            "east": "true",
+            "up": "true"
+          },
+          {
+            "east": "true",
+            "north": "true"
+          },
+          {
+            "east": "true",
+            "south": "true"
+          },
+          {
+            "down": "false",
+            "east": "false",
+            "north": "false",
+            "south": "false",
+            "up": "false",
+            "west": "false"
+          }
+        ]
+      }
+    }
+  ]
+}

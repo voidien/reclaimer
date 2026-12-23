@@ -360,6 +360,9 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> BRASS_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.BRASS_TRIM_STRIP);
     public static final DeferredItem<BlockItem> COPPER_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_TRIM_STRIP);
     public static final DeferredItem<BlockItem> ENGINE_HOUSING = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_HOUSING);
+    public static final DeferredItem<BlockItem> HULL_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_VENT);
+    public static final DeferredItem<BlockItem> HULL_GRILLE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_GRILLE);
+    public static final DeferredItem<BlockItem> HULL_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_PIPE);
     public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> HULL_DOOR = ITEMS.register("hull_door",
             () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.HULL_DOOR.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> HULL_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_HATCH);

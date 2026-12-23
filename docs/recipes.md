@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-204 rows, with the 16 envelope colours as one and shells at the default price. 118 open in survival today.
+207 rows, with the 16 envelope colours as one and shells at the default price. 121 open in survival today.
 
 ## Replicator
 
@@ -63,9 +63,12 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `hazard_plating` | Hazard Plate x8 | blocks | 2 / 2 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate | 6 / 2 / 0 / 1 |  |  |
 | `hull_door` | Hull Door | blocks | 2 / 1 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
 | `hull_frame` | Hull Frame x4 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
+| `hull_grille` | Hull Grille x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
 | `hull_hatch` | Hull Hatch x2 | blocks | 1 / 0 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
+| `hull_pipe` | Hull Pipe x12 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
 | `hull_plating` | Hull Plate x8 | blocks | 2 / 2 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 6 / 2 / 0 / 0 |  |  |
 | `hull_truss` | Hull Truss x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
+| `hull_vent` | Hull Vent x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `station_anchor` | Station Anchor | blocks | 22 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 20 |  |  |
 | `tether_anchor` | Tether Anchor | blocks | 11 / 5 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 15 / 5 / 0 / 0 |  |  |
 | `vessel_sensor` | Vessel Sensor | blocks | 22 / 4 / 10 / 20 | 50 s | 2 #void_reclaimer:components/circuit | 30 / 20 / 10 / 20 |  |  |

@@ -1,0 +1,137 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "texture": "#pipe",
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            9.0
+          ]
+        },
+        "north": {
+          "texture": "#pipe",
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            9.0
+          ]
+        },
+        "south": {
+          "texture": "#pipe",
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            9.0
+          ]
+        },
+        "up": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            10.0,
+            9.0,
+            14.0
+          ]
+        },
+        "west": {
+          "texture": "#pipe",
+          "uv": [
+            0.0,
+            0.0,
+            4.0,
+            9.0
+          ]
+        }
+      },
+      "from": [
+        6,
+        1,
+        6
+      ],
+      "to": [
+        10,
+        10,
+        10
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#pipe",
+          "uv": [
+            4.0,
+            9.0,
+            10.0,
+            15.0
+          ]
+        },
+        "east": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            0.0,
+            11.0,
+            1.0
+          ]
+        },
+        "north": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            0.0,
+            11.0,
+            1.0
+          ]
+        },
+        "south": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            0.0,
+            11.0,
+            1.0
+          ]
+        },
+        "up": {
+          "texture": "#pipe",
+          "uv": [
+            4.0,
+            9.0,
+            10.0,
+            15.0
+          ]
+        },
+        "west": {
+          "texture": "#pipe",
+          "uv": [
+            5.0,
+            0.0,
+            11.0,
+            1.0
+          ]
+        }
+      },
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        1,
+        11
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "void_reclaimer:block/hull_pipe",
+    "pipe": "void_reclaimer:block/hull_pipe"
+  }
+}

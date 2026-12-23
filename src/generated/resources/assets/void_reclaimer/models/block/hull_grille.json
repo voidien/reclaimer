@@ -1,0 +1,47 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#bars"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#bars"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#bars"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#bars"
+        },
+        "up": {
+          "texture": "#bars"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#bars"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ]
+    }
+  ],
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "bars": "void_reclaimer:block/hull_grille",
+    "particle": "void_reclaimer:block/hull_grille"
+  }
+}
