@@ -1,6 +1,7 @@
 package com.voidreclaimer.replicator;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blueprint.SetPackSchematic;
 import com.voidreclaimer.registry.ModCodecs;
@@ -28,27 +29,41 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * What a milestone gives ({@link Milestone#reward}, a loot table): handed over as it is reached, once a player ({@link #given}, saved and kept
- * on death), so a milestone taken away and reached again gives nothing more. At log-in a player is given what a milestone reached earlier owes,
- * so a save from before the reward, or a pack that adds one later, catches up. What the inventory has no room for waits in the Replicator's
- * output, as a finished job's items do, and is never dropped. So does all of it for a dead player, whose inventory the respawn does not
+ * on death), so a milestone taken away and reached again gives nothing more. A milestone reached before it had a reward gives none (the owner's
+ * answer n1222z-q-first-ship-old-saves); one whose reward the packs could not give as it was reached still owes it, tried again at each log-in.
+ * What the inventory has no room for waits in the Replicator's output, as a finished job's items do, and is never dropped. So does all of it for a dead player, whose inventory the respawn does not
  * bring, and for one whose mind is in another body, which it would leave behind there.
  *
  * @param given the milestones whose reward this player has had
+ * @param owed  the milestones reached whose reward no pack could give then
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
-public record MilestoneRewards(List<ResourceLocation> given) {
-    public static final MilestoneRewards NONE = new MilestoneRewards(List.of());
-    public static final Codec<MilestoneRewards> CODEC = ModCodecs.eachOnItsOwn(ModCodecs.ID, "rewarded milestone")
-            .xmap(MilestoneRewards::new, MilestoneRewards::given);
+public record MilestoneRewards(List<ResourceLocation> given, List<ResourceLocation> owed) {
+    public static final MilestoneRewards NONE = new MilestoneRewards(List.of(), List.of());
+    private static final Codec<List<ResourceLocation>> LIST = ModCodecs.eachOnItsOwn(ModCodecs.ID, "rewarded milestone");
+    /** A bare list, as it was saved for a few days, is what was given. */
+    public static final Codec<MilestoneRewards> CODEC = Codec.withAlternative(RecordCodecBuilder.create(instance -> instance.group(
+            LIST.optionalFieldOf("given", List.of()).forGetter(MilestoneRewards::given),
+            LIST.optionalFieldOf("owed", List.of()).forGetter(MilestoneRewards::owed)
+    ).apply(instance, MilestoneRewards::new)), LIST, given -> new MilestoneRewards(given, List.of()));
 
     public MilestoneRewards {
         given = List.copyOf(given);
+        owed = List.copyOf(owed);
     }
 
-    private MilestoneRewards with(ResourceLocation milestone) {
-        List<ResourceLocation> list = new ArrayList<>(given);
-        list.add(milestone);
-        return new MilestoneRewards(list);
+    private MilestoneRewards gave(ResourceLocation milestone) {
+        return new MilestoneRewards(with(given, milestone), owed.stream().filter(id -> !id.equals(milestone)).toList());
+    }
+
+    private MilestoneRewards owes(ResourceLocation milestone) {
+        return owed.contains(milestone) ? this : new MilestoneRewards(given, with(owed, milestone));
+    }
+
+    private static List<ResourceLocation> with(List<ResourceLocation> list, ResourceLocation milestone) {
+        List<ResourceLocation> more = new ArrayList<>(list);
+        more.add(milestone);
+        return more;
     }
 
     @SubscribeEvent
@@ -65,10 +80,13 @@ public record MilestoneRewards(List<ResourceLocation> given) {
         }
     }
 
-    /** Gives {@code player} the reward of every milestone reached whose reward was never given. */
-    public static void catchUp(ServerPlayer player) {
-        for (ResourceKey<Milestone> milestone : Replicator.data(player).unlocked()) {
-            give(player, milestone);
+    /** Gives {@code player} what milestones still owe, if the packs can give it by now. One taken away since owes nothing until it is reached again. */
+    private static void catchUp(ServerPlayer player) {
+        for (ResourceLocation id : player.getData(ModAttachments.MILESTONE_REWARDS).owed()) {
+            ResourceKey<Milestone> milestone = ResourceKey.create(VoidReclaimerRegistries.MILESTONE, id);
+            if (Replicator.data(player).isUnlocked(milestone)) {
+                give(player, milestone);
+            }
         }
     }
 
@@ -77,7 +95,7 @@ public record MilestoneRewards(List<ResourceLocation> given) {
      * start says so in the log, {@code registry/DatapackChecks}), and so is one that asks for a schematic of a structure no pack has; one that
      * is there and gives nothing counts as given.
      */
-    private static void give(ServerPlayer player, ResourceKey<Milestone> key) {
+    public static void give(ServerPlayer player, ResourceKey<Milestone> key) {
         Milestone milestone = player.registryAccess().registryOrThrow(VoidReclaimerRegistries.MILESTONE).get(key);
         MilestoneRewards had = player.getData(ModAttachments.MILESTONE_REWARDS);
         if (milestone == null || milestone.reward().isEmpty() || had.given().contains(key.location())) {
@@ -85,6 +103,7 @@ public record MilestoneRewards(List<ResourceLocation> given) {
         }
         LootTable table = player.server.reloadableRegistries().getLootTable(milestone.reward().get());
         if (table == LootTable.EMPTY) {
+            player.setData(ModAttachments.MILESTONE_REWARDS, had.owes(key.location()));
             return;
         }
         List<ResourceLocation> missing = new ArrayList<>();
@@ -92,10 +111,11 @@ public record MilestoneRewards(List<ResourceLocation> given) {
                 .withParameter(LootContextParams.ORIGIN, player.position()).withLuck(player.getLuck())
                 .withParameter(SetPackSchematic.MISSING, missing).create(LootContextParamSets.ADVANCEMENT_REWARD);
         List<ItemStack> items = table.getRandomItems(params);
-        if (!missing.isEmpty()) {
-            return; // the function said so in the log
+        if (!missing.isEmpty()) { // the function said so in the log
+            player.setData(ModAttachments.MILESTONE_REWARDS, had.owes(key.location()));
+            return;
         }
-        player.setData(ModAttachments.MILESTONE_REWARDS, had.with(key.location()));
+        player.setData(ModAttachments.MILESTONE_REWARDS, had.gave(key.location()));
         boolean ownBody = player.isAlive() && player.getData(ModAttachments.LINK).link().isEmpty();
         List<Component> names = new ArrayList<>();
         boolean waits = false;
@@ -119,15 +139,19 @@ public record MilestoneRewards(List<ResourceLocation> given) {
             return Optional.empty();
         }
         String name = "reward " + milestone.reward().get().location() + ": ";
-        if (player.getData(ModAttachments.MILESTONE_REWARDS).given().contains(key.location())) {
+        MilestoneRewards had = player.getData(ModAttachments.MILESTONE_REWARDS);
+        if (had.given().contains(key.location())) {
             return Optional.of(name + "given; what the inventory had no room for went to the Replicator's output");
         }
         if (player.server.reloadableRegistries().getLootTable(milestone.reward().get()) == LootTable.EMPTY) {
             return Optional.of(name + "can't be given, no datapack has this loot table");
         }
-        return Optional.of(name + (Replicator.data(player).isUnlocked(key)
+        if (!Replicator.data(player).isUnlocked(key)) {
+            return Optional.of(name + "given when the milestone is reached");
+        }
+        return Optional.of(name + (had.owed().contains(key.location())
                 ? "owed, tried again at each log-in; if it stays owed, the log names the structure its schematic asks for"
-                : "given when the milestone is reached"));
+                : "not given, the milestone was reached before it had this reward; milestone grant gives it"));
     }
 
     /** Puts {@code stack} in the inventory of the player's {@code ownBody} and the rest in the Replicator's output; whether all of it went in the inventory. */
