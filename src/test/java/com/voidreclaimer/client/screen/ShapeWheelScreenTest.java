@@ -77,4 +77,29 @@ class ShapeWheelScreenTest {
         assertTrue(ShapeWheelScreen.comesFirst(true, false, true), "a body with no tools has no Module Wheel");
         assertTrue(ShapeWheelScreen.comesFirst(true, true, false), "on a key of its own it always opens");
     }
+
+    /** How many lines words this long take at a width, one unit between two, as the game's font breaks a text. */
+    private static int lines(int wide, int... words) {
+        int lines = 1;
+        int at = 0;
+        for (int word : words) {
+            if (at > 0 && at + 1 + word > wide) {
+                lines++;
+                at = 0;
+            }
+            at += (at > 0 ? 1 : 0) + word;
+        }
+        return lines;
+    }
+
+    /** "Right-click: reshape what I aim at" was drawn with a lone "at" under the rest. */
+    @Test
+    void noWordIsLeftAloneOnTheLastLine() {
+        int[] words = {12, 7, 4, 1, 3, 2};
+        assertEquals(2, lines(32, words));
+        int wide = ShapeWheelScreen.evenWidth(32, at -> lines(at, words));
+        assertEquals(20, wide, "\"Right-click: reshape\" over \"what I aim at\"");
+        assertEquals(2, lines(wide, words), "no line more for it");
+        assertEquals(1, lines(ShapeWheelScreen.evenWidth(40, at -> lines(at, words)), words), "what fits in one line stays in one");
+    }
 }
