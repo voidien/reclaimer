@@ -55,6 +55,11 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
     private static float explode;
     private static boolean posed;
     private static boolean still;
+    /** While a screen shows the body large enough to see its modules move: only the assembly view sets it, round its own draw. */
+    private static boolean modulesMoveOnScreen;
+    private static final ModuleClock MODULE_CLOCK = new ModuleClock();
+    /** The time the modules of the body now being drawn move by, in ticks, or below 0 while they stand still. */
+    private static double moduleTicks = -1.0;
     private static boolean showWear;
     private static boolean mirrored;
     @Nullable
@@ -253,6 +258,39 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         return posed;
     }
 
+    /** Whether the bodies drawn on a screen until this is set back have their modules moving. */
+    public static void setModulesMoveOnScreen(boolean on) {
+        modulesMoveOnScreen = on;
+    }
+
+    /** The time the modules of the body now being drawn move by ({@link ModuleIdle}), in ticks, or below 0 while they stand still. */
+    static double moduleTicks() {
+        return moduleTicks;
+    }
+
+    /**
+     * The modules stand at rest in a hologram, held for a picture, on a screen that shows the body small and on a body far away; on one without
+     * power they stop where they are.
+     */
+    private static double moduleTicks(LivingEntity entity, float partialTick) {
+        if (hologram || still) {
+            return -1.0;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        float partial = partialTick;
+        if (BodyGpuParts.inLevel()) {
+            if (!ModuleIdle.near(mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(entity.position()), entity.getScale())) {
+                return -1.0;
+            }
+        } else if (modulesMoveOnScreen) {
+            // A screen draws its entities at a whole tick, which would step.
+            partial = mc.getTimer().getGameTimeDeltaPartialTick(true);
+        } else {
+            return -1.0;
+        }
+        return MODULE_CLOCK.at(entity, BodyAnimatable.INSTANCE.tick(entity) + (double) partial, !BodyAnimatable.lowPower(entity));
+    }
+
     public static void setExplode(float amount) {
         explode = amount;
     }
@@ -373,6 +411,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         if (explode > 0f) {
             measureSpread(rigModel, view, spec);
         }
+        moduleTicks = moduleTicks(entity, partialTick);
         try {
             if (spec != null) {
                 hideEmptySockets(rigModel, view, spec);
@@ -393,6 +432,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
                 BoneProbe.endOther(entity.getId(), drawnAt);
             }
         } finally {
+            moduleTicks = -1.0;
             frame = null;
         }
     }

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.voidreclaimer.display.HoloDisplay;
 import java.util.List;
 import net.minecraft.core.Direction;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
@@ -60,6 +61,19 @@ class HoloRenderMathTest {
         Quaternionf world = new Quaternionf(ship).mul(local);
         close(camera.transform(new Vector3f(0, 0, 1)), world.transform(new Vector3f(0, 0, 1)));
         close(camera.transform(new Vector3f(0, 1, 0)), world.transform(new Vector3f(0, 1, 0)));
+    }
+
+    /** A scene's text on a turned ship: it stands where the ship carries it, and neither leans nor turns with the ship. */
+    @Test
+    void aScenesTextFacesTheCameraOnATurnedShip() {
+        Quaternionf ship = new Quaternionf().rotationXYZ(0.9f, -0.3f, 0.5f);
+        Quaternionf camera = new Quaternionf().rotationXYZ(0.2f, 2.0f, 0f);
+        Matrix4f pose = new Matrix4f().translation(3, -2, 5).rotate(ship);
+        Matrix4f text = new Matrix4f();
+        HoloTransform.facingText(text, pose, 0.5f, 1f, -0.25f, camera, 0.1f);
+        close(pose.transformPosition(new Vector3f(0.5f, 1f, -0.25f)), text.transformPosition(new Vector3f()));
+        close(camera.transform(new Vector3f(0.1f, 0, 0)), text.transformDirection(new Vector3f(1, 0, 0)));
+        close(camera.transform(new Vector3f(0, -0.1f, 0)), text.transformDirection(new Vector3f(0, 1, 0)));
     }
 
     @Test

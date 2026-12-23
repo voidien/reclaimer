@@ -12,6 +12,7 @@ import com.voidreclaimer.display.HoloDisplay;
 import com.voidreclaimer.display.HoloGlobes;
 import com.voidreclaimer.display.HoloMapImage;
 import com.voidreclaimer.client.render.ar.ArRenderer;
+import com.voidreclaimer.client.render.ar.ScenePass;
 import com.voidreclaimer.client.render.camera.CameraFeeds;
 import com.voidreclaimer.client.render.camera.FeedPanel;
 import com.voidreclaimer.display.HoloFeeds;
@@ -379,18 +380,24 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
         pose.mulPose(HoloTransform.fixed(picture.entity().getBlockState().getValue(HoloProjectorBlock.FACING)));
         pose.scale(display.scale(), display.scale(), display.scale());
         Quaternionf camera = Minecraft.getInstance().gameRenderer.getMainCamera().rotation();
+        for (int pass = 0; pass < ScenePass.COUNT; pass++) {
+            for (Map<String, ArGroup> computer : picture.entity().sceneLayers().values()) {
+                for (ArGroup layer : computer.values()) {
+                    if (toScene(layer, pose)) {
+                        ArRenderer.drawLayer(layer, pass, SCENE_POSE, layer.scale() * display.scale(), camera, picture.font(), buffers);
+                    }
+                }
+            }
+        }
         for (Map.Entry<Integer, Map<String, ArGroup>> computer : picture.entity().sceneLayers().entrySet()) {
             for (Map.Entry<String, ArGroup> named : computer.getValue().entrySet()) {
-                ArGroup layer = named.getValue();
-                if (!layer.shown() || layer.shapes().isEmpty()) {
-                    continue;
-                }
-                SCENE_LAYER.identity().translate(layer.x(), layer.y(), layer.z()).rotate(ArRebind.turn(layer.yaw(), layer.pitch(), layer.roll()))
-                        .scale(layer.scale());
-                SCENE_POSE.set(pose.last().pose()).mul(SCENE_LAYER_F.set(SCENE_LAYER));
-                ArRenderer.drawLayer(layer, SCENE_POSE, layer.scale() * display.scale(), camera, picture.font(), buffers);
-                for (Map.Entry<String, ArShape> object : layer.shapes().entrySet()) {
+                boolean placed = false;
+                for (Map.Entry<String, ArShape> object : named.getValue().shapes().entrySet()) {
                     if (object.getValue().form() instanceof ArShape.Feed feed && object.getValue().alpha() > 0f) {
+                        if (!placed && !toScene(named.getValue(), pose)) {
+                            break;
+                        }
+                        placed = true;
                         feed(picture, new FeedOwner(picture.entity().getBlockPos().asLong(), computer.getKey(), named.getKey(), object.getKey(), feed.camera()),
                                 feed, object.getValue(), buffers);
                     }
@@ -398,6 +405,17 @@ public final class HoloProjectorRenderer implements BlockEntityRenderer<HoloProj
             }
         }
         pose.popPose();
+    }
+
+    /** Sets {@link #SCENE_POSE} to {@code layer}'s own space under the scene's {@code pose}; false for a layer with nothing to show. */
+    private static boolean toScene(ArGroup layer, PoseStack pose) {
+        if (!layer.shown() || layer.shapes().isEmpty()) {
+            return false;
+        }
+        SCENE_LAYER.identity().translate(layer.x(), layer.y(), layer.z()).rotate(ArRebind.turn(layer.yaw(), layer.pitch(), layer.roll()))
+                .scale(layer.scale());
+        SCENE_POSE.set(pose.last().pose()).mul(SCENE_LAYER_F.set(SCENE_LAYER));
+        return true;
     }
 
     /**
