@@ -588,6 +588,14 @@ public final class ModRecipeProvider extends RecipeProvider {
                 List.of(new ItemStack(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.ARMORED.name()).block().get(), 4)),
                 List.of(plating, net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:ingots/steel")), 1)),
                 DustCost.of(6, 0, 0, 2), 10f, 200, java.util.Optional.of(Milestones.EXPANSION)), null);
+        // Cover Frames (the owner's answer n1222b-q-covers: from the Fabricator): one plate of the grade each, and a little alloy.
+        for (var frame : com.voidreclaimer.registry.ModBlocks.COVER_FRAMES.values()) {
+            output.accept(VoidReclaimer.id("fabricator/" + frame.name()), new com.voidreclaimer.fabricator.FabricatingRecipe(
+                    List.of(new ItemStack(frame.block().get(), 8)),
+                    List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.voidreclaimer.registry.ModBlocks.HULL.get(frame.grade().name()).block().get(), 8),
+                            net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 1)),
+                    DustCost.of(4, 0, 0, 0), 6f, 100, java.util.Optional.of(Milestones.EXPANSION)), null);
+        }
         for (var set : com.voidreclaimer.registry.ModBlocks.HULL.values()) {
             String name = set.grade().name();
             net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.slab().get(), 6)

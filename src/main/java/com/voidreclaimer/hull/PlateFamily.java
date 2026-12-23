@@ -21,6 +21,11 @@ public record PlateFamily(Supplier<? extends Block> block, Supplier<? extends Bl
         return new PlateFamily(set.block(), set.shaped(), List.of(PlateShape.values()));
     }
 
+    /** A grade of Cover Frame, in every shape. */
+    public static PlateFamily of(ModBlocks.FrameSet set) {
+        return new PlateFamily(set.block(), set.shaped(), List.of(PlateShape.values()));
+    }
+
     /** The family {@code state} is of, whole or shaped, by the item that stands for it; null for any other block. */
     @Nullable
     public static PlateFamily of(BlockState state) {

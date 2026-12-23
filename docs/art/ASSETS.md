@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
-| Blocks | 206 | 134 | 0 | 2 | 24 | 0 | 46 |
+| Blocks | 209 | 137 | 0 | 2 | 24 | 0 | 46 |
 | HUD & GUI | 18 | 7 | 2 | 4 | 0 | 5 | 0 |
 | Holo-displays | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -285,7 +285,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | placeholder | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (206)
+### Blocks (209)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -359,6 +359,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | wired_hull_plate | `block/wired_hull_plate.png` | 16x16 | yes | RD art (plate script) | the Hull Plate with a glowing cyan cable in a channel across the middle |  |
 | wired_hull_plate_end | `block/wired_hull_plate_end.png` | 16x16 | yes | RD art (plate script) | the Hull Plate with a round copper socket in the middle: the top and foot of the wired plate |  |
 | wired_conduit | `block/wired_conduit.png` | 16x16 | yes | placeholder | dark hull plating with a copper wire crossed on it, bright at the middle: it is wrapped on the post and the arms of the conduit (a placeholder: dark_hull_plating with the wire drawn on) |  |
+| light_cover_frame | `block/light_cover_frame.png` | 16x16 | no | placeholder | an open square frame of pale light alloy round a dark well, a thin cross brace and a small copper hub in the middle: a bare frame that waits for a cover |  |
+| cover_frame | `block/cover_frame.png` | 16x16 | no | placeholder | the same open frame in the Hull Plate's steel |  |
+| armored_cover_frame | `block/armored_cover_frame.png` | 16x16 | no | placeholder | the same open frame in the Armored Plate's dark steel |  |
 | storage_link_cable | `block/storage_link_cable.png` | 16x16 | yes | placeholder | a dark steel braided cable, cyan strands crossing diagonally over a steel base, edged in darker steel: it is wrapped on the post and the arms of the Storage Link Cable (a placeholder drawn by hand with PIL) |  |
 | storage_label | `block/storage_label.png` | 16x16 | no | placeholder | a dark steel plate with a thin cyan rim and a darker square in the middle where the filter item is drawn: the face of the Storage Label (a placeholder drawn by hand with PIL) |  |
 | storage_label_overflow | `block/storage_label_overflow.png` | 16x16 | no | placeholder | the same dark steel plate with a brass rim: the face of a Storage Label marked as an overflow (a placeholder drawn by hand with PIL) |  |

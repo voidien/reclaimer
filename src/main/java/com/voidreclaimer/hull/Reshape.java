@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -88,6 +89,7 @@ public final class Reshape {
         // The whole block and the shaped one are two blocks, so the game makes a new block entity: it takes over what the old one held.
         BlockEntity had = now.is(old.getBlock()) ? null : level.getBlockEntity(pos);
         CompoundTag held = had == null ? null : had.saveWithoutMetadata(level.registryAccess());
+        Clearable.tryClear(had); // so that it drops nothing as it goes
         level.setBlock(pos, now, Block.UPDATE_ALL);
         if (held != null && level.getBlockEntity(pos) instanceof BlockEntity has) {
             has.loadWithComponents(held, level.registryAccess());

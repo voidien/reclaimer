@@ -263,5 +263,15 @@ public final class ModTags {
     /** The common tag for hydrogen: ours and TFMG's. */
     public static final TagKey<Fluid> C_HYDROGEN = FluidTags.create(ResourceLocation.fromNamespaceAndPath("c", "hydrogen"));
 
+    /**
+     * Blocks a Cover Frame takes the look of though they keep something ({@code hull/CoverFrame}): it wears the look only, so a lamp stays
+     * dark and a wired plate carries nothing. The Hull Lamp and the Wired Hull Plate; a pack adds its own.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> COVER_FRAME_ALLOWED =
+            net.minecraft.tags.BlockTags.create(VoidReclaimer.id("cover_frame/allowed"));
+    /** Blocks a Cover Frame never takes, though they are whole and plain. None of ours; a pack adds its own. */
+    public static final TagKey<net.minecraft.world.level.block.Block> COVER_FRAME_REFUSED =
+            net.minecraft.tags.BlockTags.create(VoidReclaimer.id("cover_frame/refused"));
+
     private ModTags() {}
 }

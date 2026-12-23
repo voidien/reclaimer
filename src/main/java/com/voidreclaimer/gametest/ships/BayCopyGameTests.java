@@ -276,6 +276,7 @@ public final class BayCopyGameTests {
                 level.setBlock(top, Blocks.OAK_SIGN.defaultBlockState(), 3);
                 level.setBlock(top.north(), Blocks.CHEST.defaultBlockState(), 3);
                 level.setBlock(top.south(), Blocks.LECTERN.defaultBlockState(), 3);
+                level.setBlock(top.west(), com.voidreclaimer.registry.ModBlocks.COVER_FRAMES.get("cover_frame").block().get().defaultBlockState(), 3);
             });
             UUID id = deck.ship().getUniqueId();
             BayCopies.forget(space, id);
@@ -285,6 +286,8 @@ public final class BayCopyGameTests {
             // A lectern holds its book outside any Container and is not in Create's safe data, so only the safe-data rule keeps the book out.
             BlockPos lectern = sign.south();
             BlockPos corner = middle(deck).south().east();
+            // A Cover Frame keeps its look as the safe part of its data, which it writes with no id.
+            BlockPos frame = sign.west();
             helper.runAfterDelay(5, () -> {
                 Runnable tidy = () -> {
                     Ghosts.forget(space, id);
@@ -292,6 +295,7 @@ public final class BayCopyGameTests {
                     HeldDecks.removeShipsNear(space, pos, 12);
                     RepairBayGameTests.clear(space, min, max);
                 };
+                CoverFrameGameTests.at(space, frame).cover(Blocks.GLASS.defaultBlockState(), new ItemStack(Items.GLASS));
                 if (!(space.getBlockEntity(sign) instanceof net.minecraft.world.level.block.entity.SignBlockEntity signs)
                         || !(space.getBlockEntity(chest) instanceof ChestBlockEntity chests)) {
                     tidy.run();
@@ -303,7 +307,7 @@ public final class BayCopyGameTests {
                 chests.setItem(0, new ItemStack(Items.DIAMOND));
                 net.minecraft.world.level.block.LecternBlock.tryPlaceBook(null, space, lectern, space.getBlockState(lectern), new ItemStack(Items.WRITABLE_BOOK));
                 RepairBayBlockEntity bay = bay(space, min, max);
-                Object[] seen = new Object[5];
+                Object[] seen = new Object[6];
                 helper.startSequence()
                         .thenWaitUntil(() -> helper.assertTrue(bay.status() == Status.HOLDING, "the bay does not hold the deck: " + bay.status()))
                         .thenExecute(() -> {
@@ -317,6 +321,8 @@ public final class BayCopyGameTests {
                             chests.clearContent();
                             space.setBlock(sign, Blocks.AIR.defaultBlockState(), 3);
                             space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+                            CoverFrameGameTests.at(space, frame).clearContent();
+                            space.setBlock(frame, Blocks.AIR.defaultBlockState(), 3);
                             Ghosts.breakLeaving(space, corner, false, null);
                             BayCopies.taken(space, deck.ship());
                             Map<BlockPos, CompoundTag> ghosts = Ghosts.raw(space, id);
@@ -329,6 +335,20 @@ public final class BayCopyGameTests {
                             if (space.getBlockEntity(pad.above()) instanceof ChestBlockEntity supply) {
                                 supply.setItem(0, new ItemStack(signState.getBlock().asItem()));
                                 supply.setItem(1, new ItemStack(chestState.getBlock().asItem()));
+                                supply.setItem(2, new ItemStack(com.voidreclaimer.registry.ModBlocks.COVER_FRAMES.get("cover_frame").block().get()));
+                                supply.setItem(3, new ItemStack(Items.GLASS));
+                            }
+                            // Refused by another mod first: the frame and its glass go back to the storage, and none is made of nothing.
+                            com.voidreclaimer.gametest.TestEventListeners.REFUSED_PLACES.add(frame);
+                            boolean refused = !com.voidreclaimer.helper.RepairWork.fill(space, pad, frame, null);
+                            com.voidreclaimer.gametest.TestEventListeners.REFUSED_PLACES.remove(frame);
+                            int glass = space.getBlockEntity(pad.above()) instanceof ChestBlockEntity supply ? supply.countItem(Items.GLASS) : -1;
+                            int loose = space.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(12),
+                                    e -> e.getItem().is(Items.GLASS)).size();
+                            com.voidreclaimer.helper.RepairWork.fill(space, pad, frame, null);
+                            seen[5] = refused + " " + glass + " " + loose + " " + com.voidreclaimer.hull.CoverFrame.coverAt(space, frame);
+                            if (space.getBlockEntity(frame) instanceof com.voidreclaimer.hull.CoverFrameBlockEntity back) {
+                                back.clearContent();
                             }
                             boolean filled = com.voidreclaimer.helper.RepairWork.fill(space, pad, sign, null)
                                     && com.voidreclaimer.helper.RepairWork.fill(space, pad, chest, null);
@@ -350,6 +370,8 @@ public final class BayCopyGameTests {
                             helper.assertTrue("true false".equals(seen[4]), "the copy kept a lectern's data, its book: " + facts);
                             helper.assertTrue("true true true".equals(seen[2]), "the ghosts (sign with data, chest without, both filled) read: " + facts);
                             helper.assertTrue("VR / chest empty true".equals(seen[3]), "put back, the sign and chest read: " + facts);
+                            helper.assertTrue(("true 1 0 " + Blocks.GLASS.defaultBlockState()).equals(seen[5]),
+                                    "the covered frame (refused, glass back in the storage, glass loose, put back in) reads: " + seen[5]);
                         })
                         .thenSucceed();
             });

@@ -48,6 +48,8 @@ public final class TestEventListeners {
     public static final int REFUSED_CRATE_STACKS = 13;
     /** Where crates have been caught. */
     public static final java.util.Set<net.minecraft.core.BlockPos> CAUGHT_CRATES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Places where every block put down is refused, whoever puts it there (a test adds and removes them). */
+    public static final java.util.Set<net.minecraft.core.BlockPos> REFUSED_PLACES = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Cells a Blueprint Printer is refused to print (a test adds and removes them); the Swarm is not refused here. */
     public static final java.util.Set<net.minecraft.core.BlockPos> REFUSED_PRINTS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** A test player with this tag has the blocks each of its placings tells recorded in {@link #TOLD_PLACED}. */
@@ -376,6 +378,9 @@ public final class TestEventListeners {
     /** A placing of several blocks is told as one event of them all, a placing of one as its own (NeoForge's CommonHooks). */
     @SubscribeEvent
     static void onPlaced(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) {
+        if (REFUSED_PLACES.contains(event.getPos())) {
+            event.setCanceled(true);
+        }
         if (event.getEntity() == null || !event.getEntity().getTags().contains(TELL_PLACED)) {
             return;
         }

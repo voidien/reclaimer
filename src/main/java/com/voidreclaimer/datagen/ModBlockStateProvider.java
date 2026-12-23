@@ -438,6 +438,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             // The other shapes are drawn in code (client/render/ShapedPlateModel puts itself in this plain plate's place), worn ones too.
             simpleBlock(set.shaped().get(), full);
         });
+        // Cover Frames: bare as they are here; client/render/CoverFrameModel puts a cover's own model in their place.
+        ModBlocks.COVER_FRAMES.values().forEach(set -> {
+            var texture = modLoc("block/" + set.name());
+            var full = models().cubeAll(set.name(), texture);
+            wearingCube(set.block().get(), full, texture);
+            simpleBlock(set.shaped().get(), full);
+        });
         // Viewports and grating: see-through, drawn cut out.
         var viewport = modLoc("block/viewport");
         wearingCube(ModBlocks.VIEWPORT.get(), models().cubeAll("viewport", viewport).renderType("cutout"), viewport);

@@ -31,6 +31,7 @@ import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Mirror;
@@ -241,7 +242,7 @@ public final class SchematicPrint {
             ItemStack used = paid.isEmpty() ? ItemStack.EMPTY : paid.get(0).stack().copyWithCount(1);
             BlockHelper.placeSchematicBlock(level, want, at, used, BlockHelper.prepareBlockEntityData(level, want, plan.getBlockEntity(at)));
             if (EventHooks.onBlockPlace(player, snapshot, Direction.UP)) {
-                snapshot.restore();
+                undo(level, at, snapshot);
                 continue;
             }
             if (level.getBlockState(at) == was) {
@@ -315,6 +316,12 @@ public final class SchematicPrint {
 
     /** One item a print takes, as found in the offhand or pack (a creative body's is a copy). */
     public record Paid(ItemStack stack) {}
+
+    /** Takes back a block just placed that another mod refused, emptied first: it was paid for nowhere yet, so it leaves nothing on the ground. */
+    public static void undo(ServerLevel level, BlockPos pos, BlockSnapshot snapshot) {
+        Clearable.tryClear(level.getBlockEntity(pos));
+        snapshot.restore();
+    }
 
     /**
      * Pays {@code needs} from the offhand, then the pack: consumed items are taken, a tool loses durability. With {@code dryRun}, only

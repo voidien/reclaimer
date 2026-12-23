@@ -385,6 +385,16 @@ public final class ModItems {
         return java.util.Collections.unmodifiableMap(items);
     }
 
+    /** Every Cover Frame's item, by block id: it makes the frame and every shape of it, as a plate's does. */
+    public static final Map<String, DeferredItem<BlockItem>> COVER_FRAMES = coverFrames();
+
+    private static Map<String, DeferredItem<BlockItem>> coverFrames() {
+        Map<String, DeferredItem<BlockItem>> items = new java.util.LinkedHashMap<>();
+        ModBlocks.COVER_FRAMES.values().forEach(set -> items.put(set.name(),
+                ITEMS.<BlockItem>registerItem(set.name(), p -> new com.voidreclaimer.hull.PlateItem(com.voidreclaimer.hull.PlateFamily.of(set), p))));
+        return java.util.Collections.unmodifiableMap(items);
+    }
+
     private static Map<String, DeferredItem<BlockItem>> asteroidStones() {
         Map<String, DeferredItem<BlockItem>> items = new java.util.LinkedHashMap<>();
         ModBlocks.ASTEROID_STONES.forEach((name, block) -> items.put(name, ITEMS.registerSimpleBlockItem(block)));

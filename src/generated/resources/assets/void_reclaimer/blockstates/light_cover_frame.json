@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "see_through=false,wear=0": {
+      "model": "void_reclaimer:block/light_cover_frame"
+    },
+    "see_through=false,wear=1": {
+      "model": "void_reclaimer:block/light_cover_frame_wear_1"
+    },
+    "see_through=false,wear=2": {
+      "model": "void_reclaimer:block/light_cover_frame_wear_2"
+    },
+    "see_through=false,wear=3": {
+      "model": "void_reclaimer:block/light_cover_frame_wear_3"
+    },
+    "see_through=true,wear=0": {
+      "model": "void_reclaimer:block/light_cover_frame"
+    },
+    "see_through=true,wear=1": {
+      "model": "void_reclaimer:block/light_cover_frame_wear_1"
+    },
+    "see_through=true,wear=2": {
+      "model": "void_reclaimer:block/light_cover_frame_wear_2"
+    },
+    "see_through=true,wear=3": {
+      "model": "void_reclaimer:block/light_cover_frame_wear_3"
+    }
+  }
+}

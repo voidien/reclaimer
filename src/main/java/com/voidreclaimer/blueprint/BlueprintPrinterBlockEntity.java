@@ -441,7 +441,7 @@ public class BlueprintPrinterBlockEntity extends BlockEntity
         ItemStack used = takes.isEmpty() ? ItemStack.EMPTY : takes.get(0).handler().getStackInSlot(takes.get(0).slot()).copyWithCount(1);
         BlockHelper.placeSchematicBlock(level, want, at, used, BlockHelper.prepareBlockEntityData(level, want, planned));
         if (EventHooks.onBlockPlace(null, snapshot, Direction.UP)) {
-            snapshot.restore();
+            com.voidreclaimer.nanite.SchematicPrint.undo(level, at, snapshot);
             return false;
         }
         if (level.getBlockState(at) == now) {

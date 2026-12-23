@@ -84,6 +84,11 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
             // Any other shape is one plate: its item is the plate's.
             wearing(set.shaped().get(), 0.25f);
         });
+        // A Cover Frame is one plate of its grade; its cover drops as it goes (hull/CoverFrame).
+        ModBlocks.COVER_FRAMES.values().forEach(set -> {
+            wearingCarryingUnread(set.block().get(), 0.25f);
+            wearingCarryingUnread(set.shaped().get(), 0.25f);
+        });
         // A viewport four from one hull plating and glass; a pane sixteen from six viewports.
         wearing(ModBlocks.VIEWPORT.get(), 0.0625f);
         wearing(ModBlocks.VIEWPORT_SHAPED.get(), 0.0625f);
@@ -243,6 +248,19 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
             table.withPool(plate(block, plates, null));
         }
         add(block, table);
+    }
+
+    /**
+     * {@link #wearing} for a block that keeps items it can't read ({@code registry/KeepsUnread}): its own item carries them, so one that keeps
+     * any drops itself whatever its wear, and blown up too (L134).
+     */
+    private void wearingCarryingUnread(Block block, float plates) {
+        add(block, LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
+                        .add(LootItem.lootTableItem(block).apply(keepingName(block, CopyComponentsFunction.copyComponents(CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()))))
+                        .when(stages(block, BlockWearStage.WHOLE, BlockWearStage.WORN).and(net.minecraft.world.level.storage.loot.predicates.ExplosionCondition.survivesExplosion())
+                                .or(com.voidreclaimer.registry.KeepsUnreadCondition.keepsUnread())))
+                .withPool(plate(block, plates, InvertedLootItemCondition.invert(com.voidreclaimer.registry.KeepsUnreadCondition.keepsUnread()))));
     }
 
     /** {@link #wearing} for a slab: a double slab drops two whole or worn, and has twice a half's chance of a plate damaged or failing. */

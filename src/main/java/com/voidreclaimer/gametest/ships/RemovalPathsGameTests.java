@@ -55,6 +55,57 @@ public final class RemovalPathsGameTests {
                 })));
     }
 
+    /** Whole and in a shape: its cover is one item, once, however it goes, and aboard a station it still shines. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aCoverFrameKeepsItsCoverOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_760_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("cover frame", () -> ModBlocks.COVER_FRAMES.get("cover_frame").block().get().defaultBlockState(), RemovalPathsGameTests::glowing)
+                        .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aShapedCoverFrameKeepsItsCoverOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_763_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("shaped cover frame", () -> ModBlocks.COVER_FRAMES.get("cover_frame").shaped().get().defaultBlockState(), RemovalPathsGameTests::glowing)
+                        .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
+    private static void glowing(net.minecraft.world.level.block.entity.BlockEntity entity) {
+        ((com.voidreclaimer.hull.CoverFrameBlockEntity) entity).cover(Blocks.GLOWSTONE.defaultBlockState(), new ItemStack(Items.GLOWSTONE));
+    }
+
+    /** The light a frame's cover gives is kept by the chunk it stands in: aboard a station that is another chunk, and set down another again. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aCoverFrameShinesAboardAStation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_765_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            var level = com.voidreclaimer.gametest.TestPlayers.deepSpace(helper);
+            String name = "Shining frame";
+            var said = StationRigs.anchorStation(level.getServer(), level, pos, name, StationRigs.DECK, (space, deck) -> {
+                space.setBlock(deck.above(), ModBlocks.COVER_FRAMES.get("cover_frame").block().get().defaultBlockState(), 3);
+                glowing(space.getBlockEntity(deck.above()));
+            });
+            helper.assertTrue(said == com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED, "assembly said " + said);
+            helper.runAfterDelay(5, () -> {
+                int light = -1;
+                for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).getAllSubLevels()) {
+                    if (!ship.isRemoved() && name.equals(ship.getName())) {
+                        for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(level, ship)) {
+                            if (level.getBlockEntity(p) instanceof com.voidreclaimer.hull.CoverFrameBlockEntity) {
+                                light = level.getBlockState(p).getLightEmission(level, p);
+                            }
+                        }
+                    }
+                }
+                StationRigs.remove(level.getServer(), level, pos, name);
+                helper.assertTrue(light == 15, "aboard, a frame in glowstone gives light " + light + " (-1: no frame aboard)");
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aSpinnerKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
         BlockPos pos = new BlockPos(938_000, 200, 3_000);

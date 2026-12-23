@@ -103,6 +103,9 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.shipcam.VideoScreenBlockEntity::new, ModBlocks.VIDEO_SCREEN.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.WiredPlateBlockEntity>> WIRED_PLATE = BLOCK_ENTITIES.register("wired_plate",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.WiredPlateBlockEntity::new, ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.WIRED_CONDUIT.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.CoverFrameBlockEntity>> COVER_FRAME = BLOCK_ENTITIES.register("cover_frame",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.CoverFrameBlockEntity::new, ModBlocks.COVER_FRAMES.values().stream()
+                    .flatMap(set -> java.util.stream.Stream.of(set.block().get(), set.shaped().get())).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.HullBatteryBlockEntity>> HULL_BATTERY = BLOCK_ENTITIES.register("hull_battery",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HullBatteryBlockEntity::new, ModBlocks.HULL_BATTERY.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.ship.jump.JumpDriveBlockEntity>> JUMP_DRIVE = BLOCK_ENTITIES.register("jump_drive",
