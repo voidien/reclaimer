@@ -1,7 +1,11 @@
 ## 2026-12-23: a ship stops a turn with whatever jets it has left (`one-way-turn`)
-- A ship whose jets turn it only one way round about an axis (some shot off, or never built) now stops a spin those jets can stop. Before, the RCS lock and the mouse left them shut and the ship turned on for good: known issue L82, the ship that kept rolling after hitting others.
+- A ship whose jets turn it only one way round about an axis (some shot off, or never built) now stops a spin those jets can stop. Before, the RCS lock and the mouse left them shut and the ship turned on for good.
+- Not where that would cost more than it mends: a lone engine a hair off the middle stays shut with no key held, since nothing aboard could brake its push, and so does a jet that would pitch the ship as much as it stops a roll. A held key still opens them.
 - A turn key on such a ship keeps to the key's rate (`helm.keyRate`). Before, it spun the ship up for as long as it was held: past 850 degrees a second after 5 seconds in the unit test.
 - Jets stronger one way round than the other no longer throw the ship past still at every correction.
-- The cause: `AimController` reckoned every correction by the weaker way round. It still goes by that for how fast a turn may be asked for, since that is what has to stop it; what closes the gap now goes by the way it pushes (`AimController.Ways`).
+- The cause: `AimController` reckoned every correction by the weaker way round. It still goes by that for how fast a turn may be asked for, since that is what has to stop it; what closes the gap now goes by the way it pushes (`AimController.Ways`, `Authority.mends`).
+- `debug helm` names an axis the ship turns about one way only, and whether its jets stop a spin there.
+- Known issue L82 (a ship rolling on with its jets at full throttle) is a different fault and stays open, with what a model of the lock and dampener showed.
+- In that model, 2,000 ships of today's scene shape with four jets lost at random: still spinning after 30 s, 416 before and 292 now; drifting faster than 1 b/s, 137 before and 83 now; 10 ended spinning clearly faster than before and 143 slower.
 - No saves, networking or numbers changed.
-- Tests: `AimControllerTest` (3 new, each red on the old code), `AeronauticsGameTests.theRcsLockStopsARollWithTheJetsForOneWayRoundGone`.
+- Tests: `AimControllerTest` (7 new), `AeronauticsGameTests.theRcsLockStopsARollWithTheJetsForOneWayRoundGone`.

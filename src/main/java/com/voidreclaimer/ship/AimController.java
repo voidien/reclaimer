@@ -56,9 +56,14 @@ public interface AimController {
 
     /**
      * How fast the thrusters can change the spin about one axis, in radians per second squared: {@code plus} by the right-hand rule,
-     * {@code minus} the other way. A ship that lost jets, or was built with none on one side, has less of one or none.
+     * {@code minus} the other way. A ship that lost jets, or was built with none on one side, has less of one or none. {@code stops} is
+     * whether a spin is stopped with no key held: not where that would cost the ship more than it mends ({@link Authority#mends}).
      */
-    record Ways(double plus, double minus) {
+    record Ways(double plus, double minus, boolean stops) {
+        Ways(double plus, double minus) {
+            this(plus, minus, true);
+        }
+
         /** The weaker way round: that is what has to stop a turn, whichever way it goes, so a turn asked for goes by it. */
         double weaker() {
             return Math.min(plus, minus);
@@ -92,6 +97,25 @@ public interface AimController {
             return aboutForward.weaker();
         }
 
+        /**
+         * The axes the thrusters turn the ship about one way only, with how fast (degrees per second squared) and whether a spin the other
+         * way is stopped with no key held, for {@code debug helm}; empty for a ship that turns both ways about every axis it turns about.
+         */
+        public List<String> oneWays() {
+            List<String> found = new java.util.ArrayList<>();
+            oneWay(found, "pitch", aboutRight, "up", "down");
+            oneWay(found, "yaw", aboutUp, "left", "right");
+            oneWay(found, "roll", aboutForward, "right", "left");
+            return found;
+        }
+
+        private static void oneWay(List<String> found, String axis, Ways ways, String plus, String minus) {
+            if (ways.plus() > 0.0 != ways.minus() > 0.0) {
+                found.add(String.format(java.util.Locale.ROOT, "%s %.0f, %s only (%s)", axis, Math.toDegrees(Math.max(ways.plus(), ways.minus())),
+                        ways.plus() > 0.0 ? plus : minus, ways.stops() ? "stops a spin the other way" : "shut with no key held"));
+            }
+        }
+
         /** {@code inverseInertia} is in the ship frame, about the centre of mass. */
         public static Authority of(List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia) {
             return of(thrusters, frame, inverseInertia, 0.0);
@@ -105,8 +129,37 @@ public interface AimController {
 
         private static Ways about(Vector3dc axis, List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia, double freeTurn) {
             double perTorque = inverseInertia.transform(new Vector3d(axis)).dot(axis);
-            return new Ways(torqueAbout(axis, thrusters, frame) * perTorque + freeTurn,
-                    torqueAbout(new Vector3d(axis).negate(), thrusters, frame) * perTorque + freeTurn);
+            Vector3d back = new Vector3d(axis).negate();
+            double plus = torqueAbout(axis, thrusters, frame) * perTorque + freeTurn;
+            double minus = torqueAbout(back, thrusters, frame) * perTorque + freeTurn;
+            boolean oneWay = plus > 0.0 != minus > 0.0;
+            return new Ways(plus, minus, !oneWay || mends(plus > 0.0 ? axis : back, thrusters, frame, inverseInertia));
+        }
+
+        /**
+         * Whether turning along {@code way}, the only way round the jets can, leaves the ship better off: the push that comes with it can
+         * be braked, and it gives the other axes less spin than it takes off this one. An engine a hair off the centre line, alone, would
+         * send the ship away for good to stop a small spin, and set it turning about the other axes, which nothing takes off again.
+         */
+        private static boolean mends(Vector3dc way, List<ThrustAllocator.Thruster> thrusters, ThrustAllocator.Frame frame, Matrix3dc inverseInertia) {
+            double[] throttles = ThrustAllocator.throttles(thrusters, frame, new Vector3d(), way);
+            Vector3d push = new Vector3d();
+            Vector3d torque = new Vector3d();
+            double opened = 0.0;
+            for (int i = 0; i < throttles.length; i++) {
+                ThrustAllocator.Thruster thruster = thrusters.get(i);
+                Vector3d force = new Vector3d(thruster.push()).mul(throttles[i] * thruster.maxForce());
+                push.add(force);
+                torque.add(new Vector3d(thruster.at()).sub(frame.centreOfMass()).cross(force));
+                opened += force.length();
+            }
+            Vector3d change = inverseInertia.transform(torque);
+            double along = change.dot(way);
+            if (change.fma(-along, way).length() >= along) {
+                return false;
+            }
+            // Jets that balance each other leave a rounding's worth of push.
+            return push.length() <= 1.0E-6 * opened || ThrustAllocator.brakes(thrusters, push.normalize());
         }
 
         /** The torque the allocator really gets along {@code axis} when asked for all of it: it opens each jet only as far as it helps. */
@@ -221,7 +274,8 @@ public interface AimController {
      * One axis: all of the torque for a key up to {@code keyRate}, otherwise as much of it as closes the gap to {@code wanted} in one
      * tick. Part of an axis ({@link PilotAxes}) asks for that part of the torque, up to that part of {@code keyRate}. The gap is closed by
      * what the thrusters can do that way round: reckoned by the weaker way, the jets that stop a spin stayed shut on a ship with none for
-     * the other way, and threw one with few past still at every try.
+     * the other way, and threw one with few past still at every try. With no key held nothing is asked where stopping costs more than it
+     * mends ({@link Ways#stops}).
      */
     private static Vector3d axis(Vector3dc axis, double key, Vector3dc spin, double wanted, Ways ways, double keyRate) {
         if (key != 0.0 && Double.isInfinite(keyRate)) {
@@ -229,7 +283,7 @@ public interface AimController {
         }
         double gap = (key != 0.0 ? key * keyRate : wanted) - spin.dot(axis);
         double authority = ways.toward(gap);
-        if (authority <= 0.0) {
+        if (authority <= 0.0 || key == 0.0 && !ways.stops()) {
             return new Vector3d();
         }
         double share = gap / (authority * TICK_SECONDS);

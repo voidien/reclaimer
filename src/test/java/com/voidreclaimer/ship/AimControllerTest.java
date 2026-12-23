@@ -290,11 +290,45 @@ class AimControllerTest {
     }
 
     @Test
-    void aRollIsStoppedByTheOneJetLeftThatCan() {
-        // Rolling right with only the jet that lifts the right wing left: it rolls the ship left.
-        double[] end = rolled(0.5, "", 60, jet(3, 0, 0, 0, 1, 0));
+    void aRollIsStoppedByTheJetsLeftThatCan() {
+        // Rolling right with only the pair that rolls the ship left still aboard.
+        double[] end = rolled(0.5, "", 60, jet(3, 0, 0, 0, 1, 0), jet(-3, 0, 0, 0, -1, 0));
         assertEquals(0.0, end[0], 0.01, "the ship rolls on with the jet that stops it shut");
         assertEquals(0.0, end[1], 0.01, "it went past still, which nothing aboard can take back");
+    }
+
+    @Test
+    void aLoneJetStopsARollOnlyWhereItsPushCanBeBraked() {
+        double[] alone = rolled(0.5, "", 60, jet(3, 0, 0, 0, 1, 0));
+        assertEquals(0.5, alone[0], EPS, "it sent the ship off for good to stop a roll");
+        double[] braked = rolled(0.5, "", 60, jet(3, 0, 0, 0, 1, 0), jet(0, 0, 0, 0, -1, 0));
+        assertEquals(0.0, braked[0], 0.01, "a jet aboard brakes what this one pushes, so it may stop the roll");
+    }
+
+    @Test
+    void anEngineOffTheMiddleStaysShutWithNoKeyHeld() {
+        // Pushing ahead a hair right of the middle, it turns the nose left, and nothing aboard brakes it.
+        Authority authority = Authority.of(List.of(jet(0.2, 0, 3, 0, 0, -1)), FRAME, new Matrix3d().scale(0.01));
+        assertTrue(authority.aboutUp().plus() > 0.0, "it does turn the ship");
+        Vector3d torque = Direct.DEFAULT.torque(FRAME, new Request(keys(""), 0, 0, AHEAD, new Vector3d(0, -0.1, 0), true, authority, Math.toRadians(30.0)));
+        assertEquals(0.0, torque.length(), EPS, "the ship flies off to stop a small spin");
+        assertEquals(1, authority.oneWays().size());
+        assertTrue(authority.oneWays().getFirst().startsWith("yaw ") && authority.oneWays().getFirst().endsWith("left only (shut with no key held)"), authority.oneWays().getFirst());
+    }
+
+    @Test
+    void aJetThatPitchesMoreThanItRollsLeavesTheRoll() {
+        // A lever of 3 to roll with and 4 to pitch with; the push can be braked, so only the pitch it leaves speaks against it.
+        double[] end = rolled(0.5, "", 60, jet(3, 0, 4, 0, 1, 0), jet(0, 0, 0, 0, -1, 0));
+        assertEquals(0.5, end[0], EPS, "it traded the roll for a faster pitch");
+    }
+
+    @Test
+    void aShipWithJetsBothWaysNamesNoOneWay() {
+        assertEquals(List.of(), STRONG.oneWays());
+        Authority left = Authority.of(List.of(jet(3, 0, 0, 0, 1, 0), jet(-3, 0, 0, 0, -1, 0)), FRAME, new Matrix3d().scale(0.01));
+        assertEquals(1, left.oneWays().size());
+        assertTrue(left.oneWays().getFirst().startsWith("roll ") && left.oneWays().getFirst().endsWith("left only (stops a spin the other way)"), left.oneWays().getFirst());
     }
 
     @Test

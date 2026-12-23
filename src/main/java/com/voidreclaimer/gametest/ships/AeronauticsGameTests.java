@@ -2626,8 +2626,8 @@ public final class AeronauticsGameTests {
     }
 
     /**
-     * Known issue L82, a ship that rolled on after a crash with the RCS lock on: the same ship with both its jets for one way round shot
-     * off. The pair that is left can stop this roll, and does.
+     * The same ship with both its jets for one way round shot off: the pair that is left can stop this roll, and does (one-way-turn).
+     * The lock used to leave that pair shut. Not known issue L82's roll, whose jets were at full throttle.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void theRcsLockStopsARollWithTheJetsForOneWayRoundGone(GameTestHelper helper) {
