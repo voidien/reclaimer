@@ -54,8 +54,13 @@ public final class CoverFrameModel extends BakedModelWrapper<BakedModel> {
         return new PlateShape.Side(corners, on.getStepX(), on.getStepY(), on.getStepZ(), on);
     }
 
-    private static BakedModel modelOf(BlockState cover) {
+    static BakedModel modelOf(BlockState cover) {
         return Minecraft.getInstance().getBlockRenderer().getBlockModel(cover);
+    }
+
+    /** A whole block's side that faces {@code to}. */
+    static PlateShape.Side whole(Direction to) {
+        return WHOLE.stream().filter(side -> side.on() == to).findFirst().orElseThrow();
     }
 
     private static ModelData own(ModelData data) {
@@ -123,7 +128,7 @@ public final class CoverFrameModel extends BakedModelWrapper<BakedModel> {
     }
 
     /** What the cover has on the side {@code part} is painted as, each layer of it, laid over {@code part}. */
-    private static void lay(List<BakedQuad> out, PlateShape.Side part, BakedModel model, BlockState cover, RandomSource rand, long seed, ModelData own, @Nullable RenderType layer) {
+    static void lay(List<BakedQuad> out, PlateShape.Side part, BakedModel model, @Nullable BlockState cover, RandomSource rand, long seed, ModelData own, @Nullable RenderType layer) {
         Direction face = part.paintedAs();
         int before = out.size();
         for (Direction from : new Direction[] {face, null}) {

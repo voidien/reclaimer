@@ -166,10 +166,11 @@ public final class Ghosts {
                 }
             }
         }
+        CompoundTag data = vessel != null && state.is(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA) ? com.voidreclaimer.station.BayCopies.blockData(level, pos) : null;
         level.destroyBlock(pos, drop, by);
         // A vessel the break emptied may be gone now: its ghost would outlive it.
         if (level.getBlockState(pos).isAir() && Ships.sameShipAt(level, pos, vessel)) {
-            leave(level, vessel, pos, BlockWear.whole(state));
+            leave(level, vessel, pos, BlockWear.whole(state), data);
             // A block that lost its support with it leaves its ghost too, so the hull's ghosts and the Swarm put it back (L170). Only one
             // that could not stand there now: a block gone for another reason (a part split off to a vessel of its own) leaves none.
             around.forEach((next, there) -> {
@@ -199,10 +200,19 @@ public final class Ghosts {
 
     /** Leaves the ghost of {@code state} at {@code pos} of {@code vessel}, the newest; a vessel over its most loses its oldest. */
     public static void leave(ServerLevel level, UUID vessel, BlockPos pos, BlockState state) {
+        leave(level, vessel, pos, state, null);
+    }
+
+    /** With the block data it is put back with ({@link #BLOCK_DATA}), or none. */
+    private static void leave(ServerLevel level, UUID vessel, BlockPos pos, BlockState state, @Nullable CompoundTag held) {
         Data data = data(level);
         LinkedHashMap<Long, CompoundTag> ghosts = data.byVessel.computeIfAbsent(vessel, id -> new LinkedHashMap<>());
+        CompoundTag ghost = NbtUtils.writeBlockState(state);
+        if (held != null) {
+            ghost.put(BLOCK_DATA, held);
+        }
         ghosts.remove(pos.asLong());
-        ghosts.put(pos.asLong(), NbtUtils.writeBlockState(state));
+        ghosts.put(pos.asLong(), ghost);
         int most = Config.BLOCK_WEAR_MOST_GHOSTS.get();
         for (Iterator<Long> it = ghosts.keySet().iterator(); ghosts.size() > most && it.hasNext(); ) {
             it.next();
@@ -383,8 +393,8 @@ public final class Ghosts {
     }
 
     /**
-     * The key of a ghost's tag that holds the block entity data a Repair Bay's copy kept for it (bay-copy-saved): placed with the block that
-     * fills it ({@link #keptData}). Beside the state's own keys, which {@code NbtUtils.readBlockState} reads past.
+     * The key of a ghost's tag that holds the block entity data a Repair Bay's copy kept for it (bay-copy-saved), or that a block in
+     * {@code #void_reclaimer:ghost_keeps_data} had as it broke: placed with the block that fills it ({@link #keptData}). Beside the state's own keys, which {@code NbtUtils.readBlockState} reads past.
      */
     public static final String BLOCK_DATA = "vr_block_data";
 
@@ -398,13 +408,18 @@ public final class Ghosts {
     }
 
     /**
-     * The block data the ghost at {@code pos} carries from a Repair Bay's copy, for the block that fills it to be placed with
+     * The block data the ghost at {@code pos} carries ({@link #BLOCK_DATA}), for the block that fills it to be placed with
      * ({@code BlockHelper.placeSchematicBlock}) and paid by ({@code ItemRequirement}), or null: none, or a tag that block's own load can't
      * read now (a mod changed since the copy), when the block goes back blank. A copy.
      */
     @javax.annotation.Nullable
     public static CompoundTag keptData(ServerLevel level, BlockPos pos, BlockState want) {
-        UUID vessel = Ships.idAt(level, pos);
+        return keptData(level, Ships.idAt(level, pos), pos, want);
+    }
+
+    /** As {@link #keptData(ServerLevel, BlockPos, BlockState)}, of a vessel already known, which may not be loaded there. */
+    @javax.annotation.Nullable
+    private static CompoundTag keptData(ServerLevel level, @Nullable UUID vessel, BlockPos pos, BlockState want) {
         LinkedHashMap<Long, CompoundTag> ghosts = vessel == null ? null : data(level).byVessel.get(vessel);
         CompoundTag ghost = ghosts == null ? null : ghosts.get(pos.asLong());
         if (ghost == null || !ghost.contains(BLOCK_DATA, net.minecraft.nbt.Tag.TAG_COMPOUND)) {
@@ -418,6 +433,11 @@ public final class Ghosts {
         }
         // Read as the block would be, first: BlockEntity.loadStatic logs and answers null for a tag that throws, where a load in place would not.
         return net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, want, kept, level.registryAccess()) == null ? null : kept;
+    }
+
+    /** What {@code vessel}'s ghost of {@code want} at {@code pos} costs, with the data it keeps. */
+    public static com.simibubi.create.content.schematics.requirement.ItemRequirement needs(ServerLevel level, @Nullable UUID vessel, BlockPos pos, BlockState want) {
+        return needs(level, pos, want, keptData(level, vessel, pos, want));
     }
 
     /** What filling the ghost at {@code pos} with {@code want} costs: the block, and what its kept data holds, as Create counts it. */

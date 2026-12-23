@@ -76,6 +76,39 @@ public final class RemovalPathsGameTests {
         ((com.voidreclaimer.hull.CoverFrameBlockEntity) entity).cover(Blocks.GLOWSTONE.defaultBlockState(), new ItemStack(Items.GLOWSTONE));
     }
 
+    /** Aboard a station and set down again, a carved block has every piece it had, and still shines. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aCarvedBlockKeepsItsPiecesAboardAStation(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_770_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            var level = com.voidreclaimer.gametest.TestPlayers.deepSpace(helper);
+            String name = "Carved deck";
+            var carving = CarvedBlockGameTests.stoneAndALog().with(i -> i == 100, Blocks.GLOWSTONE.defaultBlockState());
+            BlockPos[] put = {null};
+            var said = StationRigs.anchorStation(level.getServer(), level, pos, name, StationRigs.DECK, (space, deck) -> {
+                put[0] = deck.above().immutable();
+                CarvedBlockGameTests.put(space, put[0], carving);
+            });
+            helper.assertTrue(said == com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED, "assembly said " + said);
+            helper.assertTrue(level.getBlockState(put[0]).isAir(), "the carved block stayed behind");
+            helper.runAfterDelay(5, () -> {
+                String aboard = "none aboard";
+                for (var ship : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level).getAllSubLevels()) {
+                    if (!ship.isRemoved() && name.equals(ship.getName())) {
+                        for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(level, ship)) {
+                            if (level.getBlockEntity(p) instanceof com.voidreclaimer.hull.CarvedBlockEntity carved) {
+                                aboard = carving.equals(carved.carving()) + " " + level.getBlockState(p).getLightEmission(level, p);
+                            }
+                        }
+                    }
+                }
+                StationRigs.remove(level.getServer(), level, pos, name);
+                helper.assertTrue("true 15".equals(aboard), "aboard, its pieces are as they were, and its light is: " + aboard);
+                helper.succeed();
+            });
+        });
+    }
+
     /** The light a frame's cover gives is kept by the chunk it stands in: aboard a station that is another chunk, and set down another again. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aCoverFrameShinesAboardAStation(GameTestHelper helper) {

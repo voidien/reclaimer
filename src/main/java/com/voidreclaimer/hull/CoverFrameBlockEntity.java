@@ -164,7 +164,7 @@ public final class CoverFrameBlockEntity extends BlockEntity implements KeepsUnr
         Optional<BlockState> state = BlockState.CODEC.parse(NbtOps.INSTANCE, saved.getCompound(STATE)).result();
         Optional<ItemStack> of = SavedStacks.readWhole(registries, saved.getCompound(ITEM));
         // A frame that looked like a frame would ask itself what it looks like, without end.
-        if (state.isEmpty() || state.get().isAir() || state.get().getBlock() instanceof CoverFrame || of.isEmpty() || of.get().isEmpty()) {
+        if (state.isEmpty() || state.get().isAir() || Carving.Material.wearsAnother(state.get()) || of.isEmpty() || of.get().isEmpty()) {
             return false;
         }
         cover = state.get();

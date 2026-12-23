@@ -438,6 +438,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             // The other shapes are drawn in code (client/render/ShapedPlateModel puts itself in this plain plate's place), worn ones too.
             simpleBlock(set.shaped().get(), full);
         });
+        // A Carved Block: its pieces are drawn by client/render/CarvedModel; this is what a piece of a mod that is gone looks like.
+        simpleBlockWithItem(ModBlocks.CARVED_BLOCK.get(), models().cubeAll("carved_block", modLoc("block/hull_plating")));
         // Cover Frames: bare as they are here; client/render/CoverFrameModel puts a cover's own model in their place.
         ModBlocks.COVER_FRAMES.values().forEach(set -> {
             var texture = modLoc("block/" + set.name());

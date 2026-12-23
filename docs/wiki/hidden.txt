@@ -60,6 +60,7 @@ word: codex  # the story's book
 # A plate in another shape is no item of its own: the plate goes in as it
 !armored_cover_frame_shaped  # a shape of the plate, picked with the plate in hand
 !armored_plating_shaped  # a shape of the plate, picked with the plate in hand
+!carved_block  # made with the Plate Carver, never found or crafted
 !cover_frame_shaped  # a shape of the plate, picked with the plate in hand
 !cyan_hull_plating_shaped  # a shape of the plate, picked with the plate in hand
 !dark_hull_plating_shaped  # a shape of the plate, picked with the plate in hand

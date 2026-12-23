@@ -130,6 +130,12 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
                 }
                 shaped(event, set.shaped().get(), new JoinedPlateModel(new ShapedPlateModel(plate, cracks), plate, sheet, joined));
             });
+            // A Carved Block: its pieces' own looks (CarvedModel), and the same for its item.
+            for (BlockState state : ModBlocks.CARVED_BLOCK.get().getStateDefinition().getPossibleStates()) {
+                event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (location, model) -> model instanceof CarvedModel ? model : new CarvedModel(model));
+            }
+            event.getModels().computeIfPresent(net.minecraft.client.resources.model.ModelResourceLocation.inventory(ModBlocks.CARVED_BLOCK.getId()),
+                    (location, model) -> model instanceof CarvedModel.Items ? model : new CarvedModel.Items(model));
             // Cover Frames: bare as a plate is, covered as their cover (CoverFrameModel).
             ModBlocks.COVER_FRAMES.values().forEach(set -> {
                 for (BlockState state : set.block().get().getStateDefinition().getPossibleStates()) {

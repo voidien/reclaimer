@@ -385,6 +385,9 @@ public final class ModItems {
         return java.util.Collections.unmodifiableMap(items);
     }
 
+    /** A Carved Block that was broken or picked up, with its pieces: not in the creative tab, for one with none is nothing. */
+    public static final DeferredItem<BlockItem> CARVED_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.CARVED_BLOCK);
+
     /** Every Cover Frame's item, by block id: it makes the frame and every shape of it, as a plate's does. */
     public static final Map<String, DeferredItem<BlockItem>> COVER_FRAMES = coverFrames();
 

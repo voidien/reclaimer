@@ -211,6 +211,12 @@ public final class ModTags {
      */
     public static final TagKey<net.minecraft.world.level.block.Block> LEAVES_NO_GHOST =
             net.minecraft.tags.BlockTags.create(VoidReclaimer.id("leaves_no_ghost"));
+    /**
+     * Blocks whose ghost keeps what the block entity would write in a schematic (never items; {@code station/BayCopies.blockData}), so one
+     * broken aboard a vessel is put back with it: a Carved Block's pieces by default, without which it is no block at all. A pack adds its own.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> GHOST_KEEPS_DATA =
+            net.minecraft.tags.BlockTags.create(VoidReclaimer.id("ghost_keeps_data"));
     /** Entities that aren't alive which feel G-force (helper drones); living things always do (flight/GForceMeter). */
     public static final TagKey<net.minecraft.world.entity.EntityType<?>> FEELS_G_FORCE =
             TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, VoidReclaimer.id("feels_g_force"));

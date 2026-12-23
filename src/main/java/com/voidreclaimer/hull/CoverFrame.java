@@ -49,7 +49,7 @@ public interface CoverFrame extends IWrenchable, net.minecraft.world.level.block
      */
     @Nullable
     static BlockState coverOf(Level level, BlockPos pos, Player player, InteractionHand hand, ItemStack stack, BlockHitResult hit) {
-        if (!(stack.getItem() instanceof BlockItem item) || item.getBlock() instanceof CoverFrame || item.getBlock().defaultBlockState().is(ModTags.COVER_FRAME_REFUSED)) {
+        if (!(stack.getItem() instanceof BlockItem item) || Carving.Material.wearsAnother(item.getBlock().defaultBlockState()) || item.getBlock().defaultBlockState().is(ModTags.COVER_FRAME_REFUSED)) {
             return null;
         }
         BlockState placed = item.getBlock().getStateForPlacement(new BlockPlaceContext(player, hand, stack, hit));
