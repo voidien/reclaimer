@@ -41,7 +41,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * turret on a swivel bearing, a hull on a docking connector). The sensor that holds the most energy pays, so a computer that reads another
  * one is not starved; with less than a scan's in that one, nothing is sent and the wearers see as far as the Mk II alone. With no wearer
  * aboard anything no sensor is looked for. It sees what {@link VesselContacts} does, vessels Sable has loaded, and those it has put away in
- * the same reach where they were last seen ({@link ShipResume#stored}, the owner's answer n1223d-q-sensor-loaded-only); it loads no chunks. It names no CC class: it works without CC: Tweaked.
+ * the same reach where they were last seen ({@link ShipResume#stored}, the owner's answer n1223d-q-sensor-loaded-only); it loads no
+ * chunks. It names no CC class: it works without CC: Tweaked.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class SensorContacts {

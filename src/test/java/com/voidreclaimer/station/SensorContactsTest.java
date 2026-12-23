@@ -40,6 +40,18 @@ class SensorContactsTest {
         assertEquals(SensorContacts.MOST, sent.getLast().at().x, 1e-9);
     }
 
+    @Test
+    void theLoadedVesselsComeBeforeThoseLastSeen() {
+        var stored = new SensorContacts.Reading(new SensorContactsPayload.Far(new UUID(8, 1), new Vec3(290, 0, 0), Vec3.ZERO, 5, false, true), id -> false);
+        var loaded = reading(400, id -> false);
+        assertEquals(List.of(loaded.far(), stored.far()), SensorContacts.unheard(List.of(stored, loaded), ME, Vec3.ZERO));
+        List<SensorContacts.Reading> crowd = new ArrayList<>(List.of(stored));
+        for (int i = 0; i < SensorContacts.MOST; i++) {
+            crowd.add(reading(330 + i, id -> false));
+        }
+        assertEquals(0, SensorContacts.unheard(crowd, ME, Vec3.ZERO).stream().filter(SensorContactsPayload.Far::lastSeen).count(), "one put away took a loaded one's place");
+    }
+
     private static SensorContacts.Reading reading(double x, java.util.function.Predicate<UUID> heardBy) {
         return new SensorContacts.Reading(new SensorContactsPayload.Far(new UUID(9, (long) x), new Vec3(x, 0, 0), Vec3.ZERO, 5, false, false), heardBy);
     }

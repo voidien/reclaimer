@@ -99,6 +99,68 @@ class ShipSpeedsTest {
         assertEquals(new ShipSpeeds.Speeds(1, 2, 3, 4, 5, 6, 7, 8, 9), loaded.arrived(b).orElseThrow());
     }
 
+    private static final ShipSpeeds.Look HULL = new ShipSpeeds.Look(24, false);
+
+    @Test
+    void aShipPutAwayIsStoredWhereItWasLastSeenWithItsLook() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID ship = UUID.randomUUID();
+        UUID station = UUID.randomUUID();
+        speeds.seen(ship, ORBIT);
+        speeds.looked(ship, HULL);
+        speeds.seen(station, ORBIT, true);
+        var there = speeds.stored(100, 200, 310, 10, id -> false);
+        assertEquals(Set.of(new ShipSpeeds.Stored(ship, 100, 200, 300, HULL), new ShipSpeeds.Stored(station, 100, 200, 300, ShipSpeeds.Look.UNKNOWN)), Set.copyOf(there));
+        assertEquals(2, there.size());
+        assertEquals(List.of(), speeds.stored(100, 200, 310.5, 10, id -> false), "past the reach");
+        assertEquals(List.of(station), speeds.stored(100, 200, 310, 10, ship::equals).stream().map(ShipSpeeds.Stored::ship).toList(), "a loaded ship was listed as put away");
+    }
+
+    @Test
+    void askingForTheStoredShipsLeavesTheOrderTheyGoIn() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        speeds.seen(first, ORBIT);
+        speeds.seen(second, ORBIT);
+        speeds.stored(100, 200, 300, 10, second::equals);
+        assertEquals(first, speeds.ships().next(), "asking counted as seeing the ship");
+    }
+
+    @Test
+    void aLookIsSavedAndARowSavedBeforeLooksWereKeptStillLoads() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID rock = UUID.randomUUID();
+        UUID old = UUID.randomUUID();
+        speeds.seen(rock, ORBIT, true);
+        speeds.looked(rock, new ShipSpeeds.Look(7.5f, true));
+        speeds.seen(old, ORBIT);
+        ShipSpeeds loaded = ShipSpeeds.load(speeds.save());
+        assertEquals(Set.of(new ShipSpeeds.Stored(rock, 100, 200, 300, new ShipSpeeds.Look(7.5f, true)), new ShipSpeeds.Stored(old, 100, 200, 300, ShipSpeeds.Look.UNKNOWN)),
+                Set.copyOf(loaded.stored(100, 200, 300, 1, id -> false)));
+        assertFalse(loaded.hasLook(old));
+    }
+
+    @Test
+    void aLookGoesWithItsRow() {
+        ShipSpeeds speeds = new ShipSpeeds();
+        UUID gone = UUID.randomUUID();
+        UUID removed = UUID.randomUUID();
+        speeds.looked(gone, HULL);
+        assertFalse(speeds.hasLook(gone), "a ship with no row was given a look");
+        speeds.seen(gone, ORBIT);
+        speeds.looked(gone, HULL);
+        speeds.seen(removed, ORBIT);
+        speeds.looked(removed, HULL);
+        speeds.forget(removed);
+        assertFalse(speeds.hasLook(removed), "a removed ship kept its look");
+        assertTrue(speeds.hasLook(gone));
+        for (int i = 0; i < ShipSpeeds.MOST; i++) {
+            speeds.seen(UUID.randomUUID(), ORBIT);
+        }
+        assertFalse(speeds.hasLook(gone), "a ship gone for room kept its look");
+    }
+
     @Test
     void speedsThatAreNotNumbersAreNotLoaded() {
         ShipSpeeds speeds = new ShipSpeeds();
