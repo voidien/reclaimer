@@ -8,6 +8,9 @@ import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.HoldRule;
 import com.voidreclaimer.space.hold.Holds;
+import com.voidreclaimer.ship.HelmBlock;
+import com.voidreclaimer.ship.HelmSeat;
+import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -96,7 +99,7 @@ public final class HeldClient {
         // A screen posing the body (the inventory, the Body tab) draws it as the screen says, not in the ship's frame.
         var drawn = hold == null || com.voidreclaimer.client.render.body.BodyRenderer.posed() ? null : drawnPose(entity.level(), hold, partial);
         if (drawn == null) {
-            return false;
+            return hold == null && pushPilot(entity, partial, pose);
         }
         // A body walking in its frame turns by the whole frame and then by its local look; any other only stands along the frame's up.
         Quaternionf turn = new Quaternionf(hold.big() ? HoldRule.frameTurn(drawn.orientation(), hold.up) : localLook(entity, partial) != null ? HoldRule.frameTurn(drawn.orientation(), Holds.drawnBasis(entity, hold, partial)) : Holds.drawnTurn(entity, drawn, partial));
@@ -108,14 +111,41 @@ public final class HeldClient {
         return true;
     }
 
+    /** The ship whose Helm {@code entity} sits at, as this client has it; null for anyone else, and for a body a screen poses. */
+    @Nullable
+    private static ClientSubLevel piloted(net.minecraft.world.entity.Entity entity) {
+        return entity.getVehicle() instanceof HelmSeat seat && !com.voidreclaimer.client.render.body.BodyRenderer.posed()
+                && Ships.shipAt(entity.level(), seat.helmPos()) instanceof ClientSubLevel ship ? ship : null;
+    }
+
+    /** A pilot is drawn in the chair, turned with the ship as it is drawn (pilot-sits-in-chair): upright in the world, one stood out of the chair of a rolled ship. */
+    private static boolean pushPilot(net.minecraft.world.entity.Entity entity, float partial, PoseStack pose) {
+        ClientSubLevel ship = piloted(entity);
+        if (ship == null) {
+            return false;
+        }
+        HelmSeat seat = (HelmSeat) entity.getVehicle();
+        var drawn = ship.renderPose(partial);
+        Vec3 here = entity.getPosition(partial);
+        Vec3 there = drawn.transformPosition(Vec3.atBottomCenterOf(seat.helmPos()).add(0.0, HelmSeat.SEAT_HEIGHT + here.y - seat.getPosition(partial).y, 0.0));
+        pose.pushPose();
+        pose.translate(there.x - here.x, there.y - here.y, there.z - here.z);
+        pose.mulPose(new Quaternionf(drawn.orientation()));
+        return true;
+    }
+
     /**
      * The look a held player walking in its frame is drawn by, in its frame's terms ({@code Hold.look}), or null: not held, flying (its
      * look is the world's), its mouse not yet turned, its ship not here, or posed by a screen. {@link #push} then turns by the whole frame
-     * ({@link HoldRule#frameTurn}) and {@code BodyRenderer} turns the body by this, not by the world's yaw.
+     * ({@link HoldRule#frameTurn}) and {@code BodyRenderer} turns the body by this, not by the world's yaw. A pilot faces the way the Helm does.
      */
     @Nullable
     public static FrameLook.Angles localLook(net.minecraft.world.entity.Entity entity, float partial) {
         Hold hold = Holds.of(entity);
+        if (hold == null && piloted(entity) != null) {
+            var helm = entity.level().getBlockState(((HelmSeat) entity.getVehicle()).helmPos());
+            return helm.hasProperty(HelmBlock.FACING) ? new FrameLook.Angles(helm.getValue(HelmBlock.FACING).toYRot(), 0f) : null;
+        }
         // A parked big body stands flat on its face by the yaw it was taken with, whoever's it is and wherever its view turns.
         if (hold != null && hold.big()) {
             return com.voidreclaimer.client.render.body.BodyRenderer.posed() || drawnPose(entity.level(), hold, partial) == null ? null
