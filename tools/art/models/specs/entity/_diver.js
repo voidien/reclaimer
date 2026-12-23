@@ -62,7 +62,7 @@ function rig(src, tier) {
   return {
     // The body's own file is named for the body and gives the salvaged look; from a Mk II core on it names the clean one.
     ...(tier === 1 && { file: "diver", looks: [{ min_core_tier: 2, rig: V + "diver_mk2" }] }),
-    grounded: true, yaw: 180,
+    grounded: true, yaw: 180, first_person: { right: "arm_r", left: "arm_l", scale: 1 },
     sockets: { helmet: ["mount_crown"], left_arm: ["arm_l"], right_arm: ["arm_r"], left_leg: ["thigh_l"], right_leg: ["thigh_r"], left_tank: ["tank_l"], right_tank: ["tank_r"], pack: ["pack"] },
     socket_parts: { helmet: ["helm"] },
     when_empty: { pack: ["wheel", "line0"] },                          // the hatch's wheel and the cut air line, with no pack on

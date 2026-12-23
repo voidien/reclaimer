@@ -138,7 +138,7 @@ module.exports = tier => ({
     const V = "void_reclaimer:"; for (const c of ["mount_cosmetic_1", "pelvis__mount_cosmetic_1"]) { mounts[`${c}/${V}cogwheel_crown`] = at("mount_crown", null, 0, 1.5); mounts[`${c}/${V}brass_trim`] = { ...at("mount_trim", null, 0, 1 / F), part: "brass_trim_mech" }; }
     // The Mech is the salvaged one until a Core Mk III (the owner, 2026-12-22): its own file holds that look and names the clean one.
     return { ...(m.tier === 1 && { file: "mech", looks: [{ min_core_tier: 3, rig: V + "knight_mk2" }] }), model: `${V}geo/entity/${id}.geo.json`, texture: `${V}textures/entity/${id}.png`, paint: `${V}textures/entity/${id}_paint.png`, animations: `${V}animations/entity/${id}.animation.json`, animation_prefix: `animation.void_reclaimer.${id}.`,
-      grounded: true, lean: moves.LEAN, yaw: 180, sockets, socket_parts: { pelvis: ["pelvis"] }, mounts, layers: { tool_arm: { module_work: "swing" } }, poses: moves.POSES };
+      grounded: true, lean: moves.LEAN, yaw: 180, first_person: { right: "arm_r", left: "arm_l", scale: 0.9 }, sockets, socket_parts: { pelvis: ["pelvis"] }, mounts, layers: { tool_arm: { module_work: "swing" } }, poses: moves.POSES };
   },
 });
 module.exports.F = F;
