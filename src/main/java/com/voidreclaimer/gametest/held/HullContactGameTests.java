@@ -70,30 +70,33 @@ public final class HullContactGameTests {
 
     /** What stands still ahead of the body, if anything: a second deck with a wall on it, or a wall of the world's own blocks. */
     private static final String NOTHING = "nothing", SHIP = "a ship", BLOCKS = "blocks";
+    /** Another ship that flies along beside the deck, four blocks off it. */
+    private static final String BESIDE = "beside";
 
     private interface After {
         void check(Flown flown);
     }
 
     /**
-     * A deck turned by {@code turn} with a wall across it, going {@link #DECK}, and a body {@code spot} off the deck's middle that is held in its
+     * A deck turned by {@code turn} with a wall across it, going {@code going} blocks a tick, and a body {@code spot} off the deck's middle that is held in its
      * frame and then let go {@code over} faster for 40 ticks. The deck stops dead after 15 if {@code stops}. {@code other} stands still in the
      * way, over the deck and clear of it.
      */
-    private static void fly(GameTestHelper helper, BlockPos pos, Quaterniond turn, Vec3 spot, Vec3 over, boolean stops, String other, After after) {
+    private static void fly(GameTestHelper helper, BlockPos pos, Quaterniond turn, Vec3 going, Vec3 spot, Vec3 over, boolean stops, String other, After after) {
         if (FMLEnvironment.dist.isClient()) {
             helper.succeed();
             return;
         }
         ServerLevel space = TestPlayers.deepSpace(helper);
         TestAreas.inEntityTickingArea(helper, space, pos, 4, () -> {
+            HeldDecks.Deck beside = !other.equals(BESIDE) ? null : HeldDecks.build(space, pos.offset(11, 0, 0), 3, 2, new Quaterniond(), (level, top) -> {});
             HeldDecks.Deck standing = !other.equals(SHIP) ? null : HeldDecks.build(space, pos.offset(0, 4, -14), 3, 6, new Quaterniond(), (level, top) -> {
                 for (BlockPos at : BlockPos.betweenClosed(top.offset(-3, 0, 3), top.offset(3, 3, 3))) {
                     level.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3);
                 }
             });
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, !other.equals(NOTHING) ? 2 : 12, turn, (level, top) -> {
-                for (BlockPos at : BlockPos.betweenClosed(top.offset(-3, 0, -3), top.offset(3, !other.equals(NOTHING) ? 0 : 3, -3))) {
+                for (BlockPos at : BlockPos.betweenClosed(top.offset(-3, 0, -3), top.offset(3, other.equals(SHIP) || other.equals(BLOCKS) ? 0 : 3, -3))) {
                     level.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3);
                 }
             });
@@ -106,7 +109,10 @@ public final class HullContactGameTests {
             var heard = ThrusterFlight.crashed;
             GameTestSequence steps = helper.startSequence();
             steps.thenIdle(5).thenExecute(() -> {
-                HeldDecks.setMoving(deck, 0.0, DECK.scale(20.0));
+                HeldDecks.setMoving(deck, 0.0, going.scale(20.0));
+                if (beside != null) {
+                    HeldDecks.setMoving(beside, 0.0, going.scale(20.0));
+                }
                 body[0] = stub(space, deck.world(deck.local(spot.x, spot.y, spot.z)));
             }).thenExecuteFor(25, () -> {
                 body[0].tickCount++;
@@ -120,19 +126,21 @@ public final class HullContactGameTests {
                     Aboard.trackedBy = tracked;
                 }
             }).thenExecute(() -> {
-                helper.assertTrue(ShipFrame.ship(body[0]) == deck.ship() && ShipFrame.speed(body[0]).distanceTo(DECK) < 0.01,
+                helper.assertTrue(ShipFrame.ship(body[0]) == deck.ship() && ShipFrame.speed(body[0]).distanceTo(going) < 0.01,
                         "the body is not in the deck's frame: " + ShipFrame.readout(body[0]));
                 body[0].setDeltaMovement(ShipFrame.speed(body[0]).add(over));
                 ThrusterFlight.crashed = lost -> flown.crashes++;
-            }).thenExecuteFor(15, () -> step(body[0], flown, over)).thenExecute(() -> {
+            }).thenExecuteFor(15, () -> step(body[0], flown, going, over)).thenExecute(() -> {
                 if (stops) {
-                    HeldDecks.setMoving(deck, 0.0, DECK.scale(-20.0));
+                    HeldDecks.setMoving(deck, 0.0, going.scale(-20.0));
                 }
-            }).thenExecuteFor(25, () -> step(body[0], flown, stops ? Vec3.ZERO : over)).thenExecute(() -> {
+            }).thenExecuteFor(25, () -> step(body[0], flown, going, stops ? Vec3.ZERO : over)).thenExecute(() -> {
                 ThrusterFlight.crashed = heard;
                 deck.remove(space);
-                if (standing != null) {
-                    standing.remove(space);
+                for (HeldDecks.Deck more : new HeldDecks.Deck[] {standing, beside}) {
+                    if (more != null) {
+                        more.remove(space);
+                    }
                 }
                 if (other.equals(BLOCKS)) {
                     wall.forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
@@ -144,7 +152,7 @@ public final class HullContactGameTests {
     }
 
     /** A flight tick; a body that lost its push over the deck gets a tenth of it back, as thrust held on would give. */
-    private static void step(Player body, Flown flown, Vec3 over) {
+    private static void step(Player body, Flown flown, Vec3 going, Vec3 over) {
         body.tickCount++;
         ShipFrame.tick(body, true);
         body.setDeltaMovement(body.getDeltaMovement().add(over.scale(0.1)));
@@ -152,7 +160,7 @@ public final class HullContactGameTests {
         ThrusterFlight.travel(body);
         flown.last = body.getDeltaMovement();
         flown.met |= flown.last.distanceTo(before) > 0.02;
-        flown.off = Math.max(flown.off, flown.last.distanceTo(DECK));
+        flown.off = Math.max(flown.off, flown.last.distanceTo(going));
     }
 
     private static String facts(Flown flown) {
@@ -161,9 +169,9 @@ public final class HullContactGameTests {
     }
 
     /** Pushed onto the hull all the way, the body never goes more than its own push off the ship's speed, and nothing is a crash. */
-    private static void keeps(GameTestHelper helper, BlockPos pos, Quaterniond turn, Vec3 spot, Vec3 over) {
-        fly(helper, pos, turn, spot, over, false, NOTHING, flown -> helper.assertTrue(
-                flown.met && flown.off < over.length() * 2.0 && flown.last.distanceTo(DECK) < over.length() + 0.02 && flown.crashes == 0, facts(flown)));
+    private static void keeps(GameTestHelper helper, BlockPos pos, Quaterniond turn, Vec3 going, Vec3 spot, Vec3 over, String other) {
+        fly(helper, pos, turn, going, spot, over, false, other, flown -> helper.assertTrue(
+                flown.met && flown.off < over.length() * 2.0 && flown.last.distanceTo(going) < over.length() + 0.02 && flown.crashes == 0, facts(flown)));
     }
 
     private static Quaterniond pitched(double degrees) {
@@ -173,36 +181,48 @@ public final class HullContactGameTests {
     /** The wall ahead takes only the speed a body has over the ship's: before, one touch cost a third of it all. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBodyThatTouchesTheWallAheadInAShipKeepsTheShipsSpeed(GameTestHelper helper) {
-        keeps(helper, new BlockPos(337_000, 230, 21_000), new Quaterniond(), new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1));
+        keeps(helper, new BlockPos(337_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), NOTHING);
     }
 
     /** Floor and wall in one tick: Sable tells only of the first it met. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBodyInTheCornerOfAShipKeepsTheShipsSpeed(GameTestHelper helper) {
-        keeps(helper, new BlockPos(338_000, 230, 21_000), new Quaterniond(), new Vec3(0.0, 0.3, -1.6), new Vec3(0.0, -0.06, -0.08));
+        keeps(helper, new BlockPos(338_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.3, -1.6), new Vec3(0.0, -0.06, -0.08), NOTHING);
     }
 
     /** The floor of a ship pitched 30 degrees: vanilla stops a body on it along the world's up, not square to the floor. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBodyOnTheFloorOfAPitchedShipKeepsTheShipsSpeed(GameTestHelper helper) {
-        keeps(helper, new BlockPos(339_000, 230, 21_000), pitched(-30.0), new Vec3(0.0, 0.4, 1.0), new Vec3(0.0, -0.1, 0.0));
+        keeps(helper, new BlockPos(339_000, 230, 21_000), pitched(-30.0), DECK, new Vec3(0.0, 0.4, 1.0), new Vec3(0.0, -0.1, 0.0), NOTHING);
     }
 
     /** The wall of a ship pitched 30 degrees, down which the body slides into the corner. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aBodyThatTouchesALeaningWallInAShipKeepsTheShipsSpeed(GameTestHelper helper) {
-        keeps(helper, new BlockPos(340_000, 230, 21_000), pitched(30.0), new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1));
+        keeps(helper, new BlockPos(340_000, 230, 21_000), pitched(30.0), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), NOTHING);
+    }
+
+    /** Under a ship that sinks: the body moves down with it while it presses up on the hull. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBodyPressedUpUnderASinkingShipKeepsTheShipsSpeed(GameTestHelper helper) {
+        keeps(helper, new BlockPos(344_000, 230, 21_000), new Quaterniond(), new Vec3(0.0, -0.4, 0.0), new Vec3(0.0, -3.2, 0.0), new Vec3(0.0, 0.1, 0.0), NOTHING);
+    }
+
+    /** Another ship that flies along four blocks off changes nothing. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShipBesideTheOneItIsInChangesNothing(GameTestHelper helper) {
+        keeps(helper, new BlockPos(345_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), BESIDE);
     }
 
     /** A ship that stops dead stops the body pressed on its wall too, and that is one crash, not none and not one a tick. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShipThatStopsDeadCrashesTheBodyInItOnce(GameTestHelper helper) {
-        fly(helper, new BlockPos(341_000, 230, 21_000), new Quaterniond(), new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), true, NOTHING, flown -> helper.assertTrue(
+        fly(helper, new BlockPos(341_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), true, NOTHING, flown -> helper.assertTrue(
                 flown.met && flown.last.length() < 0.02 && flown.crashes == 1, facts(flown) + "; a crash counts from " + BodyCrash.reportedFrom() + " b/s"));
     }
 
     private static void stopped(GameTestHelper helper, BlockPos pos, String other) {
-        fly(helper, pos, new Quaterniond(), new Vec3(0.0, 4.5, 0.0), Vec3.ZERO, false, other, flown -> helper.assertTrue(
+        fly(helper, pos, new Quaterniond(), DECK, new Vec3(0.0, 4.5, 0.0), Vec3.ZERO, false, other, flown -> helper.assertTrue(
                 flown.off > 0.35 && flown.crashes > 0, facts(flown)));
     }
 
