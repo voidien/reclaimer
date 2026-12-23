@@ -4,6 +4,10 @@ One mistake costs everyone time: Create Aeronautics' propellers and balloons nee
 
 A station is built the same way around a Station Core: sneak-use the core and everything connected becomes one floating station. Docking Clamps on a station hold a vessel that touches them level and square, and a Jump Drive takes a vessel back to a place it has been.
 
+Reaching Starship gives you a plan for a small first vessel: a Create schematic named First Ship. It is only the plan, so you still make every block; place it like any schematic, and let the Blueprint Printer or a Nanite Swarm print it.
+
+A jump takes the whole vessel and every hull joined to it, by a rope, a spring, a swivel bearing or a docking connector, with whoever and whatever is aboard. A vessel tied to something that can't come along won't jump, and you are told why.
+
 To see around a vessel, put Hull Cameras on its hull: each looks out from the face you place it on and has a number of its own. Use a Feed Card on a camera to link the card, then on a Video Screen to show that camera there; the card keeps its camera, so one card sets up many screens. Screens side by side join into one picture, up to 8 wide and 6 high. With CC: Tweaked, a computer beside a screen can draw text, bars and lines over its picture, for everyone to see. At the Helm, the Step Through Cameras key steps through the vessel's cameras in full view, and with a HUD Link Mk II the card pins a panel of a feed on any wall, seen only by you. Cameras need no power. Hold W over any of the three for its Ponder scene.
 
 A Repair Bay puts a broken vessel back together: build Repair Bay Frame along the 12 edges of a box with the bay on one edge, fly the vessel wholly inside, and the bay holds it and rebuilds what broke off, paid from the storage and Dust Tanks beside it. Build one aboard a big ship and it holds the vessel to that ship, so a carrier repairs a smaller vessel while it flies; a carrier holding one can't jump.
