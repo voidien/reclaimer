@@ -102,12 +102,15 @@ abstract class HeldEntityMixin implements HeldEntity {
         Holds.teleported((Entity) (Object) this);
     }
 
-    /** A held body's eyes are along its frame's up (plan step 2.5), so the crosshair, reach and use go from where it looks. */
+    /** A held body's eyes are along its frame's up (plan step 2.5), and a pilot's along their ship's, so the crosshair, reach and use go from where it looks. */
     @Inject(method = {"getEyePosition()Lnet/minecraft/world/phys/Vec3;", "getEyePosition(F)Lnet/minecraft/world/phys/Vec3;"}, at = @At("RETURN"),
             cancellable = true)
     private void void_reclaimer$eyesOfHeld(CallbackInfoReturnable<Vec3> cir) {
         if (void_reclaimer$hold != null) {
             cir.setReturnValue(cir.getReturnValue().add(Holds.eyeShift((Entity) (Object) this)));
+        } else if (((Entity) (Object) this).getVehicle() instanceof com.voidreclaimer.ship.HelmSeat) {
+            // A pilot's stand over the chair along the ship's up, however the ship is turned (helm-eye-roll).
+            cir.setReturnValue(cir.getReturnValue().add(com.voidreclaimer.ship.HelmSeat.eyeShift((Entity) (Object) this)));
         }
     }
 

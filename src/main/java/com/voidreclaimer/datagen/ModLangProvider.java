@@ -1245,6 +1245,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.leave_seat", "Leave Seat (at the Helm)");
         add("message.void_reclaimer.helm.onboard", "Press %s to leave the seat");
         // A key at the Helm for a way none of the vessel's thrusters push (client/input/NoPushThatWay).
+        add("message.void_reclaimer.helm.anchor_holds", "The Station Anchor holds this vessel still. Switch off its Hold to fly.");
         add("message.void_reclaimer.helm.no_push.forward", "No thruster pushes this vessel forward");
         add("message.void_reclaimer.helm.no_push.back", "No thruster pushes this vessel back");
         add("message.void_reclaimer.helm.no_push.right", "No thruster pushes this vessel right");

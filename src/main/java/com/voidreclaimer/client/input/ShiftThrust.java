@@ -11,7 +11,7 @@ package com.voidreclaimer.client.input;
  *   <li>Shift held longer than that before the key went down was a descent: it thrusts again once the key is let go.</li>
  * </ul>
  * Shift pressed while the body aims at a block with an item whose sneaking use on a block is its own (the Plate Carver, whose sneaking click
- * fills) is the sneak and no thrust until it is let go, aimed away or not: the key that fills never drives the body off its work (2026-12-23,
+ * fills), or with an empty hand at a block made for a sneaking click (the Station Anchor, 2026-12-23), is the sneak and no thrust until it is let go, aimed away or not: the key that fills never drives the body off its work (2026-12-23,
  * play finding of 12-23e). A press that began as thrust stays thrust.
  *
  * <p>The ticks between Shift and the key going down cannot be told from a descent's start, so a chord's first few ticks still thrust.
@@ -34,7 +34,7 @@ public record ShiftThrust(int thrustTicks, boolean chord, boolean down, boolean 
 
     /**
      * The next tick's state, from whether Shift is held, whether a Shift+key binding's key is down, and whether the body aims at a block with an
-     * item in hand that has a sneaking use of its own ({@code #void_reclaimer:sneak_use}), which only a new press asks.
+     * item in hand that has a sneaking use of its own or an empty one at a block that has ({@code #void_reclaimer:sneak_use}), which only a new press asks.
      */
     public ShiftThrust next(boolean shift, boolean shiftKeyBindingDown, boolean aimsToSneakUse) {
         if (!shift) {
