@@ -288,7 +288,7 @@ public final class RemoteShellGameTests {
     @GameTest(template = "empty")
     public static void theSeatAndTheShellsCanBeMade(GameTestHelper helper) {
         var recipes = helper.getLevel().getServer().getRecipeManager();
-        for (String name : List.of("uplink_seat", "drone_shell_parts", "mech_shell_parts", "colossus_shell_parts")) {
+        for (String name : List.of("uplink_seat", "drone_shell_parts", "diver_shell_parts", "mech_shell_parts", "colossus_shell_parts")) {
             helper.assertTrue(recipes.byKey(VoidReclaimer.id("replicator/" + name)).isPresent(), "no recipe for " + name);
         }
         helper.succeed();
@@ -304,7 +304,7 @@ public final class RemoteShellGameTests {
         var recipes = helper.getLevel().getServer().getRecipeManager();
         var access = helper.getLevel().registryAccess();
         List<String> under = new java.util.ArrayList<>();
-        for (var shell : List.of(ModItems.DRONE_SHELL, ModItems.MECH_SHELL, ModItems.COLOSSUS_SHELL)) {
+        for (var shell : List.of(ModItems.DRONE_SHELL, ModItems.DIVER_SHELL, ModItems.MECH_SHELL, ModItems.COLOSSUS_SHELL)) {
             var recipe = (com.voidreclaimer.replicator.ReplicatorRecipe) recipes.byKey(VoidReclaimer.id("replicator/" + shell.getId().getPath() + "_parts"))
                     .orElseThrow().value();
             helper.assertTrue(recipe.inputs().isEmpty(), "the " + shell.getId().getPath() + " takes items");

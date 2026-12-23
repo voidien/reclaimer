@@ -53,7 +53,8 @@ Keys: **R** Replicator, **Z** dampener, **B** sensor pulse, **N** cloud scanner,
 - [ ] **Salvage Tool** breaks Scaffold, Tether Anchor and Backup Core with no drop and refunds dust.
 - [ ] **Tether Anchor**: right-click to clip; you drift up to 16 blocks then get pulled back. Hold **G** to recall (long hold teleports for 25 energy, 60 s cooldown).
 - [ ] **Backup Core** (up to 3 per player, charges cost 10 metallic + 10 silicate). Die with `/kill @s`: the death screen offers charged cores; the "WRECK n b" marker points at your items once the HUD Link is installed. Two dust kinds reach **Diversified** (Solar Core, Electrolyzer, Spinner, Cloud Siphon).
-- **Skip:** `milestone grant @s void_reclaimer:first_structure` and `diversified`.
+- [ ] **First Structure** opens the **Remote Shell: Diver** (140 Metallic, which a new Drone holds): use it, fly up to the Diver it sets down and right-click it to climb in. The Drone stays parked. A Diver Suit offered to the Drone's core socket is refused and says so.
+- **Skip:** `milestone grant @s void_reclaimer:first_structure` and `diversified`, then `body preset @s diver`.
 
 ## 5. Asteroids and the Mech
 - [ ] `asteroid locate`, fly there. Rock can't be broken by hand or any other tool.

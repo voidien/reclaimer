@@ -52,9 +52,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ObtainabilityGameTests {
-    /** The Diver's pieces are in the creative tab only until its next PR (`diver-shell`) gives them recipes. */
-    private static final Set<String> NOT_MADE_YET = Set.of("diver_suit", "diver_helmet", "diver_arm", "diver_leg", "diver_tank");
-
     private ObtainabilityGameTests() {}
 
     /** Sections and modules: every item of ours that carries a section or module component. */
@@ -128,17 +125,18 @@ public final class ObtainabilityGameTests {
         return DustData.capacity(player);
     }
 
-    /** The same pods hold more on a bigger body: a Mech more than a Drone, and the Colossus, the biggest, the most of any. */
+    /** The same pods hold more on a bigger body: a Diver more than a Drone, a Mech more than a Diver, and the Colossus, the biggest, the most of any. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBiggerBodyHoldsMoreDust(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 0.5, 80, 0.5);
         float drone = capacity(player, BuiltinBodies.DRONE);
+        float diver = capacity(player, BuiltinBodies.DIVER);
         float mech = capacity(player, BuiltinBodies.MECH);
         float colossus = capacity(player, BuiltinBodies.COLOSSUS);
         float most = biggestCapacity(player);
         TestPlayers.remove(player);
-        helper.assertTrue(drone < mech && mech < colossus && colossus == most,
-                "a Drone holds " + drone + ", a Mech " + mech + ", a Colossus " + colossus + ", and the most any body holds is " + most);
+        helper.assertTrue(drone < diver && diver < mech && mech < colossus && colossus == most,
+                "a Drone holds " + drone + ", a Diver " + diver + ", a Mech " + mech + ", a Colossus " + colossus + ", and the most any body holds is " + most);
         helper.succeed();
     }
 
@@ -363,10 +361,6 @@ public final class ObtainabilityGameTests {
             for (Item item : parts) {
                 String name = BuiltInRegistries.ITEM.getKey(item).getPath();
                 Optional<RecipeHolder<ReplicatorRecipe>> recipe = recipeFor(player, item);
-                if (NOT_MADE_YET.contains(name)) {
-                    recipe.ifPresent(made -> problems.add(name + ": has a recipe, take it off NOT_MADE_YET"));
-                    continue;
-                }
                 if (recipe.isEmpty()) {
                     problems.add(name + ": no Replicator recipe makes it");
                     continue;
