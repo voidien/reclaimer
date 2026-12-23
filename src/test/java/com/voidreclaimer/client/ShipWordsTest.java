@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 
 /**
- * The owner's names (docs/design/ui.md, "Names"): the Ship size class shows as Frigate and ships built from blocks are vessels, so no
+ * The owner's names (docs/design/ui.md, "Names"): ships built from blocks are vessels, so no
  * text the player reads says "ship" but the story's own ships, in the relic and schematic logs (and the Rogue Wreck's Codex page, a story ship), and the portal's line to a body too big for it. Ids keep "ship".
  */
 class ShipWordsTest {
@@ -34,7 +34,7 @@ class ShipWordsTest {
                 found.add(line.getKey() + " (\"" + line.getValue().getAsString() + "\")");
             }
         }
-        assertEquals(List.of(), found, "texts saying ship: the size class is a Frigate and a block ship a vessel");
+        assertEquals(List.of(), found, "texts saying ship: a block ship is a vessel");
     }
 
     @Test
@@ -46,13 +46,6 @@ class ShipWordsTest {
         assertTrue(!says("item.void_reclaimer.x", "Test Starship"), "a longer word");
         assertTrue(says("void_reclaimer.configuration.x.tooltip", "The fastest any ship goes"), "the config screen too");
         assertTrue(!says("void_reclaimer.configuration.x.tooltip", "The layer (ship/motion)"), "a package path");
-    }
-
-    @Test
-    void theSizeClassReadsFrigate() throws Exception {
-        JsonObject lang = lang();
-        assertEquals("Frigate", lang.get("body.void_reclaimer.size.ship").getAsString());
-        assertEquals("Frigate", lang.get("body.void_reclaimer.chassis.ship").getAsString());
     }
 
     /** Whether the text under {@code key} says ship where the player reads it. A package path such as ship/motion is code, not a word. */

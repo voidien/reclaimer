@@ -13,8 +13,7 @@ import net.minecraft.world.phys.Vec3;
  * plain set of positions. The frame is a flat vertical rectangle of frame blocks (corners are not needed, like the
  * Nether portal); the interior must be empty and at most {@link #MAX_SIZE} blocks each way. A ring lights only at
  * least {@link #MIN_WIDTH} wide and {@link #MIN_HEIGHT} high inside ({@link #lightable}); a lit one is found down to
- * {@link #LIT_MIN_SIZE} each way, so a smaller ring lit before that least keeps working. The Ship (about 12 x 5.6
- * blocks) fits comfortably.
+ * {@link #LIT_MIN_SIZE} each way, so a smaller ring lit before that least keeps working.
  */
 public final class PortalShape {
     /** The least width inside for a ring to light. */

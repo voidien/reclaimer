@@ -201,7 +201,7 @@ public final class RecipeRows {
 
     /**
      * The line under a queueable design's tooltip on the Body tab. A design that makes several items (a kit) is drawn as its first
-     * part, so the line names the design and counts what it makes: a click on what looks like a Frigate Keel queues the Frigate Core
+     * part, so the line names the design and counts what it makes: a click on what looks like a Colossus Torso queues the Colossus Core
      * Kit (seen in the playtest of 2026-11-23, where the row showed each hull twice).
      */
     public static Component queueHint(Component design, int items) {

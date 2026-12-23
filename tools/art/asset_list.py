@@ -172,20 +172,6 @@ sections = {
     'mech_shin': 'robot shin segment, andesite with a piston',
     'mech_shin_mk2': 'heavier robot shin, brass armor and twin pistons',
     'mech_foot': 'flat robot foot with small thruster vents',
-    'ship_keel': 'starship keel spine, long andesite beam with brass ribs',
-    'ship_bow': 'pointed starship bow section, brass nose with a cyan window strip',
-    'ship_bridge': 'starship bridge module with a wide cyan glass canopy',
-    'ship_cargo_bay': 'boxy starship cargo bay with large hatch doors',
-    'ship_dorsal_spine': 'starship dorsal spine with antennas and pipes',
-    'ship_engine_nacelle': 'starship engine nacelle, copper nozzle and blue glow',
-    'ship_engine_nacelle_mk2': 'larger brass starship engine nacelle with twin nozzles',
-    'ship_hardpoint': 'starship hardpoint mount, square brass socket for tools',
-    'ship_hull_segment': 'starship hull segment, andesite plating panel',
-    'ship_hull_segment_mk2': 'reinforced starship hull segment, brass plating panel',
-    'ship_rcs_cluster': 'cluster of four tiny maneuvering thruster nozzles',
-    'ship_sensor_mast': 'tall thin sensor mast with a cyan beacon on top',
-    'ship_ventral_fin': 'downward starship fin, andesite with brass edge',
-    'ship_wing': 'short starship wing with copper heat fins',
 }
 for k, v in sections.items():
     item(G, k, v + ' (item icon of a body part)')
@@ -535,7 +521,6 @@ desc.update({'runner_pack': "the Diver's first pack: a small flying bot in a cra
 rig_desc = {
     'drone': 'complete small hovering robot drone: round andesite hull, four rotor arms, sensor dome on top, small claw underneath',
     'mech': 'complete humanoid robot mech: andesite and brass plating, cyan visor, piston limbs, Create mod style',
-    'ship': 'complete small starship: keel spine, pointed bow, bridge canopy, engine nacelles, short wings, Create mod style',
 }
 for sub in ['body', 'first_person', 'section', 'module']:
     for f in sorted(os.listdir(A + '/geo/' + sub)):

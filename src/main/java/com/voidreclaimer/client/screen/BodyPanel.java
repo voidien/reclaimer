@@ -500,7 +500,7 @@ final class BodyPanel {
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.inventory", com.voidreclaimer.body.InventoryLock.openSlots(player)), Kit.TEXT);
         ty += 10;
         line(graphics, tx, ty, Component.translatable("body.void_reclaimer.stat.tier", stats.coreTier()), Kit.TEXT);
-        // A Ship and up turns as fast as its weight lets it; a smaller body faces where it looks, so it has no line.
+        // A body that turns with its weight turns as fast as its weight lets it; a smaller body faces where it looks, so it has no line.
         double turn = com.voidreclaimer.body.BodyTurning.limits().degreesPerSecond(stats);
         if (Double.isFinite(turn)) {
             ty += 10;

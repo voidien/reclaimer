@@ -14,12 +14,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** The Titan and the Shuttle have left the game, and the Frigate is leaving it: only its own entries still name it, and nothing names the other two. */
+/** The Frigate, the Shuttle and the Titan have left the game, and nothing the player reads names them. */
 class OldBodyWordsTest {
     private static final Path RESOURCES = root().resolve("src/generated/resources");
     private static final Pattern OLD_BODY = Pattern.compile("\\b(Frigate|Shuttle|Titan)s?\\b");
-    /** The entries that go with the Frigate: its pieces, kit, shell, sockets, chassis and size class. */
-    private static final Pattern OWN = Pattern.compile("[._](ship_[a-z0-9_]+|bow|bridge)(\\.tooltip)?$|\\.(chassis|size)\\.ship$");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -34,9 +32,9 @@ class OldBodyWordsTest {
     }
 
     @Test
-    void onlyItsOwnEntriesNameABodyThatLeaves() throws IOException {
+    void nothingNamesABodyThatLeft() throws IOException {
         JsonObject lang = lang();
-        List<String> named = lang.keySet().stream().filter(key -> !OWN.matcher(key).find() && OLD_BODY.matcher(lang.get(key).getAsString()).find()).toList();
+        List<String> named = lang.keySet().stream().filter(key -> OLD_BODY.matcher(lang.get(key).getAsString()).find()).toList();
         assertEquals(List.of(), named);
     }
 

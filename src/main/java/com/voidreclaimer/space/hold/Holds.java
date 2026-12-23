@@ -663,7 +663,7 @@ public final class Holds {
      * none of the ship's blocks, then a real gap more where there is room. A small body's world-upright box is in a turned deck, so it is
      * lifted. A parked big body has that box too, which vanilla's move and Sable's collision go by, and its own boxes, let go as they stood
      * resting on the deck within a hair: it is lifted until both are clear and given the gap even when it needs no lift. The lift went by
-     * the upright box alone before (known issue L44), which stood a fin's depth above the deck for a Frigate, so a big body was let go
+     * the upright box alone before (known issue L44), which stood a fin's depth above the deck for a body with a fin under it, so a big body was let go
      * touching a deck that could move into it on the next tick. The ship's blocks are gathered once, over the whole of the lift.
      */
     private static void liftClear(Entity entity, Hold hold, Pose3dc pose) {

@@ -67,35 +67,6 @@ public final class StandInBodyGameTests {
         return Bodies.stats(player);
     }
 
-    /**
-     * The freighter weighs, turns, flies and lasts as the body it was copied from, bare and full of modules, so what a test measured on that
-     * one still holds. (Goes with that body.)
-     */
-    @GameTest(template = "empty")
-    public static void aStandInHasTheNumbersOfTheBodyItWasCopiedFrom(GameTestHelper helper) {
-        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_633_000.5, 300, 0.5);
-        Map.of(TestBodies.FREIGHTER, BuiltinBodies.SHIP).forEach((ours, old) -> {
-            for (boolean full : new boolean[] {false, true}) {
-                String who = ours.location() + (full ? " full" : "");
-                BodyStats is = stats(player, TestBodies.of(helper, ours, full));
-                BodyStats was = stats(player, Bodies.preset(old, full));
-                helper.assertTrue(is.scale() == was.scale() && is.sizeRank() == was.sizeRank() && is.coreTier() == was.coreTier(),
-                        who + " has another size or core: " + is + ", not " + was);
-                near(helper, who + " mass", is.mass(), was.mass());
-                near(helper, who + " mass budget", is.massBudget(), was.massBudget());
-                near(helper, who + " health", is.maxHealth(), was.maxHealth());
-                near(helper, who + " reach", is.reach(), was.reach());
-                near(helper, who + " dust room", is.dustCapacity(), was.dustCapacity());
-                near(helper, who + " turn rate", is.turnRate(), was.turnRate());
-                near(helper, who + " top speed", is.flight().maxSpeed(), was.flight().maxSpeed());
-                near(helper, who + " acceleration", is.flight().acceleration(), was.flight().acceleration());
-                near(helper, who + " energy", is.energyCapacity(), was.energyCapacity());
-            }
-        });
-        TestPlayers.remove(player);
-        helper.succeed();
-    }
-
     private static void near(GameTestHelper helper, String what, double is, double was) {
         helper.assertTrue(Math.abs(is - was) <= 1.0E-3 * Math.max(1.0, Math.abs(was)), what + " is " + is + ", not " + was);
     }
