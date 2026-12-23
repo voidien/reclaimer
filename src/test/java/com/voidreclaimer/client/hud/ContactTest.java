@@ -84,4 +84,12 @@ class ContactTest {
         assertEquals(true, ContactLayer.insideOne(hulls, new Vec3(55, 5, 5)), "in the second");
         assertEquals(false, ContactLayer.insideOne(hulls, new Vec3(30, 5, 5)), "between them");
     }
+
+    @Test
+    void dustShortensTheRangeDownToThirtyTwoBlocks() {
+        assertEquals(256, ContactLayer.sight(0), 1e-9, "clear space");
+        assertEquals(128, ContactLayer.sight(0.5), 1e-9, "half as thick, half as far");
+        assertEquals(32, ContactLayer.sight(0.95), 1e-9, "never under 32");
+        assertEquals(32, ContactLayer.sight(1), 1e-9);
+    }
 }
