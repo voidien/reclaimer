@@ -136,6 +136,26 @@ public final class LaunchComplexGameTests {
     }
 
     /**
+     * Which aims make a Shift press in flight the sneak and not thrust down ({@code client/input/ShiftThrust}): an empty hand at a block a sneaking
+     * click is for, and the Plate Carver at any block. A block in hand, or an empty hand at a plain hull, still flies down.
+     */
+    @GameTest(template = "empty")
+    public static void anEmptyHandAtAStationAnchorSneaksAndDoesNotDive(GameTestHelper helper) {
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var anchor = ModBlocks.STATION_ANCHOR.get().defaultBlockState();
+        var hull = ModBlocks.HULL_PLATING.get().defaultBlockState();
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        player.setItemInHand(hand, net.minecraft.world.item.ItemStack.EMPTY);
+        helper.assertTrue(com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, anchor), "an empty hand at a Station Anchor flies down");
+        helper.assertTrue(!com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, hull), "an empty hand at a hull plate does not fly down");
+        player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(ModBlocks.HULL_PLATING.get()));
+        helper.assertTrue(!com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, anchor), "a plate in hand at a Station Anchor does not fly down");
+        player.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModItems.PLATE_CARVER.get()));
+        helper.assertTrue(com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, hull), "a Plate Carver at a hull plate flies down");
+        helper.succeed();
+    }
+
+    /**
      * A flying body cannot sneak (Shift is its down thruster and the client clears the sneak), so the Launch Controller's empty-hand
      * sneaking use never reached it (replay finding 68; the owner's answer of 2026-11-26, n1126b-sneak-use-in-flight). With the thrust-down
      * key held and an empty hand, a use on a block in {@code #void_reclaimer:sneak_use} is its sneaking use: the pad assembles, and the
