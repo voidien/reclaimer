@@ -236,6 +236,7 @@ public class BodyHost extends LivingEntity implements com.voidreclaimer.api.body
                     Links.noteOldCopy(this);
                 } else {
                     Links.moved(this);
+                    Links.relayed(this);
                 }
             }
         }

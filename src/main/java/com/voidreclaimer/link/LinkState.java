@@ -232,8 +232,8 @@ public record LinkState(Optional<Link> link, List<Outbox> outboxes, List<KnownSh
      * @param at      where it was last seen, updated when its level saves
      * @param wrecked whether it is a wreck
      * @param gone    whether it has been destroyed for good
-     * @param relays  whether it was left wearing a Range Module with the power for it, so while dormant it passes the signal on where
-     *                {@code at} says ({@link RangeModule#nodes}); false for a save from before the field
+     * @param relays  whether it wears a Range Module with the power for it, as it was left or as it last changed while loaded, so while
+     *                dormant it passes the signal on where {@code at} says ({@link RangeModule#nodes}); false for a save from before the field
      * @param drone   whether this is one of the owner's helper drones ({@link DroneRows}), not a shell: its link number is the drone's own
      *                ({@code HelperDrone.linkEpoch}), it is never a wreck, it is on the seat's picker and the hop's (drone takeover 2c)
      *                but not on the death screen's list, the maps or the wreck marks; false for a save from before the field
