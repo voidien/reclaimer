@@ -2777,6 +2777,12 @@ public final class ModCommands {
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> fabricatorInfo(ctx.getSource(),
                                                 net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos")))))
+                        .then(Commands.literal("sort")
+                                .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                        .then(Commands.argument("item", net.minecraft.commands.arguments.item.ItemArgument.item(context))
+                                                .executes(ctx -> fabricatorSort(ctx.getSource(),
+                                                        net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
+                                                        net.minecraft.commands.arguments.item.ItemArgument.getItem(ctx, "item").createItemStack(1, false))))))
                         .then(Commands.literal("unreadable")
                                 .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
                                         .executes(ctx -> fabricatorUnreadable(ctx.getSource(),
@@ -3418,6 +3424,17 @@ public final class ModCommands {
         }
         com.voidreclaimer.fabricator.FabricatorInfo.lines(source.getLevel(), fabricator).forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
         return fabricator.jobs().size();
+    }
+
+    /** {@code fabricator sort <pos> <item>}: which container of its storage the item would go into, and why ({@code fabricator/FabricatorSort}). */
+    private static int fabricatorSort(CommandSourceStack source, net.minecraft.core.BlockPos pos, net.minecraft.world.item.ItemStack stack) {
+        if (!(source.getLevel().getBlockEntity(pos) instanceof com.voidreclaimer.fabricator.FabricatorBlockEntity fabricator)) {
+            source.sendFailure(Component.literal("No Fabricator at " + pos.toShortString()));
+            return 0;
+        }
+        java.util.List<String> lines = com.voidreclaimer.fabricator.FabricatorSort.lines(source.getLevel(), fabricator, stack);
+        lines.forEach(line -> source.sendSuccess(() -> Component.literal(line), false));
+        return lines.size();
     }
 
     /** {@code debug unreadable plant <pos> <id|component> [key]}: the kind, then a key among the lists of the block at {@code pos}. */
