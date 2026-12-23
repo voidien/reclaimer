@@ -25,18 +25,32 @@ function boneMats(m, anim, t) {
 /** The six faces of a cube: four corners from the top left as seen from outside (the canvas's order: left top, right top, right bottom, left bottom) and the way it looks. */
 const SIDES = { front: [[1, 1, 0], [0, 1, 0], [0, 0, 0], [1, 0, 0], [0, 0, -1]], back: [[0, 1, 1], [1, 1, 1], [1, 0, 1], [0, 0, 1], [0, 0, 1]], right: [[1, 1, 1], [1, 1, 0], [1, 0, 0], [1, 0, 1], [1, 0, 0]], left: [[0, 1, 0], [0, 1, 1], [0, 0, 1], [0, 0, 0], [-1, 0, 0]],
   top: [[1, 1, 1], [0, 1, 1], [0, 1, 0], [1, 1, 0], [0, 1, 0]], bottom: [[1, 0, 0], [0, 0, 0], [0, 0, 1], [1, 0, 1], [0, -1, 0]] };
-function solids(m, mats) {
-  return m.cubes.map(c => {
-    const M = c.rot ? mul(mats[c.bone], turn(c.pivot, c.rot)) : mats[c.bone], ax = [0, 1, 2].map(i => { const v = [M[i], M[4 + i], M[8 + i]], l = len(v) || 1; return { d: v.map(q => q / l), h: c.size[i] * l / 2 }; }), mid = put(M, c.o.map((v, i) => v + c.size[i] / 2));
-    return { c, M, ax, mid, open: Object.values(c.faces).some(f => f.t.some(t => !t || t.a < 255)) };
-  });
-}
+/** A box `o` to `o + size` under the matrix `M`: its middle, and its three ways with half its length along each. */
+const solid = (M, o, size) => ({ M, o, size, mid: put(M, o.map((v, i) => v + size[i] / 2)), ax: [0, 1, 2].map(i => { const v = [M[i], M[4 + i], M[8 + i]], l = len(v) || 1; return { d: v.map(q => q / l), h: size[i] * l / 2 }; }) });
+function solids(m, mats) { return m.cubes.map(c => ({ c, ...solid(c.rot ? mul(mats[c.bone], turn(c.pivot, c.rot)) : mats[c.bone], c.o, c.size), open: Object.values(c.faces).some(f => f.t.some(t => !t || t.a < 255)) })); }
 const corners = (s, side) => SIDES[side].slice(0, 4).map(k => put(s.M, k.map((v, i) => s.c.o[i] + v * s.c.size[i])));
 const inside = (s, p, eps = 0) => { const d = sub(p, s.mid); return s.ax.every(a => Math.abs(dot(d, a.d)) <= a.h + eps); };
 /** Do two boxes touch over a patch (not only at an edge or a corner)? */
 function touch(a, b) {
   const d = sub(b.mid, a.mid), axes = [...a.ax.map(x => x.d), ...b.ax.map(x => x.d)]; for (const x of a.ax) for (const y of b.ax) { const c = cross(x.d, y.d), l = len(c); if (l > 1e-4) axes.push(c.map(v => v / l)); }
   let thin = 0; for (const [i, n] of axes.entries()) { const r = s => s.ax.reduce((t, x) => t + Math.abs(dot(x.d, n)) * x.h, 0), over = r(a) + r(b) - Math.abs(dot(d, n)); if (over < -0.012) return false; if (i < 3 && over < 0.05) thin++; } return thin < 2;
+}
+/** The nearest two points of the segments p to q and r to s are this far apart. */
+function segments(p, q, r, s) {
+  const u = sub(q, p), v = sub(s, r), w = sub(p, r), a = dot(u, u), b = dot(u, v), c = dot(v, v), d = dot(u, w), e = dot(v, w), D = a * c - b * b, cl = x => Math.max(0, Math.min(1, x));
+  let k = D > 1e-9 ? cl((b * e - c * d) / D) : 0, h = c > 1e-9 ? (b * k + e) / c : 0; if (h < 0 || h > 1) { h = cl(h); k = a > 1e-9 ? cl((b * h - d) / a) : 0; } return len(w.map((x, i) => x + u[i] * k - v[i] * h));
+}
+/**
+ * How far apart two boxes stand; under 0 how deep they are in each other: the shortest push that would part them. Past `far` the exact gap is not
+ * worked out: what comes back is then more than `far`, and no more than the gap.
+ */
+function gap(a, b, far = Infinity) {
+  const d = sub(b.mid, a.mid), axes = [...a.ax.map(x => x.d), ...b.ax.map(x => x.d)]; for (const x of a.ax) for (const y of b.ax) { const c = cross(x.d, y.d), l = len(c); if (l > 1e-4) axes.push(c.map(v => v / l)); }
+  let most = -Infinity; for (const n of axes) { const r = s => s.ax.reduce((t, x) => t + Math.abs(dot(x.d, n)) * x.h, 0), apart = Math.abs(dot(d, n)) - r(a) - r(b); if (apart > most) most = apart; if (most > far) return most; }
+  if (most <= 0) return most;
+  const pts = s => [0, 1, 2, 3, 4, 5, 6, 7].map(k => s.mid.map((v, i) => v + s.ax.reduce((t, x, j) => t + (k >> j & 1 ? 1 : -1) * x.h * x.d[i], 0))), A = pts(a), B = pts(b);
+  const off = (s, p) => { const e = sub(p, s.mid); return Math.hypot(...s.ax.map(x => Math.max(0, Math.abs(dot(e, x.d)) - x.h))); }, EDGES = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(k => [1, 2, 4].filter(j => !(k & j)).map(j => [k, k | j]));
+  let least = Math.min(...A.map(p => off(b, p)), ...B.map(p => off(a, p))); for (const [i, j] of EDGES) for (const [k, l] of EDGES) least = Math.min(least, segments(A[i], A[j], B[k], B[l])); return least;
 }
 /** Groups of cubes that hang together. */
 function groups(S) { const g = S.map((_, i) => i), f = i => g[i] === i ? i : (g[i] = f(g[i])); for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) if (f(i) !== f(j) && touch(S[i], S[j])) g[f(i)] = f(j); const by = {}; S.forEach((s, i) => (by[f(i)] = by[f(i)] || []).push(s)); return Object.values(by).sort((a, b) => b.length - a.length); }
@@ -57,4 +71,4 @@ function flicker(S, tol = 0.024) {
   }
   return bad;
 }
-module.exports = { mul, turn, put, dir, dot, sub, cross, len, sample, boneMats, solids, corners, inside, SIDES, groups, buried, flicker, I };
+module.exports = { mul, turn, put, dir, dot, sub, cross, len, sample, boneMats, solid, gap, solids, corners, inside, SIDES, groups, buried, flicker, I };

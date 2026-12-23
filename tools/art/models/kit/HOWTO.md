@@ -88,6 +88,8 @@ module.exports = {
 ```
 The game plays no animation of a section, so it holds none (refused): code turns its bones. To see it on its body, `node $K/frames.js diver_mk1 OUTDIR idle --n 1 --cell 460 --views 0,90,148,180 --section pack=runner_pack`, with `--without bot` (the bot is out) or `--only bot`. The body must be exported too, or give `--game`.
 
+**Does it clear the body it is on?** `node $K/clearance.js diver_mk1 waker_pack --game --wear cogwheel_crown` measures a section, or a bone of the body and what hangs on it (`helm`, `foot_l`), against the rest of the body and its modules in every animation: clear and the nearest place, or how deep it goes in, with the two bones and the second. Run it on both marks of a body for every new part. `--max 0.5` makes more than that a failure; `--n 32` looks at more moments. Units are the body's file's: 1 is the size class's scale / 16 of a block (0.0425 on the Diver). What touches at rest (a plate on its hatch) is told once, and in a move only when it goes deeper.
+
 ## Calls
 - In the spec: `worn: true` lets a module lie on its body with no foot: trim, a bone under the module's own for each body that wears it (`module/brass_trim.js`).
 - In the spec: `home: "block"` puts an entity's files (and its geometry's name) under `geo/block`, `textures/block` and `animations/block`: for a block drawn by a GeckoLib block renderer, as the Helm is.
