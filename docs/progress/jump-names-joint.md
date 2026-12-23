@@ -6,3 +6,4 @@
 - Seen to fail: 2 of 2 faults (the old line for every joint; the joint named for another refusal).
 - Not seen in a client: one line over the hotbar, as the other refusals.
 - Known issues: none new.
+- Closes: n1222z-idea-jump-names-joint

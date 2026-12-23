@@ -5,3 +5,4 @@
 - Seen to fail: 3 of 3 faults (aimed from the feet; yaw mirrored; a block in the way not named).
 - Not seen in a client: a debug command, first used by the next look that needs it.
 - Known issues: none.
+- Closes: n1222z-idea-debug-look-at

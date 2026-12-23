@@ -6,3 +6,4 @@
 - Seen to fail: 2 of 2 faults (nothing read for a player who is away; "who is away" said of one who is here). The second got through at first: the header always holds those words, so the test reads the whole phrase now.
 - Not seen in a client: a command's chat only.
 - Known issues: none.
+- Closes: n1222z-idea-ledger-absent

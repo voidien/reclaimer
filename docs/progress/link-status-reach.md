@@ -6,3 +6,4 @@
 - Seen to fail: 2 of 2 faults (the line left out of the command; a pack's link read as a seat's).
 - Not seen in a client: a command's chat only.
 - Known issues: none.
+- Closes: n1222z-idea-link-status-reach, n1222z-q-crew-pack-idea-status
