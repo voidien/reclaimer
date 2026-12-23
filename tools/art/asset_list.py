@@ -37,10 +37,6 @@ CODE_ART |= {'gui/sprites/kit/thin_panel.png', 'gui/sprites/icon/ai_core.png', '
              'entity/body/running_lights.png', 'entity/body/running_lights_accent.png'}
 CODE_ART |= {'item/%s.png' % name for name in ('colossus_torso', 'colossus_pelvis', 'colossus_head', 'colossus_hand', 'colossus_back_frame',
                                                'runner_pack', 'lifter_pack', 'crew_pack', 'waker_pack')}
-# The module models of RD's run of 2026-10-29 and the solar cores' masks (11-03): promoted before the list of promoted files was kept.
-promoted |= {'entity/body/%s.png' % name for one in ('core_mk2', 'dust_sensor', 'matter_harvester', 'mechanical_drill', 'nanite_swarm',
-                                                     'salvage_tool', 'storage_mk1', 'storage_mk2') for name in (one, one + '_accent')}
-promoted |= {'entity/body/%s_accent.png' % name for name in ('core_mk1', 'solar_core_mk1', 'solar_core_mk2', 'solar_core_mk3', 'solar_core_mk4')}
 
 def full(rel):
     """A row's file: under textures/, unless the row gives a path from the repo root (the mod logo)."""

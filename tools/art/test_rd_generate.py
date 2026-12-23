@@ -249,7 +249,7 @@ class RdGenerateTest(unittest.TestCase):
         Fake.state = {'calls': [], 'tasks': {}, 'idem': {}, 'charged': 0, 'balance': 100.0}
         self.tmp = tempfile.mkdtemp()
         os.makedirs(os.path.join(self.tmp, 'docs', 'art'))
-        shutil.copy(os.path.join(rd.REPO, 'docs', 'art', 'assets.csv'), os.path.join(self.tmp, 'docs', 'art'))
+        self.copy_list(os.path.join(self.tmp, 'docs', 'art', 'assets.csv'))
         icon = os.path.join(self.tmp, rd.TEXTURES, 'item')
         os.makedirs(icon)
         for name in ('drone_hull', 'mech_torso', 'sensor_dome', 'storage_mk2', 'core_mk2'):
@@ -259,6 +259,18 @@ class RdGenerateTest(unittest.TestCase):
                                          STATE_PATH=os.path.join(self.tmp, 'art', 'rd', 'state.json'))
         self.patch.start()
         os.environ['RD_API_KEY'] = 'rdpk-test'
+
+    @staticmethod
+    def copy_list(to):
+        """The game's asset list, with the Core Mk II's model as one the art service still makes: the real one is drawn in code now."""
+        with open(os.path.join(rd.REPO, 'docs', 'art', 'assets.csv'), newline='', encoding='utf-8') as f:
+            rows = list(csv.DictReader(f))
+        model = next(r for r in rows if r['asset'] == 'core_mk2 (module)')
+        model.update(status='placeholder', method='RD 3D blocky')
+        with open(to, 'w', newline='', encoding='utf-8') as f:
+            out = csv.DictWriter(f, list(rows[0]), lineterminator='\n')
+            out.writeheader()
+            out.writerows(rows)
 
     def tearDown(self):
         self.patch.stop()
