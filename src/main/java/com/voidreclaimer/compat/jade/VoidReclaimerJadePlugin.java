@@ -3,6 +3,8 @@ package com.voidreclaimer.compat.jade;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.control.BlockNames;
+import com.voidreclaimer.link.BodyHost;
+import com.voidreclaimer.link.ParkedBodyLines;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.relic.RelicLockerBlockEntity;
 import java.util.List;
@@ -15,7 +17,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import snownee.jade.api.Accessor;
 import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.EntityAccessor;
 import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IEntityComponentProvider;
 import snownee.jade.api.IServerDataProvider;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.IWailaClientRegistration;
@@ -31,7 +35,8 @@ import snownee.jade.api.view.ViewGroup;
 /**
  * Jade, when a player has it (an optional dependency, never bundled): our machines' state under the block's name, in the same lines
  * Create's goggles show ({@link MachineGoggles.Readout}), a worn block's condition (any block with {@link BlockWearStage#STAGE}, an
- * addon's too), a block's given name when Jade's title lacks it, and nothing of what a wreck's locker holds, so finds stay finds. Jade loads
+ * addon's too), a block's given name when Jade's title lacks it, what a click does at the viewer's own parked body, and nothing of
+ * what a wreck's locker holds, so finds stay finds. Jade loads
  * this class itself, by its annotation, and only when Jade is there. Jade doesn't see blocks on a Sable ship without the separate
  * Jade Sable Compat add-on.
  */
@@ -41,11 +46,13 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
     static final ResourceLocation HIDDEN_FINDS = VoidReclaimer.id("hidden_finds");
     static final ResourceLocation WEAR = VoidReclaimer.id("wear");
     static final ResourceLocation BLOCK_NAME = VoidReclaimer.id("block_name");
+    static final ResourceLocation PARKED_BODY = VoidReclaimer.id("parked_body");
 
     @Override
     public void register(IWailaCommonRegistration registration) {
         registration.registerItemStorage(HiddenFinds.INSTANCE, RelicLockerBlockEntity.class);
         registration.registerBlockDataProvider(BlockNameData.INSTANCE, BlockEntity.class);
+        registration.registerEntityDataProvider(ParkedBody.INSTANCE, BodyHost.class);
     }
 
     @Override
@@ -54,6 +61,29 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(MachineLines.INSTANCE, Block.class);
         registration.registerBlockComponent(WearLine.INSTANCE, Block.class);
         registration.registerBlockComponent(BlockNameData.INSTANCE, Block.class);
+        registration.registerEntityComponent(ParkedBody.INSTANCE, BodyHost.class);
+    }
+
+    /** What a click and a key do at the viewer's own parked body, and the dust that waits in one ({@link ParkedBodyLines}). */
+    enum ParkedBody implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+
+        @Override
+        public void appendServerData(CompoundTag data, EntityAccessor accessor) {
+            if (accessor.getEntity() instanceof BodyHost body) {
+                ParkedBodyLines.write(data, accessor.getPlayer(), body);
+            }
+        }
+
+        @Override
+        public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
+            ParkedBodyLines.lines(accessor.getServerData()).forEach(tooltip::add);
+        }
+
+        @Override
+        public ResourceLocation getUid() {
+            return PARKED_BODY;
+        }
     }
 
     /** A machine's lines, less those Jade draws itself from the block's energy, fluids and items. The client has them already, for the goggles. */

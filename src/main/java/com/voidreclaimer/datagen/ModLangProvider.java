@@ -1548,9 +1548,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("item.void_reclaimer.portal_igniter.tooltip", "Right-click a built Atmospheric Portal frame to light it. Used up when it works.");
         // The Running Lights' hand use and the Remote Shells, which had no line anywhere (ModuleItem and RemoteShellItem show them through DescribedItem).
         add("item.void_reclaimer.running_lights.tooltip", "Cosmetic module: blinks a body's accent lights, for looks only. Use it in the hand to change the pattern.");
-        add("item.void_reclaimer.drone_shell.tooltip", "A folded Drone shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.mech_shell.tooltip", "A folded Mech shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
-        add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; it lies idle until an Uplink Seat or Uplink Module links you to it.");
+        add("item.void_reclaimer.drone_shell.tooltip", "A folded Drone shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
+        add("item.void_reclaimer.mech_shell.tooltip", "A folded Mech shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
+        add("item.void_reclaimer.colossus_shell.tooltip", "A folded Colossus shell. Use it to set it down ahead of you; right-click it to climb in, or link to it from an Uplink Seat or Uplink Module.");
         add("fluid_type.void_reclaimer.dust", "Dust");
         add("fluid_type.void_reclaimer.dust.of", "%s Dust");
         add(ModBlocks.DUST_POOL.get(), "Dust");
@@ -2036,6 +2036,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("config.jade.plugin_void_reclaimer.machine", "Void Reclaimer machines");
         add("config.jade.plugin_void_reclaimer.hidden_finds", "Void Reclaimer: wreck lockers hide their finds");
         add("config.jade.plugin_void_reclaimer.wear", "Void Reclaimer: a worn block's condition");
+        add("config.jade.plugin_void_reclaimer.parked_body", "Void Reclaimer: what a click does at my own parked body");
+        add("goggles.void_reclaimer.parked_body.climb", "%s: climb in");
+        add("goggles.void_reclaimer.parked_body.dock", "%s: dock this body in it");
+        add("goggles.void_reclaimer.parked_body.dust", "Dust left in it: %s");
         add("config.jade.plugin_void_reclaimer.block_name", "Void Reclaimer: a block's given name");
         add("jade.void_reclaimer.wear.worn", "Condition: worn");
         add("jade.void_reclaimer.wear.damaged", "Condition: damaged");
@@ -2455,7 +2459,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("codex.void_reclaimer.body.title", "Body");
         add("codex.void_reclaimer.body.text", "My body is built from parts: a frame, a core, thrusters, tools, storage and sensors. The Body "
                 + "tab shows them and opens the assembly view. A frame's size class sets its slots and how much mass it carries. A new frame "
-                + "keeps my core; the old sections come off with their modules, to be fitted again.");
+                + "keeps my core; the old sections come off with their modules, to be fitted again. %s on a parked body of mine climbs into "
+                + "it, and this one stays parked. %s beside a bigger frame docks this body in it, as its core.");
         add("codex.void_reclaimer.tools.title", "Tools");
         add("codex.void_reclaimer.tools.text", "A tool works from an empty hand, and rock breaks only to a drill. Hold %s to choose which tool "
                 + "is active.");
