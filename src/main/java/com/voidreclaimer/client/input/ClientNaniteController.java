@@ -211,6 +211,9 @@ public final class ClientNaniteController {
             event.setSwingHand(false);
             return;
         }
+        if (event.isUseItem() && event.getHand() == InteractionHand.MAIN_HAND && player != null && ClientWakerController.free(mc, player)) {
+            return; // a Waker's: the tool has no use for the key
+        }
         // Any tool module, not just the swarm: addon tools get the same empty-hand right-click.
         if (!event.isUseItem() || event.getHand() != InteractionHand.MAIN_HAND || player == null || Modules.activeType(player) == null) {
             return;

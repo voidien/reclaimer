@@ -86,7 +86,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
 | Tools & modules | 78 | 64 | 0 | 12 | 2 | 0 | 0 |
-| Body sections | 29 | 13 | 0 | 16 | 0 | 0 | 0 |
+| Body sections | 30 | 14 | 0 | 16 | 0 | 0 | 0 |
 | Materials | 36 | 11 | 0 | 0 | 25 | 0 | 0 |
 | Unfinished (Sequenced Assembly) | 8 | 1 | 0 | 0 | 7 | 0 | 0 |
 | Fluid buckets | 8 | 1 | 1 | 0 | 6 | 0 | 0 |
@@ -183,7 +183,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hud_link_mk2 | `item/hud_link_mk2.png` | 16x16 | no | placeholder | small square chip in a dark plum frame with a glowing magenta core and a bright magenta visor bar along its top edge, a second thin bar under it | Placeholder: the HUD Link icon recoloured magenta (hud-link-mk2, 2026-12-15). Fitted in the core, it completes the HUD and draws AR. |
 | survey_probe | `item/survey_probe.png` | 16x16 | no | placeholder | dark round probe face with a violet-white ring round a black centre, brass corner bolts | A probe payload that marks the black holes near where it lands. |
 
-### Body sections (29)
+### Body sections (30)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -216,6 +216,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | runner_pack | `item/runner_pack.png` | 16x16 | no | placeholder | small flying robot seen from the front, one cyan eye, two copper fans on its shoulders, two claw arms, rust and dark iron (item icon of a body part) | Placeholder icon, the model's bot drawn small. |
 | lifter_pack | `item/lifter_pack.png` | 16x16 | no | placeholder | two jointed mechanical arms on a hinge block holding a wooden crate over it, brass knuckles, rust and dark iron (item icon of a body part) | Placeholder icon, the pack drawn small with a crate in its hands. |
 | crew_pack | `item/crew_pack.png` | 16x16 | no | placeholder | small rust and dark iron locker with brass doors and a cyan lamp, a short mast on it with a ring aerial (item icon of a body part) | Placeholder icon, the model drawn small. |
+| waker_pack | `item/waker_pack.png` | 16x16 | no | placeholder | upright copper coil in a dark iron frame with a brass ring on top, a jointed iron boom beside it ending in a two-pronged contact with a cyan spark (item icon of a body part) | Placeholder icon, the model's coil and boom drawn small. |
 
 ### Materials (36)
 

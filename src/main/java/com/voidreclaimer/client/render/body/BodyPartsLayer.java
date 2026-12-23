@@ -9,6 +9,7 @@ import com.voidreclaimer.body.Cosmetics;
 import com.voidreclaimer.debug.FrameCost;
 import java.util.Map;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -73,8 +74,13 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             if (own != null) {
                 drawUplink(own, section, name, frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
             } else {
-                drawPart("section", section, name, BodyRenderer.isGhost(name), frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
-                drawInnerModules(name, section, frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
+                WakerPose waker = wakerPose(section, partialTick);
+                try {
+                    drawPart("section", section, name, BodyRenderer.isGhost(name), frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
+                    drawInnerModules(name, section, frame, poseStack, bufferSource, animatable, partialTick, packedLight, packedOverlay);
+                } finally {
+                    atRest(waker);
+                }
             }
             BodyRenderer.setMirrored(false);
             poseStack.popPose();
@@ -149,6 +155,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
             boolean folds = model != null && LifterLook.folds(section);
             Runnable unfold = folds ? LifterLook.fold(model) : () -> {};
             shape = folds ? "folded" : away.isEmpty() ? "" : "without_" + away.getFirst().getName();
+            WakerPose waker = wakerPose(section, partialTick);
             try {
                 drawPart("section", section, socket, BodyRenderer.isGhost(socket), frame, poseStack, bufferSource, animatable, partialTick, light, overlay);
                 shape = "";
@@ -160,6 +167,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
                 shape = "";
                 sectionModel = "";
                 unfold.run();
+                atRest(waker);
                 away.forEach(gone -> gone.setHidden(false));
             }
             poseStack.popPose();
@@ -194,6 +202,30 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
                 shape = "";
             }
             poseStack.popPose();
+        }
+    }
+
+    /** Whether the bones of the section now being drawn are on the move: the graphics card keeps no mesh of that. */
+    private static boolean moving;
+
+    /** A Waker's bones set as the wearer now being drawn has them; at rest for a body no one wears. */
+    @Nullable
+    private WakerPose wakerPose(ItemStack section, float partialTick) {
+        BakedGeoModel model = section.has(com.voidreclaimer.registry.ModDataComponents.WAKER.get()) ? model("section", section) : null;
+        if (model == null) {
+            return null;
+        }
+        net.minecraft.world.entity.Entity wearer = BodyRenderer.wearer();
+        WakerPose pose = wearer == null ? new WakerPose(model, com.voidreclaimer.body.waker.WakerCharge.NONE, 0.0)
+                : new WakerPose(model, wearer.getData(com.voidreclaimer.registry.ModAttachments.WAKER_CHARGE), wearer.level().getGameTime() + (double) partialTick);
+        moving = pose.moving();
+        return pose;
+    }
+
+    private static void atRest(@Nullable WakerPose waker) {
+        moving = false;
+        if (waker != null) {
+            waker.close();
         }
     }
 
@@ -341,7 +373,7 @@ public final class BodyPartsLayer extends GeoRenderLayer<BodyAnimatable> {
         boolean drawBase = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.ACCENT;
         // A mask black all over adds nothing to the additive pass (AccentMasks): that part writes its vertices once.
         boolean drawAccent = paint != com.voidreclaimer.client.camera.PhotoDebug.Paint.BASE && !AccentMasks.INSTANCE.dark(BodyTextures.accent(part));
-        if (paint == com.voidreclaimer.client.camera.PhotoDebug.Paint.ALL && BodyGpuParts.active()
+        if (paint == com.voidreclaimer.client.camera.PhotoDebug.Paint.ALL && BodyGpuParts.active() && !moving
                 && !(bufferSource instanceof net.minecraft.client.renderer.OutlineBufferSource)) {
             queueOnGpu(model, part, texture, folder, stack, drawAccent, frame, cosmetics.accent(paintSocket), poseStack, bufferSource, animatable, partialTick, light, overlay);
             return;

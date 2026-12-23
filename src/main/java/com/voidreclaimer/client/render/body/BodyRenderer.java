@@ -133,6 +133,12 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         return frame;
     }
 
+    /** The player whose body is being drawn, or null for one no one wears. */
+    @Nullable
+    static net.minecraft.world.entity.player.Player wearer() {
+        return instance != null && instance.getCurrentEntity() instanceof net.minecraft.world.entity.player.Player player ? player : null;
+    }
+
     /**
      * Draws the local player as this body until it is set back to null, with the named section or module as a ghost: the assembly
      * view's preview of a part that is not installed. Nothing on the player changes.

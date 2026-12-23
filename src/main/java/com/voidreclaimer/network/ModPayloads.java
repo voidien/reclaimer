@@ -44,6 +44,8 @@ public final class ModPayloads {
         registrar.playToServer(ReplicatorActionPayload.TYPE, ReplicatorActionPayload.STREAM_CODEC, ReplicatorActionPayload::handle);
         registrar.playToServer(DesignsSeenPayload.TYPE, DesignsSeenPayload.STREAM_CODEC, DesignsSeenPayload::handle);
         registrar.playToServer(OpenInventoryPayload.TYPE, OpenInventoryPayload.STREAM_CODEC, OpenInventoryPayload::handle);
+        registrar.playToServer(WakerHoldPayload.TYPE, WakerHoldPayload.STREAM_CODEC, WakerHoldPayload::handle);
+        registrar.playToClient(WreckWordsPayload.TYPE, WreckWordsPayload.STREAM_CODEC, WreckWordsPayload::handle);
         registrar.playToServer(NaniteRangePayload.TYPE, NaniteRangePayload.STREAM_CODEC, NaniteRangePayload::handle);
         registrar.playToServer(TetherRecallPayload.TYPE, TetherRecallPayload.STREAM_CODEC, TetherRecallPayload::handle);
         registrar.playToServer(CoreActionPayload.TYPE, CoreActionPayload.STREAM_CODEC, CoreActionPayload::handle);

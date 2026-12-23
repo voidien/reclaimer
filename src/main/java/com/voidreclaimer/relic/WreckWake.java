@@ -40,6 +40,7 @@ public final class WreckWake {
         // Saved first: a door that opens and is lost with a crash opens again as it loads.
         level.setData(ModAttachments.WRECKS_AWAKE, awake.with(spot.regionX(), spot.regionZ()));
         int doors = openDoors(level, spot.at(), RelicBeacons.WRECK_REACH, door -> spot.equals(RelicBeacons.wreckAt(field, door)));
+        WokenLights.hang(level, spot, entry);
         NeoForge.EVENT_BUS.post(new WreckWokenEvent(level, spot.at(), entry.id()));
         return new Wake(entry, true, doors);
     }
