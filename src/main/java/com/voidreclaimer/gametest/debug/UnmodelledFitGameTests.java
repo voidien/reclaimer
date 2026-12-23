@@ -3,8 +3,8 @@ package com.voidreclaimer.gametest.debug;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
-import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.debug.UnmodelledFit;
+import com.voidreclaimer.gametest.TestBodies;
 import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestPlayers;
 import java.util.HashSet;
@@ -20,7 +20,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * {@code body fit <player> modules next|all} ({@code debug.UnmodelledFit}) on a full Titan body. {@code unmodelled} is the same code over the
+ * {@code body fit <player> modules next|all} ({@code debug.UnmodelledFit}) on a full leviathan body. {@code unmodelled} is the same code over the
  * modules with no model, a list that empties as the art comes in, so the tests go through every module.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
@@ -58,7 +58,7 @@ public final class UnmodelledFitGameTests {
         try {
             List<ResourceLocation> ids = UnmodelledFit.modules();
             helper.assertTrue(ids.size() > 40, "found only " + ids.size() + " modules of ours: is the read broken?");
-            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN, true));
+            Bodies.store(player, TestBodies.of(helper, TestBodies.LEVIATHAN, true));
             Set<String> startOn = picksOn(Bodies.data(player), ids);
             List<String> lines = TestCommands.run(as(player), "void_reclaimer body fit @s modules all");
             helper.assertTrue(!lines.isEmpty() && lines.get(0).startsWith("Fitted "), "all said " + lines);
@@ -67,7 +67,7 @@ public final class UnmodelledFitGameTests {
             for (String one : lines.get(0).substring(lines.get(0).indexOf(": ") + 2).split(", ")) {
                 helper.assertTrue(named.add(one.substring(0, one.indexOf(" on "))), "all named " + one + " twice: " + lines);
             }
-            helper.assertTrue(named.size() > 5 && on.containsAll(named), "all named " + named + " but the Titan holds " + on);
+            helper.assertTrue(named.size() > 5 && on.containsAll(named), "all named " + named + " but the leviathan holds " + on);
             on.removeAll(named);
             helper.assertTrue(startOn.containsAll(on), "all fitted some it did not name: " + on + " are on the body, " + startOn + " were before");
             helper.succeed();
@@ -81,7 +81,7 @@ public final class UnmodelledFitGameTests {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_658_000.5, 80, 0.5);
         try {
             List<ResourceLocation> ids = UnmodelledFit.modules();
-            Bodies.store(player, Bodies.preset(BuiltinBodies.TITAN, true));
+            Bodies.store(player, TestBodies.of(helper, TestBodies.LEVIATHAN, true));
             BodyData start = Bodies.data(player);
             Set<String> startOn = picksOn(start, ids);
             String command = "void_reclaimer body fit @s modules next";
