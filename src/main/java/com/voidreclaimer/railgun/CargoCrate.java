@@ -104,15 +104,15 @@ public class CargoCrate extends Entity implements GeoEntity, com.voidreclaimer.a
             motion = horizontalCollision || verticalCollision ? Vec3.ZERO : motion;
         }
         setDeltaMovement(motion);
-        if (level() instanceof ServerLevel server && tickCount % NOTE_TICKS == 0) {
+        if (level() instanceof ServerLevel server && (tickCount == 1 || tickCount % NOTE_TICKS == 0)) {
             CrateList.note(server, this);
         }
     }
 
-    /** Gone for good, as an unload isn't, it leaves the list. */
+    /** Gone for good, as an unload isn't, or gone to another level aboard a ship ({@code earth/PortalLoads}), it leaves this level's list. */
     @Override
     public void remove(RemovalReason reason) {
-        if (reason.shouldDestroy() && level() instanceof ServerLevel server) {
+        if ((reason.shouldDestroy() || reason == RemovalReason.CHANGED_DIMENSION) && level() instanceof ServerLevel server) {
             CrateList.forget(server, getUUID());
         }
         super.remove(reason);

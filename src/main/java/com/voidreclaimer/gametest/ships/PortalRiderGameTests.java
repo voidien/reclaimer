@@ -3,10 +3,12 @@ package com.voidreclaimer.gametest.ships;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 
+import com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BuiltinBodies;
 import com.voidreclaimer.earth.AtmosphericPortals;
+import com.voidreclaimer.earth.PortalLoads;
 import com.voidreclaimer.earth.PortalTravel;
 import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.earth.SettleHold;
@@ -27,6 +29,13 @@ import com.voidreclaimer.link.Crossings;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.mixin.DimensionDataStorageAccessor;
+import com.voidreclaimer.railgun.CargoCrate;
+import com.voidreclaimer.railgun.CrateList;
+import com.voidreclaimer.railgun.RailgunFlight;
+import com.voidreclaimer.railgun.RailgunFlights;
+import com.voidreclaimer.railgun.SensorLink;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
@@ -38,26 +47,43 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.MinecartChest;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -65,13 +91,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
- * Parked bodies and Helper Drones aboard a ship that goes through the Atmospheric Portal go with it ({@code earth/PortalRiders}). Each test
+ * What is loose aboard a ship that goes through the Atmospheric Portal, parked bodies, Helper Drones and all else, goes with it ({@code earth/PortalRiders}). Each test
  * has a batch of its own: every ship lands before the one gate on Earth. The frame stands across Z, so the hull is laid a quarter turn round.
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
@@ -160,6 +188,22 @@ public final class PortalRiderGameTests {
 
     @AfterBatch(batch = "portal_riders_loose")
     public static void cleanLoose(ServerLevel level) {
+        cleanUp();
+    }
+
+    @AfterBatch(batch = "portal_riders_loads")
+    public static void cleanLoads(ServerLevel level) {
+        cleanUp();
+    }
+
+    @AfterBatch(batch = "portal_riders_refused")
+    public static void cleanRefused(ServerLevel level) {
+        refused = null;
+        cleanUp();
+    }
+
+    @AfterBatch(batch = "portal_riders_lead")
+    public static void cleanLead(ServerLevel level) {
         cleanUp();
     }
 
@@ -490,8 +534,8 @@ public final class PortalRiderGameTests {
     }
 
     /**
-     * A shell whose owner is away, a drone with no owner, one too big for the way down and a wreck stay in deep space, whole, as does a drone ten blocks
-     * off the hull; the crew and the owners are told how many stayed of the first three.
+     * A shell whose owner is away, a drone with no owner, a shell too big for the way down and a wreck whose owner is away stay in deep space, whole, as
+     * does a drone ten blocks off the hull, and a pig in a seat of the ship's; the crew and the owners are told how many stayed, but for that drone.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "portal_riders_stay")
     public static void whatCannotCrossStaysAndItsOwnerIsTold(GameTestHelper helper) {
@@ -501,9 +545,16 @@ public final class PortalRiderGameTests {
             BodyHost away = rig.shell(Blocks.EMERALD_BLOCK, new UUID(0x7E57L, 0xA3A7L));
             HelperDrone nobodys = HelperDrone.spawn(space, rig.on(Blocks.LAPIS_BLOCK).add(0.0, 0.5, 0.0), HelperLinks.EMPTY, null);
             BodyHost big = BodyHost.spawn(space, rig.on(Blocks.LAPIS_BLOCK).add(0.0, 0.2, 0.0), HostRole.SHELL, Bodies.preset(BuiltinBodies.COLOSSUS), player.getUUID());
-            BodyHost wreck = BodyHost.spawn(space, rig.on(Blocks.EMERALD_BLOCK), HostRole.WRECK, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            BodyHost wreck = BodyHost.spawn(space, rig.on(Blocks.EMERALD_BLOCK), HostRole.WRECK, Bodies.preset(BuiltinBodies.DRONE), away.owner());
             HelperDrone far = HelperDrone.spawn(space, rig.on(Blocks.LAPIS_BLOCK).add(0.0, 10.0, 0.0), HelperLinks.EMPTY, player.getUUID());
-            List<Entity> stay = List.of(away, nobodys, big, wreck, far);
+            BlockPos seatAt = rig.barrel().south();
+            space.setBlock(seatAt, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "white_seat")).defaultBlockState(), 3);
+            Pig seated = new Pig(EntityType.PIG, space);
+            seated.setPos(rig.on(Blocks.LAPIS_BLOCK));
+            space.addFreshEntity(seated);
+            SeatBlock.sitDown(space, seatAt, seated);
+            helper.assertTrue(seated.isPassenger(), "the pig is in no seat");
+            List<Entity> stay = List.of(away, nobodys, big, wreck, far, seated);
             var chat = TestPlayers.recordPackets(player, ClientboundSystemChatPacket.class);
             rig.push();
             helper.startSequence()
@@ -517,7 +568,7 @@ public final class PortalRiderGameTests {
                         List<TranslatableContents> told = chat.stream().map(packet -> ((ClientboundSystemChatPacket) packet).content().getContents())
                                 .filter(TranslatableContents.class::isInstance).map(TranslatableContents.class::cast)
                                 .filter(words -> words.getKey().startsWith("message.void_reclaimer.ship_portal.left_aboard")).toList();
-                        helper.assertTrue(told.size() == 1 && told.get(0).getArgs().length == 1 && told.get(0).getArgs()[0].equals(3), "the owner was told " + told);
+                        helper.assertTrue(told.size() == 1 && told.get(0).getArgs().length == 1 && told.get(0).getArgs()[0].equals(5), "the owner was told " + told);
                         rig.clean();
                         TestPlayers.remove(player);
                     })
@@ -740,5 +791,324 @@ public final class PortalRiderGameTests {
                     }
                     helper.succeed();
                 });
+    }
+
+    /** The loose things of the two tests below, each with an id of its own to be found by on either side. */
+    private record Loads(UUID item, UUID pig, UUID boat, UUID cart, UUID crate, UUID ownerless) {
+        static Loads aboard(Rig rig, long key) {
+            ServerLevel space = rig.space();
+            Loads loads = new Loads(new UUID(key, 1), new UUID(key, 2), new UUID(key, 3), new UUID(key, 4), new UUID(key, 5), new UUID(key, 6));
+            Vec3 south = rig.on(Blocks.EMERALD_BLOCK), north = rig.on(Blocks.LAPIS_BLOCK);
+            ItemEntity item = new ItemEntity(space, south.x, south.y + 0.1, south.z, new ItemStack(Items.COBBLESTONE, 7), 0.0, 0.0, 0.0);
+            Boat boat = new Boat(space, north.x, north.y + 0.1, north.z);
+            Pig pig = new Pig(EntityType.PIG, space);
+            pig.setPos(north);
+            pig.setCustomName(Component.literal("Orbit"));
+            MinecartChest cart = new MinecartChest(space, south.x + 1.0, south.y + 0.1, south.z);
+            cart.setItem(3, new ItemStack(Items.GOLD_INGOT, 5));
+            BodyHost wreck = BodyHost.spawn(space, south.add(0.0, 1.0, -1.0), HostRole.WRECK, Bodies.preset(BuiltinBodies.DRONE), null);
+            wreck.setItems(diamonds(space));
+            List<Entity> all = List.of(item, boat, pig, cart);
+            List<UUID> ids = List.of(loads.item, loads.boat, loads.pig, loads.cart);
+            for (int i = 0; i < all.size(); i++) {
+                all.get(i).setUUID(ids.get(i));
+                space.addFreshEntity(all.get(i));
+            }
+            pig.startRiding(boat, true);
+            CargoCrate.make(space, north.add(1.0, 0.1, 0.0), Vec3.ZERO, List.of(new ItemStack(Items.IRON_INGOT, 6).save(space.registryAccess())), loads.crate, null);
+            return new Loads(loads.item, loads.pig, loads.boat, loads.cart, loads.crate, wreck.getUUID());
+        }
+
+        List<UUID> all() {
+            return List.of(item, pig, boat, cart, crate, ownerless);
+        }
+
+        /** What is wrong with them: each is in {@code to} alone, whole. {@code riding}: the pig is in its boat still. */
+        String wrong(ServerLevel from, ServerLevel to, boolean riding) {
+            StringBuilder wrong = new StringBuilder();
+            for (UUID id : all()) {
+                if (from.getEntity(id) != null) {
+                    wrong.append(from.getEntity(id)).append(" is still in ").append(from.dimension().location()).append("; ");
+                }
+                if (to.getEntity(id) == null) {
+                    wrong.append("number ").append(all().indexOf(id)).append(" is not in ").append(to.dimension().location()).append("; ");
+                }
+            }
+            if (wrong.isEmpty()) {
+                ItemStack stack = ((ItemEntity) to.getEntity(item)).getItem();
+                Pig animal = (Pig) to.getEntity(pig);
+                if (!stack.is(Items.COBBLESTONE) || stack.getCount() != 7) {
+                    wrong.append("the item is ").append(stack).append("; ");
+                }
+                if (!animal.hasCustomName() || riding && animal.getVehicle() != to.getEntity(boat)) {
+                    wrong.append("the pig is ").append(animal).append(" in ").append(animal.getVehicle()).append("; ");
+                }
+                if (((MinecartChest) to.getEntity(cart)).countItem(Items.GOLD_INGOT) != 5 || ((CargoCrate) to.getEntity(crate)).load() != 1) {
+                    wrong.append("the cart or the crate has lost what it held; ");
+                }
+                if (!((BodyHost) to.getEntity(ownerless)).items().equals(diamonds(to)) || ((BodyHost) to.getEntity(ownerless)).role() != HostRole.WRECK) {
+                    wrong.append("the wreck is not whole; ");
+                }
+            }
+            return wrong.toString();
+        }
+
+        void clear(ServerLevel... levels) {
+            for (ServerLevel level : levels) {
+                for (UUID id : all()) {
+                    Entity entity = level.getEntity(id);
+                    if (entity instanceof MinecartChest chest) {
+                        chest.clearContent();
+                    }
+                    if (entity != null) {
+                        entity.discard();
+                    }
+                }
+            }
+        }
+    }
+
+    /** Whether {@code id} is written in {@code level}'s saved data {@code name} on the disk. */
+    private static boolean onDisk(ServerLevel level, String name, UUID id) {
+        try {
+            String written = NbtIo.readCompressed(((DimensionDataStorageAccessor) level.getDataStorage()).void_reclaimer$dataFile(name).toPath(), NbtAccounter.unlimitedHeap()).toString();
+            return written.contains(new IntArrayTag(UUIDUtil.uuidToIntArray(id)).toString());
+        } catch (IOException e) {
+            throw new GameTestAssertException(name + " of " + level.dimension().location() + " can't be read: " + e);
+        }
+    }
+
+    private static final String ATTACHMENTS = "neoforge_data_attachments";
+
+    /** Has {@code level} list the flight that brought the crate {@code id} as just arrived at {@code place}, on the disk too: there it is still on its way. */
+    private static void arrivedByRailgun(ServerLevel level, UUID id, Vec3 place) {
+        List<RailgunFlight> flights = new ArrayList<>(RailgunFlights.of(level));
+        long now = level.getGameTime();
+        flights.add(new RailgunFlight(id, List.of((CompoundTag) new ItemStack(Items.IRON_INGOT, 6).save(level.registryAccess())),
+                new SensorLink(GlobalPos.of(level.dimension(), BlockPos.containing(place)), place), Optional.empty(), place, now, now, Optional.empty(), Math.max(1L, now)));
+        level.setData(ModAttachments.RAILGUN_FLIGHTS, List.copyOf(flights));
+        RestartTests.saveLevelData(level);
+    }
+
+    /** What Earth will not have now, in the test below; null for none. */
+    @javax.annotation.Nullable
+    private static UUID refused;
+
+    static {
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent event) -> {
+            if (refused != null && event.getEntity().getUUID().equals(refused)) {
+                event.setCanceled(true);
+            }
+        });
+    }
+
+    /** An item the far side refuses is on the list on the disk at once, though nothing of the crossing lives, and is there once the far side will have it. */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "portal_riders_refused")
+    public static void aThingTheFarSideRefusesIsNotLost(GameTestHelper helper) {
+        rig(helper, 1_796_000, rig -> {
+            ServerLevel space = rig.space(), earth = rig.earth();
+            Vec3 at = rig.on(Blocks.EMERALD_BLOCK);
+            ItemEntity item = new ItemEntity(space, at.x, at.y + 0.1, at.z, new ItemStack(Items.COBBLESTONE, 7), 0.0, 0.0, 0.0);
+            UUID id = item.getUUID();
+            space.addFreshEntity(item);
+            // The list as it is when nothing has crossed for long: written, and not to be written again of itself.
+            PortalLoads.reread(rig.server(), new CompoundTag());
+            refused = id;
+            rig.push();
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(rig.arrived(earth) != null, "the ship has not crossed"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(space.getEntity(id) == null && earth.getEntity(id) == null, "the item is somewhere: the far side did not refuse it");
+                        helper.assertTrue(onDisk(rig.server().overworld(), "void_reclaimer_portal_loads", id), "the refused item is in no level and on no disk");
+                        refused = null;
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(earth.getEntity(id) instanceof ItemEntity there && there.getItem().getCount() == 7, "the item is not tried again"))
+                    .thenExecute(() -> {
+                        earth.getEntity(id).discard();
+                        rig.clean();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** An animal's lead tied to a fence of the ship's is tied to that fence on the far side, not come off for its old place in the plot. */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "portal_riders_lead")
+    public static void aLeadTiedToTheShipsFenceHoldsThroughThePortal(GameTestHelper helper) {
+        rig(helper, 1_798_000, rig -> {
+            ServerLevel space = rig.space(), earth = rig.earth();
+            BlockPos fence = rig.barrel().south();
+            space.setBlock(fence, Blocks.OAK_FENCE.defaultBlockState(), 3);
+            Pig tied = new Pig(EntityType.PIG, space);
+            tied.setPos(rig.on(Blocks.LAPIS_BLOCK));
+            space.addFreshEntity(tied);
+            tied.setLeashedTo(LeashFenceKnotEntity.getOrCreateKnot(space, fence), true);
+            UUID id = tied.getUUID();
+            // It holds aboard: one tied too far off lets go at the pig's first tick.
+            helper.runAfterDelay(4, () -> {
+                helper.assertTrue(tied.isLeashed() && tied.tickCount > 0, "after " + tied.tickCount + " ticks the lead has come off before the ship went, " + tied.getVehicle());
+                rig.push();
+            });
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(rig.arrived(earth) != null, "the ship has not crossed"))
+                    .thenIdle(10)
+                    .thenExecute(() -> {
+                        Pig there = (Pig) earth.getEntity(id);
+                        Entity holder = there == null ? null : there.getLeashHolder();
+                        int leads = lying(earth, rig.gate(), Items.LEAD) + lying(space, rig.origin(), Items.LEAD);
+                        boolean onTheShip = holder instanceof LeashFenceKnotEntity knot && earth.getBlockState(knot.getPos()).is(Blocks.OAK_FENCE)
+                                && Ships.shipAt(earth, knot.getPos()) == rig.arrived(earth);
+                        if (there != null) {
+                            there.dropLeash(true, false);
+                            there.discard();
+                        }
+                        if (holder != null) {
+                            holder.discard();
+                        }
+                        for (ServerLevel level : List.of(space, earth)) {
+                            level.getEntitiesOfClass(ItemEntity.class, new AABB(level == earth ? rig.gate() : rig.origin()).inflate(60), item -> item.getItem().is(Items.LEAD))
+                                    .forEach(Entity::discard);
+                        }
+                        helper.assertTrue(onTheShip && leads == 0, "the pig is " + there + ", held by " + holder + ", with " + leads + " leads lying about");
+                        rig.clean();
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** How many item entities of {@code item} lie near {@code at}. */
+    private static int lying(ServerLevel level, BlockPos at, Item item) {
+        return level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(60), entity -> entity.getItem().is(item)).stream().mapToInt(entity -> entity.getItem().getCount()).sum();
+    }
+
+    /**
+     * An item, a pig in a boat, a chest cart, a crate, a wreck nobody owns and the owner's wreck go with their ship: each once, whole, on its spot. Then what a crash
+     * leaves: the old copy an old save holds is dropped as it loads, the one that never reached the disk is made again, and one that ended since is not.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "portal_riders_loads")
+    public static void looseThingsAboardCrossOnceWithAllTheyHold(GameTestHelper helper) {
+        rig(helper, 1_790_000, rig -> {
+            ServerPlayer player = owner(helper, rig);
+            ServerLevel space = rig.space(), earth = rig.earth();
+            Loads loads = Loads.aboard(rig, 0x10AD5L);
+            BodyHost owned = BodyHost.spawn(space, rig.on(Blocks.LAPIS_BLOCK).add(-1.0, 0.0, 0.0), HostRole.WRECK, Bodies.preset(BuiltinBodies.DRONE), player.getUUID());
+            owned.setItems(diamonds(space));
+            UUID ownedId = owned.getUUID();
+            // A boat picks up an animal beside it by itself; a chest cart never does, so this one rides only if it was put back.
+            Entity chicken = EntityType.CHICKEN.create(space);
+            Entity under = space.getEntity(loads.cart());
+            chicken.moveTo(under.position());
+            space.addFreshEntity(chicken);
+            chicken.startRiding(under, true);
+            UUID rider = chicken.getUUID();
+            CompoundTag oldItem = new CompoundTag();
+            space.getEntity(loads.item()).save(oldItem);
+            helper.assertTrue(CrateList.of(space).stream().anyMatch(row -> row.id().equals(loads.crate())), "the crate is on no list to start with");
+            CompoundTag[] saved = new CompoundTag[1];
+            // Its flight in both levels' lists, as after a relay's.
+            arrivedByRailgun(space, loads.crate(), Vec3.atCenterOf(rig.origin().offset(6, 20, 0)));
+            arrivedByRailgun(earth, loads.crate(), Vec3.atCenterOf(rig.gate().above(20)));
+            helper.assertTrue(onDisk(space, ATTACHMENTS, loads.crate()) && onDisk(earth, ATTACHMENTS, loads.crate()), "the crate's flight is on no disk to start with");
+            rig.push();
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(rig.arrived(earth) != null, "the ship has not crossed"))
+                    .thenExecute(() -> {
+                        String wrong = loads.wrong(space, earth, true)
+                                + near(earth.getEntity(loads.item()), stood(earth, rig.arrived(earth), Blocks.EMERALD_BLOCK), 1.5, "the item")
+                                + near(earth.getEntity(loads.boat()), stood(earth, rig.arrived(earth), Blocks.LAPIS_BLOCK), 1.5, "the boat");
+                        helper.assertTrue(wrong.isEmpty(), wrong);
+                        helper.assertTrue(space.getEntity(rider) == null && earth.getEntity(rider) != null && earth.getEntity(rider).getVehicle() == earth.getEntity(loads.cart()),
+                                "the cart's passenger is " + earth.getEntity(rider) + ", not in the cart");
+                        helper.assertTrue(lying(space, rig.origin(), Items.GOLD_INGOT) == 0, "the cart spilled its gold as it went");
+                        for (UUID id : loads.all()) {
+                            helper.assertTrue(PortalLoads.holds(rig.server(), earth.getEntity(id)), "a crash would lose " + earth.getEntity(id));
+                        }
+                        helper.assertTrue(CrateList.of(space).stream().noneMatch(row -> row.id().equals(loads.crate())), "the crate is still on deep space's list");
+                        helper.assertTrue(!onDisk(space, ATTACHMENTS, loads.crate()) && !onDisk(earth, ATTACHMENTS, loads.crate()),
+                                "a crash would have the railgun's flight bring the crate again: deep space " + onDisk(space, ATTACHMENTS, loads.crate()) + ", Earth "
+                                        + onDisk(earth, ATTACHMENTS, loads.crate()));
+                        LinkState.KnownShell row = Links.state(player).known(ownedId).orElse(null);
+                        helper.assertTrue(space.getEntity(ownedId) == null && earth.getEntity(ownedId) instanceof BodyHost there && there.role() == HostRole.WRECK
+                                && there.epoch() == 1 && there.items().equals(diamonds(earth)), "the owner's wreck is " + earth.getEntity(ownedId));
+                        helper.assertTrue(row != null && row.wrecked() && row.epoch() == 1 && row.at().dimension() == earth.dimension()
+                                && Links.state(player).outbox(ownedId).filter(outbox -> outbox.made() && outbox.epoch() == 1).isPresent(), "the owner's list says " + row);
+                    })
+                    // Past the turn and the speed the ship is given back: they are aboard still.
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        String wrong = loads.wrong(space, earth, true);
+                        helper.assertTrue(wrong.isEmpty(), "after the ship was turned: " + wrong);
+                        earth.getEntity(rider).discard();
+                        // An old save of deep space gives the item back.
+                        Entity old = EntityType.loadEntityRecursive(oldItem.copy(), space, entity -> entity);
+                        space.addLegacyChunkEntities(Stream.of(old));
+                        helper.assertTrue(space.getEntity(loads.item()) == null, "the old copy of the item is there beside the new one");
+                        // The cart ends before the list is written, the item is lost after it.
+                        MinecartChest cart = (MinecartChest) earth.getEntity(loads.cart());
+                        cart.clearContent();
+                        cart.discard();
+                        saved[0] = PortalLoads.written(rig.server());
+                        earth.getEntity(loads.item()).discard();
+                        PortalLoads.reread(rig.server(), saved[0]);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(earth.getEntity(loads.item()) != null, "the lost item is not made again"))
+                    .thenIdle(25)
+                    .thenExecute(() -> {
+                        Entity item = earth.getEntity(loads.item());
+                        helper.assertTrue(item instanceof ItemEntity again && again.getItem().getCount() == 7 && item.getPersistentData().getLong(PortalLoads.NUMBER) == 2,
+                                "the item came back as " + item + ", number " + item.getPersistentData().getLong(PortalLoads.NUMBER));
+                        helper.assertTrue(earth.getEntity(loads.cart()) == null, "the cart had ended and was made again");
+                        helper.assertTrue(lying(earth, rig.gate(), Items.COBBLESTONE) == 7, "there are " + lying(earth, rig.gate(), Items.COBBLESTONE) + " cobblestone on Earth");
+                        loads.clear(space, earth);
+                        rig.clean();
+                        TestPlayers.remove(player);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    private static final long LOADS_KEY = 0x10ADCL;
+    private static final int LOADS_X = 1_793_000;
+
+    /** A crash right after a crossing, with the old copies on the disk and nothing of the far side's saved: every loose thing is on Earth, once. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void looseThingsThroughThePortalOutliveACrashBeforeRestart(GameTestHelper helper) {
+        rig(helper, LOADS_X, rig -> {
+            Loads loads = Loads.aboard(rig, LOADS_KEY);
+            rig.space().getEntity(loads.ownerless()).setCustomName(Component.literal("Nobody's"));
+            arrivedByRailgun(rig.space(), loads.crate(), Vec3.atCenterOf(rig.origin().offset(6, 20, 0)));
+            rig.space().save(null, true, false);
+            rig.push();
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(loads.all().stream().allMatch(id -> rig.earth().getEntity(id) != null), "they have not crossed"))
+                    .thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void looseThingsThroughThePortalOutliveACrashAfterRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        BlockPos origin = new BlockPos(LOADS_X, 200, 3_000);
+        BlockPos gate = new BlockPos(0, 80, PortalTravel.GATE_Z);
+        ShipPortalGameTests.force(space, origin);
+        ShipPortalGameTests.force(earth, gate);
+        Loads some = new Loads(new UUID(LOADS_KEY, 1), new UUID(LOADS_KEY, 2), new UUID(LOADS_KEY, 3), new UUID(LOADS_KEY, 4), new UUID(LOADS_KEY, 5), Util.NIL_UUID);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(some.all().subList(0, 5).stream().allMatch(id -> earth.getEntity(id) != null) && nobodys(earth, gate).size() == 1,
+                        "something is lost"))
+                .thenWaitUntil(() -> helper.assertTrue(space.isPositionEntityTicking(origin), "deep space is not up yet"))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    helper.assertTrue(nobodys(space, origin).isEmpty() && nobodys(earth, gate).size() == 1, "the wreck is there twice");
+                    Loads loads = new Loads(some.item(), some.pig(), some.boat(), some.cart(), some.crate(), nobodys(earth, gate).get(0).getUUID());
+                    String wrong = loads.wrong(space, earth, false);
+                    helper.assertTrue(wrong.isEmpty(), wrong);
+                    helper.succeed();
+                });
+    }
+
+    private static List<BodyHost> nobodys(ServerLevel level, BlockPos near) {
+        return level.getEntitiesOfClass(BodyHost.class, new AABB(near).inflate(60), body -> body.role() == HostRole.WRECK && body.hasCustomName());
     }
 }

@@ -6,6 +6,6 @@
 - After a crash both halves are where they were, or the one is in the pack and the other stays single: across a chunk border both are written before the pack has the half, and again after (review).
 - A half whose other half lies beyond the world's border, or in a place you may not build, stays put.
 - Tests: `LifterGameTests.halfADoubleChestComesOff` and `whatItRefusesStaysAsItWas`; the crash test `aHalfLiftOutlivesACrash` (new in the CI list).
-- FAULTS
+- Tests pass, with all seven Lifter crash tests, and 6 of 6 faults on purpose were caught, one of them by the crash test.
 - Not seen in a client: nothing new to look at but the line on the action bar.
 - Known issues: none.

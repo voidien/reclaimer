@@ -11,8 +11,11 @@ import com.voidreclaimer.link.BodyHost;
 import com.voidreclaimer.link.Crossings;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
+import com.voidreclaimer.railgun.CargoCrate;
+import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.Jumps;
+import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Hold;
 import com.voidreclaimer.space.hold.Holds;
 import dev.ryanhcode.sable.Sable;
@@ -36,18 +39,23 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.entity.PartEntity;
 import org.joml.Quaterniondc;
 import org.joml.Vector3d;
 import org.joml.Vector3dc;
 
 /**
- * The parked bodies (shells) and Helper Drones aboard a ship that goes through the Atmospheric Portal ({@link ShipPortalTravel}), which go
- * with it to their spots on its deck (the owner's answer {@code n1221k-q-portal-shells-drones}), as a jump takes everything loose aboard.
- * Each is made again on the far side by {@link Crossings}, so a crash leaves it there or here, once. Wrecks, items, crates and mobs stay
- * in the level the ship left.
+ * What is loose aboard a ship that goes through the Atmospheric Portal ({@link ShipPortalTravel}), and goes with it to its spot on the deck,
+ * as a jump takes it: the parked bodies (shells) and Helper Drones (the owner's answer {@code n1221k-q-portal-shells-drones}), the wrecks, and
+ * the items, crates, animals and carts ({@code n1221r-q-portal-rest-aboard}). Each is made again on the far side, a body with an owner by
+ * {@link Crossings} and the rest by {@link PortalLoads}, so a crash leaves it there or here, once.
  */
 final class PortalRiders {
     /** How far, in blocks, round a ship's world box its riders are looked for: {@link ShipPortalTravel#HELD_NEAR} along each of a turned ship's axes. */
@@ -66,33 +74,61 @@ final class PortalRiders {
      * @param heldUp  the ship's face it was held on, or null for one not held
      * @param carried whether the ship carried it: held, or tracked by Sable
      * @param speed   its own speed in the world, blocks a tick
-     * @param linked  the places of its links that are blocks of the ship; empty for a shell
+     * @param linked  the places of its links that are blocks of the ship; empty for all but a drone
+     * @param vehicle what it rode, which goes too, or null
+     * @param knot    the ship's fence its lead is tied to, or null
      */
-    record Rider(Entity entity, Vec3 local, @Nullable Direction heldUp, boolean carried, Vec3 speed, Set<BlockPos> linked) {}
+    record Rider(Entity entity, Vec3 local, @Nullable Direction heldUp, boolean carried, Vec3 speed, Set<BlockPos> linked, @Nullable UUID vehicle,
+            @Nullable BlockPos knot) {}
 
     /** A rider on the far side, and what it was. */
     record Landed(Entity entity, Rider was) {}
 
-    static Aboard aboard(ServerLevel from, ServerSubLevel ship) {
+    /** What a crossing of {@code ship} to {@code to} takes, and what it leaves. What rides something that goes comes after it, and goes too. */
+    static Aboard aboard(ServerLevel from, ServerSubLevel ship, ServerLevel to) {
         List<Entity> going = new ArrayList<>();
         List<Entity> staying = new ArrayList<>();
         BoundingBox3dc box = ship.boundingBox();
         if (box != null) {
             AABB near = new AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()).inflate(LOOK);
             for (Entity entity : from.getEntities((Entity) null, near, entity -> on(entity, ship))) {
-                (stays(from, entity) ? staying : going).add(entity);
+                if (stays(from, entity) || isLoad(entity) && !CommonHooks.onTravelToDimension(entity, to.dimension())) {
+                    staying.add(entity);
+                    continue;
+                }
+                going.add(entity);
+                for (Entity rider : entity.getIndirectPassengers()) {
+                    if (isLoad(rider)) {
+                        going.add(rider);
+                    }
+                }
             }
         }
+        staying.addAll(seated(from, ship));
         return new Aboard(going, staying);
     }
 
     /**
-     * Whether {@code entity} is a parked body or a Helper Drone aboard {@code ship}: held in its frame near its blocks
+     * Who sits in a seat of {@code ship}, no player: a seat goes as a block and is made anew there, so its sitter is put off and stays. One in a
+     * cart or a boat goes with it.
+     */
+    private static List<Entity> seated(ServerLevel level, ServerSubLevel ship) {
+        var blocks = ship.getPlot().getBoundingBox();
+        if (blocks == null) {
+            return List.of();
+        }
+        AABB plot = new AABB(blocks.minX(), blocks.minY(), blocks.minZ(), blocks.maxX() + 1.0, blocks.maxY() + 1.0, blocks.maxZ() + 1.0).inflate(1.0);
+        return level.getEntities((Entity) null, plot, seat -> seat.isVehicle() && seat.getType().is(ModTags.JUMP_IGNORES) && Sable.HELPER.getContaining(seat) == ship)
+                .stream().flatMap(Entity::getSelfAndPassengers).filter(entity -> !entity.getType().is(ModTags.JUMP_IGNORES)).filter(entity -> !(entity instanceof Player)).toList();
+    }
+
+    /**
+     * Whether {@code entity} is one of these aboard {@code ship}: held in its frame near its blocks
      * ({@link ShipPortalTravel#heldOn}, a crew member's rule), or loose, on no other ship, and within {@link Jumps#CARRY_MARGIN} of the box
      * of its blocks in its own frame, as a jump takes it, {@link ShipPortalTravel#HELD_NEAR} for one Sable tracks to it, {@link #droneNear} for a drone.
      */
     static boolean on(Entity entity, ServerSubLevel ship) {
-        if (!(entity instanceof HelperDrone) && !(entity instanceof BodyHost shell && shell.role() == HostRole.SHELL)) {
+        if (!(entity instanceof HelperDrone) && !(entity instanceof BodyHost body && body.role() != HostRole.MIRROR) && !isLoad(entity)) {
             return false;
         }
         if (Holds.of(entity) != null) {
@@ -104,14 +140,30 @@ final class PortalRiders {
                         : tracked == null ? Jumps.CARRY_MARGIN : ShipPortalTravel.HELD_NEAR);
     }
 
+    /**
+     * Whether {@code entity} is a loose thing with no owner's file to be kept in, which {@link PortalLoads} takes: anything a chunk saves that is
+     * no player, no part of another entity, no drone, and no body but a wreck nobody owns.
+     */
+    static boolean isLoad(Entity entity) {
+        return !(entity instanceof Player) && !(entity instanceof PartEntity<?>) && !(entity instanceof HelperDrone)
+                && !(entity instanceof BodyHost body && (body.role() != HostRole.WRECK || body.owner() != null)) && entity.getType().canSerialize();
+    }
+
     /** How far off a ship's blocks a drone is still aboard: as far as it hovers from the chest it works on, however high on the hull that stands. */
     static double droneNear() {
         return Math.min(LOOK, HelperDrone.HOVER + Config.HELPER_REACH.get());
     }
 
-    /** Whether {@code entity}, aboard, does not go: too big for the way down, or its record can't be moved now ({@link Crossings#may}). */
+    /**
+     * Whether {@code entity}, aboard, does not go: too big for the way down, its record can't be moved now ({@link Crossings#may}), or of a kind
+     * that never leaves its level. A crate and a wreck say that of a portal they drift into alone, not of the ship they lie on.
+     */
     static boolean stays(ServerLevel from, Entity entity) {
-        return PortalTravel.staysInOrbit(from, entity) || !Crossings.may(entity);
+        if (!isLoad(entity)) {
+            return PortalTravel.staysInOrbit(from, entity) || !Crossings.may(entity);
+        }
+        ServerLevel to = from.getServer().getLevel(RuinedEarth.is(from) ? ModDimensions.DEEP_SPACE : RuinedEarth.DIMENSION);
+        return !(entity instanceof CargoCrate) && !(entity instanceof BodyHost) && !entity.canChangeDimensions(from, to == null ? from : to);
     }
 
     /** The lowest feet of {@code going} as they are set down, in whole blocks from {@code ship}'s centre block; {@link Integer#MAX_VALUE} for none. */
@@ -127,6 +179,7 @@ final class PortalRiders {
     /** Reads {@code going} as they stand on {@code ship} and lets go of the held, each to the clear spot a crossing sets it down by. The ship is still there. */
     static List<Rider> letGo(ServerLevel from, ServerSubLevel ship, List<Entity> going) {
         List<Rider> riders = new ArrayList<>(going.size());
+        // All are read before any is taken: what rides a cart is thrown off as the cart goes.
         for (Entity entity : going) {
             Hold hold = Holds.of(entity);
             Direction up = hold == null ? null : hold.up;
@@ -136,9 +189,17 @@ final class PortalRiders {
                 Holds.release(entity);
             }
             riders.add(new Rider(entity, local, up, carried, entity.getDeltaMovement(),
-                    entity instanceof HelperDrone drone ? linksAboard(from, ship, drone) : Set.of()));
+                    entity instanceof HelperDrone drone ? linksAboard(from, ship, drone) : Set.of(),
+                    entity.getVehicle() == null ? null : entity.getVehicle().getUUID(), knotAboard(from, ship, entity)));
         }
         return riders;
+    }
+
+    /** The fence of {@code ship} that {@code entity}'s lead is tied to, or null. */
+    @Nullable
+    private static BlockPos knotAboard(ServerLevel level, ServerSubLevel ship, Entity entity) {
+        return entity instanceof Leashable leashed && leashed.getLeashHolder() instanceof LeashFenceKnotEntity knot
+                && Ships.shipAt(level, knot.getPos()) == ship ? knot.getPos() : null;
     }
 
     /**
@@ -174,8 +235,14 @@ final class PortalRiders {
             Optional<? extends Entity> there = entity instanceof HelperDrone drone
                     ? Crossings.take(drone, to, at, drone.linksWithShips().crossed(rider.linked()::contains, plot::block, ship, from.dimension(), to.dimension()),
                             ship.map(id -> new HelperDrone.Ride(id, plot.point(rider.local()))).orElse(null))
-                    : Crossings.take((BodyHost) entity, to, at);
+                    : isLoad(entity) ? PortalLoads.take(entity, to, at, rider.knot() == null ? null : plot.block(rider.knot())) : Crossings.take((BodyHost) entity, to, at);
             there.ifPresent(now -> landed.add(new Landed(now, rider)));
+        }
+        for (Landed one : landed) {
+            if (one.was().vehicle() != null) {
+                landed.stream().map(Landed::entity).filter(entity -> entity.getUUID().equals(one.was().vehicle())).findFirst()
+                        .ifPresent(vehicle -> one.entity().startRiding(vehicle, true));
+            }
         }
         return landed;
     }
@@ -243,7 +310,7 @@ final class PortalRiders {
         }
         Set<ServerPlayer> told = new LinkedHashSet<>(crew);
         for (Entity entity : staying) {
-            UUID owner = entity instanceof HelperDrone drone ? drone.owner() : ((BodyHost) entity).owner();
+            UUID owner = entity instanceof HelperDrone drone ? drone.owner() : entity instanceof BodyHost body ? body.owner() : null;
             ServerPlayer player = owner == null ? null : from.getServer().getPlayerList().getPlayer(owner);
             if (player != null) {
                 told.add(player);

@@ -3,7 +3,7 @@
 - **The Plate Carver's wheel:** the stamp's place was blank until a block was copied, and read as a fault. It shows an empty outline now.
 - Tests: `WreckPlateFacesTest` (four pictures, the rusty one a quarter at most, the item's picture kept).
 - 2 of 2 faults on purpose were caught: the rusty face three times as common, and two faces with one picture.
-- LOOK
+- Client look: three wrecks and their locked rooms, from outside and inside: the faces mix and no row repeats. The carver's wheel shows the empty outline.
 - Known issues: none.
 
 Decisions pending (for the owner):

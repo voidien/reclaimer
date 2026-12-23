@@ -47,7 +47,8 @@ public final class CrateList {
         }
     }
 
-    static void forget(ServerLevel level, UUID id) {
+    /** Takes {@code id} off {@code level}'s list: it is gone from there for good. */
+    public static void forget(ServerLevel level, UUID id) {
         if (of(level).stream().anyMatch(row -> row.id().equals(id))) {
             level.setData(ModAttachments.CARGO_CRATES, of(level).stream().filter(row -> !row.id().equals(id)).toList());
         }
