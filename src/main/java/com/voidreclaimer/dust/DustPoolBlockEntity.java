@@ -56,7 +56,10 @@ public class DustPoolBlockEntity extends BlockEntity {
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = saveWithoutMetadata(registries);
+        // A client skips an update with nothing in it, and would go on showing the dust that went.
+        tag.putBoolean("empty", kind == null);
+        return tag;
     }
 
     @Override

@@ -4,9 +4,11 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.mixin.ChunkMapAccessor;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -17,6 +19,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -104,5 +108,39 @@ public final class SentUpdatesGameTests {
                     })
                     .thenSucceed();
         });
+    }
+
+    /**
+     * Every block of ours that sends its client an update sends one with something in it, also with nothing in the block: a client skips an
+     * empty update (NeoForge's {@code onDataPacket}), so a block that empties would go on showing what it held (the Dust Tank, the Hull
+     * Camera and the Cover Frame each did once).
+     */
+    @GameTest(template = "empty")
+    public static void aBlockWithNothingInItStillTellsItsClient(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = helper.absolutePos(BlockPos.ZERO);
+        List<String> silent = new ArrayList<>();
+        int asked = 0;
+        for (Block block : BuiltInRegistries.BLOCK) {
+            String id = BuiltInRegistries.BLOCK.getKey(block).toString();
+            if (!id.startsWith(VoidReclaimer.MOD_ID + ":") || !(block instanceof EntityBlock holder)) {
+                continue;
+            }
+            BlockEntity fresh = holder.newBlockEntity(at, block.defaultBlockState());
+            if (fresh == null) {
+                continue;
+            }
+            fresh.setLevel(level);
+            if (fresh.getUpdatePacket() == null) {
+                continue;
+            }
+            asked++;
+            if (fresh.getUpdateTag(level.registryAccess()).isEmpty()) {
+                silent.add(id);
+            }
+        }
+        helper.assertTrue(asked >= 40, "only " + asked + " blocks of ours send an update: is the list read wrong?");
+        helper.assertTrue(silent.isEmpty(), "with nothing in them these send an update the client skips: " + silent);
+        helper.succeed();
     }
 }
