@@ -67,6 +67,14 @@ messages differ only near their end can be told apart (n1201d-fault-full-line); 
 order. It changes only what is printed, not a verdict. In a chain without it, a caught fault whose cut lines are the same as an earlier
 caught fault's prints both faults' lines whole under them, so no rerun with `--full` is needed (n1201g-fault-full-on-differ).
 
+`--group` as a first argument (beside `--no-baseline` and `--full`, not `--warm`) puts several "main" or several "aero" faults into one
+server run, since most of a run is the server's start: at most GROUP_FAULTS faults that each name their tests one by one (no class, no "*"),
+no test twice, and every old text still there once after the others went in. A fault counts as caught only when a test IT names failed,
+and that line is printed under its number. Those whose tests passed share the next run, as what hid one was often a fault that run did
+catch; when a run catches none, or did not compile or crashed, each runs alone at once as in a chain. Two faults in at once can still
+break each other's tests, so READ each line: it has to be what its own fault would cause, and one that is not is run alone by hand.
+The baseline is then one run of all the tests. What it can't put together runs one by one, as without the flag.
+
 `--check` as the first argument runs nothing and takes no lock: it reads the rest as a run would (`--check --file FAULTS.txt` for a
 faults file) and says whether every fault can go in, each old text there once and each target known (exit 2 if not), and in a file
 whether a "--" stands before each fault line (exit 1 when one is missing: the two would run as one fault). tools/ship.sh --faults runs
@@ -107,6 +115,9 @@ TIMEOUT_SECONDS = 500
 CHAIN_LOGS = ROOT / "build"
 # How much of each failure line is shown; `--full` shows them whole (n1201d-fault-full-line).
 LINE = 200
+# `--group`: how many faults, and how many tests, share one server run. tools/gametest.sh prints the first twelve lines that say what failed.
+GROUP_FAULTS = 8
+GROUP_TESTS = 10
 FULL = False
 # In a chain, the cut lines each caught fault printed, with its number and the lines whole; and the number of the fault running now
 # (None outside a chain). Two caught faults with the same cut lines are then printed whole, with no rerun (n1201g-fault-full-on-differ).
@@ -172,7 +183,7 @@ def split(args):
     return faults
 
 
-FLAGS = ("--warm", "--no-baseline", "--full")
+FLAGS = ("--warm", "--no-baseline", "--full", "--group")
 
 
 def file_args(path):
@@ -216,6 +227,126 @@ def options(args):
         found.add(args[0])
         args = args[1:]
     return "--warm" in found, "--no-baseline" in found, "--full" in found, args
+
+
+def wants_groups(args):
+    """Whether `--group` is among the flags a command line begins with."""
+    return "--group" in args[:next((i for i, arg in enumerate(args) if arg not in FLAGS), len(args))]
+
+
+def tests_of(target):
+    """The tests a "main" or "aero" fault names one by one, or None: a class name or a pattern picks tests nobody has listed."""
+    if target[0] not in ("main", "aero") or len(target) != 2:
+        return None
+    names = [name for name in target[1].split(",") if name]
+    return names if names and all(re.fullmatch(r"[a-z]\w*", name) for name in names) else None
+
+
+def fits(edits):
+    """Whether these edits go in one after the other: one fault's new text may hold another's old text a second time."""
+    texts = {}
+    for path, old, new in edits:
+        text = texts.get(path, path.read_text() if path.is_file() else "")
+        if text.count(old) != 1:
+            return False
+        texts[path] = text.replace(old, new, 1)
+    return True
+
+
+def groups(faults):
+    """The faults, by their place in the list, as lists that can share a run: `--group`. One that can share with none is a list alone."""
+    made = []
+    for number, (target, edits) in enumerate(faults):
+        tests = tests_of(target)
+        for group in made:
+            if tests is None or group["suite"] != target[0] or len(group["faults"]) >= GROUP_FAULTS:
+                continue
+            if set(tests) & group["tests"] or len(tests) + len(group["tests"]) > GROUP_TESTS:
+                continue
+            if not fits([edit for member in group["faults"] for edit in faults[member][1]] + edits):
+                continue
+            break
+        else:
+            group = {"suite": target[0] if tests else None, "faults": [], "tests": set()}
+            made.append(group)
+        group["faults"].append(number)
+        group["tests"] |= set(tests or [])
+    return [group["faults"] for group in made]
+
+
+def by_test(names, failures):
+    """What a server run said of the tests a fault names: the line of each that failed, and the names of those with none."""
+    said, lines, passed = {}, [], []
+    for line in failures:
+        found = re.search(r"(\w+) failed at .*", line)
+        if found:
+            said.setdefault(found.group(1).lower(), found.group(0))
+    for name in names:
+        # The server takes part of a name for the whole of it, so a list may hold one cut short.
+        its = [name.lower()] if name.lower() in said else [test for test in said if name.lower() in test]
+        lines += [said[test] for test in its if said[test] not in lines]
+        passed += [] if its else [name]
+    return lines, passed
+
+
+def unseen(names):
+    """The line for tests that passed with the fault in: one test's failure is enough for "caught", and says nothing of the others."""
+    return f"NOT SEEN TO FAIL, so not shown to need its code: {', '.join(names)}"
+
+
+def grouped(numbers, faults, faulted=None):
+    """One server run with several faults in. Returns the places of the faults it caught: those a test they name failed for."""
+    suite = faults[numbers[0]][0][0]
+    names = [name for number in numbers for name in tests_of(faults[number][0])]
+    changes = plan([edit for number in numbers for edit in faults[number][1]])
+    output, _ = (faulted or run_faulted)(command([suite, ",".join(names)]), changes)
+    failures, _, compiled, _ = read(output)
+    caught = []
+    for number in numbers if compiled else []:
+        lines, passed = by_test(tests_of(faults[number][0]), failures)
+        if lines:
+            caught.append(number)
+            print(f"fault {number + 1} caught, if this line is its own:", flush=True)
+            for line in lines:
+                print("  " + cut(line), flush=True)
+            if passed:
+                print("  " + unseen(passed), flush=True)
+    return caught
+
+
+def run_groups(faults, run_group=None, run_alone=None):
+    """`--group`: every fault's exit status, in the list's order. Those a run did not catch share the next one, as what hid them was often a
+    fault it did catch; when a run catches none, each runs alone."""
+    codes = [None] * len(faults)
+    made = groups(faults)
+    for at, numbers in enumerate(made, 1):
+        left, again = numbers, ""
+        while len(left) > 1:
+            print(f"== group {at} of {len(made)}{again}: faults {', '.join(str(number + 1) for number in left)} in one run", flush=True)
+            caught = (run_group or grouped)(left, faults)
+            for number in caught:
+                codes[number] = 0
+            left, again = [number for number in left if number not in caught], ", those not caught"
+            if not caught:
+                break
+        for number in left:
+            target, edits = faults[number]
+            print(f"== fault {number + 1} of {len(faults)}{', not caught in its group, alone' if len(numbers) > 1 else ''}: {' '.join(target)}, "
+                  f"{', '.join(sorted({path.name for path, _, _ in edits}))}", flush=True)
+            codes[number] = (run_alone or chained)(number + 1, target, edits)
+    return codes
+
+
+def group_baselines(faults):
+    """The tests to run with no fault in, for `--group`: those named one by one in one run a suite, the others as they are."""
+    named, others = {}, []
+    for target, _ in faults:
+        tests = tests_of(target)
+        if tests is None:
+            others.append((target, None))
+        else:
+            named.setdefault(target[0], []).extend(name for name in tests if name not in named.get(target[0], []))
+    return [[suite, ",".join(names)] for suite, names in named.items()] + distinct(others)
 
 
 def distinct(faults):
@@ -667,6 +798,9 @@ def main():
     # run's numbers outlive the whole chain (n1201d-gametest-log-prev).
     os.environ.setdefault("VR_GAMETEST_SCRATCH", "1")
     faults = faults_of(args)
+    group = wants_groups(argv)
+    if group and warm:
+        fail("--group is for a cold run: a warm server starts once for them all.", 2)
     # Every fault is checked before the first runs: a typing mistake in the last one must not cost the minutes of the others.
     for target, edits in faults:
         command(target, warm)
@@ -680,15 +814,15 @@ def main():
     if warm:
         print("Warm: for iterating only. The fault check before a ship is run cold, without --warm.", flush=True)
     if not no_baseline:
-        for target in distinct(faults):
+        for target in group_baselines(faults) if group else distinct(faults):
             status = baseline(target, warm)
             if status:
                 sys.exit(status)
         BASELINE_RAN = True
     if len(faults) == 1:
         sys.exit(one(*faults[0], warm))
-    codes = []
-    for number, (target, edits) in enumerate(faults, 1):
+    codes = run_groups(faults) if group else []
+    for number, (target, edits) in enumerate([] if group else faults, 1):
         print(f"== fault {number} of {len(faults)}: {' '.join(target)}, {', '.join(sorted({path.name for path, _, _ in edits}))}", flush=True)
         codes.append(chained(number, target, edits, warm))
     caught = codes.count(0)
@@ -832,6 +966,11 @@ def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
     if failures:
         print(f"Caught: {len(failures)} failed.", flush=True)
         same_cut(whole)
+        tests = tests_of(target) or []
+        # A run prints the lines of ten tests at most: past that a missing one says nothing.
+        passed = by_test(tests, failures)[1] if 1 < len(tests) <= GROUP_TESTS else []
+        if passed:
+            print(unseen(passed), flush=True)
         return 0
     if passed:
         if LIGHT and target[0] == "unit":
