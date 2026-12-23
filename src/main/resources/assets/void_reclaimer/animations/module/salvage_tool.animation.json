@@ -1,0 +1,64 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.salvage_tool.idle": {
+      "loop": true,
+      "animation_length": 6,
+      "bones": {
+        "salvage_tool_arm": {
+          "rotation": {
+            "0.0": {
+              "vector": [0, 0, 0]
+            },
+            "0.5": {
+              "vector": [2, 0, 0]
+            },
+            "1.0": {
+              "vector": [3.4641, 0, 0]
+            },
+            "1.5": {
+              "vector": [4, 0, 0]
+            },
+            "2.0": {
+              "vector": [3.4641, 0, 0]
+            },
+            "2.5": {
+              "vector": [2, 0, 0]
+            },
+            "3.0": {
+              "vector": [0, 0, 0]
+            },
+            "3.5": {
+              "vector": [-2, 0, 0]
+            },
+            "4.0": {
+              "vector": [-3.4641, 0, 0]
+            },
+            "4.5": {
+              "vector": [-4, 0, 0]
+            },
+            "5.0": {
+              "vector": [-3.4641, 0, 0]
+            },
+            "5.5": {
+              "vector": [-2, 0, 0]
+            },
+            "6.0": {
+              "vector": [0, 0, 0]
+            }
+          }
+        },
+        "salvage_tool_wheel": {
+          "rotation": {
+            "0.0": {
+              "vector": [0, 0, 0]
+            },
+            "6.0": {
+              "vector": [-360, 0, 0]
+            }
+          }
+        }
+      }
+    }
+  }
+}

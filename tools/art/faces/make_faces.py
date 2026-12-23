@@ -649,6 +649,36 @@ def battery(name):
     return f
 
 
+@face('spinner_side')
+def spinner(name):
+    f = casing(name, 'andesite', 2.8, 'iron', .8)
+    for y in (3, 12):  # the spool's two ends
+        f.bar((3, y, 12, y), 'brass', 3.4)
+    for y in range(4, 12):  # carbon thread on it, wound a little crosswise and fuller in the middle
+        for x in range(3 + (y in (4, 11)), 13 - (y in (4, 11))):
+            f.put(x, y, 'plum', (2.6, 1.3, .6)[(y * 2 + x // 4) % 3] + 1 - abs(x - 7) * .16)
+    for x in (6, 7):  # the light along the spool
+        for y in range(4, 12, 2):
+            f.light(x, y, .9)
+    f.put(12, 8, 'cyan', 3.6)  # the eye the thread runs through
+    f.put(12, 7, 'brass', 4)
+    f.put(12, 9, 'brass', 2.6)
+    f.glow(12, 8, 2.6, 'cyan', .35, 3)
+    return f
+
+
+@face('spinner_end')
+def spinner_end(name):
+    f = casing(name, 'andesite', 2.8, 'andesite', 2)
+    f.disc(7.5, 7.5, 5, 'brass', 2.8)
+    f.shade_round(7.5, 7.5, 5)
+    f.ring(7.5, 7.5, 2.2, 3.4, 'iron', 2.4)
+    f.disc(7.5, 7.5, 2.2, 'iron', .4, dome=0)
+    for x, y in ((7, 3), (8, 12), (3, 8), (12, 7)):
+        f.put(x, y, 'iron', 1)
+    return f
+
+
 @face('jump_drive')
 def jump(name):
     f = casing(name, 'andesite', 2.8, 'iron', 1.8)

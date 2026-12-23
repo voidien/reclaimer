@@ -1,0 +1,21 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.void_reclaimer.core_mk1.idle": {
+      "loop": true,
+      "animation_length": 24,
+      "bones": {
+        "core_mk1_gear": {
+          "rotation": {
+            "0.0": {
+              "vector": [0, 0, 0]
+            },
+            "24.0": {
+              "vector": [0, 0, -360]
+            }
+          }
+        }
+      }
+    }
+  }
+}
