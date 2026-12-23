@@ -73,6 +73,14 @@ public record FlightInput(byte bits, boolean speedLimit) {
         return new FlightInput((byte) (value ? bits | BOOST : bits & ~BOOST), speedLimit);
     }
 
+    /**
+     * These keys with Shift held as the sneak of the item in hand and not as thrust: up and down both, which push nowhere, so {@link #down}
+     * answers yes and {@link #verticalAxis} 0, as for a hand on both keys.
+     */
+    public FlightInput withSneakOnly() {
+        return new FlightInput((byte) (bits | UP | DOWN), speedLimit);
+    }
+
     /** These keys, with the speed limit near vessels wanted or not ({@link InteriorSpeedLimit}). */
     public FlightInput withSpeedLimit(boolean value) {
         return new FlightInput(bits, value);
@@ -88,7 +96,7 @@ public record FlightInput(byte bits, boolean speedLimit) {
         return axis(RIGHT, LEFT);
     }
 
-    /** Whether the thrust-down key (Shift, vanilla's sneak key) is held. */
+    /** Whether the thrust-down key (Shift, vanilla's sneak key) is held, thrusting or not ({@link #withSneakOnly}). */
     public boolean down() {
         return (bits & DOWN) != 0;
     }

@@ -87,8 +87,9 @@ public final class ClientFlightController {
             return;
         }
         boolean engaged = ThrusterFlight.engagedNext(player, input.jumping);
-        shiftThrust = shiftThrust.next(input.shiftKeyDown, input.shiftKeyDown && shiftKeyBindingDown());
-        setInput(player, FlightInput.of(input.up, input.down, input.left, input.right, input.jumping, shiftThrust.down())
+        shiftThrust = shiftThrust.next(input.shiftKeyDown, input.shiftKeyDown && shiftKeyBindingDown(), aimsToSneakUse(player));
+        FlightInput keys = FlightInput.of(input.up, input.down, input.left, input.right, input.jumping, shiftThrust.down());
+        setInput(player, (shiftThrust.sneak() ? keys.withSneakOnly() : keys)
                 .withEngaged(engaged).withBoost(net.minecraft.client.Minecraft.getInstance().options.keySprint.isDown())
                 // The server charges the limit's braking as the dampener's brake, so it hears whether this player wants it.
                 .withSpeedLimit(com.voidreclaimer.flight.InteriorSpeedLimit.wanted.test(player)));
@@ -102,6 +103,13 @@ public final class ClientFlightController {
         input.jumping = false;
         input.shiftKeyDown = false;
         player.setSprinting(false);
+    }
+
+    /** Whether {@code player} aims at a block in reach with an item in hand whose sneaking use on a block is its own ({@code #void_reclaimer:sneak_use}). */
+    private static boolean aimsToSneakUse(LocalPlayer player) {
+        return Minecraft.getInstance().hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+                && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
+                && player.isHolding(stack -> stack.is(com.voidreclaimer.registry.ModTags.SNEAK_USE_ITEMS));
     }
 
     /**
