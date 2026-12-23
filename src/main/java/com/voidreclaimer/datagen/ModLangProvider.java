@@ -111,6 +111,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.g_force", "G-FORCE %s g");
         add("hud.void_reclaimer.g_force.short", "G %s g");
         add("hud.void_reclaimer.closing", "IMPACT %s s · WILL BREAK");
+        add("hud.void_reclaimer.closing.body", "IMPACT %s s · BRAKE");
         add("hud.void_reclaimer.closing.short", "IMPACT %s s");
         add("hud.void_reclaimer.closing.tiny", "HIT %s");
         add("hud.void_reclaimer.orbit", "ORBIT: %s to stop");
