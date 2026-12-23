@@ -21,9 +21,10 @@ import net.minecraft.world.phys.Vec3;
  * @param boxes    the small boxes the section's part of a big body is made of; none for a body that is only its vanilla box. On a
  *                 chassis that walks ({@link Chassis#walks}) they are extra, beside its vanilla box: they meet blocks and bodies in
  *                 flight only, standing upright (a Colossus's arms)
+ * @param extra    a body is whole without it: empty, it is not counted among the missing sections (the Diver's back, for a pack)
  */
 public record Socket(String id, List<ResourceLocation> accepts, boolean required, Optional<String> parent, Vec3 pivot,
-                     String area, boolean mirror, List<HitBox> boxes) {
+                     String area, boolean mirror, List<HitBox> boxes, boolean extra) {
     public static final Codec<Socket> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.STRING.fieldOf("id").forGetter(Socket::id),
             com.voidreclaimer.registry.ModCodecs.ID.listOf().fieldOf("accepts").forGetter(Socket::accepts),
@@ -32,7 +33,8 @@ public record Socket(String id, List<ResourceLocation> accepts, boolean required
             Vec3.CODEC.optionalFieldOf("pivot", Vec3.ZERO).forGetter(Socket::pivot),
             Codec.STRING.optionalFieldOf("area", "body").forGetter(Socket::area),
             Codec.BOOL.optionalFieldOf("mirror", false).forGetter(Socket::mirror),
-            HitBox.CODEC.listOf().optionalFieldOf("boxes", List.of()).forGetter(Socket::boxes)
+            HitBox.CODEC.listOf().optionalFieldOf("boxes", List.of()).forGetter(Socket::boxes),
+            Codec.BOOL.optionalFieldOf("extra", false).forGetter(Socket::extra)
     ).apply(instance, Socket::new));
 
     public Socket {
@@ -49,14 +51,25 @@ public record Socket(String id, List<ResourceLocation> accepts, boolean required
         this(id, accepts, required, parent, pivot, area, mirror, List.of());
     }
 
+    /** One that a whole body fills; the constructor addons have used since the boxes. */
+    public Socket(String id, List<ResourceLocation> accepts, boolean required, Optional<String> parent, Vec3 pivot, String area, boolean mirror,
+                  List<HitBox> boxes) {
+        this(id, accepts, required, parent, pivot, area, mirror, boxes, false);
+    }
+
     /** This socket, drawn flipped left to right. */
     public Socket mirrored() {
-        return new Socket(id, accepts, required, parent, pivot, area, true, boxes);
+        return new Socket(id, accepts, required, parent, pivot, area, true, boxes, extra);
     }
 
     /** This socket with these boxes. */
     public Socket withBoxes(HitBox... list) {
-        return new Socket(id, accepts, required, parent, pivot, area, mirror, List.of(list));
+        return new Socket(id, accepts, required, parent, pivot, area, mirror, List.of(list), extra);
+    }
+
+    /** This socket, and a body is whole without a section in it. */
+    public Socket asExtra() {
+        return new Socket(id, accepts, required, parent, pivot, area, mirror, boxes, true);
     }
 
     public boolean accepts(ResourceLocation socketType) {

@@ -72,8 +72,8 @@ public record BodyView(BodyData data, Chassis chassis, BodyStats stats, Function
         return mount == null ? ItemStack.EMPTY : data.module(mount);
     }
 
-    /** Sockets without a section. */
+    /** Sockets without a section, those a body is whole without ({@link Socket#extra}) left out. */
     public List<Socket> missing() {
-        return chassis.sockets().stream().filter(s -> data.section(s.id()).isEmpty()).toList();
+        return chassis.sockets().stream().filter(s -> !s.extra() && data.section(s.id()).isEmpty()).toList();
     }
 }

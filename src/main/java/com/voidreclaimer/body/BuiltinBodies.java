@@ -72,6 +72,8 @@ public final class BuiltinBodies {
     public static final ResourceLocation DIVER_ARM = id("diver_arm");
     public static final ResourceLocation DIVER_LEG = id("diver_leg");
     public static final ResourceLocation DIVER_TANK = id("diver_tank");
+    /** What goes on the hatch on a Diver's back, one at a time (the owner, 2026-12-21; `docs/design/body.md`, "The packs"). Any chassis may have such a socket. */
+    public static final ResourceLocation PACK = id("pack");
 
     public static final ResourceLocation MECH_TORSO = id("mech_torso");
     public static final ResourceLocation PELVIS = id("pelvis");
@@ -113,7 +115,7 @@ public final class BuiltinBodies {
                 socket("rotor_back_right", "hull", 4, 1, 4, "propulsion", ROTOR_ARM),
                 socket("tool_claw", "hull", 0, -3, -2, "tools", TOOL_CLAW))).withoutTrim());
 
-        // Joints as its model has them, in model pixels from the hips. Its rig also names a "pack" socket, the hatch on its back: the packs' own PR adds it.
+        // Joints as its model has them, in model pixels from the hips.
         List<Socket> diver = new ArrayList<>();
         diver.add(root("suit", DIVER_SUIT, "core"));
         diver.add(socket("helmet", "suit", 0, 7, 0, "head", DIVER_HELMET));
@@ -123,6 +125,8 @@ public final class BuiltinBodies {
             diver.add(socket(side + "_leg", "suit", x * 2.5, -1, 0, "legs", DIVER_LEG));
             diver.add(socket(side + "_tank", "suit", x * 5, 5.5, 4.5, "back", DIVER_TANK));
         }
+        // On the hatch's face, between the tanks. A Diver is whole with nothing on it.
+        diver.add(socket("pack", "suit", 0, 3.9, 5.1, "back", PACK).asExtra());
         map.put(DIVER, new Chassis(DIVER_SIZE, "suit", List.copyOf(diver)).withWalks(true));
 
         List<Socket> mech = new ArrayList<>();
