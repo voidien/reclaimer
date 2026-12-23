@@ -314,6 +314,15 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1222z-q-rejoin-range) The config option `link.rejoinRange` is gone, and a shell told to come back stops at `link.followDistance`, the same 24 blocks. The other way is an option of its own for coming back.
 - **n1223a-old-icons:** all 40 old icons are replaced by code-drawn ones and none is kept; tick any to change back. Materials: carbon flakes, fine carbon powder, carbon paste, carbon thread, carbon composite plate, high purity graphite, silicon grit, pure silicon dust, doped silicon ingot, silicon carbide slurry, quartz wafer, raw ice shards, crushed cryo ice, refined metal nodule, coolant frame plate, thermal shielding tile, high efficiency solar cell, advanced sensor unit. Buckets: coolant, purified water, liquid silicon, nebulite propellant, hydrogen, oxygen. Finished and unfinished: precision frame, solar sail, satellite payload, shell truss module, catalyst core, RCS thruster, reaction wheel gyroscope. Tools: mechanical drill, matter harvester.
 - (n1222z-da-fault-groups) `tools/fault.py --group` runs up to eight GameTest faults in one server run. Without the flag a fault runs as before; either way each named test that passed with the fault in is listed (`n1222z-idea-fault-each-test`, in part: it does not yet tell a test's own message from an error).
+- (n1223c-da-body-contacts) Contacts say "Body" for another player or an empty body, always from a Mech's size up and smaller ones only on their way to hit, never whose it is. Its mark is a small figure drawn in code.
+- (n1223c-da-body-impact-alarm) A body's warning starts 2 seconds before it must brake, and the sound half a second before, instead of a vessel's 10 and 5 seconds to impact: a body is hurt from 5 blocks a second, so those would warn on every landing.
+- (n1223c-da-contacts-dust) Dust takes its own share off the Mk II's 256 blocks: 128 in a cloud half as thick, never under 32. The thicker of the dust round you and round the contact counts. The impact alarms are not touched.
+- (n1223c-q-sensor-contacts) Should a Vessel Sensor widen how far the Mk II sees contacts? Not built: a client hears of vessels only within 320 blocks, so it needs networking and a power cost.
+- (n1223c-da-drift-line) The drift line starts at the feet, hides while the Orbital Computer draws its path, and has no switch of its own.
+- (n1223c-da-drift-marks) The drift marks need the Mk II, reuse the Helm's two rings in the same cyan, and show both at once, the one off the screen dim at its edge.
+- (n1223c-da-mk2-words) The Mk II reads "A HUD Link that also marks your drift and what is near you, warns you in time to brake, and lets your programs draw in the world (AR). Fitted in a core over a HUD Link, it gives that one back."
+- (n1223c-da-radar-disc) The disc sits on the bottom-right cluster, turns with your view rather than the vessel's nose, reaches 64, 128 or 256 blocks, and shows only while there is something on it. On the smallest screen a Helm's rows leave it no room, so it is not there.
+- (n1223c-da-vessel-contacts) A contact says "Vessel" or "Rock", never a name, until vessels can name themselves; five at most; a loose rock counts from 8 blocks across.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -11911,6 +11920,122 @@ Decisions pending (for the owner):
 
 Decisions pending (for the owner):
 - None.
+
+## 2026-12-23: bodies are contacts on the HUD Link Mk II (`body-contacts`)
+- The HUD Link Mk II marks the bodies near you as it does vessels and rocks: "Body 40 b, closing 1.2", with a small figure as its mark, on the view and on the radar disc (the owner's `n1215b-contacts-what`: "Vessels, big bodies, stations, asteroids and black holes"). Another player's body counts, and one with nobody in it.
+- A body from a Mech's size up is always marked, a Diver or a Drone only when it is about to hit you, as small rocks are. A body inside a vessel's box is not marked: the vessel is.
+- It never says whose body it is: names come with the transponder.
+- Client only: no saves, networking or gameplay. `ContactLayer.Kind` holds each kind's word, shape and size.
+- Tests: `ContactTest` (7).
+- Seen to fail: 3 of 3 faults (every small body marked; a Mech too small to count; only a body inside every vessel at once left out).
+- Client look: 2026-12-23, a Drone with the Mk II and empty bodies. "Body 43 b" on a Mech ahead and its figure on the disc; a Diver 20 blocks off not marked while still, then in red with "closing 3.3" as the Drone flew at it, and unmarked again once it stopped; nothing when alone. Another player's body was not looked at.
+- Known issues: none.
+
+## 2026-12-23: the HUD Link Mk II warns a flying body that it is about to hit something (`body-impact-alarm`)
+- The collision alarm of the Mk II's contacts, for a body flying by itself (`docs/design/ui.md`, "HUD Link Mk II: navigation"; the page row `n1215b-contacts-alarm`): "IMPACT 4.2 s · BRAKE" in the warning band, amber, then red with the vessel alarm's sound. A vessel's own warning goes first.
+- It goes by whether the body can still brake to a harmless speed: amber from 2 seconds before braking must start, red from half a second before.
+- Client only: no saves, networking or gameplay. `client/hud/BodyClosing`; the row is `ClosingHudLine`'s, the sound `ClientClosing`'s.
+- Left: it looks from the body's middle, so an edge that only a shoulder would clip gives no warning; a vessel that does not frame the body gives none either.
+- Tests: `BodyClosingTest` (6).
+- Seen to fail: 4 of 4 faults (braking room left out; a harmless speed warned about; the later of two hits shown; the vessel's words on a body's row).
+- Client look: seen on 2026-12-23, a Drone coasting at a wall at 7.5 b/s: nothing at 3 seconds, amber "IMPACT 1.8 s · BRAKE", red at 0.6 s, gone once it stopped; none standing still near the wall, none with the Mk I. The sound was not heard: a look has no ears.
+- Known issues: none.
+
+## 2026-12-23: dust hides the HUD Link Mk II's contacts (`contacts-in-dust`)
+- In a dust cloud, or with the contact in one, the Mk II sees less far (the owner's `n1215b-contacts-dust`: "Contacts blur or drop out in dense clouds"): 256 blocks in clear space, 128 in dust half as thick, never under 32. The marks and the radar disc go by the same contacts.
+- The impact alarms look at what is ahead by themselves and warn in dust as before.
+- Client only: no saves, networking or gameplay. `ContactLayer.sight`.
+- Tests: `ContactTest` (8).
+- Seen to fail: 2 of 2 faults (no least range; thick and thin turned round).
+- Client look: 2026-12-23, in a Metallic cloud of density 0.60 at its middle: a Mech marked at 33 and at 88 blocks, as it should be with a sight of about 102 there. A contact dropping out in thicker dust was not seen; the unit test has it.
+- Known issues: none.
+
+## 2026-12-23: a carved block or a covered frame a contraption can't set down drops whole (`contraption-drops-whole`)
+- A Carved Block that rode a bearing, a piston or a gantry and stopped where an unbreakable block stands dropped with no pieces, as an item that can't be put down. It drops with its pieces now.
+- A Cover Frame in the same place dropped bare and its cover was gone. Both drop now, and a cover of a mod that is gone stays on the frame's item.
+- Create drops such a block with no block entity though it has the saved one at hand (`Contraption.addBlocksToWorld`). `mixin/CreateContraptionDropsMixin` hands it over for a block entity that asks for it (`hull/DropsWhole`, ours alone, no extension point).
+- Create's own setting for dropping nothing there still holds. Nothing changes elsewhere: Create breaks any other block in the way to make room, so this is rare; the known issue made it sound common.
+- Tests: `CarvedBlockGameTests.whatABearingHasNoRoomForDropsWhole` (a carved block, a covered frame, a frame whose cover's block is gone but not its item, a frame with a gone mod's cover).
+- Seen to fail: 4 of 4 faults (the saved data not handed over; the cover not dropped; a readable item of a gone cover not dropped; what a gone mod left not read).
+- Not seen in a client: no player text; the drops are read by the test.
+- Known issues: `carved-cover-contraption-occupied` is fixed; other blocks that keep data on their item still drop as new ones there (`contraption-no-room-drops-bare`).
+
+## 2026-12-23: the HUD Link Mk II draws where your drift takes you (`drift-line`)
+- The second piece of the Mk II's navigation (`docs/design/ui.md`, "HUD Link Mk II: navigation"; the page row `n1215b-drift-line`, "Where you will be in 5, 10 and 30 s, drawn in the world").
+- Cyan dashes run from the body's feet along its drift, with "5 s", "10 s" and "30 s" where it will be then (`client/render/DriftLineRenderer`, the maths in `DriftPath`). It starts at the feet, not the eyes, so that looking ahead it runs out in front of you instead of being one dot. A text that would lie over the one before it is left out.
+- It is momentum alone, with no pull in it: where the Orbital Computer draws its curved path, only that shows. It shows and hides with the drift marks ("Drift marks" on the HUD screen).
+- `OrbitPathRenderer.draw` is the dash drawing taken out of its render stage, shared by both lines; the orbit path's look is unchanged.
+- Client only: no saves, networking or gameplay.
+- Tests: `DriftPathTest` (5).
+- Seen to fail: 3 of 3 faults (a drift taken for blocks a tick; every text shown; a stop past the far plane kept).
+- Client look: seen on 2026-12-23: dashes run from under the crosshair to "5 s" when drifting ahead, and out to the side in third person. "10 s" and "30 s" were not seen apart: ahead they lie behind the first and are left out, as they should be.
+- Known issues: none.
+
+## 2026-12-23: the HUD Link Mk II marks your drift and the way to stop (`drift-marks`)
+- The first piece of the Mk II's navigation, which the owner picked on 2026-12-19 (`n1219c-pick-mk2`; the page rows `n1215b-velocity-marker`, "Velocity and stop markers on the HUD"). A piloted vessel had a prograde marker; a body flying by itself had only its speed as a number.
+- With a HUD Link Mk II fitted, the prograde ring shows where the body drifts and the crossed ring, straight opposite, the way to thrust to stop (`client/hud/DriftLayer`, layer `void_reclaimer:drift`). They are measured against what the speed line is measured against: the vessel that frames the body, else the world. Hidden while seated, standing or held, and under 0.1 blocks a second. "Drift marks" on the HUD screen turns them off.
+- Client only: no saves, networking or gameplay. The plan for the rest: `docs/design/ui.md`, "HUD Link Mk II: navigation".
+- Tests: `DriftLayerTest` (4), and the gate and piece lists in `HudGateTest` and `HudPiecesTest`.
+- Seen to fail: 3 of 3 faults (both marks the same way; the vessel's speed left in; shown without a Link that draws AR).
+- Client look: seen on 2026-12-23, a Drone at 7.5 and 4.2 b/s: none with the Mk I; with the Mk II the ring stands on the crosshair when it drifts ahead and at the screen's edge when it goes sideways, the crossed ring always opposite, in first and third person.
+- Known issues: none.
+
+## 2026-12-23: the half chest's test takes its look once the chunk beyond is away (`half-chest-loader`)
+- The full run on `main` of e12819c9a (51333623870, seed 3777501641) failed `aContainerThatReachesIntoAnUnloadedChunkIsLeftOut` once more: "half a double chest: 1 containers, its other half's chunk loaded true", with the test alone at its new spot. So the Crew Pack's test beside it (`half-chest-own-spot`) was not the whole cause.
+- The test looked at the chunk, set the chest down, filled it and looked for containers in one go, and blamed the look for a chunk that was already there. Now it sets the chest and the vault down first, waits until the chunk beyond is neither loaded nor on its way, and then takes each look alone. The mod's guard (`StoredContainer.loaded`) loads nothing and is unchanged.
+- What loaded the chunk on GitHub is not known: the same order run here passed. If it comes back, the failure says whether the chunk was there before the look, names the call that loaded it, and names the tickets on it when it never goes away.
+- Tests only; no player sees a change.
+- Tests: `aContainerThatReachesIntoAnUnloadedChunkIsLeftOut`.
+- Seen to fail: 2 of 2 faults (the guard says yes for a half chest; it no longer asks for a vault's controller), and the first failure named the read that loaded the chunk.
+- Not seen in a client: tests only.
+- Known issues: none.
+
+## 2026-12-23: a wreck's heavy part no longer takes the place of its hidden cache (`heavy-part-spares-cache`)
+- A great ark's heavy machine part could stand on the very spot of its crawlspace's locker, and the hidden loot was never there (about 1 of 240 great arks with a crawlspace). Now such a part goes to another place on the floor (`HeavyParts.spots`).
+- Only wrecks where the two met change; every other wreck is block for block what it was (`WreckAsBeforeGameTests`, unchanged). In a world that has such a wreck, chunks already made stay as they are: a locker that was missing there does not come back.
+- Tests: `HeavyPartsTest.aPartNeverTakesTheCachesSpotAndTheOthersStayWhereTheyWere`.
+- Seen to fail: 2 of 2 faults (a part may take the cache's spot; the spot left out before the draw, which moves the parts of wrecks that never met it).
+- Not seen in a client: worldgen data, no new look.
+- Known issues: `wreck-locked-room` is fixed.
+
+## 2026-12-23: the owed client looks of the new bodies (`looks-1223`)
+Each line replaces the "Not seen in a client:" line of the entry it names. The four pack looks taken earlier that day had no pack on (the script never clicked the Pack socket); these are read from new pictures, and a script stops now when the pack is not on.
+- **Waker (`waker-pack`):** the pack at rest in both looks, its arm out while it charges and folded after, "Waking the wreck: 46%", the wreck awake with its log entry, and the lines "No wreck it can wake within 8 blocks.", "It works with empty hands." and "This wreck is awake already.".
+- **Crew (`crew-pack`):** the pack in both looks, the ring aerial turning alone, the Diver standing where it was left while the mind is in the Drone, the list with "Shell 2, 6 blocks: 100%" near and "out of range" at 78 blocks. Not seen: the shutter over the middle lamp (the pictures taken for it cut the lamps off at the lower edge).
+- **Lifter (`lifter-pack`, `lifter-look`):** arms on the shoulders when empty, a chest, a Fabricator and other blocks held overhead between the hands at rest, flying and walking on Earth; nothing of it shows in first person. Set down, the chest still has its 12 diamonds.
+- **Runner (`runner-pack`), the salvaged look only:** the pack on the hatch and the bare hatch beside it; the bot leaving the cradle straight up with its crate and flying off toward home, seen from behind and in first person, the cradle empty while it is out; its screen with home, "Waiting", both filters and "Nothing to bring or send home."; "All sections installed" on the Body tab. Not seen: the way back with a load, a trip with empty hooks, a stack held in the cradle, the clean look, flying and walking on Earth. The script stopped there (its screen pictures left the game at another GUI scale), and the barrel of an earlier look still stood at home, so the torches to bring were never put in.
+- **A locked room (`wreck-locked-room`):** an ark's Sealed Door shut from outside and inside, Jade's "Sealed", the refusal that it opens only once the wreck is awake, and the door open from both sides (opened by the debug command).
+- **The Mech (`knight-swap`):** standing, running on Earth, flying ahead and back, and in a ship's Helm chair with either core.
+- **Storage Labels (`storage-label-feedback`):** the goggles and Jade say the same on a chest, a vault and plain stone (blank, an item, a List Filter with its items, overflow, "Its filter can't be read: it takes nothing"); the Fabricator's strip gives its whole tooltip and is gone after five seconds. The Codex paragraph was not reached.
+- **The Diver sits (`diver-seated`):** in the Uplink Seat with either core and in Create's seat, and a parked Diver climbed into with the use key. With the Runner on, it sits in the Helm's chair as without; the chair's back hides the pack from behind. Not seen: a Diver with a pack in the Uplink Seat (the seat was empty in the pictures taken for it).
+- **Frames only as shells (`shell-only-frames`):** the Body tab on a Drone with a Mech Torso in the inventory says "Another body's frame. Build that body's Remote Shell, set it down and climb in." at both window sizes. The Replicator's search for "mech" finds the Mech's Remote Shell, whose text says "A Mech body with nobody in it. Use it to set it down in front of you, then right-click it to climb in, or link to it from an Uplink Seat." The Codex's Body page says a body stays the frame it was built on and that a bigger one is its Remote Shell, set down and climbed into; it is a little longer than its box and scrolls.
+- Tests: none; a look only.
+
+## 2026-12-23: the HUD Link Mk II says what it does for flying (`mk2-says-navigation`)
+- The Mk II's tooltip and its text in the Replicator spoke only of programs drawing in the world. They say now that it marks your drift and what is near you and warns you in time to brake.
+- The handbook's HUD page has a paragraph on it: the two rings, the drift line, the contacts, the disc and the warning.
+- Words only. The features have their own tests (`drift-marks`, `drift-line`, `vessel-contacts`, `body-impact-alarm`, `radar-disc`, `body-contacts`, `contacts-in-dust`).
+- Tests: `fastTest`; `tools/mod_wiki.py --check`.
+- Not seen in a client: the longer text in the Replicator's detail box and the tooltip.
+- Known issues: none.
+
+## 2026-12-23: the HUD Link Mk II has a radar disc (`radar-disc`)
+- The 3D scanner disc the owner picked for the Mk II (`docs/design/ui.md`, "HUD Link Mk II: navigation"; the page rows `n1215b-radar`, `-blips` and `-scale`): a plane turned with your view at the bottom right, a blip for each vessel and loose rock near you, on a stalk to its height, green, amber or red by its time to impact. It reaches farther the faster you go.
+- Client only: no saves, networking or gameplay. `client/hud/RadarDisc`, a piece of the vessel's cluster, so the chat, the action bar, the hint cards and the marks keep clear of it as they do of the cluster. `ContactLayer` looks for the contacts once a tick for both.
+- Left: pinned contacts outlined, once contacts can be pinned.
+- Tests: `RadarDiscTest` (8), and the gate and piece lists.
+- Seen to fail: 6 of 6 faults (ahead drawn down; a far contact off the rim; a range that flickers at its step; a coming hit drawn dim; a gap in the rim; no limit to its height).
+- Client look: seen on 2026-12-23 at GUI scale 2, one vessel: ahead at the top of the disc, to the left at its left after a turn, over you on a stalk, red as it came at 10.7 b/s, behind you once it had passed, and no disc with nothing near. Not seen: a Helm's rows under it, a contact past the range, the longer ranges.
+- Known issues: none.
+
+## 2026-12-23: the HUD Link Mk II marks the vessels and loose rocks near you (`vessel-contacts`)
+- The third piece of the Mk II's navigation (`docs/design/ui.md`, "HUD Link Mk II: navigation"; the page rows `n1215b-contacts-what`, `-rocks`, `-show` and `-range`): the nearest five vessels and loose rocks within 256 blocks, as "Vessel 120 b, closing 4.2", green, amber under 30 seconds to impact and red under 10. What will hit comes first.
+- Client only, from what the game already sends: no saves, networking or gameplay. `client/hud/ContactLayer` and `Contact`; `InteriorSpeedLimit.isRock` is public now, for both to agree on what a loose rock is.
+- Left: what of the page's contacts is not in this slice is listed in the design doc (names, wider range, dust, pins, a body's alarm).
+- Tests: `ContactTest` (5), and the gate and piece lists.
+- Seen to fail: 4 of 4 faults (the speed read off one tick; closing and opening swapped; a pass well clear taken for a hit; a small rock on its way left out).
+- Client look: seen on 2026-12-23 with one vessel: "Vessel 66 b" when still, "closing 1.4" as it came and "opening 0.5" as it left, and no mark right beside it. In the disc's look a vessel closing at 10.7 b/s was red. Amber was not seen.
+- Known issues: none.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
