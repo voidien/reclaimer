@@ -17,13 +17,15 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 
 /**
  * What a cut plate weighs to Sable (the owner's answer n1222k-shape-weight, "Weigh them by how much metal is left"): the whole block's mass
  * times how much of it the shape fills, one file a block with an override for each shape. A Carved Block's pieces are in its block entity,
  * which physics never reads: it weighs an eighth of a Hull Plate for each half cube of it that has a piece, which is what it bumps with.
  *
- * <p>These come after the grades' own files (a higher priority wins), which still weigh the whole blocks, slabs and stairs.
+ * <p>These come after the grades' own files (a higher priority wins), which still weigh the whole blocks and slabs.
  */
 final class ModShapeWeightProvider implements DataProvider {
     private static final int PRIORITY = 1200;
@@ -43,6 +45,7 @@ final class ModShapeWeightProvider implements DataProvider {
     public CompletableFuture<?> run(CachedOutput cache) {
         List<CompletableFuture<?>> files = new ArrayList<>();
         ModBlocks.HULL.values().forEach(set -> files.add(shapes(cache, set.shaped().get(), set.grade().mass())));
+        ModBlocks.HULL.values().forEach(set -> files.add(stairs(cache, set.stairs().get(), set.grade().mass())));
         ModBlocks.COVER_FRAMES.values().forEach(set -> files.add(shapes(cache, set.shaped().get(), set.grade().mass())));
         files.add(shapes(cache, ModBlocks.HULL_LAMP_SHAPED.get(), LAMP));
         files.add(shapes(cache, ModBlocks.VIEWPORT_SHAPED.get(), WINDOW));
@@ -60,6 +63,16 @@ final class ModShapeWeightProvider implements DataProvider {
         block.getStateDefinition().getProperties().stream().filter(property -> property.getValueClass() == PlateShape.class).forEach(property ->
                 property.getPossibleValues().forEach(shape -> cut.put(property.getName() + "=" + ((PlateShape) shape).getSerializedName(), whole * ((PlateShape) shape).volume())));
         return write(cache, block, whole, cut);
+    }
+
+    /** Stairs are a shape on the wheel too, a block of their own: straight ones fill three quarters, an outer corner five eighths, an inner one seven. */
+    private CompletableFuture<?> stairs(CachedOutput cache, Block block, double whole) {
+        Map<String, Double> joined = new TreeMap<>();
+        for (StairsShape shape : StairBlock.SHAPE.getPossibleValues()) {
+            int eighths = shape == StairsShape.STRAIGHT ? 6 : shape == StairsShape.OUTER_LEFT || shape == StairsShape.OUTER_RIGHT ? 5 : 7;
+            joined.put("shape=" + shape.getSerializedName(), whole * eighths / 8);
+        }
+        return write(cache, block, whole, joined);
     }
 
     private CompletableFuture<?> write(CachedOutput cache, Block block, double whole, Map<String, Double> cut) {

@@ -50,7 +50,15 @@ public enum PlateShape implements StringRepresentable {
     HALF_BEAM(Way.AGAINST, box(0, 0, 8, 16, 8, 16), (x, y, z) -> z >= 8 && y <= 8),
     HALF_CUBE(Way.CORNER, box(8, 0, 8, 16, 8, 16), (x, y, z) -> x >= 8 && z >= 8 && y <= 8),
     POST(Way.UPRIGHT, box(4, 0, 4, 12, 16, 12), (x, y, z) -> x >= 4 && x <= 12 && z >= 4 && z <= 12),
-    ROUND_PILLAR(Way.UPRIGHT, pillar(), (x, y, z) -> eightSided(x, z, y <= 2 || y >= 14 ? 8 : 7));
+    ROUND_PILLAR(Way.UPRIGHT, pillar(), (x, y, z) -> eightSided(x, z, y <= 2 || y >= 14 ? 8 : 7)),
+    /**
+     * Stairs, the high side at its facing: the one shape that is a block of its own ({@link PlateFamily#stairs}), the grade's stairs, so that a
+     * flight joins at its corners. No shaped block's state has it ({@link #CUT}); what is written here is a straight step.
+     */
+    STAIRS(Way.EDGE, new int[][] {{0, 0, 16, 0, 0, 0, 16, 0, 0, 16, 0, 16}, {0, 0, 0, 0, 8, 0, 16, 8, 0, 16, 0, 0}, {0, 8, 0, 0, 8, 8, 16, 8, 8, 16, 8, 0},
+            {0, 8, 8, 0, 16, 8, 16, 16, 8, 16, 8, 8}, {0, 16, 8, 0, 16, 16, 16, 16, 16, 16, 16, 8}, {16, 0, 16, 16, 16, 16, 0, 16, 16, 0, 0, 16},
+            {0, 0, 0, 0, 0, 16, 0, 16, 16, 0, 16, 8, 0, 8, 8, 0, 8, 0}, {16, 0, 0, 16, 0, 16, 16, 16, 16, 16, 16, 8, 16, 8, 8, 16, 8, 0}},
+            (x, y, z) -> y <= 8.001 || z >= 7.999);
 
     /** How a shape is turned when it is placed ({@code ShapedPlateBlock}) and what its other half is. */
     public enum Way {
@@ -102,6 +110,11 @@ public enum PlateShape implements StringRepresentable {
      * and its light, so each shape more would add 512 states.
      */
     public static final List<PlateShape> SLOPING = List.of(SLOPE, CORNER, INNER_CORNER, LOW_SLOPE, HIGH_SLOPE, UPRIGHT_SLOPE);
+
+    /** The shapes a shaped block's state holds: all but {@link #STAIRS}. A saved block names its shape, so none may go. */
+    public static final List<PlateShape> CUT = java.util.Arrays.stream(values()).filter(shape -> shape != STAIRS).toList();
+    /** The shapes a plain plate comes in, as the wheel shows them: every one, stairs after the slab. */
+    public static final List<PlateShape> PLATE = CUT.stream().flatMap(shape -> shape == SLAB ? java.util.stream.Stream.of(SLAB, STAIRS) : java.util.stream.Stream.of(shape)).toList();
 
     private final Way way;
     private final int[][] polygons;

@@ -31,7 +31,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * wears as a plate does. {@link ShapedBlock} has what it shares with the wired plates, lamps and windows that come in shapes.
  */
 public class ShapedPlateBlock extends Block implements SimpleWaterloggedBlock, ShapedBlock {
-    public static final EnumProperty<PlateShape> SHAPE = EnumProperty.create("shape", PlateShape.class);
+    public static final EnumProperty<PlateShape> SHAPE = EnumProperty.create("shape", PlateShape.class, PlateShape.CUT);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     public ShapedPlateBlock(Properties properties) {

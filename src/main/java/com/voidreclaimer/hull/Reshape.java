@@ -25,7 +25,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 /**
  * Gives a hull plate that is already placed another {@link PlateShape} (the owner's answer n1222b-q-pick of 2026-12-22: the same wheel
  * reshapes a placed plate); a wired plate, a lamp or a window too. It costs nothing and gives nothing back, for every shape is one plate. Its wear stays, and picking the shape it
- * has turns it to its next way round. A slab and stairs are blocks of their own and are left alone.
+ * has turns it to its next way round. The grade's stairs are one of its
+ * shapes (made of a plate or more, so none is gained); a slab, half a plate, is a block of its own and is left alone.
  */
 public final class Reshape {
     private Reshape() {}
@@ -36,11 +37,11 @@ public final class Reshape {
      * {@code hit} (0 to 1 within the block) on its {@code face}.
      */
     public static BlockState as(BlockState old, PlateFamily family, @Nullable PlateShape shape, Direction face, Direction look, Vec3 hit) {
-        PlateShape was = ShapedBlock.shape(old);
+        PlateShape was = family.shapeOf(old);
         if (shape == was) {
-            return shape == null ? old : ShapedBlock.turned(old);
+            return shape == null ? old : PlateFamily.lay(old, shape, ShapedBlock.turn(old).next(shape));
         }
-        BlockState now = (shape == null ? family.block() : family.shaped()).get().defaultBlockState();
+        BlockState now = family.blockOf(shape).defaultBlockState();
         for (Property<?> property : old.getProperties()) {
             now = copied(now, old, property);
         }
@@ -51,7 +52,7 @@ public final class Reshape {
         if (was != null && was.way() == shape.way()) {
             turn = new PlateTurn(old.getValue(ShapedBlock.FACING), PlateTurn.hasOtherHalf(shape) ? old.getValue(ShapedBlock.HALF) : Half.BOTTOM);
         }
-        return ShapedBlock.lay(now, shape, turn);
+        return PlateFamily.lay(now, shape, turn);
     }
 
     private static <T extends Comparable<T>> BlockState copied(BlockState to, BlockState from, Property<T> property) {
@@ -79,6 +80,10 @@ public final class Reshape {
             return false;
         }
         BlockState now = as(old, family, shape, aim.getDirection(), Turns.look(player, aim), aim.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ()));
+        if (shape == PlateShape.STAIRS) {
+            // Joined to the stairs beside it, as a placed one is.
+            now = Block.updateFromNeighbourShapes(now, level, pos);
+        }
         if (now == old) {
             return false;
         }
