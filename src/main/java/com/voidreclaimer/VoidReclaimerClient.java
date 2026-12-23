@@ -288,6 +288,12 @@ public final class VoidReclaimerClient {
         event.register((state, level, pos, tintIndex) -> com.voidreclaimer.hull.LightTint.of(
                 state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR), state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), lamp,
                 com.voidreclaimer.registry.ModBlocks.HULL_LAMP_SHAPED.get(), strip);
+        // A Cover Frame's look takes the colours the covering block would have there: grass its biome's, a lamp its dye's.
+        event.register((state, level, pos, tintIndex) -> {
+            var cover = level == null || pos == null ? null : com.voidreclaimer.hull.CoverFrame.coverAt(level, pos);
+            return cover == null ? -1 : event.getBlockColors().getColor(cover, level, pos, tintIndex);
+        }, com.voidreclaimer.registry.ModBlocks.COVER_FRAMES.values().stream()
+                .flatMap(set -> java.util.stream.Stream.of(set.block().get(), set.shaped().get())).toArray(net.minecraft.world.level.block.Block[]::new));
     }
 
     private static void onRegisterDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {

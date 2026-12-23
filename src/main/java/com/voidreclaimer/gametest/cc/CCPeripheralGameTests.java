@@ -1395,6 +1395,24 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Cover Frame says which block it looks like, and nil while it is bare. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theCoverFrameIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_761_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.CoverFramePeripheral();
+            var frame = place(level, pos, ModBlocks.COVER_FRAMES.get("cover_frame").block().get(), com.voidreclaimer.hull.CoverFrameBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Cover Frame", "getCover");
+            helper.assertTrue(lua.getCover(frame) == null, "a bare frame looks like " + lua.getCover(frame));
+            frame.cover(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE));
+            helper.assertTrue("minecraft:stone".equals(lua.getCover(frame)), "a frame in stone looks like " + lua.getCover(frame));
+            frame.clearContent();
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A wired hull plate reads its power. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theWiredHullPlateIsAPeripheral(GameTestHelper helper) {

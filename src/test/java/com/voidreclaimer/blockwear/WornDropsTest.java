@@ -154,18 +154,25 @@ class WornDropsTest {
         return 1.0;
     }
 
-    /** The stages a pool's condition lets through, read from its any_of of block state properties. */
+    /**
+     * The stages a pool's condition lets through: every {@code wear} its conditions ask for, an any_of or all_of looked into. What a block
+     * keeps of a gone mod's lets any stage through beside them (a Cover Frame's), and asks for none.
+     */
     private static Set<String> stages(JsonObject pool) {
         Set<String> stages = new HashSet<>();
-        for (JsonElement condition : pool.getAsJsonArray("conditions")) {
+        addStages(pool.getAsJsonArray("conditions"), stages);
+        return stages;
+    }
+
+    private static void addStages(JsonArray conditions, Set<String> stages) {
+        for (JsonElement condition : conditions) {
             JsonObject one = condition.getAsJsonObject();
-            if ("minecraft:any_of".equals(one.get("condition").getAsString())) {
-                for (JsonElement term : one.getAsJsonArray("terms")) {
-                    stages.add(term.getAsJsonObject().getAsJsonObject("properties").get("wear").getAsString());
-                }
+            if (one.has("terms")) {
+                addStages(one.getAsJsonArray("terms"), stages);
+            } else if (one.has("properties") && one.getAsJsonObject("properties").has("wear")) {
+                stages.add(one.getAsJsonObject("properties").get("wear").getAsString());
             }
         }
-        return stages;
     }
 
     /** Whether a pool asks for a double slab ("double"), anything but one ("not double"), or neither (""). */
@@ -229,7 +236,7 @@ class WornDropsTest {
                 seen++;
             }
         }
-        assertEquals(11, seen, "one a grade and paint, and the wired plate, the lamp and the window");
+        assertEquals(14, seen, "one a grade and paint, the wired plate, the lamp, the window and the three cover frames");
     }
 
     @Test

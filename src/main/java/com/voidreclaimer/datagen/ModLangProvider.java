@@ -453,6 +453,12 @@ public final class ModLangProvider extends LanguageProvider {
             add(ModItems.HULL.get(grade.stairs()).get(), grade.title() + " Stairs");
             add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).shaped().get(), "Shaped " + grade.title());
         });
+        com.voidreclaimer.registry.ModBlocks.COVER_FRAMES.values().forEach(set -> {
+            add(set.block().get(), set.title());
+            add(set.shaped().get(), "Shaped " + set.title());
+        });
+        add("tooltip.void_reclaimer.cover_frame", "Click it with a full block to give it that block's look");
+        add("tooltip.void_reclaimer.cover_frame.off", "Sneak and use a wrench to take the look off");
         add("plate_shape.void_reclaimer.whole", "Full Block");
         for (com.voidreclaimer.hull.PlateShape shape : com.voidreclaimer.hull.PlateShape.values()) {
             // SLOPE to "Slope", LOW_SLOPE to "Low Slope".

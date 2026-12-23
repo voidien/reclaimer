@@ -468,6 +468,33 @@ public final class ModBlocks {
         return java.util.Collections.unmodifiableMap(sets);
     }
 
+    /**
+     * One grade of Cover Frame ({@code hull/CoverFrame}): it wears the look of a full block, and weighs and holds as its grade's plate.
+     * {@code shaped} is the frame in any other shape, with no item of its own.
+     */
+    public record FrameSet(com.voidreclaimer.hull.HullGrade grade, String name, String title, DeferredBlock<com.voidreclaimer.hull.CoverFrameBlock> block,
+                           DeferredBlock<com.voidreclaimer.hull.ShapedCoverFrameBlock> shaped) {}
+
+    /** The Cover Frames, by block id, lightest first. */
+    public static final java.util.Map<String, FrameSet> COVER_FRAMES = coverFrames();
+
+    private static java.util.Map<String, FrameSet> coverFrames() {
+        java.util.Map<String, FrameSet> sets = new java.util.LinkedHashMap<>();
+        coverFrame(sets, com.voidreclaimer.hull.HullGrade.LIGHT_ALLOY, "light_cover_frame", "Light Cover Frame");
+        coverFrame(sets, com.voidreclaimer.hull.HullGrade.STANDARD, "cover_frame", "Cover Frame");
+        coverFrame(sets, com.voidreclaimer.hull.HullGrade.ARMORED, "armored_cover_frame", "Armored Cover Frame");
+        return java.util.Collections.unmodifiableMap(sets);
+    }
+
+    private static void coverFrame(java.util.Map<String, FrameSet> sets, com.voidreclaimer.hull.HullGrade grade, String name, String title) {
+        // With a see-through cover it blocks no view and smothers nobody, as glass does.
+        BlockBehaviour.StatePredicate solid = (state, level, pos) -> !state.getValue(com.voidreclaimer.hull.CoverFrame.SEE_THROUGH) && state.isCollisionShapeFullBlock(level, pos);
+        java.util.function.Supplier<BlockBehaviour.Properties> properties = () -> BlockBehaviour.Properties.of().mapColor(grade.color())
+                .strength(grade.hardness(), grade.blast()).sound(grade.sound()).isSuffocating(solid).isViewBlocking(solid);
+        sets.put(name, new FrameSet(grade, name, title, BLOCKS.registerBlock(name, com.voidreclaimer.hull.CoverFrameBlock::new, properties.get()),
+                BLOCKS.registerBlock(name + "_shaped", com.voidreclaimer.hull.ShapedCoverFrameBlock::new, properties.get())));
+    }
+
     /** A window in a hull: steel-framed glass, sturdier than glass and still see-through. */
     public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> VIEWPORT = BLOCKS.registerBlock("viewport",
             com.voidreclaimer.blockwear.WearingTransparent::new, seeThrough(1.0f, SoundType.GLASS));

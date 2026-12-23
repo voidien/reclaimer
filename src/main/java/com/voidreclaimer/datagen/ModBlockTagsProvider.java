@@ -64,6 +64,14 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SWARM_DISH.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get(), ModBlocks.GREENHOUSE.get(), ModBlocks.SOLAR_PANEL.get());
         // Hull plating: a pickaxe's, slabs and stairs as vanilla's are, and by grade for Sable's mass (data/void_reclaimer/physics_block_properties).
+        // Cover Frames weigh as their grade's plate does.
+        ModBlocks.COVER_FRAMES.values().forEach(set -> {
+            tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.shaped().get());
+            tag(com.voidreclaimer.registry.ModTags.HULL_PLATING).add(set.block().get(), set.shaped().get());
+            tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().name()))).add(set.block().get(), set.shaped().get());
+        });
+        tag(com.voidreclaimer.registry.ModTags.COVER_FRAME_ALLOWED).add(ModBlocks.HULL_LAMP.get(), ModBlocks.WIRED_HULL_PLATE.get());
+        tag(com.voidreclaimer.registry.ModTags.COVER_FRAME_REFUSED);
         ModBlocks.HULL.values().forEach(set -> {
             tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get(), set.shaped().get());
             tag(net.minecraft.tags.BlockTags.SLABS).add(set.slab().get());

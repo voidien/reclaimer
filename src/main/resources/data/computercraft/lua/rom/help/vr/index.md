@@ -321,6 +321,9 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getEnergyCapacity() -> number: The size of the buffer
 - getEnergyPerStep() -> number: The most Forge Energy it hands on to each touching block in one step (4...
 
+## cover-frame: Cover Frame (void_reclaimer:cover_frames)
+- getCover() -> string or nil: The id of the block it looks like, or nil for a bare frame
+
 ## hull-battery: Hull Battery (void_reclaimer:hull_battery)
 - getEnergy() -> number: Forge Energy stored
 - getEnergyCapacity() -> number: The most it stores

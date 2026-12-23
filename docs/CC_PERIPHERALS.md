@@ -663,6 +663,13 @@ A hull plate with a wire in it, and the thin conduit that is the same wire in a 
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyPerStep()` | the most it hands on to each touching block in one step (4 ticks) |
 
+## Cover Frame (`CoverFramePeripheral`)
+A frame of a hull plate's weight and strength that wears the look of one full block a player puts in it, whole or in any of the plates' shapes.
+
+| Function | Returns |
+|---|---|
+| `getCover()` | the id of the block it looks like (`"minecraft:stone"`), or nil while it is bare or its cover's mod is gone |
+
 ## Hull Battery (`HullBatteryPeripheral`)
 A vessel's store of Forge Energy: charged from any side, it feeds everything it touches. With wired plates and other batteries it evens out by how full each is.
 

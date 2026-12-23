@@ -46,7 +46,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public class HullShapeGameTests {
     /** A plain plate, and the hull's working blocks that come in shapes. */
     private static List<PlateFamily> families() {
-        return List.of(PlateFamily.of(ModBlocks.HULL.get(HullGrade.STANDARD.name())), PlateFamily.WIRED_PLATE, PlateFamily.LAMP, PlateFamily.VIEWPORT);
+        return List.of(PlateFamily.of(ModBlocks.HULL.get(HullGrade.STANDARD.name())), PlateFamily.WIRED_PLATE, PlateFamily.LAMP, PlateFamily.VIEWPORT,
+                PlateFamily.of(ModBlocks.COVER_FRAMES.get("cover_frame")));
     }
 
     /** A player's click with the stack in hand on the top of the block at {@code on}, as the game takes it. */

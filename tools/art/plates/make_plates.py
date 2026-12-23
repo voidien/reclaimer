@@ -53,6 +53,8 @@ INLAID = {
 }
 RAMPS['cyan'] = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in '#1A86A6 #2FC0E0 #5AD8F0 #8BE8F7 #C4F4FD #E6FBFF'.split()]
 STEPS = 14
+# Cover Frames, drawn here: a raised rim, a dark well and a brace across it, each in its grade's metal.
+FRAMES = {'light_cover_frame': 'metallic', 'cover_frame': 'andesite', 'armored_cover_frame': 'iron'}
 
 # The sheets: 4 x 4 blocks of plate that repeat over a hull (client/render/JoinedPlateModel). A panel is (its first block across and down,
 # its width and height in blocks); the seams between the blocks of one panel are painted over, so the plates join into bigger ones.
@@ -155,6 +157,24 @@ def sheets():
     return out
 
 
+def frame(ramp):
+    """A Cover Frame's face: a rim two texels wide, lit from above, a bolt in each corner, a sunk panel and a cross brace with a copper hub."""
+    def one(x, y):
+        edge = min(x, y, 15 - x, 15 - y)
+        if edge < 2:
+            if {x, y} <= {1, 14}:
+                return ramp[5]
+            lit = y == edge or x == edge
+            return ramp[(4 if lit else 2) if edge == 0 else 3]
+        if 6 <= x <= 9 and 6 <= y <= 9:
+            return RAMPS['copper'][4 if {x, y} <= {7, 8} else 3 if y == 6 else 2]
+        a, b = x - y, x + y - 15
+        if abs(a) <= 1 or abs(b) <= 1:
+            return ramp[4 if a in (0, 1) and abs(b) > 1 or b in (-1, 0) and abs(a) > 1 else 2]
+        return ramp[1 if edge == 2 and (y == 2 or x == 2) else 0 if (x + y) % 5 else 1]
+    return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+
+
 def pictures():
     out = {}
     for name, (of, ramp, lo, hi) in PLATES.items():
@@ -171,6 +191,7 @@ def pictures():
             for x in columns:
                 px[y][x] = part[y][x]
         out[name] = px
+    out.update({name: frame(RAMPS[ramp]) for name, ramp in FRAMES.items()})
     return out
 
 

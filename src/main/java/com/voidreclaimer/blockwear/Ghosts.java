@@ -411,6 +411,11 @@ public final class Ghosts {
             return null;
         }
         CompoundTag kept = ghost.getCompound(BLOCK_DATA).copy();
+        // The safe part a block writes of itself has no id, and loadStatic reads nothing without one.
+        if (!kept.contains("id") && want.getBlock() instanceof net.minecraft.world.level.block.EntityBlock made
+                && made.newBlockEntity(pos, want) instanceof net.minecraft.world.level.block.entity.BlockEntity blank) {
+            kept.putString("id", String.valueOf(net.minecraft.world.level.block.entity.BlockEntityType.getKey(blank.getType())));
+        }
         // Read as the block would be, first: BlockEntity.loadStatic logs and answers null for a tag that throws, where a load in place would not.
         return net.minecraft.world.level.block.entity.BlockEntity.loadStatic(pos, want, kept, level.registryAccess()) == null ? null : kept;
     }

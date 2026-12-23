@@ -83,17 +83,21 @@ final class ShapedPlateModel implements IDynamicBakedModel {
             for (PlateShape.Side side : sides) {
                 TextureAtlasSprite sprite = crack ? cracks[stage - 1] : skin.at(state, side.paintedAs());
                 List<BakedQuad> quads = out.get(side.on() == null ? Direction.values().length : side.on().ordinal());
-                // A fan of quads over the side's corners; a triangle's last corner counts twice.
-                for (int i = 1; i + 1 < side.count(); i += 2) {
-                    quads.add(quad(side, new int[] {0, i, i + 1, Math.min(i + 2, side.count() - 1)}, sprite, crack ? -1 : tint));
-                }
+                fan(side, corners -> quads.add(quad(side, corners, sprite, crack ? -1 : tint)));
             }
         }
         return out.stream().map(List::copyOf).toList();
     }
 
+    /** A fan of quads over a side's corners, each given as the numbers of its four; a triangle's last corner counts twice. */
+    static void fan(PlateShape.Side side, java.util.function.Consumer<int[]> quad) {
+        for (int i = 1; i + 1 < side.count(); i += 2) {
+            quad.accept(new int[] {0, i, i + 1, Math.min(i + 2, side.count() - 1)});
+        }
+    }
+
     /** One quad of a side, its texture laid as the same spot of a whole block's has it. */
-    private static BakedQuad quad(PlateShape.Side side, int[] corners, TextureAtlasSprite sprite, int tint) {
+    static BakedQuad quad(PlateShape.Side side, int[] corners, TextureAtlasSprite sprite, int tint) {
         Direction face = side.paintedAs();
         int[] vertices = new int[4 * STRIDE];
         boolean flat = Math.abs(side.nx()) > 0.999f || Math.abs(side.ny()) > 0.999f || Math.abs(side.nz()) > 0.999f;

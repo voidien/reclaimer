@@ -159,7 +159,7 @@ public final class SwarmRefill {
             return Result.REFUSED;
         }
         if (EventHooks.onBlockPlace(player, snapshot, face)) {
-            snapshot.restore();
+            SchematicPrint.undo(level, pos, snapshot);
             return Result.REFUSED;
         }
         com.voidreclaimer.registry.SavedStacks.namePrinted(level, pos, used);

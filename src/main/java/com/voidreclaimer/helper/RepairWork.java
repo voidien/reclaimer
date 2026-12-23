@@ -466,7 +466,7 @@ public final class RepairWork {
             return false;
         }
         if (EventHooks.onBlockPlace(by, snapshot, Direction.UP)) {
-            snapshot.restore();
+            com.voidreclaimer.nanite.SchematicPrint.undo(level, place, snapshot);
             giveBack(level, pad, taken);
             return false;
         }

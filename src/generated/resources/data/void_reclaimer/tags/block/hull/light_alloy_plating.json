@@ -1,5 +1,7 @@
 {
   "values": [
+    "void_reclaimer:light_cover_frame",
+    "void_reclaimer:light_cover_frame_shaped",
     "void_reclaimer:light_alloy_plating",
     "void_reclaimer:light_alloy_plating_stairs",
     "void_reclaimer:light_alloy_plating_shaped"

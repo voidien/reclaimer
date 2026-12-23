@@ -130,6 +130,14 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
                 }
                 shaped(event, set.shaped().get(), new JoinedPlateModel(new ShapedPlateModel(plate, cracks), plate, sheet, joined));
             });
+            // Cover Frames: bare as a plate is, covered as their cover (CoverFrameModel).
+            ModBlocks.COVER_FRAMES.values().forEach(set -> {
+                for (BlockState state : set.block().get().getStateDefinition().getPossibleStates()) {
+                    event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state),
+                            (location, model) -> model instanceof CoverFrameModel ? model : new CoverFrameModel(model, cracks));
+                }
+                shaped(event, set.shaped().get(), new CoverFrameModel(new ShapedPlateModel(sprite(event, "block/" + set.name()), cracks), cracks));
+            });
             // The hull's working blocks in a shape: their own textures, on no sheet.
             TextureAtlasSprite wired = sprite(event, "block/wired_hull_plate");
             TextureAtlasSprite wiredEnd = sprite(event, "block/wired_hull_plate_end");
