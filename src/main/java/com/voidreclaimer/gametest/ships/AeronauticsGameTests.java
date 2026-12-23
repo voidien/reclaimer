@@ -1619,6 +1619,47 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * "The thrusters are out of fuel": a pilot who holds W is told once the engine that pushes that way has run dry, though the ship's turning
+     * jet is still charged, and not while it has fuel or for a key no dry engine answers (play run 41, 2026-12-23: the jets' charge hid it).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPilotIsToldWhenTheEnginesOfTheirPushRunDry(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(96_700, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            var forward = com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false);
+            ServerPlayer player = pilot(helper, space, pos, forward);
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            com.voidreclaimer.ship.HelmBlockEntity helm = null;
+            com.voidreclaimer.ship.ChemicalThrusterBlockEntity engine = null;
+            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                helm = space.getBlockEntity(p) instanceof com.voidreclaimer.ship.HelmBlockEntity found ? found : helm;
+                engine = space.getBlockEntity(p) instanceof com.voidreclaimer.ship.ChemicalThrusterBlockEntity found ? found : engine;
+            }
+            com.voidreclaimer.ship.HelmBlockEntity chair = helm;
+            com.voidreclaimer.ship.ChemicalThrusterBlockEntity main = engine;
+            boolean[] told = new boolean[3];
+            helper.startSequence().thenIdle(20).thenExecute(() -> {
+                told[0] = chair.toldDry();
+                main.tank().drain(100_000, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            }).thenIdle(20).thenExecute(() -> {
+                told[1] = chair.toldDry();
+                player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.NONE);
+            }).thenIdle(3).thenExecute(() -> {
+                told[2] = chair.toldDry();
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertTrue(!told[0], "told the engine is dry while it had fuel");
+                helper.assertTrue(told[1], "the engine is dry, and its pilot, holding W, was not told");
+                helper.assertTrue(!told[2], "still told after the key was let go, so the next press would say nothing");
+                helper.succeed();
+            });
+        }));
+    }
+
+    /**
      * A body keeping up with a ship goes at the ship's speed, and what it reports when it touches the hull is that speed. The server's hull has
      * moved on from where the client drew it, and finding none ahead must not make that a crash at the ship's whole speed.
      */
