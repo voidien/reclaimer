@@ -82,17 +82,6 @@ public final class BodyMigration {
                 put(sections, side + "_shin", ModItems.MECH_SHIN.get());
                 put(sections, side + "_foot", ModItems.MECH_FOOT.get());
             }
-        } else if (chassis.equals(BuiltinBodies.TITAN)) {
-            put(sections, "saucer", ModItems.TITAN_SAUCER.get());
-            put(sections, "neck", ModItems.TITAN_NECK.get());
-            put(sections, "bridge", ModItems.TITAN_BRIDGE.get());
-            put(sections, "sensor", ModItems.TITAN_SENSOR_ARRAY.get());
-            put(sections, "deflector", ModItems.TITAN_DEFLECTOR.get());
-            put(sections, "bay_door", ModItems.TITAN_BAY_DOOR.get());
-            for (String side : List.of("l", "r")) {
-                put(sections, "pylon_" + side, ModItems.TITAN_PYLON.get());
-                put(sections, "nacelle_" + side, ModItems.TITAN_NACELLE.get());
-            }
         } else {
             put(sections, "hull", ModItems.DRONE_HULL.get());
             put(sections, "sensor_dome", ModItems.SENSOR_DOME.get());

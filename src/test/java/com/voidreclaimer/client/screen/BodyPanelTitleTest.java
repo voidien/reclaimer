@@ -20,7 +20,7 @@ class BodyPanelTitleTest {
 
     @Test
     void aLongSocketNameIsCutToItsRoomWithAnEllipsis() {
-        String name = "TITAN SECTION, LEFT SHOULDER MOUNT";
+        String name = "COLOSSUS SECTION, LEFT SHOULDER MOUNT";
         int room = 120;
         String cut = BodyPanel.cutTitle(name, HudShortFormsTest::width, room);
         assertTrue(cut.endsWith("..."), cut);

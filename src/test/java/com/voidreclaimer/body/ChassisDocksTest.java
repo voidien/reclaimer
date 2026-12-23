@@ -65,7 +65,7 @@ class ChassisDocksTest {
     @Test
     void theOldConstructorTakesNone() {
         Chassis mech = BuiltinBodies.CHASSIS.get(BuiltinBodies.MECH);
-        Chassis old = new Chassis(mech.sizeClass(), mech.coreSocket(), mech.sockets(), mech.name(), mech.cockpit(), mech.walks(), mech.halfOf(),
+        Chassis old = new Chassis(mech.sizeClass(), mech.coreSocket(), mech.sockets(), mech.name(), mech.cockpit(), mech.walks(),
                 mech.trim(), mech.basicBody());
         assertEquals(List.of(), old.docks());
         assertEquals(List.of(BuiltinBodies.DRONE), old.withDocks(List.of(BuiltinBodies.DRONE)).withWalks(false).docks(), "a with... keeps the pairs");

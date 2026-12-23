@@ -2,16 +2,23 @@ package com.voidreclaimer.gametest;
 
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.body.Chassis;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.api.body.SectionStats;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BuiltinBodies;
+import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.OrderedRegistry;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * A complete body for a test, a built-in one or one of the test pack's. {@link Bodies#preset} gives the Drone for a chassis it does not
@@ -65,6 +72,23 @@ public final class TestBodies {
             throw new GameTestAssertException("the body " + key.location() + " declares no basic_body, so there is nothing to build");
         }
         return body;
+    }
+
+    /**
+     * {@code body} with a second core mount on its core section, as a datapack's section can have (mount 1; no built-in section has two),
+     * and {@code core} in it.
+     */
+    public static BodyData withSecondCore(BodyData body, ItemStack core) {
+        ItemStack section = body.core().copy();
+        SectionStats one = section.get(ModDataComponents.SECTION.get());
+        Map<ModuleKind, Integer> mounts = new HashMap<>(one.mounts());
+        mounts.put(ModuleKind.CORE, 2);
+        section.set(ModDataComponents.SECTION.get(), new SectionStats(one.socketType(), one.tier(), one.mass(), one.massBudget(), one.maxHealth(), one.reach(),
+                one.dustIntake(), one.baseRows(), one.stability(), one.turnRate(), one.wearResistance(), mounts, one.chassis()));
+        Map<String, ItemStack> sections = new LinkedHashMap<>(body.sections());
+        sections.put(body.coreSocket(), section);
+        return new BodyData(body.coreSocket(), sections, body.modules(), body.activeTool(), body.cosmetics(), body.pending())
+                .withModule(new BodyData.Mount(body.coreSocket(), ModuleKind.CORE, 1), core);
     }
 
     /** Puts {@code player} in {@link #of(GameTestHelper, ResourceKey)}. */

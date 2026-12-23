@@ -85,7 +85,7 @@ public final class BodyStatsMath {
         float topSpeed = 0f;
         float sideBrake = 0f;
         float sideThrust = 0f;
-        // A Titan has two cores (the owner's answer, 2026-11-12): their stores and sunlight add up, and the weakest one sets the tier.
+        // A datapack's section can hold two cores (the owner's answer, 2026-11-12): their stores and sunlight add up, and the weakest one sets the tier.
         int cores = 0;
         float energyCapacity = 0f;
         float solarRate = 0f;

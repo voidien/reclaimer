@@ -162,7 +162,7 @@ public final class ColossusDockGameTests {
 
     /**
      * What a Colossus refuses, and in what words: a Mech whose core is too weak for its heavy pieces; a Mech with a Drone docked in it, which
-     * keeps its Drone (one body in one frame, as for the Frigate, the Shuttle and the Titan); and a Drone alone, which it has no place for.
+     * keeps its Drone (one body in one frame, as for every frame); and a Drone alone, which it has no place for.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aColossusRefusesAWeakCoreAMechWithADroneInItAndADrone(GameTestHelper helper) {

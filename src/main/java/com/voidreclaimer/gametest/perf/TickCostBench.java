@@ -189,8 +189,8 @@ public final class TickCostBench {
 
     /**
      * Known issue L45: a parked big body's boxes are built anew at each place that asks for them ({@code Holds.bigBody}). Two of
-     * the test pack's leviathans, three freighters and three skiffs ({@link TestBodies}, with the boxes and numbers of the Titan, the
-     * Frigate and the Shuttle this bench was first measured with), each on a deck of its own with a Gravity Generator, as {@code HeldBigLetGoGameTests} parks them, are
+     * the test pack's leviathans, three freighters and three skiffs ({@link TestBodies}, with the boxes and numbers of the
+     * bodies this bench was first measured with), each on a deck of its own with a Gravity Generator, as {@code HeldBigLetGoGameTests} parks them, are
      * parked by the hold rule. Logs their held ticks' cost ({@code Holds.cost}), how many times their boxes were built a tick and what one
      * build costs, how many of their sweeps were answered at rest ({@code RestSweep}, known issue {@code measure-tick-costs}), the hold
      * rule's own look for each ({@code Holds.decide}), then the window's tick costs.

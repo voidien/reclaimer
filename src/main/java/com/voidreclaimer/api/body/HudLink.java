@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
  * The HUD Link fitted in a core module: the data component {@code void_reclaimer:hud_link} on the core's stack, holding the fitted Link's own
  * stack whole (a pack's or an addon's Link keeps its data), kept by the body's save and sent to the client with it. What may be fitted is the
  * item tag {@code #void_reclaimer:hud_links}, never one item. A body's HUD is complete while a working core carries one
- * ({@link #fitted}): either core of a Titan; in a frame with a smaller body docked as its core, the docked body's. Both sides. A Link that is
+ * ({@link #fitted}): any core of a body with more than one (a datapack's section can have two mounts); in a frame with a smaller body docked as its core, the docked body's. Both sides. A Link that is
  * also in {@code #void_reclaimer:ar_links} (the HUD Link Mk II) draws AR as well ({@link #drawsAr}; docs/design/ui.md, "HUD Link Mk II and AR").
  */
 public final class HudLink {

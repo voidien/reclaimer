@@ -2698,7 +2698,7 @@ public final class ModCommands {
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> {
                                             var result = com.voidreclaimer.network.SeparateBodyPayload.apply(EntityArgument.getPlayer(ctx, "player"));
-                                            ctx.getSource().sendSuccess(() -> Component.literal("Separation: " + result), false);
+                                            ctx.getSource().sendSuccess(() -> Component.literal("Dock key: " + result.map(Enum::toString).orElse("nothing to dock into")), false);
                                             return 1;
                                         })))
                         .then(Commands.literal("fit")

@@ -26,12 +26,9 @@ public final class BuiltinBodies {
     public static final ResourceKey<SizeClass> MECH_SIZE = sizeKey("mech");
     public static final ResourceKey<SizeClass> SHIP_SIZE = sizeKey("ship");
     public static final ResourceKey<SizeClass> SHUTTLE_SIZE = sizeKey("shuttle");
-    public static final ResourceKey<SizeClass> TITAN_SIZE = sizeKey("titan");
     /** The Mech's shape at scale 5, about 9 blocks tall; the owner's answers of 2026-11-11 and the Colossus Calls of 2026-11-19 (`docs/design/body.md`, "Colossus"). */
     public static final ResourceKey<SizeClass> COLOSSUS_SIZE = sizeKey("colossus");
 
-    /** The same pods hold four times as much on a Titan, so it holds the most by a large margin: 5,000 of each dust with Mk II pods. */
-    private static final double TITAN_STORAGE = 4.0;
     /** The Colossus, a hauler on legs, holds twice what a Mech does with the same pods (the Calls, row n1119m-colossus-storage). */
     private static final double COLOSSUS_STORAGE = 2.0;
     /**
@@ -54,10 +51,8 @@ public final class BuiltinBodies {
             SHIP_SIZE, new SizeClass(3.0, 2, 3.0).inOrbit().parking(),
             // The same rank as the Ship, so parts and unlocks treat it alike. The model is 8.5 blocks long at scale 1: about 17 at 2.
             SHUTTLE_SIZE, new SizeClass(2.0, 2, 4.0).parking(),
-            // The Titan model is 7.7 blocks long at scale 1: at 8 it is about 61 blocks, and its flames reach 67.
-            TITAN_SIZE, new SizeClass(8.0, 3, 2.0, TITAN_STORAGE).inOrbit().parking(),
             // Rank 2 beside the Ship and Shuttle, so it takes Frigate-grade parts; it walks as the Mech, so it never parks aboard. Too big for
-            // the portal: it stays in orbit like the Ship and Titan (the owner, 2026-12-06).
+            // the portal: it stays in orbit like the Ship (the owner, 2026-12-06).
             COLOSSUS_SIZE, new SizeClass(5.0, 2, 2.0, COLOSSUS_STORAGE).walking(COLOSSUS_STEP, COLOSSUS_PACE).inOrbit().turningWithWeight(true));
 
     // ---- socket types (what sections are) -----------------------------------------------------------------
@@ -97,15 +92,6 @@ public final class BuiltinBodies {
     public static final ResourceLocation COLOSSUS_HAND = id("colossus_hand");
     public static final ResourceLocation COLOSSUS_BACK_FRAME = id("colossus_back_frame");
 
-    public static final ResourceLocation TITAN_SAUCER = id("titan_saucer");
-    public static final ResourceLocation TITAN_NECK = id("titan_neck");
-    public static final ResourceLocation TITAN_BRIDGE = id("titan_bridge");
-    public static final ResourceLocation TITAN_SENSOR_ARRAY = id("titan_sensor_array");
-    public static final ResourceLocation TITAN_DEFLECTOR = id("titan_deflector");
-    public static final ResourceLocation TITAN_BAY_DOOR = id("titan_bay_door");
-    public static final ResourceLocation TITAN_PYLON = id("titan_pylon");
-    public static final ResourceLocation TITAN_NACELLE = id("titan_nacelle");
-
     public static final ResourceLocation SHUTTLE_HULL = id("shuttle_hull");
     public static final ResourceLocation SHUTTLE_NOSE = id("shuttle_nose");
     public static final ResourceLocation SHUTTLE_WINDSHIELD = id("shuttle_windshield");
@@ -122,9 +108,6 @@ public final class BuiltinBodies {
     /** The Mech's 16 sockets at scale 5, each taking a heavy piece or the Mech's own (the Colossus Calls, row n1119m-colossus-sockets). */
     public static final ResourceKey<Chassis> COLOSSUS = chassisKey("colossus");
     public static final ResourceKey<Chassis> SHIP = chassisKey("ship");
-    public static final ResourceKey<Chassis> TITAN = chassisKey("titan");
-    /** A Titan's drive half on its own: the neck and all that hangs from it, flying apart from the saucer. */
-    public static final ResourceKey<Chassis> TITAN_DRIVE = chassisKey("titan_drive");
     /** A smaller, faster layout with its own size class: a shuttle, about 17 blocks long at scale 2. */
     public static final ResourceKey<Chassis> SHUTTLE = chassisKey("shuttle");
 
@@ -134,18 +117,6 @@ public final class BuiltinBodies {
     public static final Map<ResourceKey<Chassis>, Chassis> CHASSIS = chassis();
 
     private BuiltinBodies() {}
-
-    private static Chassis driveHalf(List<Socket> titan) {
-        List<Socket> drive = new ArrayList<>();
-        for (Socket socket : titan) {
-            if (socket.id().equals("neck")) {
-                drive.add(new Socket(socket.id(), socket.accepts(), true, java.util.Optional.empty(), socket.pivot(), socket.area(), socket.mirror(), socket.boxes()));
-            } else if (socket.parent().filter(parent -> !parent.equals("saucer")).isPresent()) {
-                drive.add(socket);
-            }
-        }
-        return new Chassis(TITAN_SIZE, "neck", List.copyOf(drive), new Chassis.Cockpit(1.7f, 0.5f, 0f)).asHalfOf("titan").withoutTrim();
-    }
 
     private static Map<ResourceKey<Chassis>, Chassis> chassis() {
         Map<ResourceKey<Chassis>, Chassis> map = new LinkedHashMap<>();
@@ -246,28 +217,6 @@ public final class BuiltinBodies {
         shuttle.add(socket("nacelle_r", "body", -40, 10, -19.2, "propulsion", SHUTTLE_NACELLE)
                 .withBoxes(shuttleBox(5, 1.25, -4.7, 1.6, 1.5, 4.6), shuttleBox(5, 1.25, -0.2, 1.6, 1.5, 4.6)));
         map.put(SHUTTLE, new Chassis(SHUTTLE_SIZE, "body", List.copyOf(shuttle), new Chassis.Cockpit(2.0f, 0.0f, 0f)).withoutTrim().withDocks(List.of(MECH)));
-
-        // The Titan: the saucer is the core. Socket ids are the bones of the art rig (pivots are its positions, in pixels).
-        List<Socket> titan = new ArrayList<>();
-        titan.add(root("saucer", TITAN_SAUCER, "core").withBoxes(titanBox(0, 13.5, 14, 16, 8, 32),
-                titanBox(-12, 13.5, 14, 8, 8, 22), titanBox(12, 13.5, 14, 8, 8, 22)));
-        // The neck's section is also the drive hull, the rig's root bone.
-        titan.add(socket("neck", "saucer", 0, 17.6, -6.4, "hull", TITAN_NECK).withBoxes(titanBox(0, 11, 0.8, 3, 3, 10),
-                titanBox(0, 5.25, -17, 10, 10.5, 10), titanBox(0, 5.25, -7, 10, 10.5, 10), titanBox(0, 5.25, 1, 10, 10.5, 10)));
-        titan.add(socket("bridge", "saucer", 0, 35.04, 28, "control", TITAN_BRIDGE).withBoxes(titanBox(0, 18, 14, 4, 1.2, 4)));
-        titan.add(socket("sensor", "saucer", 0, 18.5, 28, "sensors", TITAN_SENSOR_ARRAY));
-        titan.add(socket("deflector", "neck", 0, 10, 9.6, "hull", TITAN_DEFLECTOR));
-        titan.add(socket("bay_door", "neck", 0, 6, -48, "cargo", TITAN_BAY_DOOR).withBoxes(titanBox(0, 5.5, -23.5, 6, 5, 3)));
-        titan.add(socket("pylon_l", "neck", 6.4, 17.6, -32, "propulsion", TITAN_PYLON)
-                .withBoxes(titanBox(-4.75, 10.9, -16, 4.5, 5.7, 4), titanBox(-9.25, 16.6, -16, 4.5, 5.7, 4)));
-        titan.add(socket("pylon_r", "neck", -6.4, 17.6, -32, "propulsion", TITAN_PYLON)
-                .withBoxes(titanBox(4.75, 10.9, -16, 4.5, 5.7, 4), titanBox(9.25, 16.6, -16, 4.5, 5.7, 4)));
-        titan.add(socket("nacelle_l", "pylon_l", 22, 38, -34, "propulsion", TITAN_NACELLE).withBoxes(titanBox(-11, 19, -26.5, 5, 5, 10),
-                titanBox(-11, 19, -17, 5, 5, 10), titanBox(-11, 19, -7.5, 5, 5, 10)));
-        titan.add(socket("nacelle_r", "pylon_r", -22, 38, -34, "propulsion", TITAN_NACELLE).withBoxes(titanBox(11, 19, -26.5, 5, 5, 10),
-                titanBox(11, 19, -17, 5, 5, 10), titanBox(11, 19, -7.5, 5, 5, 10)));
-        map.put(TITAN, new Chassis(TITAN_SIZE, "saucer", List.copyOf(titan), new Chassis.Cockpit(1.7f, 0.5f, 0f)).withoutTrim().withDocks(List.of(MECH)));
-        map.put(TITAN_DRIVE, driveHalf(titan));
         return Map.copyOf(map);
     }
 
@@ -300,11 +249,6 @@ public final class BuiltinBodies {
     /** Which side of the pilot the {@code i}th of a pair of Ship sections is on: the first of each pair is the port, left side. */
     private static int pilotSide(int i) {
         return i % 2 == 0 ? 1 : -1;
-    }
-
-    /** A Titan box, in blocks at the Titan's scale: its feet are the model's origin. */
-    private static HitBox titanBox(double right, double up, double forward, double width, double height, double length) {
-        return box(SIZE_CLASSES.get(TITAN_SIZE).scale(), right, up, forward, width, height, length);
     }
 
     /** A Shuttle box, in blocks at the Shuttle's scale, measured from the model's origin, which stands below the feet. */

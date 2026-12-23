@@ -69,12 +69,12 @@ public final class StandInBodyGameTests {
 
     /**
      * Each stand-in weighs, turns, flies and lasts as the body it was copied from, bare and full of modules, so what a test measured on that
-     * one still holds. (Goes with the last of the three bodies.) The Leviathan has the Titan's one core less, so its energy is not compared.
+     * one still holds. (Goes with the last of the two bodies.)
      */
     @GameTest(template = "empty")
     public static void aStandInHasTheNumbersOfTheBodyItWasCopiedFrom(GameTestHelper helper) {
         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_633_000.5, 300, 0.5);
-        Map.of(TestBodies.SKIFF, BuiltinBodies.SHUTTLE, TestBodies.FREIGHTER, BuiltinBodies.SHIP, TestBodies.LEVIATHAN, BuiltinBodies.TITAN).forEach((ours, old) -> {
+        Map.of(TestBodies.SKIFF, BuiltinBodies.SHUTTLE, TestBodies.FREIGHTER, BuiltinBodies.SHIP).forEach((ours, old) -> {
             for (boolean full : new boolean[] {false, true}) {
                 String who = ours.location() + (full ? " full" : "");
                 BodyStats is = stats(player, TestBodies.of(helper, ours, full));
@@ -89,9 +89,7 @@ public final class StandInBodyGameTests {
                 near(helper, who + " turn rate", is.turnRate(), was.turnRate());
                 near(helper, who + " top speed", is.flight().maxSpeed(), was.flight().maxSpeed());
                 near(helper, who + " acceleration", is.flight().acceleration(), was.flight().acceleration());
-                if (!ours.equals(TestBodies.LEVIATHAN)) {
-                    near(helper, who + " energy", is.energyCapacity(), was.energyCapacity());
-                }
+                near(helper, who + " energy", is.energyCapacity(), was.energyCapacity());
             }
         });
         TestPlayers.remove(player);

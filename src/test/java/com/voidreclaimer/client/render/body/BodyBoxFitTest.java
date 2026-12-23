@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * {@code BodyPartsLayer} draws it. It is 21.4 blocks long.
  */
 class BodyBoxFitTest {
-    /** How far a model corner may be from every box, as a share of the scale: a Titan's saucer is round and its boxes are not. */
+    /** How far a model corner may be from every box, as a share of the scale: a round part's boxes are not round. */
     private static final double MOST_UNCOVERED_PER_SCALE = 0.125;
     /** How far a box may stand past its own section, in blocks. */
     private static final double MOST_OVERHANG = 0.35;
@@ -262,7 +262,7 @@ class BodyBoxFitTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"titan", "shuttle", "ship"})
+    @ValueSource(strings = {"shuttle", "ship"})
     void everyBoxSitsOnItsOwnSection(String name) throws Exception {
         List<Cube> cubes = cubes(name);
         for (Box box : boxes(name)) {
@@ -284,7 +284,7 @@ class BodyBoxFitTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"titan", "shuttle", "ship"})
+    @ValueSource(strings = {"shuttle", "ship"})
     void everyCubeIsCoveredByABox(String name) throws Exception {
         List<Box> boxes = boxes(name);
         double most = MOST_UNCOVERED_PER_SCALE * scale(chassis(name));
@@ -297,7 +297,7 @@ class BodyBoxFitTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"titan", "shuttle", "ship"})
+    @ValueSource(strings = {"shuttle", "ship"})
     void theBoxesHaveTheModelsOutline(String name) throws Exception {
         List<double[]> model = new ArrayList<>();
         cubes(name).forEach(cube -> model.addAll(cube.corners()));

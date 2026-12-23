@@ -115,7 +115,7 @@ class CamCheckMathTest {
         flipped.add(level.forward(), level.up(), feet.add(0, 24.0, 0), feet, 1.0 / 60.0);
         flipped.add(level.forward(), level.up(), feet.add(0, -24.0, 0), feet, 1.0 / 60.0);
         assertFalse(flipped.pass(), flipped.words());
-        // A Titan's cockpit camera 4 b off the feet while its eyes, 12 b out, ease round: the eyes' reach sets the swing, not the camera's.
+        // A leviathan's cockpit camera 4 b off the feet while its eyes, 12 b out, ease round: the eyes' reach sets the swing, not the camera's.
         CamCheckMath.Jumps cockpit = new CamCheckMath.Jumps(180.0);
         for (int i = 0; i <= 10; i++) {
             cockpit.add(level.forward(), level.up(), feet.add(0.6 * i - 3.0, 4.0, 0), feet, 12.0, 1.0 / 60.0);

@@ -68,7 +68,7 @@ public final class ShellOrders {
             // The list is how a link and the next order find it: it only hears from a shell at rest when the level saves.
             Links.note(shell);
         }
-        double near = shell.order() == ShellOrder.FOLLOW ? Config.LINK_FOLLOW_DISTANCE.get() : Config.LINK_REJOIN_RANGE.get() * 0.75;
+        double near = Config.LINK_FOLLOW_DISTANCE.get();
         Vec3 way = owner.position().subtract(shell.position());
         double left = way.length() - near;
         if (left <= 0.0) {

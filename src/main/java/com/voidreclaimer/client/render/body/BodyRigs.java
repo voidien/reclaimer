@@ -63,7 +63,7 @@ public final class BodyRigs {
     /** The rig {@code view}'s body is drawn with now. */
     public static Rig of(BodyView view) {
         Predicate<ResourceLocation> there = id -> BodyRigSpec.Loader.get(id) != null || GeckoLibCache.getBakedModels().containsKey(composedModel(id));
-        return look(BodyLook.rig(view.chassis(), Parts.section(view.data().core()), there), Docking.ownCoreTier(view.data()), BodyRigSpec.Loader::get);
+        return look(BodyLook.rig(Parts.section(view.data().core()), there), Docking.ownCoreTier(view.data()), BodyRigSpec.Loader::get);
     }
 
     /**

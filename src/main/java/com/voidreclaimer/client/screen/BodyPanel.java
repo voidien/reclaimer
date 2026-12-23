@@ -409,7 +409,7 @@ final class BodyPanel {
     /**
      * The room for a fitted section's name in details {@code rightWidth} wide: from past its icon to a space short of its [Remove]
      * ({@code removeWidth} wide, drawn 2 px in from the right; 0 when the section can't be removed), or to the right margin. A longer name
-     * is cut with "..." there: "Titan Sensor Array" ran 6 px under [Remove] in the Body tab's 150 px.
+     * is cut with "..." there: a section's name of 18 letters ran 6 px under [Remove] in the Body tab's 150 px.
      */
     static int sectionNameRoom(int rightWidth, int removeWidth) {
         int end = removeWidth > 0 ? rightWidth - 2 - removeWidth - NAME_GAP : rightWidth - 2;
