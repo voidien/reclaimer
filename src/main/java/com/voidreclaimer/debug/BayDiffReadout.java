@@ -17,7 +17,8 @@ public final class BayDiffReadout {
         List<String> lines = new ArrayList<>();
         lines.add("Copy of " + name + ": " + diff.copied() + " blocks" + (diff.owed() ? ", ghosts owed from the last hold" : "") + "; now "
                 + diff.held() + " held, " + diff.ghosts() + " ghosts already, " + diff.empty() + " empty, " + diff.unloaded() + " not loaded, "
-                + diff.notIts() + " no longer its own, " + diff.unreadable() + " of a mod that is gone");
+                + diff.notIts() + " no longer its own, " + diff.unreadable() + " of a mod that is gone, "
+                + diff.moving() + " on a moving contraption");
         if (diff.split()) {
             lines.add("  A hold marks nothing: the vessel holds fewer of the copied blocks (" + diff.held() + ") than it lacks (" + diff.empty()
                     + "), so it may be a piece that kept the id in a split.");
