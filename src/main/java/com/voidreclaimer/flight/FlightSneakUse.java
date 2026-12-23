@@ -31,6 +31,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * a sneaking use with an empty hand, which a flying player could never give. With the thrust-down key held and the main hand empty, the
  * block's own use runs here with the sneak set for that call alone, on both sides. The client lets such a click through before the
  * active tool's own sneaking use ({@code ClientNaniteController.onUseKey}), standing or flying.
+ *
+ * <p>A wrench in hand is {@link WrenchInFlight}'s.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class FlightSneakUse {
@@ -65,7 +67,7 @@ public final class FlightSneakUse {
     }
 
     /** The use of {@code stack} on a block as a sneaking player's: the item's first say, then its use, a creative player's stack kept whole as the game keeps it. */
-    private static InteractionResult useSneaking(Player player, ItemStack stack, UseOnContext context) {
+    static InteractionResult useSneaking(Player player, ItemStack stack, UseOnContext context) {
         player.setShiftKeyDown(true);
         try {
             InteractionResult first = stack.onItemUseFirst(context);

@@ -215,6 +215,7 @@ public final class ClientFlightController {
         if (mc.player == null) {
             return;
         }
+        com.voidreclaimer.flight.WrenchInFlight.noteOnClient(mc.player);
         reportHeading(mc.player);
         reportCrash();
         reportPush();

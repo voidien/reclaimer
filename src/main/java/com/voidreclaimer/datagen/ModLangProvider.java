@@ -3593,6 +3593,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.shape_wheel.split", "Right-click: cut to a slab, get the other back");
         add("message.void_reclaimer.plate_shape.half", "A slab is half a plate: it can only turn");
         add("message.void_reclaimer.plate_shape.too_worn", "Too damaged to cut in two: mend it first");
+        add("message.void_reclaimer.wrench_in_flight", "Moving too fast to pick that up: hover first");
         add("message.void_reclaimer.plate_shape.in_the_way", "Something is in the way of that shape");
         add("message.void_reclaimer.plate_shape.not_in", "%s: not made in that shape");
         add("key.void_reclaimer.jump_list", "Jump List (at a Helm)");

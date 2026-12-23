@@ -2514,6 +2514,7 @@
   "message.void_reclaimer.wreck.stacks": "%s stacks",
   "message.void_reclaimer.wreck.stacks_one": "1 stack",
   "message.void_reclaimer.wreck_door_sealed": "No power: from out here this door opens only once the wreck is awake",
+  "message.void_reclaimer.wrench_in_flight": "Moving too fast to pick that up: hover first",
   "milestone.void_reclaimer.awakening": "Awakening",
   "milestone.void_reclaimer.awakening.hint": "Available from the start",
   "milestone.void_reclaimer.cargo_relay": "Two Worlds",
