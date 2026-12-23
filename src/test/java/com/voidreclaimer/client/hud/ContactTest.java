@@ -1,16 +1,20 @@
 package com.voidreclaimer.client.hud;
 
+import static com.voidreclaimer.client.hud.ContactLayer.Kind.BODY;
+import static com.voidreclaimer.client.hud.ContactLayer.Kind.ROCK;
+import static com.voidreclaimer.client.hud.ContactLayer.Kind.VESSEL;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.voidreclaimer.client.screen.Kit;
 import java.util.List;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 /** The Mk II's contacts (docs/design/ui.md, "HUD Link Mk II: navigation"): how fast one closes, when it hits, its colour and which are marked. */
 class ContactTest {
-    private static ContactLayer.Seen seen(double off, double across, boolean rock, double seconds) {
-        return new ContactLayer.Seen(new Vec3(off, 0, 0), across, rock, Vec3.ZERO, 0, seconds);
+    private static ContactLayer.Seen seen(double off, double across, ContactLayer.Kind kind, double seconds) {
+        return new ContactLayer.Seen(new Vec3(off, 0, 0), across, kind, Vec3.ZERO, 0, seconds);
     }
 
     @Test
@@ -56,13 +60,28 @@ class ContactTest {
 
     @Test
     void whatWillHitComesFirstAndSmallRocksOnlyThen() {
-        ContactLayer.Seen near = seen(20, 6, false, Double.POSITIVE_INFINITY);
-        ContactLayer.Seen far = seen(200, 6, false, 25);
-        ContactLayer.Seen pebble = seen(10, 3, true, Double.POSITIVE_INFINITY);
-        ContactLayer.Seen pebbleComing = seen(90, 3, true, 8);
-        ContactLayer.Seen boulder = seen(30, 8, true, Double.POSITIVE_INFINITY);
+        ContactLayer.Seen near = seen(20, 6, VESSEL, Double.POSITIVE_INFINITY);
+        ContactLayer.Seen far = seen(200, 6, VESSEL, 25);
+        ContactLayer.Seen pebble = seen(10, 3, ROCK, Double.POSITIVE_INFINITY);
+        ContactLayer.Seen pebbleComing = seen(90, 3, ROCK, 8);
+        ContactLayer.Seen boulder = seen(30, 8, ROCK, Double.POSITIVE_INFINITY);
         assertEquals(List.of(pebbleComing, far, near, boulder), ContactLayer.nearest(List.of(near, far, pebble, pebbleComing, boulder), Vec3.ZERO, ContactLayer.MOST));
-        List<ContactLayer.Seen> many = java.util.stream.IntStream.range(1, 9).mapToObj(i -> seen(10 * i, 6, false, Double.POSITIVE_INFINITY)).toList();
+        List<ContactLayer.Seen> many = java.util.stream.IntStream.range(1, 9).mapToObj(i -> seen(10 * i, 6, VESSEL, Double.POSITIVE_INFINITY)).toList();
         assertEquals(many.subList(0, ContactLayer.MOST), ContactLayer.nearest(many, Vec3.ZERO, ContactLayer.MOST));
+    }
+
+    @Test
+    void aMechsBodyAlwaysCountsAndASmallerOneOnlyOnItsWayToHit() {
+        ContactLayer.Seen mech = seen(60, 1.8, BODY, Double.POSITIVE_INFINITY);
+        ContactLayer.Seen diver = seen(20, 1.22, BODY, Double.POSITIVE_INFINITY);
+        ContactLayer.Seen drone = seen(80, 0.72, BODY, 12);
+        assertEquals(List.of(drone, mech), ContactLayer.nearest(List.of(diver, mech, drone), Vec3.ZERO, ContactLayer.MOST));
+    }
+
+    @Test
+    void aBodyAboardAVesselIsNoContactOfItsOwn() {
+        List<AABB> hulls = List.of(new AABB(0, 0, 0, 10, 10, 10), new AABB(50, 0, 0, 60, 10, 10));
+        assertEquals(true, ContactLayer.insideOne(hulls, new Vec3(55, 5, 5)), "in the second");
+        assertEquals(false, ContactLayer.insideOne(hulls, new Vec3(30, 5, 5)), "between them");
     }
 }

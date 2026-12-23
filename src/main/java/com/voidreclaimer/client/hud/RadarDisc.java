@@ -85,7 +85,7 @@ public final class RadarDisc {
         for (ContactLayer.Seen one : seen) {
             Vec3 way = one.at().subtract(eyes);
             Blip blip = blip(-dot(way, left), dot(way, camera.getUpVector()), dot(way, camera.getLookVector()), reach);
-            out.add(new Drawn(blip, one.rock() ? MarkerShape.ROCK : MarkerShape.VESSEL, colour(one.seconds(), blip.far())));
+            out.add(new Drawn(blip, one.kind().shape, colour(one.seconds(), blip.far())));
         }
         // The farthest up the disc first, so a nearer blip lies over a farther one.
         out.sort(Comparator.comparingInt(one -> one.blip().y()));

@@ -1005,6 +1005,7 @@
   "hud.void_reclaimer.closing.short": "IMPACT %s s",
   "hud.void_reclaimer.closing.tiny": "HIT %s",
   "hud.void_reclaimer.contact": "%s %s b",
+  "hud.void_reclaimer.contact.body": "Body",
   "hud.void_reclaimer.contact.closing": "%s %s b, closing %s",
   "hud.void_reclaimer.contact.opening": "%s %s b, opening %s",
   "hud.void_reclaimer.contact.rock": "Rock",
