@@ -146,8 +146,20 @@ public final class BodyBounds {
         }
     }
 
+    /** Whether a bone is an exhaust or another effect: it comes and goes, and isn't the body. */
+    static boolean effect(GeoBone bone) {
+        return bone.getName().startsWith(EFFECT);
+    }
+
+    /** The bone and all that hangs on it as the model has them at rest, in blocks: the low corner, then the high one. */
+    static float[] rest(GeoBone bone) {
+        float[] box = empty();
+        reach(bone, new Matrix4f(), box);
+        return box;
+    }
+
     private static void reach(GeoBone bone, Matrix4f at, float[] box) {
-        if (bone.getName().startsWith(EFFECT)) {
+        if (effect(bone)) {
             return;
         }
         cubes(bone, at, box);

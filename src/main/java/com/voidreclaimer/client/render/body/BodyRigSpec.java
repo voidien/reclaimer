@@ -62,13 +62,14 @@ import net.minecraft.util.ExtraCodecs;
  * @param paint           the paint layer: a texture beside {@code texture}, of the same size and layout, transparent where nothing is painted
  *                        and neutral grey shades where paint shows. The Body tab's Colour is multiplied into it and laid over the texture
  *                        ({@link BodyTextures#coloured}); with none, the colour washes over the whole model
+ * @param firstPerson     the arms the player sees in first person ({@link FirstPersonArm}); with none, the vanilla arm
  */
 public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, ResourceLocation animations, String animationPrefix,
                           boolean grounded, float offsetY, float yaw, boolean pitches, Lean lean, Map<String, List<String>> sockets,
                           Map<String, List<String>> socketParts, Map<String, List<String>> whenEmpty, Map<String, Mount> sectionPlaces,
                           Map<String, Mount> mounts, Map<String, String> poses,
                           Map<String, Map<String, String>> layers, float scale, List<Look> looks,
-                          Optional<ResourceLocation> paint) {
+                          Optional<ResourceLocation> paint, Optional<FirstPerson> firstPerson) {
     public static final int MAX_LAYERS = 3;
 
     /** From a core of tier {@code minCoreTier} on, the body is drawn with {@code rig}. */
@@ -133,6 +134,23 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
         }
     }
 
+    /**
+     * What stands in the vanilla arm's place in first person: the bone of each arm, drawn with its children as the model has them at rest.
+     *
+     * @param scale how big, beside the vanilla arm's own pixels: at 12 pixels long it is as long as the vanilla arm
+     */
+    public record FirstPerson(String right, String left, float scale) {
+        public static final Codec<FirstPerson> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+                Codec.STRING.fieldOf("right").forGetter(FirstPerson::right),
+                Codec.STRING.fieldOf("left").forGetter(FirstPerson::left),
+                ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("scale", 1f).forGetter(FirstPerson::scale)
+        ).apply(instance, FirstPerson::new));
+
+        public String bone(boolean rightArm) {
+            return rightArm ? right : left;
+        }
+    }
+
     /** The files a rig is drawn from. A group of its own, as the stand and the parts are: one group holds 16 fields at most. */
     private record Files(ResourceLocation model, ResourceLocation texture, ResourceLocation animations, String animationPrefix, List<Look> looks,
                          Optional<ResourceLocation> paint) {
@@ -176,15 +194,16 @@ public record BodyRigSpec(ResourceLocation model, ResourceLocation texture, Reso
             Sections.CODEC.forGetter(spec -> new Sections(spec.sockets, spec.socketParts, spec.whenEmpty, spec.sectionPlaces)),
             Codec.unboundedMap(Codec.STRING, Mount.CODEC).optionalFieldOf("mounts", Map.of()).forGetter(BodyRigSpec::mounts),
             Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("poses", Map.of()).forGetter(BodyRigSpec::poses),
-            Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.STRING)).optionalFieldOf("layers", Map.of()).forGetter(BodyRigSpec::layers)
-    ).apply(instance, (files, stand, sections, mounts, poses, layers) -> new BodyRigSpec(files.model, files.texture, files.animations,
+            Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.STRING)).optionalFieldOf("layers", Map.of()).forGetter(BodyRigSpec::layers),
+            FirstPerson.CODEC.optionalFieldOf("first_person").forGetter(BodyRigSpec::firstPerson)
+    ).apply(instance, (files, stand, sections, mounts, poses, layers, firstPerson) -> new BodyRigSpec(files.model, files.texture, files.animations,
             files.animationPrefix, stand.grounded, stand.offsetY, stand.yaw, stand.pitches, stand.lean, sections.sockets, sections.socketParts,
-            sections.whenEmpty, sections.places, mounts, poses, layers, stand.scale, files.looks, files.paint)));
+            sections.whenEmpty, sections.places, mounts, poses, layers, stand.scale, files.looks, files.paint, firstPerson)));
 
     /** This rig without its paint layer. */
     private BodyRigSpec unpainted() {
         return new BodyRigSpec(model, texture, animations, animationPrefix, grounded, offsetY, yaw, pitches, lean, sockets, socketParts, whenEmpty,
-                sectionPlaces, mounts, poses, layers, scale, looks, Optional.empty());
+                sectionPlaces, mounts, poses, layers, scale, looks, Optional.empty(), firstPerson);
     }
 
     /** How far above the feet the model's origin stands, in blocks, in a body whose box is {@code boxHeight} tall at the scale {@code bodyScale}. */

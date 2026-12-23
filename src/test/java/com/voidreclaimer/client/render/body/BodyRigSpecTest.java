@@ -348,4 +348,40 @@ class BodyRigSpecTest {
             }
         }
     }
+
+    /** The first-person arms are bones of the model that go with a section, about as long as the vanilla arm, so none ends short of the picture's edge. */
+    @Test
+    void everyRigHasItsOwnArmsInFirstPerson() throws IOException {
+        for (String rig : everyRig()) {
+            BodyRigSpec spec = spec(rig);
+            BodyRigSpec.FirstPerson arms = spec.firstPerson().orElse(null);
+            assertNotNull(arms, rig + " shows the vanilla arm in first person");
+            for (String arm : java.util.List.of(arms.right(), arms.left())) {
+                assertTrue(spec.sockets().values().stream().anyMatch(bones -> bones.contains(arm)), rig + ": " + arm + " goes with no section");
+                double[] reach = reach(json(file(spec.model())), arm);
+                double length = (reach[1] - reach[0]) * arms.scale();
+                assertTrue(length >= 8 && length <= 14, rig + ": " + arm + " is " + length + " pixels long in first person");
+            }
+        }
+    }
+
+    /** The lowest and the highest of the cubes on a bone and on all under it, as the file has them. */
+    private static double[] reach(JsonObject geo, String name) {
+        double[] reach = {Double.MAX_VALUE, -Double.MAX_VALUE};
+        Set<String> under = new HashSet<>(Set.of(name));
+        for (JsonElement element : geo.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
+            JsonObject bone = element.getAsJsonObject();
+            String own = bone.get("name").getAsString();
+            if (!own.equals(name) && !(bone.has("parent") && under.contains(bone.get("parent").getAsString()))) {
+                continue;
+            }
+            under.add(own);
+            for (JsonElement each : bone.has("cubes") ? bone.getAsJsonArray("cubes") : new JsonArray()) {
+                double low = each.getAsJsonObject().getAsJsonArray("origin").get(1).getAsDouble();
+                reach[0] = Math.min(reach[0], low);
+                reach[1] = Math.max(reach[1], low + each.getAsJsonObject().getAsJsonArray("size").get(1).getAsDouble());
+            }
+        }
+        return reach;
+    }
 }

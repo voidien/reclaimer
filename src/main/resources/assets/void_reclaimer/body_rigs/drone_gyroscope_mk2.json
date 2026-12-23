@@ -9,6 +9,7 @@
   "offset_y": -19.4,
   "yaw": 180,
   "pitches": true,
+  "first_person": {"right": "arm", "left": "arm", "scale": 1.2},
   "sockets": {
     "sensor_dome": ["sensor"],
     "rotor_front_left": ["pod_fl"],

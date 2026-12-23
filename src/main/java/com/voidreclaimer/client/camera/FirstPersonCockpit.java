@@ -16,7 +16,8 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 
 /**
  * First person in a big ship (a chassis with a {@code cockpit}): no hand, and the camera sits at the cockpit instead of the player's
- * eyes ({@code CameraPhotoMixin} moves it). Drone and Mech keep the vanilla hand until their first-person pieces exist.
+ * eyes ({@code CameraPhotoMixin} moves it). Every other body shows its own arm
+ * ({@code client/render/body/FirstPersonArm}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class FirstPersonCockpit {
