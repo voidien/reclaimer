@@ -34,7 +34,7 @@ public final class RadarDisc {
     static final int WIDTH = 2 * HALF_WIDTH + 1;
     /** The rings, a stalk and half a blip at each end, and the range's line. */
     static final int HEIGHT = 2 * (HALF_HEIGHT + STALK + MarkerShape.HALF) + 1 + HudPiece.ROW;
-    /** The ranges the disc steps through, in blocks, the last as far as contacts are seen. */
+    /** The ranges the disc steps through, in blocks, the last as far as the Mk II alone sees. */
     static final int[] RANGES = {64, 128, (int) ContactLayer.RANGE};
     /** The disc reaches as far as you go in this many seconds. */
     static final double AHEAD_SECONDS = 10.0;

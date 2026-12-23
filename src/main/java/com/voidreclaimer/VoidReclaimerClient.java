@@ -97,6 +97,7 @@ public final class VoidReclaimerClient {
         com.voidreclaimer.network.SwarmStatusPayload.clientHandler = com.voidreclaimer.client.hud.SwarmStatusLayer::onStatus;
         com.voidreclaimer.network.HudPanelsPayload.clientHandler = com.voidreclaimer.client.hud.ProgramPanelsLayer::onPanels;
         com.voidreclaimer.network.DisplayScenePayload.clientHandler = com.voidreclaimer.client.render.ar.ArClientScenes::onChange;
+        com.voidreclaimer.network.SensorContactsPayload.clientHandler = com.voidreclaimer.client.hud.FarContacts::onContacts;
         com.voidreclaimer.network.ShipBalancePayload.clientHandler = com.voidreclaimer.client.render.ar.BalanceView::onBalance;
         com.voidreclaimer.network.GravityFieldsPayload.clientHandler = com.voidreclaimer.client.ClientGravityFields::onFields;
         com.voidreclaimer.space.GravityFields.clientSent = com.voidreclaimer.client.ClientGravityFields::forLevel;
