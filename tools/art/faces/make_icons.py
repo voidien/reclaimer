@@ -1859,6 +1859,81 @@ def diver_tank(name):
     return f.outline()
 
 
+# The Colossus's pieces, the parts of the walking excavator (tools/art/models/specs/entity/colossus.js)
+
+@icon('colossus_torso')
+def colossus_torso(name):
+    f = Icon(name)
+    f.plate((2, 2, 13, 9), 'andesite', 3)
+    f.bar((2, 2, 13, 3), 'brass', 3.2)
+    f.sunk((5, 5, 10, 8), 'iron', 1)
+    f.fill((6, 6, 9, 7), 'cyan', 3.6, .3)
+    f.bolts(((3, 5), (12, 5), (3, 8), (12, 8)))
+    f.bar((3, 10, 12, 11), 'iron', 2)
+    f.bar((1, 12, 14, 13), 'brass', 3)
+    for x in range(2, 15, 2):
+        f.put(x, 13, 'iron', 1.2)
+    return f.outline()
+
+
+@icon('colossus_pelvis')
+def colossus_pelvis(name):
+    f = Icon(name)
+    f.bar((2, 2, 13, 4), 'brass', 3)
+    for x in range(3, 14, 2):
+        f.put(x, 4, 'iron', 1.2)
+    f.bar((4, 5, 11, 6), 'iron', 2.2)
+    f.plate((3, 7, 12, 10), 'andesite', 3)
+    f.disc(3.5, 11, 2.3, 'brass', 3)
+    f.disc(11.5, 11, 2.3, 'brass', 3)
+    f.put(3, 11, 'iron', 1)
+    f.put(11, 11, 'iron', 1)
+    f.bar((6, 11, 9, 12), 'iron', 1.8)
+    return f.outline()
+
+
+@icon('colossus_head')
+def colossus_head(name):
+    f = Icon(name)
+    f.bar((3, 1, 4, 2), 'ember', 3.6)
+    f.bar((11, 1, 12, 2), 'ember', 3.6)
+    f.plate((2, 3, 13, 13), 'brass', 3)
+    f.sunk((4, 5, 11, 10), 'iron', 1)
+    f.fill((4, 5, 7, 10), 'cyan', 3.2, .3)
+    f.fill((9, 5, 11, 10), 'cyan', 3, .3)
+    f.line(((4, 8), (6, 6)), 'cyan', 5)
+    f.line(((9, 8), (10, 7)), 'cyan', 4.6)
+    f.bar((2, 12, 13, 13), 'iron', 2)
+    return f.outline()
+
+
+@icon('colossus_hand')
+def colossus_hand(name):
+    f = Icon(name)
+    f.plate((5, 1, 10, 4), 'andesite', 3)
+    f.bar((4, 4, 11, 5), 'brass', 3.2)
+    f.disc(7.5, 9.5, 4.4, 'iron', 2.8)
+    for k in range(8):
+        a = math.pi * (k + .5) / 4
+        f.put(round(7.5 + 5.2 * math.cos(a)), round(9.5 + 5.2 * math.sin(a)), 'silver', 4.4)
+        f.put(round(7.5 + 3.2 * math.cos(a)), round(9.5 + 3.2 * math.sin(a)), 'silver', 3)
+    f.disc(7.5, 9.5, 1.5, 'brass', 3.4)
+    return f.outline()
+
+
+@icon('colossus_back_frame')
+def colossus_back_frame(name):
+    f = Icon(name)
+    for x in (3, 10):
+        f.bar((x, 2, x + 2, 7), 'copper', 3)
+        f.bar((x, 1, x + 2, 2), 'iron', 1.6, across='x')
+    f.plate((2, 7, 13, 13), 'andesite', 3)
+    f.bar((2, 7, 13, 7), 'brass', 3.4)
+    f.slots((4, 9, 11, 12), step=2)
+    f.bolts(((3, 9), (12, 9), (3, 12), (12, 12)))
+    return f.outline()
+
+
 # The dusts beside a number, nine texels a side: each its own outline, so they are told apart without their colour
 DUSTS = {
     'dust_metallic': ('#2A3038 #5F6A74 #8A949D #B8C2CC #F2F6FA', '''

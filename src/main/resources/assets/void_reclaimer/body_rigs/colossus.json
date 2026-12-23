@@ -1,57 +1,62 @@
 {
-  "model": "void_reclaimer:geo/entity/mech_suit.geo.json",
-  "texture": "void_reclaimer:textures/entity/mech_suit.png",
-  "animations": "void_reclaimer:animations/entity/mech_suit.animation.json",
-  "animation_prefix": "animation.void_reclaimer.mech_suit.",
+  "model": "void_reclaimer:geo/entity/colossus.geo.json",
+  "texture": "void_reclaimer:textures/entity/colossus.png",
+  "paint": "void_reclaimer:textures/entity/colossus_paint.png",
+  "animations": "void_reclaimer:animations/entity/colossus.animation.json",
+  "animation_prefix": "animation.void_reclaimer.colossus.",
   "grounded": true,
   "lean": {
-    "pitch": 22,
-    "roll": 16,
+    "pitch": 4,
+    "roll": 6,
     "reference_speed": 0.4
   },
   "yaw": 180,
-  "first_person": {"right": "arm_r", "left": "arm_l", "scale": 0.9},
+  "first_person": {
+    "right": "arm_r",
+    "left": "arm_l",
+    "scale": 0.7
+  },
   "sockets": {
     "head": [
-      "neck"
+      "cab"
     ],
     "back": [
       "backpack"
     ],
     "left_upper_arm": [
-      "arm_l",
-      "thruster_l"
-    ],
-    "right_upper_arm": [
-      "arm_r",
-      "thruster_r"
+      "shoulder_l",
+      "arm_l"
     ],
     "left_forearm": [
-      "elbow_l"
-    ],
-    "right_forearm": [
-      "elbow_r"
+      "fore_l"
     ],
     "left_hand": [
       "hand_l"
     ],
-    "right_hand": [
-      "hand_r"
-    ],
     "left_thigh": [
-      "hip_l"
-    ],
-    "right_thigh": [
-      "hip_r"
+      "thigh_l"
     ],
     "left_shin": [
-      "knee_l"
-    ],
-    "right_shin": [
-      "knee_r"
+      "shin_l"
     ],
     "left_foot": [
       "foot_l"
+    ],
+    "right_upper_arm": [
+      "shoulder_r",
+      "arm_r"
+    ],
+    "right_forearm": [
+      "fore_r"
+    ],
+    "right_hand": [
+      "hand_r"
+    ],
+    "right_thigh": [
+      "thigh_r"
+    ],
+    "right_shin": [
+      "shin_r"
     ],
     "right_foot": [
       "foot_r"
@@ -59,208 +64,162 @@
   },
   "socket_parts": {
     "pelvis": [
-      "root"
+      "pelvis"
     ]
   },
   "mounts": {
-    "mount_cosmetic_1": {
-      "bone": "chest",
-      "offset": [
-        0,
-        4.0,
-        3.4
-      ],
-      "yaw": 0
-    },
     "mount_core_1": {
       "bone": "chest",
-      "offset": [
-        0,
-        1.0,
-        3.3
-      ],
-      "yaw": 0
+      "offset": [0, 7.1, -1],
+      "yaw": 0,
+      "scale": 1
     },
-    "mount_storage_1": {
-      "bone": "backpack",
-      "offset": [
-        -2.8,
-        -0.5,
-        -2.5
-      ],
-      "yaw": 180
+    "mount_cosmetic_1": {
+      "bone": "cab",
+      "offset": [0, 5.6, 3.3],
+      "yaw": 0,
+      "scale": 0.6
     },
-    "mount_storage_2": {
-      "bone": "backpack",
-      "offset": [
-        2.8,
-        -0.5,
-        -2.5
-      ],
-      "yaw": 180
-    },
-    "head__mount_sensor_1": {
-      "bone": "head",
-      "offset": [
-        -1.4,
-        3.1,
-        0.0
-      ],
-      "yaw": 180,
-      "scale": 0.5
-    },
-    "head__mount_sensor_2": {
-      "bone": "head",
-      "offset": [
-        1.4,
-        3.1,
-        0.0
-      ],
-      "yaw": 180,
-      "scale": 0.5
+    "pelvis__mount_cosmetic_1": {
+      "bone": "mount_belly",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.6
     },
     "back__mount_thruster_1": {
       "bone": "backpack",
-      "offset": [
-        0,
-        0,
-        -2.4
-      ],
-      "yaw": 180
-    },
-    "left_forearm__mount_tool_1": {
-      "bone": "elbow_l",
-      "offset": [
-        -2.0,
-        -1.5,
-        0.6
-      ],
-      "yaw": 0
-    },
-    "left_hand__mount_tool_1": {
-      "bone": "hand_l",
-      "offset": [
-        0,
-        -0.8,
-        1.2
-      ],
-      "yaw": 0
-    },
-    "left_shin__mount_thruster_1": {
-      "bone": "knee_l",
-      "offset": [
-        0,
-        -1.0,
-        -2.3
-      ],
-      "yaw": 180
-    },
-    "left_foot__mount_thruster_1": {
-      "bone": "foot_l",
-      "offset": [
-        0,
-        0.3,
-        -2.7
-      ],
-      "yaw": 180
-    },
-    "right_forearm__mount_tool_1": {
-      "bone": "elbow_r",
-      "offset": [
-        2.0,
-        -1.5,
-        0.6
-      ],
-      "yaw": 0
-    },
-    "right_hand__mount_tool_1": {
-      "bone": "hand_r",
-      "offset": [
-        0,
-        -0.8,
-        1.2
-      ],
-      "yaw": 0
-    },
-    "right_shin__mount_thruster_1": {
-      "bone": "knee_r",
-      "offset": [
-        0,
-        -1.0,
-        -2.3
-      ],
-      "yaw": 180
-    },
-    "right_foot__mount_thruster_1": {
-      "bone": "foot_r",
-      "offset": [
-        0,
-        0.3,
-        -2.7
-      ],
-      "yaw": 180
-    },
-    "head__mount_sensor_3": {
-      "bone": "head",
-      "offset": [
-        0,
-        4.4,
-        1.0
-      ],
+      "offset": [0, 0.4, -3.2],
       "yaw": 180,
+      "scale": 1
+    },
+    "mount_storage_1": {
+      "bone": "chest",
+      "offset": [-5.6, 1.2, -3.3],
+      "yaw": 90,
+      "scale": 0.8
+    },
+    "mount_utility_1": {
+      "bone": "chest",
+      "offset": [-3.5, 7.1, -0.4],
+      "yaw": 0,
+      "scale": 0.7
+    },
+    "head__mount_sensor_1": {
+      "bone": "cab",
+      "offset": [-2.3, 5.6, 1],
+      "yaw": 0,
       "scale": 0.5
-    },
-    "left_hand__mount_tool_2": {
-      "bone": "hand_l",
-      "offset": [
-        0,
-        -0.8,
-        -1.2
-      ],
-      "yaw": 0
-    },
-    "right_hand__mount_tool_2": {
-      "bone": "hand_r",
-      "offset": [
-        0,
-        -0.8,
-        -1.2
-      ],
-      "yaw": 0
     },
     "back__mount_storage_1": {
       "bone": "backpack",
-      "offset": [
-        -2.8,
-        -3.0,
-        -2.5
-      ],
-      "yaw": 180
+      "offset": [-2.9, -2.2, -3.7],
+      "yaw": 180,
+      "scale": 0.7
+    },
+    "mount_storage_2": {
+      "bone": "chest",
+      "offset": [5.6, 1.2, -3.3],
+      "yaw": -90,
+      "scale": 0.8
+    },
+    "mount_utility_2": {
+      "bone": "chest",
+      "offset": [3.5, 7.1, -0.4],
+      "yaw": 0,
+      "scale": 0.7
+    },
+    "head__mount_sensor_2": {
+      "bone": "cab",
+      "offset": [2.3, 5.6, 1],
+      "yaw": 0,
+      "scale": 0.5
     },
     "back__mount_storage_2": {
       "bone": "backpack",
-      "offset": [
-        2.8,
-        -3.0,
-        -2.5
-      ],
-      "yaw": 180
+      "offset": [2.9, -2.2, -3.7],
+      "yaw": 180,
+      "scale": 0.7
+    },
+    "head__mount_sensor_3": {
+      "bone": "cab",
+      "offset": [0, 5.6, 0.5],
+      "yaw": 0,
+      "scale": 0.5
+    },
+    "left_forearm__mount_tool_1": {
+      "bone": "mount_fore_l",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1
+    },
+    "left_hand__mount_tool_1": {
+      "bone": "mount_hand_l_1",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.8
+    },
+    "left_hand__mount_tool_2": {
+      "bone": "mount_hand_l_2",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.8
+    },
+    "left_shin__mount_thruster_1": {
+      "bone": "mount_shin_l",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.8
+    },
+    "left_foot__mount_thruster_1": {
+      "bone": "mount_foot_l",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.7
+    },
+    "right_forearm__mount_tool_1": {
+      "bone": "mount_fore_r",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 1
+    },
+    "right_hand__mount_tool_1": {
+      "bone": "mount_hand_r_1",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.8
+    },
+    "right_hand__mount_tool_2": {
+      "bone": "mount_hand_r_2",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.8
+    },
+    "right_shin__mount_thruster_1": {
+      "bone": "mount_shin_r",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.8
+    },
+    "right_foot__mount_thruster_1": {
+      "bone": "mount_foot_r",
+      "offset": [0, 0, 0],
+      "yaw": 0,
+      "scale": 0.7
     }
   },
   "layers": {
     "tool_arm": {
-      "module_work": "swing_tool_arms"
+      "module_work": "swing"
     }
   },
   "poses": {
-    "idle": "idle_ambient",
-    "idle_long": "idle_impatient",
-    "thrust": "zoom_flight",
+    "idle": "idle",
+    "idle_long": "idle_long",
+    "thrust": "fly",
     "back": "fly_back",
     "strafe_left": "fly_left",
     "strafe_right": "fly_right",
-    "walk": "menace_walk",
-    "run": "menace_run",
-    "module_work": "swing_tool"
+    "walk": "walk",
+    "run": "run"
   }
 }

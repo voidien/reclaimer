@@ -195,11 +195,12 @@ class BodyRigMountsTest {
         });
     }
 
+    /** Its shoulder block hangs on the house, not on the arm: it must go when the arm does. */
     @Test
-    void theColossussThrusterPodsGoWithItsArms() throws Exception {
+    void theColossussShouldersGoWithItsArms() throws Exception {
         JsonObject sockets = json("body_rigs/colossus.json").getAsJsonObject("sockets");
-        assertTrue(sockets.getAsJsonArray("left_upper_arm").toString().contains("thruster_l"), "the left pod would float with no arm");
-        assertTrue(sockets.getAsJsonArray("right_upper_arm").toString().contains("thruster_r"), "the right pod would float with no arm");
+        assertTrue(sockets.getAsJsonArray("left_upper_arm").toString().contains("shoulder_l"), "the left shoulder would float with no arm");
+        assertTrue(sockets.getAsJsonArray("right_upper_arm").toString().contains("shoulder_r"), "the right shoulder would float with no arm");
     }
 
     @Test
