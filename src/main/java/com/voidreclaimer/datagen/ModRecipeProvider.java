@@ -301,7 +301,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "dust_compressor_mk1", ModItems.DUST_COMPRESSOR_MK1.get(), 1, DustCost.of(60, 60, 40, 40), Take.none().motors(1).circuits(1).plates(2), 90, parts, Milestones.EXPANSION);
         replicator(output, "dust_compressor_mk2", ModItems.DUST_COMPRESSOR_MK2.get(), 1, DustCost.of(140, 140, 90, 90), Take.none().cells(1).motors(1).circuits(1).plates(2), 180, parts, Milestones.STARSHIP);
         replicator(output, "dust_compressor_mk3", ModItems.DUST_COMPRESSOR_MK3.get(), 1, DustCost.of(320, 320, 200, 200), 300, parts, LAST_TIER_UNLOCK);
-        replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), Take.none().circuits(2).cells(1), 90, parts, Milestones.STARSHIP);
+        replicator(output, "uplink_module", ModItems.UPLINK_MODULE.get(), 1, DustCost.of(60, 40, 40, 30), Take.none().circuits(2).cells(1), 90, parts, Milestones.EXPANSION);
         replicator(output, "signal_mapper", ModItems.SIGNAL_MAPPER.get(), 1, DustCost.of(30, 30, 10, 20), Take.none().circuits(1), 60, ReplicatorCategories.MODULES, Milestones.STARSHIP);
         // A placeholder price, opened with the Relay it carries on from (the Running page, n1116y-range-module-take).
         replicator(output, "range_module", ModItems.RANGE_MODULE.get(), 1, DustCost.of(50, 40, 30, 40), Take.none().circuits(2).cells(1), 90, ReplicatorCategories.MODULES, Milestones.STARSHIP);

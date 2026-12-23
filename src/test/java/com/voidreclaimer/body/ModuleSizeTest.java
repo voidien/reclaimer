@@ -43,6 +43,15 @@ class ModuleSizeTest {
         }
     }
 
+    /** The owner's answer of 2026-12-22 (row n1222y-q-uplink-milestone): the Uplink Module opens with the Mech, the smallest body that carries it. */
+    @Test
+    void theUplinkModuleOpensWithTheMechThatCarriesIt() throws IOException {
+        Path recipes = root().resolve("src/generated/resources/data/void_reclaimer/recipe/replicator");
+        String module = JsonParser.parseString(Files.readString(recipes.resolve("uplink_module.json"))).getAsJsonObject().get("milestone").getAsString();
+        assertEquals("void_reclaimer:expansion", module);
+        assertEquals(JsonParser.parseString(Files.readString(recipes.resolve("mech_shell_parts.json"))).getAsJsonObject().get("milestone").getAsString(), module);
+    }
+
     @Test
     void everyRefusalHasItsLineAndTheDescriptionsNameTheBody() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(LANG)).getAsJsonObject();
