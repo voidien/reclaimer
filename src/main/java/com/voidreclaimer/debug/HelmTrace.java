@@ -25,6 +25,7 @@ public final class HelmTrace {
 
     private final List<Sample> samples = new ArrayList<>();
     private double[] authority = {0, 0, 0};
+    private List<String> oneWays = List.of();
     private String mode = "";
 
     // The last tick the Helm's speed cap ran (n1201d-debug-helm-cap): what ThrustAllocator.capped was given, kept so the cap line can
@@ -49,8 +50,9 @@ public final class HelmTrace {
     }
 
     /** What the thrusters can do, in degrees a second squared, and how the Helm is steering. */
-    public void setup(double[] authority, String mode) {
+    public void setup(double[] authority, List<String> oneWays, String mode) {
         this.authority = authority;
+        this.oneWays = oneWays;
         this.mode = mode;
     }
 
@@ -227,6 +229,9 @@ public final class HelmTrace {
         lines.add("Wanted turn now, -1 to 1: " + three(last.wanted(), "%.2f"));
         lines.add("Real spin now, degrees a second: " + three(last.spin(), "%.1f"));
         lines.add("Authority, degrees a second squared: " + three(authority, "%.0f"));
+        if (!oneWays.isEmpty()) {
+            lines.add("One way round: " + String.join("; ", oneWays));
+        }
         int lag = lag();
         lines.add(lag < 0 ? "Lag: the spin has hardly changed, change the turn and ask again" : "Lag: about " + lag + " ticks from asking to turning");
         lines.add(capLine(now));

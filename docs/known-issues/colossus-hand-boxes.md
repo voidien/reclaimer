@@ -1,0 +1,3 @@
+area: Body (`body/`, rendering, G-force, wear)
+
+The Colossus's hands reach past their hit boxes: its drum cutter and grab (the Excavator model) come down to about 1.5 blocks over its feet and about 2 blocks ahead of its middle at scale 5, while the hands' boxes (`BuiltinBodies.colossusArm`) stop at 2.5 blocks up and 0.9 ahead. So in flight the lower part of a hand goes into a wall or rock before the box stops it. The boxes were left as they are on purpose (looks only); the fix is a taller and longer hand box, with its number for the owner to choose (colossus-excavator, 2026-12-23). (`colossus-hand-boxes`, 2026-12-23)

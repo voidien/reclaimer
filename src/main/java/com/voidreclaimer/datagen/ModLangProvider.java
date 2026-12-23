@@ -1144,6 +1144,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.contact", "%s %s b");
         add("hud.void_reclaimer.contact.closing", "%s %s b, closing %s");
         add("hud.void_reclaimer.contact.opening", "%s %s b, opening %s");
+        add("hud.void_reclaimer.contact.last_seen", "%s, last seen");
         add("hud.void_reclaimer.contact.vessel", "Vessel");
         add("hud.void_reclaimer.contact.rock", "Rock");
         add("hud.void_reclaimer.contact.body", "Body");
@@ -1243,6 +1244,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.free_look", "Free Look (hold, at the Helm)");
         add("key.void_reclaimer.leave_seat", "Leave Seat (at the Helm)");
         add("message.void_reclaimer.helm.onboard", "Press %s to leave the seat");
+        // A key at the Helm for a way none of the vessel's thrusters push (client/input/NoPushThatWay).
+        add("message.void_reclaimer.helm.no_push.forward", "No thruster pushes this vessel forward");
+        add("message.void_reclaimer.helm.no_push.back", "No thruster pushes this vessel back");
+        add("message.void_reclaimer.helm.no_push.right", "No thruster pushes this vessel right");
+        add("message.void_reclaimer.helm.no_push.left", "No thruster pushes this vessel left");
+        add("message.void_reclaimer.helm.no_push.up", "No thruster pushes this vessel up");
+        add("message.void_reclaimer.helm.no_push.down", "No thruster pushes this vessel down");
         add("hud.void_reclaimer.pilot.leave", "%s: LEAVE SEAT");
         add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
         // L88: with the parking hold on, the leave row says the vessel holds still once the pilot is up.
@@ -3598,6 +3606,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.carve_wheel", "Plate Carver");
         add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window or Plate Carver)");
         add("screen.void_reclaimer.shape_wheel", "Plate shapes");
+        add("screen.void_reclaimer.shape_wheel.let_go", "Let go: place it like this");
         add("screen.void_reclaimer.shape_wheel.reshape", "Right-click: reshape what I aim at");
         add("screen.void_reclaimer.shape_wheel.turn", "Right-click: turn what I aim at");
         add("screen.void_reclaimer.shape_wheel.placed_whole", "What I aim at is a full block");
@@ -3818,7 +3827,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.landing_module", "Always on, with no power needed: no fall damage, and an automatic brake near the ground. Goes in a utility mount.");
         add("replicator.void_reclaimer.description.hull_plating_mk3", "Adds 40 health and a lot of mass in a utility mount. Needs a Core Mk IV.");
         add("replicator.void_reclaimer.description.afterburner", "Hold sprint while thrusting for 50% more top speed, up to 5 seconds, then let it cool. Goes in a utility mount and needs a Core Mk II.");
-        add("replicator.void_reclaimer.description.vessel_sensor", "A block for computers that runs on Forge Energy, a little for each scan. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the vessels around it: each one's name, where it is, how fast it goes, how big it is and how heavy, nearest first. A vessel it is built into is left out. Aboard a vessel it also widens what a rider's HUD Link Mk II marks to its own reach, for one scan a second. It sees only vessels the game has loaded: far off, that is mostly stations and vessels something keeps loaded.");
+        add("replicator.void_reclaimer.description.vessel_sensor", "A block for computers that runs on Forge Energy, a little for each scan. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the vessels around it: each one's name, where it is, how fast it goes, how big it is and how heavy, nearest first. A vessel it is built into is left out. Aboard a vessel it also widens what a rider's HUD Link Mk II marks to its own reach, for one scan a second. Of the vessels that far, those near nobody are asleep: a program is not told of them, and the HUD Link marks them where they were last seen.");
         add("replicator.void_reclaimer.description.tether_anchor", "A block you can clip onto. It keeps you from drifting far away; holding %s recalls you to it.");
         add("replicator.void_reclaimer.description.sky_sensor", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can read the dust cloud around it, the space weather coming or here, and how far the Dyson Sphere has grown, and can wait for the weather to change.");
         add("replicator.void_reclaimer.description.survey_scanner", "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the ore around it: every ore and rich rock block in reach through any rock, nearest first. Unlike the Ore Prospector, which marks the nearest block of each ore, it lists them all.");

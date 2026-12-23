@@ -336,8 +336,8 @@ class BodyRigSpecTest {
 
     @Test
     void theWalkersHaveAWalkAndARunAndNobodyElseDoes() throws IOException {
-        assertEquals("animation.void_reclaimer.mech_suit.menace_walk", spec("colossus").animation(BodyLook.Pose.WALK.animation()), "the Colossus walks");
-        assertEquals("animation.void_reclaimer.mech_suit.menace_run", spec("colossus").animation(BodyLook.Pose.RUN.animation()), "the Colossus runs");
+        assertEquals("animation.void_reclaimer.colossus.walk", spec("colossus").animation(BodyLook.Pose.WALK.animation()), "the Colossus walks");
+        assertEquals("animation.void_reclaimer.colossus.run", spec("colossus").animation(BodyLook.Pose.RUN.animation()), "the Colossus runs");
         for (String rig : everyRig()) {
             String model = rig.equals("mech") ? "knight_mk1" : rig.equals("diver") ? "diver_mk1" : rig;
             if (DIVERS.contains(rig) || model.startsWith("knight_")) {

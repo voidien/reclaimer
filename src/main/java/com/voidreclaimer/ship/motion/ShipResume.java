@@ -34,6 +34,8 @@ import org.joml.Vector3d;
  */
 public final class ShipResume {
     private static final String NAME = "void_reclaimer_ship_speeds";
+    /** Ticks between two notes of how a ship looks (its size, whether it is a rock): it changes as it is built on or mined. */
+    private static final int LOOK_EVERY = 100;
 
     /** Ships removed for good since the last step ended, by level. */
     private static final Map<ServerLevel, Set<UUID>> REMOVED = Collections.synchronizedMap(new WeakHashMap<>());
@@ -142,7 +144,18 @@ public final class ShipResume {
         if (ShipSpeeds.finite(speeds)) {
             // A station's row is pinned: never evicted for room, however long it is away (n1129d-bh5-pin-speeds).
             of(level).seen(ship.getUniqueId(), speeds, com.voidreclaimer.station.StationAssembly.isStation(ship));
+            if (level.getGameTime() % LOOK_EVERY == 0 || !of(level).hasLook(ship.getUniqueId())) {
+                var box = ship.boundingBox();
+                double across = Math.max(box.maxX() - box.minX(), Math.max(box.maxY() - box.minY(), box.maxZ() - box.minZ()));
+                of(level).looked(ship.getUniqueId(), new ShipSpeeds.Look((float) across, com.voidreclaimer.flight.InteriorSpeedLimit.isRock(ship.getName())));
+            }
         }
+    }
+
+    /** The ships put away within {@code reach} blocks of {@code from} in {@code level}, where they were when last seen ({@link ShipSpeeds#stored}). Loads nothing. */
+    public static java.util.List<ShipSpeeds.Stored> stored(ServerLevel level, Vec3 from, double reach) {
+        var ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
+        return ships == null ? java.util.List.of() : of(level).stored(from.x, from.y, from.z, reach, id -> ships.getSubLevel(id) != null);
     }
 
     /** The speeds remembered for {@code ship} in {@code level}, which it would come back with, for a readout ({@code debug orbit}). */

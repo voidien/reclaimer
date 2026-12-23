@@ -75,6 +75,8 @@ public final class JumpChainGameTests {
     private static final BlockPos STUCK_TO = new BlockPos(1_734_000, 230, 0);
     private static final BlockPos STUCK_FAST = new BlockPos(1_735_000, 230, 0);
     private static final double FAST = 60.0;
+    /** Middle to middle, how far apart two five-wide decks are surely not touching. */
+    private static final double CLEAR = 6.0;
     private static final BlockPos SPEEDY = new BlockPos(1_700_000, 230, 0);
     private static final BlockPos LATE = new BlockPos(1_713_000, 230, 0);
     private static final BlockPos CAUGHT = new BlockPos(1_714_000, 230, 0);
@@ -571,7 +573,8 @@ public final class JumpChainGameTests {
     /**
      * A rope starts at rest where it lands while its vessels keep their speed, so a fast pair is the hard case: jumped at
      * {@link #FAST} blocks a second across the rope, the two stay joined, go on moving to each other as they did and keep nearly all their
-     * speed. The rope is drawing the two together already, since the push that sets them going finds it at rest too.
+     * speed. The rope is drawing the two together already, since the push that sets them going finds it at rest too; in some runs the
+     * decks, five blocks wide, meet within the ticks watched, so their motion is judged only while they are {@link #CLEAR} apart.
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
     public static void aRopeHoldsThroughAFastVesselsJump(GameTestHelper helper) {
@@ -610,18 +613,28 @@ public final class JumpChainGameTests {
                 }, () -> {
                     seen.append("| jumped | ");
                     int[] ticks = {0};
+                    int[] clear = {0};
+                    double[] astray = {0};
                     JumpGoGameTests.waitUntil(helper, 60, () -> {
                         look.run();
-                        return ++ticks[0] > 10;
+                        ticks[0]++;
+                        Vec3 apart = middle(other).subtract(middle(ship));
+                        if (clear[0] == ticks[0] - 1 && apart.length() > CLEAR) {
+                            clear[0]++;
+                            astray[0] = apart.distanceTo(before[0].add(before[2].scale(ticks[0])));
+                        }
+                        return ticks[0] > 10;
                     }, () -> {
                         VoidReclaimer.LOGGER.info("JUMPCHAIN fast: {}", seen);
                         boolean chained = hulls(ship).size() == 2;
                         boolean attached = find(space, ship, RopeStrandHolderBlockEntity.class).getBehavior().getAttachedStrand() != null;
-                        double off = middle(other).subtract(middle(ship)).distanceTo(before[0].add(before[2].scale(ticks[0])));
+                        double off = astray[0];
                         double lost = before[1].z - HeldDecks.speedOf(ship).z;
                         remove(space, hulls);
                         helper.assertTrue(chained && attached, "the rope let go: chained " + chained + ", attached " + attached + ", " + seen);
-                        helper.assertTrue(off < 1.0, "the hulls are " + off + " from where their motion to each other before the jump would have them: " + seen);
+                        helper.assertTrue(clear[0] >= 3, "the decks met " + clear[0] + " ticks after the jump, too soon to judge: " + seen);
+                        // The rope's own pull has put them 0.14 a tick off at most, in eight runs; fewer ticks clear leave less room.
+                        helper.assertTrue(off < Math.min(1.0, 0.1 + 0.2 * clear[0]), "the hulls are " + off + " from where their motion to each other before the jump would have them: " + seen);
                         helper.assertTrue(lost < FAST * 0.05, "the vessel lost " + lost + " of its speed: " + seen);
                         helper.succeed();
                     });

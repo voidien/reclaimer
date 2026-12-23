@@ -1,6 +1,7 @@
 package com.voidreclaimer.ship.motion;
 
 import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -68,11 +69,24 @@ public final class ShipSpeeds {
         return Math.max(0, now - row.tick() - 1);
     }
 
+    /** What a Vessel Sensor tells of a ship that is put away ({@code station/SensorContacts}): its longest side in blocks, and whether it is a loose rock. */
+    public record Look(float across, boolean rock) {
+        /** A ship whose row was saved before looks were kept. */
+        public static final Look UNKNOWN = new Look(0, false);
+    }
+
+    /** A ship that is put away: where it was when last seen, and how it looked. */
+    public record Stored(UUID ship, double x, double y, double z, Look look) {}
+
     /** By when each was last seen, oldest first (access order). */
     private final LinkedHashMap<UUID, Speeds> speeds = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<UUID, Speeds> eldest) {
-            return size() > MOST;
+            if (size() > MOST) {
+                looks.remove(eldest.getKey());
+                return true;
+            }
+            return false;
         }
     };
     /** Pinned ships' rows, never evicted: kept apart from {@link #speeds}, so its cap counts only the others. A ship is in one or the other. */
@@ -83,6 +97,8 @@ public final class ShipSpeeds {
      * leaves.
      */
     private final Set<UUID> kept = new HashSet<>();
+    /** How the ships with a row looked when last seen ({@link #looked}); one saved before looks were kept has none until it is seen again. */
+    private final Map<UUID, Look> looks = new HashMap<>();
     /** The ships there last step, and any that came back this step. */
     private final Set<UUID> present = new HashSet<>();
 
@@ -256,6 +272,31 @@ public final class ShipSpeeds {
         }
     }
 
+    /** Notes how {@code ship} looks, beside its row: a ship with none is not noted. */
+    public void looked(UUID ship, Look look) {
+        if (row(ship) != null && Float.isFinite(look.across())) {
+            looks.put(ship, look);
+        }
+    }
+
+    public boolean hasLook(UUID ship) {
+        return looks.containsKey(ship);
+    }
+
+    /** The remembered ships within {@code reach} blocks of a place that are not {@code loaded}, in no set order. Asking counts as seeing none of them. */
+    public List<Stored> stored(double x, double y, double z, double reach, java.util.function.Predicate<UUID> loaded) {
+        List<Stored> found = new java.util.ArrayList<>();
+        for (Map<UUID, Speeds> rows : List.of(speeds, pinned)) {
+            // By entry, not by get: the evictable rows are in access order.
+            rows.forEach((ship, at) -> {
+                if (distance(at, x, y, z) <= reach && !loaded.test(ship)) {
+                    found.add(new Stored(ship, at.x(), at.y(), at.z(), looks.getOrDefault(ship, Look.UNKNOWN)));
+                }
+            });
+        }
+        return found;
+    }
+
     /** Whether {@code ship} is kept pinned for good, having had a chunk ticket. */
     public boolean isKeptPinned(UUID ship) {
         return kept.contains(ship);
@@ -271,6 +312,7 @@ public final class ShipSpeeds {
         speeds.remove(ship);
         pinned.remove(ship);
         kept.remove(ship);
+        looks.remove(ship);
         present.remove(ship);
     }
 
@@ -319,6 +361,11 @@ public final class ShipSpeeds {
                 // Only when true: a row saved before tickets pinned for good, or never ticketed, has none and is not kept.
                 tag.putBoolean("kept", true);
             }
+            Look look = looks.get(entry.getKey());
+            if (look != null) {
+                tag.putFloat("across", look.across());
+                tag.putBoolean("rock", look.rock());
+            }
             list.add(tag);
         }
         CompoundTag root = new CompoundTag();
@@ -347,6 +394,9 @@ public final class ShipSpeeds {
                 loaded.seen(tag.getUUID("ship"), s, tag.getBoolean("pinned"));
                 if (tag.getBoolean("kept")) {
                     loaded.keepPinned(tag.getUUID("ship"));
+                }
+                if (tag.contains("across", Tag.TAG_ANY_NUMERIC)) {
+                    loaded.looked(tag.getUUID("ship"), new Look(tag.getFloat("across"), tag.getBoolean("rock")));
                 }
             }
         }

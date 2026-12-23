@@ -36,6 +36,7 @@ public final class ShipResumeGameTests {
     /** Degrees a second, about y. */
     private static final double SPIN = 30;
     private static final BlockPos RESTART_SPOT = new BlockPos(339_008, 200, 3_008);
+    private static final BlockPos PARKED_SPOT = new BlockPos(339_008 + 4_000, 200, 3_008);
     private static final UUID RESTART_HOLDER = new UUID(1L, 3L);
     private static final Vec3 RESTART_DRIFT = new Vec3(3, 0, 1);
 
@@ -281,5 +282,49 @@ public final class ShipResumeGameTests {
             helper.assertTrue(Math.abs(angular.y - Math.toRadians(SPIN)) < 0.01 * Math.toRadians(SPIN), "after the restart it spins " + angular);
             helper.succeed();
         }));
+    }
+
+    /** A parked ship nothing loads after a restart is still known where it was last seen, and by its size: what the HUD Link Mk II's "last seen" marks read. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aParkedShipIsRememberedUnloadedBeforeRestart(GameTestHelper helper) {
+        BlockPos pos = PARKED_SPOT;
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, pos);
+            command(server, space, pos, "fill " + (pos.getX() - 1) + " " + pos.getY() + " " + (pos.getZ() - 1) + " " + (pos.getX() + 1) + " " + pos.getY()
+                    + " " + (pos.getZ() + 1) + " minecraft:iron_block");
+            command(server, space, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, pos);
+                helper.assertTrue(StationGameTests.shipNamed(space, "vr_test_" + pos.getX()) != null, "the ship was not built");
+                // Long enough for the list to look at it, and then it is let go of.
+                helper.runAfterDelay(110, () -> {
+                    space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+                    helper.runAfterDelay(5, helper::succeed);
+                });
+            });
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aParkedShipIsRememberedUnloadedAfterRestart(GameTestHelper helper) {
+        BlockPos pos = PARKED_SPOT;
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        String name = "vr_test_" + pos.getX();
+        helper.assertTrue(StationGameTests.shipNamed(space, name) == null, "the ship is loaded, so this proves nothing");
+        var known = com.voidreclaimer.ship.motion.ShipResume.stored(space, Vec3.atCenterOf(pos), 8);
+        VoidReclaimer.LOGGER.info("Ships remembered unloaded after a restart: {}", known);
+        helper.assertTrue(known.size() == 1 && known.getFirst().look().across() > 2.5f && known.getFirst().look().across() < 6 && !known.getFirst().look().rock(),
+                "after the restart the ships last seen here are " + known);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        StationGameTests.whenShip(helper, space, name, true, 40, () -> {
+            helper.assertTrue(com.voidreclaimer.ship.motion.ShipResume.stored(space, Vec3.atCenterOf(pos), 8).isEmpty(), "a loaded ship is still told as last seen");
+            space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, false);
+            StationGameTests.remove(server, space, pos, name);
+            helper.succeed();
+        });
     }
 }

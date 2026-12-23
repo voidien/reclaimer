@@ -522,9 +522,21 @@ public final class BodyUplink {
     /** Holds {@code player}, moving with {@code ship} already ({@link #moveWith}), on its face {@code up}, or sets it down going on at the ship's own speed. */
     private static void holdOrSetDown(ServerPlayer player, SubLevel ship, net.minecraft.core.Direction up, Vec3 at) {
         if (!Holds.standOn(player, ship, up)) {
-            // Set down, not held: it goes on at the ship's own speed there (Sable's, a tick's travel).
-            player.setDeltaMovement(ShipHistory.pointVelocity(player.serverLevel(), ship.getUniqueId(), at).scale(1.0 / 20.0));
-            player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
+            setDown(player, ship, at);
+        }
+    }
+
+    /** Set down, not held: {@code player} goes on at {@code ship}'s own speed there (Sable's, a tick's travel). */
+    private static void setDown(ServerPlayer player, SubLevel ship, Vec3 at) {
+        player.setDeltaMovement(ShipHistory.pointVelocity(player.serverLevel(), ship.getUniqueId(), at).scale(1.0 / 20.0));
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
+    }
+
+    /** {@link #standOn} for a body that rode a deck held in the world's frame: it rides on so ({@link Holds#rideOn}). */
+    static void rideOn(ServerPlayer player, Holds.Riding riding, Vec3 at) {
+        moveWith(player, riding.deck(), at);
+        if (!Holds.rideOn(player, riding)) {
+            setDown(player, riding.deck(), at);
         }
     }
 

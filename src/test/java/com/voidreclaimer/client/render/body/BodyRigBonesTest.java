@@ -36,7 +36,7 @@ class BodyRigBonesTest {
             "diver_mk2", SUIT,
             "drone", GYROSCOPE,
             "drone_gyroscope_mk2", GYROSCOPE,
-            "colossus", Set.of("chest", "spine"),
+            "colossus", Set.of("chest"),
             "knight_mk2", KNIGHT,
             "mech", KNIGHT);
     /**

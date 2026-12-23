@@ -205,6 +205,14 @@ public final class ClientPilotController {
         PilotInput now = axes(input, shiftHeave, ModKeyMappings.ROLL_RIGHT.isDown(), ModKeyMappings.ROLL_LEFT.isDown(),
                 ModKeyMappings.PITCH_UP.isDown(), ModKeyMappings.PITCH_DOWN.isDown(),
                 ModKeyMappings.YAW_LEFT.isDown(), ModKeyMappings.YAW_RIGHT.isDown());
+        // Not with no working thruster at all, which the HUD says itself, nor docked, where none is asked.
+        if (readout.onShip() && readout.thrusters() > 0 && !readout.docked()) {
+            int way = NoPushThatWay.asked(last, now, readout.move());
+            if (way >= 0) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.helm.no_push." + NoPushThatWay.WAYS[way])
+                        .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            }
+        }
         send(player, now);
         sendMouse(player, mc);
         boolean leave = false;

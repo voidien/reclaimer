@@ -1,0 +1,3 @@
+area: Remote control and helper drones (`link/`, `helper/`)
+
+The Mk II's "last seen" marks (`ShipSpeeds.stored`) trust the save's list of ships. A ship removed in a world played on a build of 2026-11-08 evening to 11-09 morning (between `e0987b38e` and `a88a74625`), or removed while Sable's physics is paused just before a save and quit, still has its row, and shows as "Vessel, last seen" at a place where nothing is. And a mark sits at the ship's own origin, not the middle of its box as a loaded one's does, so on a long hull it can jump as the ship is put away. By reading only (the reviewer), not seen in a game (stored-contacts, 2026-12-23) (`stored-contacts`, 2026-12-23)
