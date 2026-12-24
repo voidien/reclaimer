@@ -94,56 +94,70 @@ for name in test_mission_collect.py test_mission_server.py test_mission_timeline
     check "$name is on the list" 1 "$(tr ' ' '\n' <<< "$listed" | grep -cx "$name")"
 done
 
+# Each check below that needs something held, or a message said, waits for it instead of sleeping a while: a busy machine is slow to start a
+# job, and a time measured there says nothing about the lock (light-test-timing).
+until_true() { local n=0; until "$@"; do n=$((n + 1)); [ "$n" -lt 300 ] || { echo "FAIL: never came: $*"; exit 1; }; sleep 0.1; done; }
+held() { ! flock -n "$1" true; }
+said_in() { grep -q "$2" "$1" 2>/dev/null; }
+# Holds a heavy lock ($1) in the folder $2, as a flock as tools/heavy.sh's is, until `let_go`; or 30 s, so a light job that waits for it
+# wrongly fails its check and does not hang.
+hold() {
+    rm -f "$tmp/go"
+    ( cd "$2" && exec flock "$1" bash -c 'n=0; until [ -e "$0/go" ] || [ $n -ge 300 ]; do n=$((n + 1)); sleep 0.1; done; echo heavy-end >> "$0/calls"' "$tmp" ) &
+    until_true held "$1"
+}
+let_go() { : > "$tmp/go"; wait; }
+
 # Two light jobs take turns: the second starts after the first ends.
 : > "$tmp/calls"
 VR_TEST_SLEEP=1 "$light" "$tmp/gradlew" compileJava &
-sleep 0.3
+until_true said_in "$tmp/calls" "start compileJava"
 "$light" "$tmp/gradlew" fastTest 2>/dev/null
 wait
 check "two light jobs take turns" "start compileJava,end compileJava,start fastTest,end fastTest" "$(paste -sd, "$tmp/calls")"
 
-# A heavy lock held in another folder does not hold a light job back (the holder is a flock, as tools/heavy.sh's is).
+# A heavy lock held in another folder does not hold a light job back: it has run while the lock is still held.
 heavy=$VR_HEAVY_LOCK
-( cd "$tmp" && exec flock "$heavy" sleep 2 ) &
-sleep 0.3
-SECONDS=0
+: > "$tmp/calls"
+hold "$heavy" "$tmp"
 "$light" "$tmp/gradlew" compileJava
-check "a light job runs beside a heavy one in another checkout" 0 "$SECONDS"
-wait
+check "a light job runs beside a heavy one in another checkout" "start compileJava,end compileJava" "$(paste -sd, "$tmp/calls")"
+let_go
 
 # One held in this checkout does (n1205f-idea-light-lane-same-checkout): the light job starts once it ends, and says why it waits.
 : > "$tmp/calls"
-( flock "$heavy" bash -c "sleep 1.5; echo heavy-end >> '$tmp/calls'" ) &
-sleep 0.3
-said=$("$light" "$tmp/gradlew" compileJava 2>&1 >/dev/null)
-wait
+hold "$heavy" "$PWD"
+"$light" "$tmp/gradlew" compileJava > /dev/null 2> "$tmp/said" &
+until_true said_in "$tmp/said" "light.sh: waiting"
+let_go
 check "a light job waits for a heavy one in its checkout" "heavy-end,start compileJava,end compileJava" "$(paste -sd, "$tmp/calls")"
-check "it says why it waits" 1 "$(grep -c 'waiting for the heavy job in this checkout' <<< "$said")"
+check "it says why it waits" 1 "$(grep -c 'waiting for the heavy job in this checkout' "$tmp/said")"
 
 # A light job run from inside that heavy job (VR_HEAVY_HELD=1) does not wait on it.
-( flock "$heavy" sleep 2 ) &
-sleep 0.3
-SECONDS=0
+: > "$tmp/calls"
+hold "$heavy" "$PWD"
 VR_HEAVY_HELD=1 "$light" "$tmp/gradlew" compileJava
-check "a light job inside the heavy job runs at once" 0 "$SECONDS"
-wait
+check "a light job inside the heavy job runs at once" "start compileJava,end compileJava" "$(paste -sd, "$tmp/calls")"
+let_go
 
 # Little memory beside a heavy job in another checkout, in either slot: the light job waits until there is enough (light-memory-gate).
 for slot in "$heavy" "$heavy.2"; do
     : > "$tmp/calls"
     mem 2
-    ( cd "$tmp" && exec flock "$slot" sleep 2.5 ) &
-    ( sleep 1.2; echo memory-back >> "$tmp/calls"; mem 16 ) &
-    sleep 0.3
-    said=$("$light" "$tmp/gradlew" compileJava 2>&1 >/dev/null)
+    hold "$slot" "$tmp"
+    "$light" "$tmp/gradlew" compileJava > /dev/null 2> "$tmp/said" &
+    job=$!
+    until_true said_in "$tmp/said" "light.sh: waiting"
+    echo memory-back >> "$tmp/calls"
+    mem 16
+    wait "$job"
     check "a light job waits for memory beside ${slot##*/}" "memory-back,start compileJava,end compileJava" "$(paste -sd, "$tmp/calls")"
-    check "it says it waits for memory" 1 "$(grep -c 'waiting for memory: 2048 MB' <<< "$said")"
-    wait
+    check "it says it waits for memory" 1 "$(grep -c 'waiting for memory: 2048 MB' "$tmp/said")"
+    let_go
 done
 # With no heavy job it goes at once, however little there is.
 mem 1
-SECONDS=0
-timeout 5 "$light" "$tmp/gradlew" compileJava 2>/dev/null
-check "little memory and no heavy job: it runs at once" "0 yes" "$? $([ "$SECONDS" -lt 3 ] && echo yes)"
+"$light" "$tmp/gradlew" compileJava 2> "$tmp/said"; check "little memory and no heavy job: it runs" 0 $?
+check "it did not wait" 0 "$(grep -c 'waiting' "$tmp/said")"
 [ "$fails" -eq 0 ] && echo "all light.sh tests passed"
 exit "$fails"
