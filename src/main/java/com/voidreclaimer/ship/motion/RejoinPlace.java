@@ -65,6 +65,12 @@ public final class RejoinPlace {
 
     /* Side: server, on its thread only (the login event and the server's tick). */
     private static final Map<UUID, Waiting> WAITING = new HashMap<>();
+    /** Passengers a crossing gave their vessel's speed, still coasting on it, and that vessel ({@link #followsAgain}). Server thread only. */
+    private static final Map<UUID, UUID> CROSSED = new HashMap<>();
+    /** Ticks after a crossing before a coast may end early: a client's copy of the arrived hull is off by up to 0.3 blocks for its first ten. */
+    static final int CROSSED_SETTLES = 10;
+    /** How far the hull's speed may part from the coast's, in blocks a second, before the coast ends: well under the speed a hit harms from. */
+    static final double PARTED = 1.0;
 
     /**
      * Puts {@code player}, just logged in, at {@code place} on the vessel {@code vessel} once their client has confirmed where it is, or once
@@ -105,6 +111,9 @@ public final class RejoinPlace {
 
     @SubscribeEvent
     static void afterServerTick(ServerTickEvent.Post event) {
+        if (!CROSSED.isEmpty()) {
+            CROSSED.entrySet().removeIf(entry -> followsAgain(event.getServer().getPlayerList().getPlayer(entry.getKey()), entry.getValue()));
+        }
         if (WAITING.isEmpty()) {
             return;
         }
@@ -129,19 +138,51 @@ public final class RejoinPlace {
             }
             if (waiting.frameAlone()) {
                 if (Jumps.movable(player)) {
-                    PacketDistributor.sendToPlayer(player, AddSpeedPayload.of(Vec3.ZERO, Optional.of(AddSpeedPayload.Frame.alone(waiting.vessel()))));
-                    com.voidreclaimer.flight.ShipFrame.keep(player, waiting.vessel());
+                    frameAlone(player, waiting.vessel());
                 }
                 continue;
             }
-            put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion());
+            if (put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion()) && waiting.atRest()) {
+                CROSSED.put(player.getUUID(), waiting.vessel());
+            }
         }
+    }
+
+    private static void frameAlone(ServerPlayer player, UUID vessel) {
+        PacketDistributor.sendToPlayer(player, AddSpeedPayload.of(Vec3.ZERO, Optional.of(AddSpeedPayload.Frame.alone(vessel))));
+        com.voidreclaimer.flight.ShipFrame.keep(player, vessel);
+    }
+
+    /**
+     * Whether {@code player}, whom a crossing gave the speed of {@code vessel}, needs no more watching: gone, their coast over, or ended here.
+     * A coast holds the hull's speed as it was for three seconds. One whose pilot braked, or that touched the ground, stopped in that time
+     * while the passenger's dampener drove them on into its wall at the old speed, and the hits killed them (crossing-coast-ends, a two-player
+     * run of 2026-12-24). So once the hull's speed parts from the coast's, the frame reads the hull as it is. Not after an orbit catch-up:
+     * there a client's copy of the hull glides for two seconds, and its poses read hundreds of blocks a second.
+     */
+    private static boolean followsAgain(@org.jetbrains.annotations.Nullable ServerPlayer player, UUID vessel) {
+        Vec3 coast = player == null ? null : com.voidreclaimer.flight.ShipFrame.coastFor(player, vessel);
+        if (coast == null || !(Holds.ship(player.level(), vessel) instanceof ServerSubLevel ship)) {
+            return true;
+        }
+        if (!parted(com.voidreclaimer.flight.ShipFrame.SETTLE_TICKS - com.voidreclaimer.flight.ShipFrame.coastLeft(player), coast.scale(20.0),
+                ShipHistory.pointVelocity(ship, player.position()))) {
+            return false;
+        }
+        frameAlone(player, vessel);
+        return true;
+    }
+
+    /** Whether a coast {@code age} ticks old, at {@code coast} blocks a second, has parted from its hull, which goes {@code hull}: pure. */
+    static boolean parted(int age, Vec3 coast, Vec3 hull) {
+        return age >= CROSSED_SETTLES && coast.distanceToSqr(hull) > PARTED * PARTED;
     }
 
     /** Forgets every waiting guest as the server stops. */
     @SubscribeEvent
     static void serverStopped(ServerStoppedEvent event) {
         WAITING.clear();
+        CROSSED.clear();
     }
 
     /**
