@@ -7,6 +7,7 @@ import com.voidreclaimer.asteroid.Fracture;
 import com.voidreclaimer.discovery.comet.CometDiscovery;
 import com.voidreclaimer.discovery.shower.RockShowerDiscovery;
 import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
 import dev.ryanhcode.sable.platform.SableEventPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -47,6 +48,11 @@ public final class ShipWrites {
      * are then written together: with a gap each, a ship through a portal could be out of the one's file well before it is in the other's.
      */
     public static final int GAP = 100;
+    /**
+     * Ticks after which every ship is written with nothing made or taken apart. A pipe, a funnel or a drone moves cargo between a ship and a
+     * chest, whose chunk is on the disk within ten seconds: with the ships written only every five minutes, a crash lost all it had loaded since.
+     */
+    public static final int ROLL = 600;
     /** How far round a ship the blocks it was made from or set down as may lie, in blocks: at least, and at most. */
     private static final int NEAR = 16, MOST = 512;
     /** Ticks a write waits at most for the game to have read the saved entities of a chunk ({@link WorldWrites#entitiesReady}). */
@@ -169,14 +175,16 @@ public final class ShipWrites {
         MinecraftServer server = event.getServer();
         List<ServerLevel> levels = new ArrayList<>();
         boolean held = false;
+        Integer last = WRITTEN.get(server);
+        // Nothing written yet: it counts from the start.
+        boolean roll = server.getTickCount() - (last == null ? 0 : last) >= ROLL;
         for (ServerLevel level : server.getAllLevels()) {
-            Due due = DUE.get(level);
-            if (due != null && due.waits()) {
+            Due due = roll && hasShip(level) ? due(level) : DUE.get(level);
+            if (due != null && (due.waits() || roll && hasShip(level))) {
                 levels.add(level);
                 held |= level.noSave();
             }
         }
-        Integer last = WRITTEN.get(server);
         // With saving off (a backup is being copied, /save-off) it waits.
         if (levels.isEmpty() || held || last != null && server.getTickCount() - last < GAP) {
             return;
@@ -198,6 +206,11 @@ public final class ShipWrites {
             levels.forEach(level -> DUE.get(level).written());
             Links.saveNow(server);
         }
+    }
+
+    private static boolean hasShip(ServerLevel level) {
+        var container = SubLevelContainer.getContainer(level);
+        return container != null && container.getAllSubLevels().stream().anyMatch(ship -> ship instanceof ServerSubLevel server && !ship.isRemoved() && !isRock(server));
     }
 
     /** Writes the changed chunks with containers in the players' reach: their files would be ahead of what they put in a chest just now. */

@@ -40,6 +40,7 @@ public final class ShipCrashSaveGameTests {
     private static final BlockPos MADE_TOO = new BlockPos(1_841_000, 200, 4_000);
     private static final BlockPos APART = new BlockPos(1_841_480, 200, 3_000);
     private static final BlockPos TURNING = new BlockPos(1_841_960, 200, 4_000);
+    private static final BlockPos LOADED = new BlockPos(1_841_480, 200, 4_000);
     private static final BlockPos KEPT = new BlockPos(1_841_960, 200, 3_000);
     /** Far enough from {@link #KEPT} that building here does not load the ship there. */
     private static final BlockPos LATER = new BlockPos(1_843_960, 200, 3_000);
@@ -247,6 +248,36 @@ public final class ShipCrashSaveGameTests {
             }
         }
         return new int[] {still, turning};
+    }
+
+    /** Cargo a pipe or a drone put aboard, out of a chest whose chunk was written since: a crash a while later finds it aboard. */
+    @GameTest(template = "empty", timeoutTicks = 2400)
+    public static void cargoPutAboardOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, LOADED, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            bar(level, LOADED);
+            ((Container) level.getBlockEntity(LOADED.above())).clearContent();
+            assemble(level, LOADED);
+            helper.startSequence()
+                    .thenIdle(ShipWrites.GAP + 5)
+                    .thenExecute(() -> {
+                        level.getServer().saveEverything(true, true, true);
+                        ServerSubLevel ship = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
+                                .filter(at -> !at.isRemoved() && LOADED.distToCenterSqr(at.logicalPose().position().x(), at.logicalPose().position().y(),
+                                        at.logicalPose().position().z()) < 32 * 32).findFirst().orElseThrow();
+                        BlockPos chest = StationAssembly.blocksOf(level, ship).stream().filter(pos -> level.getBlockEntity(pos) instanceof Container)
+                                .findFirst().orElseThrow();
+                        ((Container) level.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 8));
+                    })
+                    .thenIdle(ShipWrites.ROLL + 5)
+                    .thenExecute(() -> helper.assertTrue(found(level, LOADED)[0] == 8, "the cargo is not aboard"))
+                    .thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void cargoPutAboardOutlivesACrashAfterRestart(GameTestHelper helper) {
+        after(helper, LOADED, helper::succeed);
     }
 
     private static void after(GameTestHelper helper, BlockPos pos, Runnable then) {

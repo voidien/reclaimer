@@ -415,6 +415,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: tools/restart-test.sh aero whatTurnsOnAShipOutlivesACrash
 
+      - name: Cargo put aboard a ship outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero cargoPutAboardOutlivesACrash
+
       - name: A ship's plot outlives a crash
         if: ${{ !cancelled() }}
         run: tools/restart-test.sh aero aShipsPlotOutlivesACrash
