@@ -131,9 +131,13 @@ public final class RejoinPlace {
         if (player.isPassenger() || Holds.of(player) != null) {
             return Optional.empty();
         }
+        return Optional.of(placeOf(player, player.position(), vessel));
+    }
+
+    /** {@code player}'s place in {@code vessel}, their feet at {@code at} in the world, whatever carries them. */
+    public static Place placeOf(ServerPlayer player, Vec3 at, SubLevel vessel) {
         Pose3dc pose = vessel.logicalPose();
-        return Optional.of(new Place(pose.transformPositionInverse(player.position()),
-                ShipKinematics.lookInHull(player.getLookAngle(), pose.orientation())));
+        return new Place(pose.transformPositionInverse(at), ShipKinematics.lookInHull(player.getLookAngle(), pose.orientation()));
     }
 
     /**

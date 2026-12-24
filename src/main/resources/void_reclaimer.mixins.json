@@ -13,6 +13,8 @@
     "TeleportCommandLockMixin",
     "PlayerListSaveMixin",
     "PlayerListSeatBackMixin",
+    "EntityRiddenAboardMixin",
+    "ServerPlayerRodeAboardMixin",
     "PointedDripstoneMixin",
     "RecordedAtUseStartMixin",
     "HorseFallMixin",
