@@ -293,6 +293,7 @@ public final class LeftBehind {
                     @Override
                     public void onSubLevelAdded(SubLevel ship) {
                         UNLOADED.remove(ship.getUniqueId());
+                        LeftAtGate.added(ship);
                     }
 
                     @Override
