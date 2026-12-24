@@ -4,4 +4,4 @@
 - Now a player who changes level is taken off the old level's ships' lists at once (`ship/ShipsLeftBehind`, by Sable's own public list), so nothing is sent. Their client forgets those ships by itself.
 - Found in the two-player run with two real clients: both logs named only two of the three plots near the gate as unknown, and the third was the arriving ship's.
 - Tests: `ShipsLeftBehindGameTests` (a player who goes through, with one ship removed in the same tick and one left, beside one who stays and one who dies and comes back in the same level, who keeps the ships; and one who dies on Earth and comes back in deep space); seen to fail with `tools/fault.py` (3 faults).
-CLIENT
+- Not seen in a client: the run with two real clients on the pack that has it comes after this lands, and its result is in the note of `wrap-1224b`. The run before it, without the fix, lost the ship for the pilot and the passenger both.
