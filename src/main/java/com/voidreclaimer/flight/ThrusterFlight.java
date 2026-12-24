@@ -301,6 +301,7 @@ public final class ThrusterFlight {
     /** The server moved the local player {@code player} (a teleport): kept for {@link #movedByServer} till it flies again. */
     public static void serverMoved(Player player) {
         MOVED.put(player, player.tickCount);
+        DeckRest.forget(player);
     }
 
     /**
@@ -328,7 +329,8 @@ public final class ThrusterFlight {
         // server's ticks past one, a move and not a speed (ShipFrame.coastCarry; rejoin-drift-cause).
         // Its speed is put back after: vanilla's move zeroes an axis that hits a block, and a paced move against the hull's motion (a pace
         // under 1) would zero a resting body's speed on the trailing side, as the Helm's base did in the coast (rejoin-drift-cause review).
-        Vec3 paced = ShipFrame.coastCarry(player);
+        // A body resting on a ship under way is moved back to its place on it the same way (DeckRest).
+        Vec3 paced = ShipFrame.coastCarry(player).add(DeckRest.move(player));
         if (paced.lengthSqr() > 0.0) {
             Vec3 speed = player.getDeltaMovement();
             player.move(MoverType.SELF, paced);
@@ -376,6 +378,7 @@ public final class ThrusterFlight {
         }
         player.calculateEntityAnimation(true);
         calmWalkBob(player);
+        DeckRest.moved(player);
         OutsidePush.leaving(player, player.getDeltaMovement());
         com.voidreclaimer.debug.CarriedTrace.travelEnd(player);
     }

@@ -104,4 +104,25 @@ class ShipGateTest {
         Vector3d nose = ShipGate.exact(gate, headingWest, turns).transform(ShipGate.turn(turns).transform(new Vector3d(0, 0, 1)));
         assertEquals(1.0, nose.z, EPS, "the ship comes out heading south");
     }
+
+    /** A hull 5 wide and 9 long lands the same whichever of its blocks is its plot's centre block, clear of the gate and centred across it. */
+    @Test
+    void aHullIsSetDownByItsOwnMiddleAndNotItsCentreBlock() {
+        Vec3 gate = new Vec3(0.5, 65, -9.5);
+        for (Direction arriving : Direction.Plane.HORIZONTAL) {
+            boolean alongZ = arriving.getAxis() == Direction.Axis.Z;
+            for (int centre = 0; centre <= 8; centre++) {
+                int minX = alongZ ? -centre / 2 : -centre, maxX = minX + (alongZ ? 4 : 8);
+                int minZ = alongZ ? -centre : -centre / 2, maxZ = minZ + (alongZ ? 8 : 4);
+                net.minecraft.core.BlockPos origin = ShipGate.landing(gate, arriving, 2, minX, maxX, minZ, maxZ, -1);
+                String at = arriving + ", centre block " + centre + ": " + origin;
+                double middleX = origin.getX() + (minX + maxX + 1) / 2.0 - gate.x, middleZ = origin.getZ() + (minZ + maxZ + 1) / 2.0 - gate.z;
+                double out = middleX * arriving.getStepX() + middleZ * arriving.getStepZ();
+                // Half the pane, two free blocks and half the hull, whichever way it arrives.
+                assertEquals(0.5 + 2.0 + 4.5, out, EPS, at);
+                assertEquals(0.0, alongZ ? middleX : middleZ, 0.51, at);
+                assertEquals(67, origin.getY(), at);
+            }
+        }
+    }
 }

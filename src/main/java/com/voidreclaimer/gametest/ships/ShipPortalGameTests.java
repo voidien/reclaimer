@@ -389,6 +389,168 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * The two-player run of 2026-12-24: a passenger who hovers over the deck in the ship's frame, whom Sable counts on no ship, crosses the
+     * portal with the ship and keeps its frame beyond, once the ship has its speed again; one flying in the same frame well off the hull
+     * stays behind, as does one who hovers by the ship in no frame.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_crew")
+    public static void aPassengerHoveringOverTheDeckCrossesWithTheShip(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(131_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+            int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+            command(server, space, ship, "fill " + (x - 1) + " " + y + " " + (z - 1) + " " + (x + 1) + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, ship);
+                String name = "vr_test_" + ship.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                ServerPlayer hovering = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 1.2, z - 0.5);
+                ServerPlayer afar = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 8, z - 0.5);
+                ServerPlayer passing = TestPlayers.survivalInDeepSpace(helper, x - 0.5, y + 1.2, z - 0.5);
+                com.voidreclaimer.flight.ShipFrame.carried(hovering, body.getUniqueId(), Vec3.ZERO);
+                com.voidreclaimer.flight.ShipFrame.carried(afar, body.getUniqueId(), Vec3.ZERO);
+                AeronauticsGameTests.assertUntracked(helper, hovering, "the hovering passenger");
+                // One who stepped off beside the ship, still in its frame, on a block of the world.
+                BlockPos ground = new BlockPos(x + 3, y - 1, z + 2);
+                space.setBlock(ground, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                ServerPlayer grounded = TestPlayers.survivalInDeepSpace(helper, x + 3.5, y, z + 2.5);
+                grounded.setOnGround(true);
+                com.voidreclaimer.flight.ShipFrame.carried(grounded, body.getUniqueId(), Vec3.ZERO);
+                Vec3 place = body.logicalPose().transformPositionInverse(hovering.position());
+                var why = com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, hovering);
+                // First to where its bow is still short of the crossing's own reach, and its bounds are there; then it moves in.
+                RigidBodyHandle.of(body).teleport(new Vector3d(body.logicalPose().position()).add(0, 0, 1.5), new org.joml.Quaterniond(body.logicalPose().orientation()));
+                hovering.setPos(hovering.position().add(0, 0, 1.5));
+                boolean[] sent = new boolean[2];
+                int[] beyond = new int[1];
+                boolean[] cooling = new boolean[1];
+                helper.runAfterDelay(3, () -> {
+                    RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1.0), new Vector3d());
+                    // The pane, asked of each: the passenger is left to the ship, the one in no frame is sent on alone.
+                    BlockPos pane = origin.east(WIDTH / 2).above(1);
+                    var paneState = space.getBlockState(pane);
+                    for (int i = 0; i < 2; i++) {
+                        ServerPlayer asked = i == 0 ? hovering : passing;
+                        asked.portalProcess = null;
+                        paneState.entityInside(space, pane, asked);
+                        sent[i] = asked.portalProcess != null;
+                        asked.portalProcess = null;
+                    }
+                });
+                helper.startSequence().thenWaitUntil(() -> {
+                    // Seen each tick, as a player's own connection does, so the places on both sides are read.
+                    if (hovering.level() == earth && beyond[0] == 0) {
+                        cooling[0] = hovering.isOnPortalCooldown();
+                    }
+                    // A real client confirms its place beyond some ticks late, and in that tick has been pushed clear of the hull it was set down
+                    // against: a block in one tick, which is no speed of its own.
+                    boolean late = hovering.level() == earth && ++beyond[0] <= 3;
+                    if (!late) {
+                        TestPlayers.acceptTeleports(hovering);
+                        if (beyond[0] == 4) {
+                            hovering.setPos(hovering.position().add(0, 0.9, 0));
+                        }
+                    }
+                    hovering.doTick();
+                    ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+                    helper.assertTrue(out != null, "the ship has not crossed");
+                    helper.assertTrue(hovering.level() == earth, "the ship crossed and left its hovering passenger behind");
+                    helper.assertTrue(out.getUniqueId().equals(com.voidreclaimer.flight.ShipFrame.carried(hovering)),
+                            "the passenger is through but not in the ship's frame: " + com.voidreclaimer.flight.ShipFrame.readout(hovering));
+                }).thenExecute(() -> {
+                    ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+                    double off = com.voidreclaimer.flight.ShipFrame.distanceTo(out, hovering.position());
+                    String facts = "off the hull " + off + ", was at " + place + "; the one afar in " + afar.level().dimension().location()
+                            + ", the one in no frame in " + passing.level().dimension().location() + ", the one on the ground in " + grounded.level().dimension().location() + "; " + why;
+                    boolean stayed = afar.level() == space && passing.level() == space && grounded.level() == space;
+                    String added = com.voidreclaimer.flight.AddedSpeed.line(hovering);
+                    var speed = java.util.regex.Pattern.compile("kick\\): ([\\d.]+) b/s").matcher(added);
+                    double kick = speed.find() ? Double.parseDouble(speed.group(1)) : -1;
+                    for (ServerPlayer player : new ServerPlayer[] {hovering, afar, passing, grounded}) {
+                        TestPlayers.remove(player);
+                    }
+                    command(server, earth, BlockPos.containing(out.logicalPose().position().x(), out.logicalPose().position().y(), out.logicalPose().position().z()),
+                            "sable remove @e[name=" + name + ",limit=1]");
+                    takeDownFrame(space.getServer(), space, origin);
+                    space.setBlock(ground, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    helper.assertTrue(!sent[0] && sent[1], "the pane sent the passenger on alone " + sent[0] + ", the one in no frame " + sent[1] + ": " + facts);
+                    helper.assertTrue(off < 1.0, "the passenger is set down off the ship: " + facts);
+                    helper.assertTrue(cooling[0], "the pane beyond could send the passenger straight back");
+                    helper.assertTrue(kick >= 0 && kick < 5, "the ship goes 1 b/s, and falls on Earth, and the passenger was sent " + added);
+                    helper.assertTrue(stayed, "one not aboard was taken along: " + facts);
+                    helper.assertTrue(why.stream().anyMatch(line -> line.contains("hovering in its frame") && line.endsWith(": crew")), "debug portal why: " + why);
+                }).thenSucceed();
+            });
+        });
+    }
+
+    /**
+     * A ship whose blocks all lie on one side of its plot's centre block, as every ship's do once it has crossed, flies north into the pane, so
+     * it lands turned half round: clear of the gate and centred across it (portal-lands-clear; it was turned back, the far side "not clear").
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_portal_clear")
+    public static void aShipWithItsCentreBlockAtOneEndLandsClearOfTheGate(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(132_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos end = origin.east(WIDTH / 2).above(1).south(3);
+            int x = end.getX(), y = end.getY(), z = end.getZ();
+            command(server, space, end, "fill " + x + " " + y + " " + z + " " + (x + 4) + " " + y + " " + (z + 8) + " minecraft:stone");
+            command(server, space, end, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, end);
+                String name = "vr_test_" + end.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                var plot = body.getPlot();
+                String centre = "centre block " + plot.getCenterBlock().toShortString() + " of a hull " + plot.getBoundingBox();
+                boolean oneEnd = plot.getCenterBlock().getZ() == plot.getBoundingBox().minZ() && plot.getCenterBlock().getX() == plot.getBoundingBox().minX();
+                // A passenger, whose chunks keep the arrived ship loaded.
+                ServerPlayer aboard = TestPlayers.survivalInDeepSpace(helper, x + 2.5, y + 1.2, z + 4.5);
+                com.voidreclaimer.flight.ShipFrame.carried(aboard, body.getUniqueId(), Vec3.ZERO);
+                RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, -3.0), new Vector3d());
+                double[] landed = new double[3];
+                helper.startSequence().thenWaitUntil(() -> {
+                    TestPlayers.acceptTeleports(aboard);
+                    ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+                    helper.assertTrue(out != null && out.boundingBox() != null, "the ship has not crossed (" + centre + "), its cooldown "
+                            + java.util.Optional.ofNullable(StationGameTests.shipNamed(space, name)).map(ServerSubLevel::getUserDataTag).orElse(null));
+                    landed[0] = out.boundingBox().minZ();
+                    landed[1] = (out.boundingBox().minX() + out.boundingBox().maxX()) / 2.0;
+                    landed[2] = StationAssembly.blocksOf(earth, out).size();
+                }).thenExecute(() -> {
+                    Vec3 gate = earth.getData(com.voidreclaimer.registry.ModAttachments.PORTAL_LINKS).gate().orElseThrow().rect().centerBottom();
+                    ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+                    TestPlayers.remove(aboard);
+                    command(server, earth, BlockPos.containing(out.logicalPose().position().x(), out.logicalPose().position().y(), out.logicalPose().position().z()),
+                            "sable remove @e[name=" + name + ",limit=1]");
+                    takeDownFrame(space.getServer(), space, origin);
+                    String facts = "its near side at z " + landed[0] + ", its middle at x " + landed[1] + ", " + landed[2] + " blocks; the gate at " + gate + "; " + centre;
+                    helper.assertTrue(oneEnd, "the centre block is not at the hull's end, so this shows nothing: " + facts);
+                    helper.assertTrue(landed[2] == 45, "the ship did not arrive whole: " + facts);
+                    helper.assertTrue(landed[0] > gate.z + 1.0 && landed[0] < gate.z + 4.0, "the ship is not set down just clear of the gate: " + facts);
+                    helper.assertTrue(Math.abs(landed[1] - gate.x) < 1.01, "the ship is not centred across the gate: " + facts);
+                }).thenSucceed();
+            });
+        });
+    }
+
+    /**
      * A crew member standing out ahead of its ship's bow (on the bow's face in Mag Boots, or a big body at the edge) reaches the pane while
      * the hull is still two blocks off the plane, out of a crossing's own reach: the pane still leaves it to the ship moving in (the review
      * of 2026-11-29, the pane's window {@code HELD_NEAR} wider than the crossing's).
