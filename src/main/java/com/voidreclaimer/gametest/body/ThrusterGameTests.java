@@ -194,6 +194,70 @@ public final class ThrusterGameTests {
         });
     }
 
+    /** Who sees a thruster is sent how hard it burns, within a few ticks of it starting and of it stopping, and nothing more while it burns on. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aFiringThrustersPlumeIsSentToWhoSeesIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_829_000, 80, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
+            level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.ION_THRUSTER.get().defaultBlockState(), 3);
+            var thruster = (com.voidreclaimer.ship.IonThrusterBlockEntity) level.getBlockEntity(pos);
+            var near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 3.5, pos.getY(), pos.getZ() + 3.5);
+            var sent = TestPlayers.blockEntityUpdates(near, pos);
+            java.util.function.Supplier<List<Integer>> plumes = () -> sent.stream().filter(tag -> tag.contains("plume")).map(tag -> tag.getInt("plume")).toList();
+            List<List<Integer>> seen = new java.util.ArrayList<>();
+            helper.startSequence().thenIdle(5).thenExecute(() -> {
+                thruster.energy().receiveEnergy(Integer.MAX_VALUE, false);
+                sent.clear();
+                level.setBlock(pos.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            }).thenIdle(6).thenExecute(() -> {
+                seen.add(plumes.get());
+                thruster.energy().receiveEnergy(Integer.MAX_VALUE, false);
+                level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+                sent.clear();
+            }).thenIdle(12).thenExecute(() -> {
+                seen.add(plumes.get());
+                TestPlayers.remove(near);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(seen.get(0).contains(5) && !seen.get(0).contains(0), "a thruster at full throttle should be shown at step 5 within 6 ticks: " + seen);
+                helper.assertTrue(!seen.get(1).isEmpty() && seen.get(1).getLast() == 0, "one that stopped should be shown out within 12 ticks: " + seen);
+            }).thenSucceed();
+        });
+    }
+
+    /** The Chemical Thruster tells clients of its plume on Create's own update, not the electric ones' path. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aBurningChemicalThrustersPlumeIsSentToWhoSeesIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_830_000, 80, 0);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
+            level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, ModBlocks.CHEMICAL_THRUSTER.get().defaultBlockState(), 3);
+            var thruster = (ChemicalThrusterBlockEntity) level.getBlockEntity(pos);
+            thruster.tick();
+            var near = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 3.5, pos.getY(), pos.getZ() + 3.5);
+            var sent = TestPlayers.blockEntityUpdates(near, pos);
+            var steps = helper.startSequence().thenIdle(5).thenExecute(() -> {
+                fuel(thruster, 1000);
+                openThrottle(thruster);
+                sent.clear();
+            });
+            for (int i = 0; i < 8; i++) {
+                steps = steps.thenExecuteAfter(1, () -> tick(thruster, FULL_SPIN_RPM, 1));
+            }
+            steps.thenIdle(1).thenExecute(() -> {
+                List<Integer> plumes = sent.stream().filter(tag -> tag.contains("plume")).map(tag -> tag.getInt("plume")).toList();
+                TestPlayers.remove(near);
+                level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                helper.assertTrue(plumes.contains(5), "a Chemical Thruster at full throttle on a full shaft should be shown at step 5 within 9 ticks: " + plumes);
+            }).thenSucceed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void onlyFuelsGoInTheTank(GameTestHelper helper) {
         withThruster(helper, new BlockPos(561_000, 80, 0), thruster -> {

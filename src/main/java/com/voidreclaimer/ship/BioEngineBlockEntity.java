@@ -39,4 +39,9 @@ public class BioEngineBlockEntity extends ChemicalThrusterBlockEntity {
     public boolean works() {
         return Config.isEnabled("bioEngine") && level != null && RuinedEarth.is(level);
     }
+
+    @Override
+    public EnginePlume plume() {
+        return EnginePlume.BIO;
+    }
 }
