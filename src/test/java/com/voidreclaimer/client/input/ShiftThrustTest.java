@@ -46,6 +46,18 @@ class ShiftThrustTest {
     }
 
     @Test
+    void theShiftThatGetsABodyUpFromASeatDoesNotThrustUntilLetGo() {
+        ShiftThrust state = ShiftThrust.seated(true);
+        for (int tick = 0; tick < 2 * ShiftThrust.CHORD_TICKS; tick++) {
+            state = state.next(true, false, false);
+            assertFalse(state.down() || state.sneak(), "out of the seat, Shift still held, tick " + tick + ": " + state);
+        }
+        state = state.next(false, false, false);
+        assertTrue(state.next(true, false, false).down(), "pressed again, it thrusts down");
+        assertTrue(ShiftThrust.seated(false).next(true, false, false).down(), "pressed first out of the seat, it thrusts down");
+    }
+
+    @Test
     void aDescentThatPassesABlockStaysADescent() {
         ShiftThrust state = ShiftThrust.IDLE.next(true, false, false).next(true, false, true);
         assertTrue(state.down() && !state.sneak(), "a descent past a block: " + state);
