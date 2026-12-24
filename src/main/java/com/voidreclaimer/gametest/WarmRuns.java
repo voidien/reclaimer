@@ -107,6 +107,7 @@ public final class WarmRuns {
             "com.voidreclaimer.link.Outboxes",
             "com.voidreclaimer.link.SeatsAway",
             "com.voidreclaimer.link.ShellReach",
+            "com.voidreclaimer.link.ShipWrites",
             "com.voidreclaimer.link.ShellRecovery",
             "com.voidreclaimer.network.AskBlockNamePayload",
             "com.voidreclaimer.network.AskControlRowsPayload",

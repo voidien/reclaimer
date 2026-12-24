@@ -1,7 +1,12 @@
 package com.voidreclaimer.link;
 
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.asteroid.RockJoints;
+import com.voidreclaimer.asteroid.AsteroidTugBlockEntity;
+import com.voidreclaimer.asteroid.DriftingRocks;
+import com.voidreclaimer.asteroid.Fracture;
+import com.voidreclaimer.discovery.comet.CometDiscovery;
+import com.voidreclaimer.discovery.shower.RockShowerDiscovery;
+import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
 import dev.ryanhcode.sable.platform.SableEventPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -14,12 +19,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3d;
 
@@ -28,7 +37,8 @@ import org.joml.Vector3d;
  * to five minutes later, while a chunk whose blocks went into the ship (or came out of it) is written at once or within ten seconds: a crash
  * between them lost the whole ship, or left it there twice. Whichever side has the blocks now goes first, so a crash between the writes
  * leaves them twice rather than nowhere: chunks a ship was set down in, then the ships, then the chunks one was made from. The players' files go
- * last, for what they moved between their packs and the ships.
+ * last, for what they moved between their packs and the ships. The entities of a chunk or a plot go with its blocks: glue, frames, chest carts
+ * and running contraptions, which are blocks of the ship that are an entity for now.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipWrites {
@@ -38,7 +48,9 @@ public final class ShipWrites {
      */
     public static final int GAP = 100;
     /** How far round a ship the blocks it was made from or set down as may lie, in blocks: at least, and at most. */
-    private static final int NEAR = 16, MOST = 256;
+    private static final int NEAR = 16, MOST = 512;
+    /** Ticks a write waits at most for the game to have read the saved entities of a chunk ({@link WorldWrites#entitiesReady}). */
+    private static final int ENTITY_WAIT = 20;
 
     /** What a level has to write: ships Sable may never have written, the chunks where one was set down and those one was made from. */
     private static final class Due {
@@ -47,11 +59,13 @@ public final class ShipWrites {
         final Set<ServerSubLevel> placed = new HashSet<>();
         final Set<ChunkPos> chunks = new HashSet<>();
         final Set<ChunkPos> left = new HashSet<>();
+        /** The plot chunks of ships that are gone: what stood there is written as gone last. */
+        final Set<ChunkPos> plots = new HashSet<>();
         boolean gone;
 
         boolean waits() {
             // One that was loaded from the disk is there already; a rock's piece is not worth a write.
-            made.removeIf(ship -> ship.getLastSerializationPointer() != null || !ship.isRemoved() && RockJoints.isRock(ship));
+            made.removeIf(ship -> ship.getLastSerializationPointer() != null || !ship.isRemoved() && isRock(ship));
             for (ServerSubLevel ship : made) {
                 if (placed.add(ship)) {
                     var at = ship.logicalPose().position();
@@ -68,6 +82,7 @@ public final class ShipWrites {
             placed.clear();
             chunks.clear();
             left.clear();
+            plots.clear();
             gone = false;
         }
     }
@@ -76,7 +91,20 @@ public final class ShipWrites {
     /** The server tick of the last write. */
     private static final Map<MinecraftServer, Integer> WRITTEN = new WeakHashMap<>();
 
+    /** The server tick a write first waited for entities to be read, while it does. */
+    private static final Map<MinecraftServer, Integer> WAITING = new WeakHashMap<>();
+
     private ShipWrites() {}
+
+    private static boolean isRock(ServerSubLevel ship) {
+        return isRock(ship.getName());
+    }
+
+    /** Whether a ship of this name is rock, which comes and goes all the time wherever a player flies. A wreck is no rock: it holds loot. */
+    static boolean isRock(@Nullable String name) {
+        return AsteroidTugBlockEntity.ROCK_NAME.equals(name) || Fracture.PIECE_NAME.equals(name) || DriftingRocks.NAME.equals(name)
+                || RockShowerDiscovery.NAME.equals(name) || CometDiscovery.NAME.equals(name);
+    }
 
     /** Called when the mod is constructed. */
     public static void init() {
@@ -108,14 +136,19 @@ public final class ShipWrites {
     private static void went(ServerLevel level, ServerSubLevel ship) {
         Due due = due(level);
         due.made.remove(ship);
-        if (RockJoints.isRock(ship)) {
+        if (isRock(ship)) {
             return;
         }
         due.gone = true;
+        due.plots.addAll(WorldWrites.plotChunks(ship));
     }
 
     /** A ship is about to be set down as blocks, its {@code anchor} onto {@code target}: read now, since with its blocks gone its bounds are nothing. */
     public static void setDown(ServerLevel level, SubLevel ship, BlockPos target) {
+        if (Ships.inPlots(level, target)) {
+            // Onto another ship (a dock): the ships are written with it, and a plot's chunk is not one of the world's file.
+            return;
+        }
         var box = ship.boundingBox();
         double across = new Vector3d(box.maxX() - box.minX(), box.maxY() - box.minY(), box.maxZ() - box.minZ()).length();
         around(target.getX(), target.getZ(), across, due(level).chunks);
@@ -148,21 +181,57 @@ public final class ShipWrites {
         if (levels.isEmpty() || held || last != null && server.getTickCount() - last < GAP) {
             return;
         }
-        WRITTEN.put(server, server.getTickCount());
-        if (write(levels)) {
-            levels.forEach(level -> DUE.get(level).written());
+        boolean ready = true;
+        for (ServerLevel level : levels) {
+            Due due = DUE.get(level);
+            for (Set<ChunkPos> chunks : List.of(WorldWrites.plotChunks(level), due.chunks, due.left)) {
+                ready &= WorldWrites.entitiesReady(level, chunks);
+            }
         }
-        Links.saveNow(server);
+        if (!ready && server.getTickCount() - WAITING.computeIfAbsent(server, MinecraftServer::getTickCount) < ENTITY_WAIT) {
+            return;
+        }
+        WAITING.remove(server);
+        WRITTEN.put(server, server.getTickCount());
+        // Without the ships on the disk no player's file: what was put aboard would be in neither.
+        if (write(levels) && besidePlayers(server)) {
+            levels.forEach(level -> DUE.get(level).written());
+            Links.saveNow(server);
+        }
+    }
+
+    /** Writes the changed chunks with containers in the players' reach: their files would be ahead of what they put in a chest just now. */
+    private static boolean besidePlayers(MinecraftServer server) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            ServerLevel level = player.serverLevel();
+            List<ChunkPos> chunks = ChunkPos.rangeClosed(player.chunkPosition(), 1).filter(pos -> {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
+                return chunk != null && chunk.isUnsaved() && !chunk.getBlockEntities().isEmpty();
+            }).toList();
+            if (!Ships.inPlots(level, player.blockPosition()) && !WorldWrites.unsaved(level, chunks)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        // A ship waiting here holds its level, so a weak key alone would keep a closed world in memory.
+        DUE.keySet().removeIf(level -> level.getServer() == event.getServer());
+        WRITTEN.remove(event.getServer());
+        WAITING.remove(event.getServer());
     }
 
     /** Writes each side only once the one that has the blocks now is on the disk; false when one was not, and all of it is due again. */
     private static boolean write(List<ServerLevel> levels) {
         // Through a portal: where the ship came to, before where it went from.
-        levels.sort(Comparator.comparing(level -> DUE.get(level).made.isEmpty()));
+        levels.sort(Comparator.comparing(level -> DUE.get(level).gone));
         for (ServerLevel level : levels) {
             if (!WorldWrites.unsaved(level, DUE.get(level).chunks)) {
                 return false;
             }
+            WorldWrites.entities(level, DUE.get(level).chunks);
         }
         for (ServerLevel level : levels) {
             if (!WorldWrites.vessels(level)) {
@@ -173,6 +242,8 @@ public final class ShipWrites {
             if (!WorldWrites.unsaved(level, DUE.get(level).left)) {
                 return false;
             }
+            WorldWrites.entities(level, DUE.get(level).left);
+            WorldWrites.entities(level, DUE.get(level).plots);
         }
         return true;
     }

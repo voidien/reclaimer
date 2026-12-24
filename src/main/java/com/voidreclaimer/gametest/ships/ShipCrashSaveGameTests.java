@@ -2,6 +2,9 @@ package com.voidreclaimer.gametest.ships;
 
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
+import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -12,15 +15,19 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.simulated_team.simulated.util.SimAssemblyHelper;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -32,6 +39,7 @@ public final class ShipCrashSaveGameTests {
     /** As {@link #MADE}, but its chunk is left as the game had it: on the disk with the blocks still in it. */
     private static final BlockPos MADE_TOO = new BlockPos(1_841_000, 200, 4_000);
     private static final BlockPos APART = new BlockPos(1_841_480, 200, 3_000);
+    private static final BlockPos TURNING = new BlockPos(1_841_960, 200, 4_000);
     private static final BlockPos KEPT = new BlockPos(1_841_960, 200, 3_000);
     /** Far enough from {@link #KEPT} that building here does not load the ship there. */
     private static final BlockPos LATER = new BlockPos(1_843_960, 200, 3_000);
@@ -45,6 +53,27 @@ public final class ShipCrashSaveGameTests {
         }
         level.setBlock(pos.above(), Blocks.CHEST.defaultBlockState(), 3);
         ((Container) level.getBlockEntity(pos.above())).setItem(0, new ItemStack(Items.DIAMOND, 8));
+        hang(level, pos, pos);
+    }
+
+    /** Hangs an item frame on the north side of {@code block}, for {@link #frames} of the place {@code site}. */
+    static void hang(ServerLevel level, BlockPos block, BlockPos site) {
+        ItemFrame frame = new ItemFrame(level, block.north(), Direction.NORTH);
+        frame.addTag(tag(site));
+        level.addFreshEntity(frame);
+    }
+
+    private static String tag(BlockPos site) {
+        return "crash_frame_" + site.getX() + "_" + site.getZ();
+    }
+
+    /** How many of the item frames hung for {@code site} are in {@code level}, on ships or not. */
+    static int frames(ServerLevel level, BlockPos site) {
+        int found = 0;
+        for (Entity entity : level.getAllEntities()) {
+            found += entity.getTags().contains(tag(site)) && !entity.isRemoved() ? 1 : 0;
+        }
+        return found;
     }
 
     private static int diamonds(ServerLevel level, BlockPos pos) {
@@ -86,6 +115,7 @@ public final class ShipCrashSaveGameTests {
                         for (BlockPos pos : new BlockPos[] {MADE, MADE_TOO}) {
                             int[] found = found(level, pos);
                             helper.assertTrue(found[0] == 8 && found[1] == 0, "not put together: " + found[0] + " aboard, " + found[1] + " in the world");
+                            helper.assertTrue(frames(level, pos) == 1, "the item frame did not come aboard");
                         }
                     })
                     // The game writes a changed chunk ten seconds of the clock after its last write, which a test's fast ticks never reach.
@@ -123,6 +153,7 @@ public final class ShipCrashSaveGameTests {
                     .thenExecute(() -> {
                         int[] found = found(level, APART);
                         helper.assertTrue(found[0] == 0 && found[1] == 8, "not taken apart: " + found[0] + " aboard, " + found[1] + " in the world");
+                        helper.assertTrue(frames(level, APART) == 1, "the item frame is not in the world");
                     })
                     .thenExecute(RestartTests::crash);
         });
@@ -159,6 +190,65 @@ public final class ShipCrashSaveGameTests {
         });
     }
 
+    /** A propeller or a crane that runs is no block of its ship but an entity: another ship's write must not leave it out. */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void whatTurnsOnAShipOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, TURNING, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            level.setBlock(TURNING, Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(TURNING.above(), AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
+            level.setBlock(TURNING.above(2), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
+            assemble(level, TURNING);
+            helper.startSequence()
+                    .thenIdle(ShipWrites.GAP + 5)
+                    .thenExecute(() -> {
+                        level.getServer().saveEverything(true, true, true);
+                        for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+                            for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
+                                if (level.getBlockEntity(pos) instanceof MechanicalBearingBlockEntity bearing) {
+                                    bearing.assemble();
+                                }
+                            }
+                        }
+                        helper.assertTrue(gold(level)[1] == 1 && gold(level)[0] == 0, "the bearing does not turn its block");
+                        bar(level, TURNING.east(24));
+                        assemble(level, TURNING.east(24));
+                    })
+                    .thenIdle(30)
+                    .thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void whatTurnsOnAShipOutlivesACrashAfterRestart(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        after(helper, TURNING.east(24), () -> {
+            level.setChunkForced(TURNING.getX() >> 4, TURNING.getZ() >> 4, true);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(TURNING), "the place is not up yet"))
+                    .thenIdle(60)
+                    .thenExecute(() -> {
+                        int[] gold = gold(level);
+                        helper.assertTrue(gold[0] + gold[1] == 1, "the block on the bearing: " + gold[0] + " on ships, " + gold[1] + " turning");
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** The gold blocks on ships, and those in running contraptions. */
+    private static int[] gold(ServerLevel level) {
+        int still = 0, turning = 0;
+        for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            still += ship.isRemoved() ? 0 : (int) StationAssembly.blocksOf(level, ship).stream().filter(pos -> level.getBlockState(pos).is(Blocks.GOLD_BLOCK)).count();
+        }
+        for (Entity entity : level.getAllEntities()) {
+            if (entity instanceof AbstractContraptionEntity running && !running.isRemoved()) {
+                turning += (int) running.getContraption().getBlocks().values().stream().filter(block -> block.state().is(Blocks.GOLD_BLOCK)).count();
+            }
+        }
+        return new int[] {still, turning};
+    }
+
     private static void after(GameTestHelper helper, BlockPos pos, Runnable then) {
         ServerLevel level = TestPlayers.deepSpace(helper);
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
@@ -168,6 +258,7 @@ public final class ShipCrashSaveGameTests {
                 .thenExecute(() -> {
                     int[] found = found(level, pos);
                     helper.assertTrue(found[0] + found[1] == 8, "of 8 diamonds, " + found[0] + " are aboard a ship and " + found[1] + " in the world");
+                    helper.assertTrue(frames(level, pos) == 1, "item frames: " + frames(level, pos));
                     then.run();
                 });
     }

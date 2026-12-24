@@ -803,6 +803,10 @@ public final class PortalRiderGameTests {
             helper.startSequence()
                     // Past the write her building made (ShipWrites), so the crossing's own comes at once.
                     .thenIdle(ShipWrites.GAP + 5)
+                    .thenExecute(() -> ShipCrashSaveGameTests.hang(rig.space(), blockWith(rig.space(), StationGameTests.shipNamed(rig.space(),
+                            "vr_test_" + (SHIP_X + 4)), Items.DIAMOND), rig.origin()))
+                    // The game reads what was saved in the plot's chunk before it writes what stands there.
+                    .thenIdle(5)
                     .thenExecute(() -> rig.server().saveEverything(true, true, true))
                     .thenExecute(rig::push)
                     .thenWaitUntil(() -> helper.assertTrue(rig.arrived(rig.earth()) != null, "it has not crossed"))
@@ -830,6 +834,9 @@ public final class PortalRiderGameTests {
                     helper.assertTrue(there != null && back == null, "on Earth: " + there + ", in deep space: " + back);
                     helper.assertTrue(count(earth, blockWith(earth, there, Items.DIAMOND), Items.DIAMOND) == 8
                             && count(earth, blockWith(earth, there, Items.IRON_INGOT), Items.IRON_INGOT) == 8, "it came back without what it held");
+                    helper.assertTrue(ShipCrashSaveGameTests.frames(earth, origin) == 1 && ShipCrashSaveGameTests.frames(space, origin) == 0,
+                            "item frames on Earth: " + ShipCrashSaveGameTests.frames(earth, origin) + ", in deep space: "
+                                    + ShipCrashSaveGameTests.frames(space, origin));
                     helper.succeed();
                 });
     }
