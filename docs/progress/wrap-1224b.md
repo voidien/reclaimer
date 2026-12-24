@@ -1,5 +1,5 @@
 ## 2026-12-24: ship identity, landings beside the gate, and the server pack (`wrap-1224b`)
 - The owner's 20 answers on the Running Decisions page (all as recommended) moved to `docs/history/running-decisions-answered.md`; 35 new rows and 3 ideas went on the page.
-- Full CI on a529653ba (seed 2770953531), 86e8e2223 (seed 2263409186) and 91cf06255 (seed 2446263845) green, recorded. The run between them, on be268353f, was red for a test that depended on the tick it began in (`plume-test-phase`) and a job past its 30 minutes (`ci-aero-split`).
+- Full CI on a529653ba (seed 2770953531), 86e8e2223 (seed 2263409186), 91cf06255 (seed 2446263845) and 006417084 (seed 6559496) green, recorded. The run between them, on be268353f, was red for a test that depended on the tick it began in (`plume-test-phase`) and a job past its 30 minutes (`ci-aero-split`).
 - `docs/PLAYTEST.md`, section 9h: what to try of the ship names, plates, logs and landings.
 - The known issue `ci-due-land-slow` is closed: `ci-due-one-read` had fixed it the day before.
