@@ -179,14 +179,19 @@ public final class ShipCrashSaveGameTests {
     }
 
     /** A ship on the disk keeps its plot through a crash: one made after it, while the first is not loaded, does not get the same. */
-    @GameTest(template = "empty", timeoutTicks = 900)
+    @GameTest(template = "empty", timeoutTicks = 2400)
     public static void aShipsPlotOutlivesACrashBeforeRestart(GameTestHelper helper) {
         TestAreas.inLoadedArea(helper, KEPT, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             bar(level, KEPT);
             assemble(level, KEPT);
-            // The level's own data is not saved here: it would write the taken plots, and that the chunk is forced, which loads the ship too soon.
-            helper.startSequence().thenIdle(ShipWrites.GAP + 5).thenExecute(RestartTests::crash);
+            // Let go and written once more: a level's data says which chunks are forced, and that would load the ship too soon after the crash.
+            helper.startSequence()
+                    .thenIdle(ShipWrites.GAP + 5)
+                    .thenExecute(() -> level.setChunkForced(KEPT.getX() >> 4, KEPT.getZ() >> 4, false))
+                    .thenWaitUntil(() -> helper.assertTrue(SubLevelContainer.getContainer(level).getAllSubLevels().isEmpty(), "the ship is still loaded"))
+                    .thenIdle(ShipWrites.ROLL + 5)
+                    .thenExecute(RestartTests::crash);
         });
     }
 
