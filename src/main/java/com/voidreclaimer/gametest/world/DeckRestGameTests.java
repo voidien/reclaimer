@@ -26,6 +26,8 @@ public final class DeckRestGameTests {
 
     private static final int TURNS = 24;
     private static final int HALF = 10;
+    /** How fast the deck turns at each correction, in radians a second (11 degrees). A spin several times that throws a passenger off, by design. */
+    private static final double TURN = 0.2;
 
     /**
      * Survival finding 27 (2026-12-24): a deck under way turned a little one way and back about once a second, as a pilot steers. A body
@@ -55,7 +57,7 @@ public final class DeckRestGameTests {
                     int turn = tick[0]++;
                     if (turn >= 30 && turn < 30 + TURNS * HALF * 2 && turn % HALF == 0) {
                         // Off, on one way, off, on the other way: the spin added each time takes it there from the last.
-                        HeldDecks.setMoving(deck, (turn / HALF) % 4 < 2 ? 0.8 : -0.8, Vec3.ZERO);
+                        HeldDecks.setMoving(deck, (turn / HALF) % 4 < 2 ? TURN : -TURN, Vec3.ZERO);
                     }
                     ShipFrame.tick(player);
                     ThrusterFlight.travel(player);
