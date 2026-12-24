@@ -46,9 +46,18 @@ class NineCellsTest {
         assertTrue(thin(0, 20).isEmpty(), "nothing to draw");
     }
 
+    /** The checkout: Gradle's full test task runs elsewhere. */
+    private static Path root() {
+        Path path = Path.of("").toAbsolutePath();
+        while (!Files.exists(path.resolve("CLAUDE.md"))) {
+            path = path.getParent();
+        }
+        return path;
+    }
+
     @Test
     void theKitsPanelIsDrawnThisWay() throws Exception {
-        String kit = Files.readString(Path.of("src/main/java/com/voidreclaimer/client/screen/Kit.java"));
+        String kit = Files.readString(root().resolve("src/main/java/com/voidreclaimer/client/screen/Kit.java"));
         assertTrue(kit.contains(" frame(graphics, THIN_PANEL,"), "Kit.panel draws its frame in one go");
         assertFalse(kit.contains(" sprite(graphics, THIN_PANEL,"), "not by vanilla's tiles");
     }
