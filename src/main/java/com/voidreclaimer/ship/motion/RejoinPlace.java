@@ -113,6 +113,10 @@ public final class RejoinPlace {
                 continue;
             }
             it.remove();
+            if (waiting.atRest() && dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player) == ship) {
+                // Back on the deck by itself (Earth pulls it down): Sable carries it already, and the hull's speed on top would throw it off.
+                continue;
+            }
             put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion());
         }
     }
