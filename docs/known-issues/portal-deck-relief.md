@@ -1,0 +1,4 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+checked: 2026-12-24
+
+A passenger who stands on the deck can end on the ground under the ship as it comes out on Earth. Seen once with two real clients, on the first crossing after the server started (2026-12-24, pack of 4568fdedc); the ship itself was there and drawn. Very likely cause, read from both traces: each tick the server moves its copy of a player by its own falling speed and then puts it back where the client has it, and `BodyHarm.relieve`, which looks once a second for a body stuck in blocks, looked in between. The passenger hovered about a block over the deck, the server's copy was up to 1.8 blocks lower, in the hull, and was moved off it twice, 40 ticks apart. The branch `relief-before-fall` looks before the tick instead; its GameTest has not run yet, and it needs a run with two real clients. Traces and pictures: `reclaimer-audit/solo-1224/people/miss-run6`.

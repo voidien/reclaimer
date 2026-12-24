@@ -1,5 +1,0 @@
-## 2026-12-24: a passenger standing on the deck is not slid off it on Earth (`portal-stand-earth`)
-- **A fault of `portal-standing-crew` from an hour earlier:** a passenger who stood on the deck was given the ship's speed on the far side everywhere. On Earth the pull sets them down on the deck again and the deck carries them, so they had that speed twice. Now only one who hovered is given it there; where nothing pulls (deep space away from a Gravity Generator) one who stood still is (`ShipPortalTravel.cross`).
-- Found in the two-player run with two real clients on the pack of b283fbe4d, where the passenger ended 8 to 13 blocks off the ship in both rounds. Only part of that was this: the clients had also lost the ship itself, which `late-ship-stops` mends.
-- Tests: `ShipPortalGameTests.aPassengerStandingOnTheDeckIsLeftToTheDeckOnEarth`, and `aPassengerStandingOnTheDeckKeepsTheShipsSpeedInSpace` as before.
-Client look: two real clients on a96372488, 2 crossings to Earth: no slide any more (2 blocks, not 8 to 13), but the deck was not solid for them until `late-ship-stops`, whose note has the run that shows both.

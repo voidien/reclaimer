@@ -8,6 +8,12 @@ One mistake costs everyone time: Create Aeronautics' propellers and balloons nee
 
 A station is built the same way around a Station Core: sneak-use the core and everything connected becomes one floating station. Docking Clamps on a station hold a vessel that touches them level and square, and your Helper Drones keep their links to its chests while it is docked and after it leaves. A Jump Drive takes a vessel back to a place it has been.
 
+Every vessel gets a number, a name of its own and a logbook of how far it has flown, its jumps and its crashes. Sneak and use the Helm to read it, rename the vessel or switch off its transponder, which shows its name to others. Registry Plates laid on the hull show the name and number large enough to read from far away.
+
+A vessel can have a crew. Crew Stations beside the Helm seat more people, who read what the pilot reads and ride docks, portals and jumps as the pilot does. One person flies at a time: Take or Hand Over Controls (Enter) takes the controls when nobody flies, asks for them when someone does, and hands them over when you are the one flying.
+
+To carry a small ship inside a big one, lay Hangar Cradles side by side in a full rectangle, up to 16 by 16: together they are one pad, on a ship or a station. Stop a vessel that fits over it, slow, level and square, and the pad draws it down and holds it, also while the big ship flies. Hold a flight key to leave. A comparator on the pad can open the hangar doors; a redstone signal switches the pad off.
+
 Reaching Starship gives you a plan for a small first vessel: a Create schematic named First Ship. It is only the plan, so you still make every block; place it like any schematic, and let the Blueprint Printer or a Nanite Swarm print it.
 
 A jump takes the whole vessel and every hull joined to it, by a rope, a spring, a swivel bearing, a docking connector or a sticker, with whoever and whatever is aboard. Its price goes by the way and by the mass of every hull that goes, so a small tug pays in full for the heavy barge docked to it. A vessel tied to a fixed block won't jump at the first try; choose the place again within 10 seconds and the jump breaks the joint, whose item drops. If a station would come along, the jump asks twice before it takes it: choose the place three times. A computer must say so itself, with `station` or `force` in the options of `jump`.

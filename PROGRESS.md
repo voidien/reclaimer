@@ -315,6 +315,9 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1222z-da-fault-groups) `tools/fault.py --group` runs up to eight GameTest faults in one server run. Without the flag a fault runs as before; either way each named test that passed with the fault in is listed (`n1222z-idea-fault-each-test`, in part: it does not yet tell a test's own message from an error).
 - Client look: seen, 2026-12-23 (play run 4). A Drone in survival held Shift and filled a cut: it stayed at the same place to the last decimal, with the blue fill outline showing. Shift with the aim off the hull still flew it down.
 - Client look: seen, 2026-12-23 (play run 4). At the scene ship's Helm, S showed "No thruster pushes this vessel back" in yellow over the hotbar.
+- (n1224e-da-crew-give) The name `giveControls(name)` on the Helm, and that it works while someone else flies.
+- (n1224e-q-agent-board) Whether to try the agent board for new decision rows for a week. Default: nothing changes, the Running Decisions page stays.
+- (n1224f-q-server-pack) Whether to put the pack of 4568fdedc in the server folder with the passenger fault `portal-deck-relief` known. Default: not updated, `~/void-reclaimer-server` keeps the pack of 44d13c6f0.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -11510,6 +11513,253 @@ Each line replaces the "Not seen in a client:" line of the entry it names. The f
 - Nothing saved or sent changes.
 - Tests: `EarthWeightGameTests.aPilotNearAPortalIsToldTheVesselCantLiftOnEarth`, `theFirstShipIsTooHeavyForEarth`, `ThrusterGameTests.aThrusterThatIsAskedAboutElsewhereCountsAFullShaft`.
 - Client look (2026-12-24): at the First Ship's Helm 13 blocks from a lit portal the line stood in yellow over the hotbar, on two lines, nothing over it; 53 blocks off it was gone.
+
+## 2026-12-24: a Repair Bay knows the load of a piston that was out as it started (`bay-piston-cells`)
+- **Fixed:** a damaged ship held at a Repair Bay in the very moment a piston aboard pulled its load in had that load marked as missing, a block off from where it was, and a repair built a second one. A piston taken up partly out names its blocks as if it were in; the bay now reads them as the Docking Clamp does (`MovingParts.takenFrom`).
+- Still open in `bay-copy-contraption-cells`: a piston or gantry that stands elsewhere than at the last clean hold.
+- Tests: `BayCopyGameTests.whatAPistonTakenUpOutMovesIsNeitherLostNorForgotten`.
+- Not seen in a client: nothing new to look at.
+
+## 2026-12-24: CI runs the Aeronautics restart tests in two jobs (`ci-aero-split`)
+- The Aeronautics job of the run on be268353f (51652832637) reached its 30 minutes on a slow runner, where each restart test took a minute, and its last three tests never ran. The later half of them runs in a job of its own now, `aeronautics-restarts`; both should take under 20 minutes there.
+- `tools/ci-lanes.sh` and `RestartListedTest` find the same tests as before, as they read the steps wherever they stand.
+- Not seen in a client: CI alone.
+
+## 2026-12-24: a ship whose clamp is broken keeps its name and log (`clamp-break-keeps-log`)
+- A Docking Clamp on another vessel, broken while it holds a ship, lets the ship go one tick later. A Helm or Registry Plate that took its once-a-second look in that tick took the host's number, and the ship left with a new number and an empty log: about one break in twenty. Such a block now waits until its ship is its own again.
+- Closes the known issue `vessel-clamp-broken-while-docked`.
+- Tests: `RegistryPlateGameTests.aVesselWhoseClampIsBrokenKeepsItsNumber`.
+- Seen to fail (`tools/fault.py`): 3 faults, the Helm's wait, the plate's, and the end of the wait.
+- Not seen in a client: nothing new to see; the ship's name and number stay as they were.
+
+## 2026-12-24: the black hole login tests allow a save of the crew (`crew-line-saved-test`)
+- **Fixed, a test that could fail by chance:** `aVesselAnAddonSparesTakesNoOneAtLogin` failed in a full check. The player's line in the away ledger had ended at the login, and one tick later another ship's write saved every player and wrote them down aboard again, for a crash, as it should (`CrewAway.remember`). The test took that new line for the old one.
+- It now asks for the line's end at the login itself, and three ticks later only for a line from before the login. `aBodyBackAboardAtLoginEndsItsLine` waits aboard a vessel in the same way and has the same check.
+- Tests: the two named above; seen to fail with `tools/fault.py` (2 faults).
+- Known issues: none. Nothing a player sees has changed.
+
+## Phase: multi-seat bridges (2026-12-24, `crew-stations`)
+- A new block, the Crew Station: a chair with a small console, any number on a vessel. Using it seats you, and you ride a dock, a portal, a jump and a turning hull as the pilot does. You read what the pilot reads and look round freely.
+- One person flies at a time. Take or Hand Over Controls (Enter) takes the controls when nobody flies, and asks when someone does. Only the one flying can hand them over, give them back to the Helm's sitter or let go of them.
+- When the one flying gets up, dies or logs out, the Helm's sitter flies; with none, the vessel does what it does when a pilot leaves. Who flies is not saved.
+- The server drops the keys, the mouse and the vessel's switches of a sitter who does not fly. `HelmPilotEvent`, `getPilot()` and the goggles say who flies.
+- A station on a vessel with no Helm is a seat. A vessel with a Helm and no station is as before: nothing new is sent and the key does nothing.
+- For computers: the station's `getSitter()`, `isFlying()` and `hasHelm()`, the Helm's `getCrew()`, and the Helm's `giveControls(name)`, which gives the controls to anyone seated in the vessel's chairs, whoever flies, by the path of a hand-over. True, or false and `"not_seated"`, `"already_flies"` or `"no_vessel"`.
+- For checks: `debug sit station [player]` and `debug controls [player]`, to be the second person with a `debug standin`. Network version 26.
+- Tests: `ControlsTest` (the rule of who flies, with a seeded run of presses) and `SneakToLeaveTest`; eleven GameTests in `CrewStationGameTests` (seat, ask, hand over, a computer's `giveControls`, a press that only asks, leaving, death and logout, a broken Helm, no Helm, no station, a dock and its release, the portal) and the station's peripheral in `CCPeripheralGameTests`. The full checks passed before `giveControls`: 3,024 main and 457 aero GameTests.
+- Faults: 40 of 40 caught (9 unit, 29 aero, 2 main), four of them for `giveControls`. Two were missed at first: the dock test's Crew Station now stands nearer the base's Helm than its own, and a check of a removed seat that could never matter is gone.
+- Client look: a small bridge with a Helm and two stations, from the front and the back, and the HUD from the station with nobody flying, with another flying, asking, being handed the controls and flying; the ask line at the Helm. The console's screen was bright cyan behind the hotbar and is dark glass now. Not looked at: the radar and Mk II contacts from a station, and a second real client.
+- Left: a look with two real clients; until then a stand-in was the second person.
+
+## The owner's answers (2026-12-24)
+- Land it as it is; the look and the times of an ask stay as built.
+- The name "Crew Station" and its price are kept.
+- The key: Enter for all of it.
+- Only the one flying works the switches, with the note "Future Conpilot who may have access to other sub systems": a co-pilot with some of the subsystems is a later wish, in `docs/design/plans.md`, "Round two".
+- (n1224c-q-crew-cc) "A computer may also hand over the controls": built, `giveControls(name)`.
+
+## 2026-12-24: `debug shipwrites` shows when ships were last saved (`debug-shipwrites`)
+- A read-only command (the owner's `n1223f-idea-ship-writes-readout`): the last ten ship writes with their time, length and reason, and what waits for the next.
+- Test: `ShipWritesReadoutGameTests`.
+- Not seen in a client: chat lines only, checked by the test.
+
+## 2026-12-24: what moves aboard a docked ship leaves with it (`dock-chain-stops`)
+- **Fixed:** a docked ship's piston that ran to its end and stopped, as a cargo door opened at a station does, left the blocks it had moved with the station when the ship was let go; so did a door opened for over a second and closed again, and a gantry on its way. A Docking Clamp knows a docked ship's blocks by their cells, and nothing told it when they moved. Now every contraption that sets its blocks down says where each went, and the clamp follows (`MovingParts.hasSetDown`, `DockingClampBlockEntity.setDown`).
+- **Fixed by the same:** a shuttle docked to a freighter's own clamp, its piston out as the freighter docked to a station or was let go, left that load with the freighter or the station. Closes `dock-chain-piston-load`.
+- The release no longer compares the whole station before and after: it could take blocks of the station's that the ship's own piston had pushed.
+- Found by the review of a first, narrower fix.
+- A piston names its own cell among the blocks it moves, and yet stays there: the clamp keeps it, and its head or pole as it comes out, so the whole piston leaves with its ship.
+- Tests: `DockChainGameTests`, five new (the piston out at a dock and at a release, a door opened, one opened and closed, a gantry).
+- Not seen in a client: nothing new to look at; the blocks are counted in the tests.
+
+## 2026-12-24: a firing thruster shows its plume (`engine-plumes`)
+- A Chemical, Ion or RCS Thruster and a Bio Engine showed nothing when they fired. Each now has a plume in its own colour, as long as it burns hard, and a nozzle that glows and cools.
+- The server tells clients in 5 steps, in the block's own update: a stronger burn at once, a weaker one after 6 ticks, so a hold's pulses send nothing new. Nothing is saved, and the protocol is unchanged.
+- Drawing one costs about 7 microseconds a frame (`/vrclient framecost 120`, the headless client).
+- Tests: `EngineLookTest`, `ThrusterGameTests.aFiringThrustersPlumeIsSentToWhoSeesIt` and `aBurningChemicalThrustersPlumeIsSentToWhoSeesIt`.
+- Client look (2026-12-24): all four kinds firing on a stand, and the ship scene flown forward, sideways and up: the thruster that fires is the one that pushes. The Bio Engine's green was made deeper, as it turned yellow against Earth's sky.
+
+## 2026-12-24: hangar bays: a pad that parks a small ship inside a big one (`hangar-bays`)
+- **The Hangar Cradle**, a low floor block for a ship or a station. Cradles laid side by side in a full rectangle are one pad, up to 16 by 16. A ship that stops over it, slow, level and square, and that fits, is turned true, drawn down and held; on a carrier that flies and turns too. It works on floors, walls and ceilings.
+- A ship that does not fit, is askew, too fast, blocked, a station, or held by something else is turned away and its pilot told why.
+- **Letting go:** the parked pilot holds a flight key, someone uses the pad with empty hands, a computer says so, or a cradle breaks. The ship leaves at the carrier's speed with a small push, and is not taken again until it has left.
+- **Doors:** a comparator reads 0 for nothing, 7 for a ship coming or going, 15 for one parked. A redstone signal or a sneak-use switches the pad off.
+- **For computers:** `HangarCradlePeripheral` (state, ship, size, release, on and off) and the pad's own events `vr_hangar_parked` and `vr_hangar_left`, told to the pad's computers and to the parked ship's Helm, in place of the clamp's two (the owner's answer). An addon asks `isHangar()` of `ShipDockedEvent` and `ShipUndockedEvent`. A computer that starts at the Helm of a ship already parked is told `vr_docked_here`, as at a clamp.
+- **One way of docking:** the Docking Clamp's docking and release moved into `station/DockedShip`, which both blocks use; `station/DockHolder` is what both are.
+- A vessel whose clamp or pad is broken keeps its number, name and log: the merged clamp fix moved into `DockedShip` (`isLeaving`, `holdsCloser`), so it holds for both. So did what a docked ship's piston, door or gantry moved (`stopMachines`, `setDown`, `follow`): it leaves with its ship from a pad as from a clamp.
+- Art made in code (`tools/art/plates/make_plates.py`).
+- Tests: `HangarRulesTest`, `HangarBayGameTests` (15, with a restart and a crash pair), `CCPeripheralGameTests.theHangarCradleIsAPeripheral`; seen to fail with `tools/fault.py` (44 faults).
+- Client look: a hangar of 9 by 7 cradles aboard a ship, with sliding hatches wired to the pad by one comparator: shut and open, the pad empty, a shuttle coming in and parked, the goggles' lines (`~/Projects/reclaimer-audit/solo-1224/hangar/`).
+- Known limits: a comparator's wire run along the pad's own edge switches the pad off, as any signal does; no Ponder scene yet.
+
+**The owner's answers (2026-12-24, rows n1224d-q-hangar-*):** land it as it is: the name, the price, the look, the sizes and speeds, a parked ship's Helm not flying its carrier, a redstone signal switching the pad off, and a broken cradle letting the ship go are kept. The one change: the pad tells its own two events, apart from the clamp's.
+
+## 2026-12-24: the Registry Plate: a ship's name and number on its hull (`hull-lettering`)
+- A thin plate for a hull's side, with the vessel's name and its number in lit letters, read from up to 192 blocks away. Plates side by side, or in rows of one width, are one plate, and the name grows with it. A use opens the ship's log.
+- On a station it shows the station's name; docked, its own vessel's. A vessel with a plate and no Helm is registered too.
+- Replicator: 4 for 3 metallic and 1 spectral dust and a hull plate, at First Structure; or a brass sheet and a hull plate in a crafting grid. Drafts for the owner.
+- For computers: the Helm's six identity functions, on the plate.
+- Art made in code (`tools/art/plates/make_plates.py`).
+- Tests: `PlateLayoutTest`, `RegistryPlateGameTests`, `CCPeripheralGameTests.theRegistryPlateIsAPeripheral`.
+- Seen to fail (`tools/fault.py`): 10 faults, the joining, the turning, the saved name and number, a docked and a station plate, the layout and the recipe among them.
+- Client look: a hull with a row of plates, a block of six, a single one and a pair round the corner (`identity-near`, `-side`, `-far` at 50 blocks, `-very-far` at 120), the log opened from a plate, and the log screen with the widest name and numbers at GUI scale 2 and 3; its lower box is now as wide as the name box. The Mk II contacts of a drone 39 blocks off call a new ship by the name it was given (`identity2-contacts`).
+- From the review of the whole stack: a plate or Helm docked to another vessel keeps its own number and name, a vessel put away with its chunks keeps its number from a copy, a player cannot name a vessel as we name rocks, a sneaking click opens the Helm's log in flight too, a plate left behind by a ship that went stops joining on it, and a click with a plate in hand puts it beside the one clicked. 9 more faults seen to fail. Left: the known issue `vessel-register-only-grows` (`vessel-clamp-broken-while-docked` was fixed the same day, `clamp-break-keeps-log`).
+
+## 2026-12-24: a ship lands beside what lies before the gate (`land-beside`)
+- **The owner's Build it (n1223f-idea-land-beside):** every portal in space leads to one gate on Earth, and a ship lying before it turned every other one back. The next ship is now set down at the nearest clear spot: up to 32 blocks to a side or further out, never nearer the gate. With none clear it is turned back with the words it had. The way back to space does the same, by the same code.
+- A spot is clear with no block, loaded ship, put-away ship or living thing within 2 blocks round the hull, and with room for a hull that comes askew to turn to its exact way (`earth/LandingSpots`, pure). The crew, passengers and cargo keep their places aboard. Right before the gate the rule is what it was, but a hull is no longer set down over the top or under the bottom of the world.
+- The put-away ships of the whole area are read from the disk once a try, a block in the way rules out every spot that would hold it, and the search stops after 250,000 blocks read. A ship turned back tries again after its 5 seconds at the earliest, as before.
+- Two ships that cross in the same look both cross now, the second clear of the first and of the box the first swings into when it is turned to its exact way.
+- Nothing saved, sent or said changes; no new config.
+- Tests: `LandingSpotsTest`, `ShipGateTest.theBoxAHullSwingsIntoHoldsItsTurnedCorners`; `ShipPortalGameTests.aShipIsSetDownBesideAnotherThatLiesWhereItWouldLand`, `aShipIsSetDownBesideAnotherPutAwayWhereItWouldLand` and `twoShipsAbreastBothCrossAndLandApart` (these three held the turn-back the new rule replaces), `aShipPutAwayOverEverySpotTurnsANewcomerBackOnce` (its ship now reaches over every spot) and the new `aShipIsTurnedBackWhenNoSpotBeforeTheGateIsClear`.
+- From the review: `twoShipsAskewAbreastSwingClearOfEachOther`, room below a pitched hull on the way back to space, and the new known issue `portal-side-spot-tight-for-others`.
+- Seen to fail (`tools/fault.py`, 15 faults, and 4 after the review): the order, the sides, the reads' bound, the block that rules out spots, the area, the room and the box a hull swings into; in the game, the ships loaded and put away, whoever stands there, blocks, the world's top, a ship just put together, the move itself and what keeps the far side loaded.
+- Known issues: `portal-tilted-ship-swings-into-another` and `portal-roped-ship-stays-put-away` are narrower.
+- Client look: a small ship with a Mech aboard, sent through with a block of gold on the spot before Earth's gate, came out whole beside the gold (`beside2-above`). Not seen in a client: two ships, one parked; the GameTests hold that.
+
+## 2026-12-24: a ship set down beside another leaves room for who hovers beside it (`landing-room`)
+- **Fixed:** the room asked for beside a taken landing spot was measured to the hull alone, so a passenger hovering 1.5 to 2 blocks off the flank could be set down partly inside the ship parked next to it. Everyone who crosses with the ship counts now, where they are set down and, when the ship comes askew, where they swing to with it (`ShipGate.withOne`).
+- **Fixed:** a spot close ahead of a ship that still flies out from the gate counted as clear, and a faster ship ran into the one set down there. Another ship's box now reaches as far as it comes in three seconds, as seen from the ship set down (`LandingSpots.along`). With no other spot, such a one is still taken.
+- Closes `portal-side-spot-tight-for-others`.
+- Reviewed (rule 9). Fixed from it: a passenger test that could not fail, those aboard a ship that arrives askew, the turned box of a ship still settling, and no test of the last resort.
+- Tests: two in `LandingSpotsTest`, one in `ShipGateTest`, and three GameTests in `ShipPortalGameTests`. Not tested: another ship's speed in the two ticks before it settles (`Settling.speed`).
+- Not seen in a client: nothing new to look at.
+
+## 2026-12-24: a ship stays there for those who came through the portal on it (`late-ship-stops`)
+- **Fixed, an old fault:** after a crossing, by portal, death or any other way to another level, a player could lose a ship near them: not drawn, and its deck let them fall through, until they left the game and came back. The pilot lost it too.
+- Why: Sable tells a client to forget a ship by its plot's number alone, and told one who had left the level on its next tick. By then the client was in the new level, where that number could be another ship's. It happened when the ship that arrived was given the same plot number as one near the gate it had left, so it came and went with which ships were parked there.
+- Now a player who changes level is taken off the old level's ships' lists at once (`ship/ShipsLeftBehind`, by Sable's own public list), so nothing is sent. Their client forgets those ships by itself.
+- Found in the two-player run with two real clients: both logs named only two of the three plots near the gate as unknown, and the third was the arriving ship's.
+- Tests: `ShipsLeftBehindGameTests` (a player who goes through, with one ship removed in the same tick and one left, beside one who stays and one who dies and comes back in the same level, who keeps the ships; and one who dies on Earth and comes back in deep space); seen to fail with `tools/fault.py` (3 faults).
+- Not seen in a client: the run with two real clients on the pack that has it comes after this lands, and its result is in the note of `wrap-1224b`. The run before it, without the fix, lost the ship for the pilot and the passenger both.
+
+## 2026-12-24: the tests name whoever leaves a ship at Earth's gate, and take it away (`left-vessel-landing`)
+- The owner's answer: Build it (row n1224a-idea-left-vessel-landing). Test code only.
+- After every GameTest batch, a ship left within 96 blocks of the gate on ruined Earth, where every portal test's ship comes out, is taken away, and a `VR_LEFT_AT_GATE` line names it and the test that left it: the one whose own code made it, or made the ship of that name that went through. Before, one left there made about a dozen later portal tests fail in two full runs, with nothing said of the test at fault.
+- A ship that was there before the batch began stays, and a restart test's first half keeps its ships for the second.
+- `gametest/LeftAtGate`, `mixin/GameTestRunningMixin` (says which test's code runs); `tools/gametest.sh` prints the lines; a row in `docs/debug-commands.md`.
+- Test: `LeftAtGateGameTests`; seen to fail with `tools/fault.py` (4 faults).
+- Client look: none needed (test code).
+
+## 2026-12-24: the test of `tools/light.sh` no longer measures time (`light-test-timing`)
+- `tools/test_light.sh` said a light job runs beside a heavy one by finding that no whole second had passed, so a busy machine failed it. It now holds the heavy lock until the light job has run, and waits for each lock and message instead of sleeping a while.
+- Tests: three faults put into `tools/light.sh`, each caught.
+
+## 2026-12-24: the thruster plume test no longer depends on the second it starts in (`plume-test-phase`)
+- **The red CI run on be268353f** (51652832637): `aFiringThrustersPlumeIsSentToWhoSeesIt` read `[0, 5]` where it allowed no 0. A thruster also tells who sees it about its charge once a second, with the plume it had the tick before; a test that started on the tick before a whole second got that word first, rightly saying the plume was still out. The mod was right, the test was not.
+- The test now always starts on that tick and asks for exactly `[0, 5]`, so it runs the same way every time.
+- Not seen in a client: a test alone.
+
+## 2026-12-24: `debug portal landings` says where ships came out and why (`portal-landings-readout`)
+- Since `land-beside` a ship may be set down beside the gate or further out. A read-only command lists the last ten ships at a portal: where each was put, how far from the spot before the gate, and what lay in the way there, or why it was turned back. Built under the standing yes; the crossing itself decides as before.
+- Tests: `PortalLandingsTest`, `ShipPortalGameTests.aShipIsSetDownBesideAnotherThatLiesWhereItWouldLand` and `aShipIsTurnedBackWhenNoSpotBeforeTheGateIsClear`.
+- Not seen in a client: chat lines only, checked by the tests.
+
+## 2026-12-24: a ship put away with one far off comes back for the next try (`portal-roped-ship`)
+- **Fixed:** a ship turned back at the portal because another lies put away on its landing spot keeps that one's chunks loaded, so the next try sees its real blocks. Sable brings back ships that are roped, joined or overlapping only together, so one joined to a hull many chunks off never came back, and every newcomer was sent beside it or turned back until somebody went to the gate. The chunks of every hull it is joined to are held too, each by itself and for the same half a minute (`StoredShips.comeBackWith`, `ShipPortalTravel.holdFarSide`).
+- Not changed: one hull longer than `MOST_FAR_CHUNKS` reaches is still held only that far.
+- Closes `portal-roped-ship-stays-put-away`.
+- Tests: `ShipPortalGameTests.aShipPutAwayWithOneFarOffIsBroughtBackForTheNextTry`, with the two put away in Sable's memory and on the disk. The two overlap, which Sable keeps together the way it does roped ones; a real rope is not tested.
+- Not seen in a client: nothing new to look at.
+
+## 2026-12-24: a passenger standing on the deck is not slid off it on Earth (`portal-stand-earth`)
+- **A fault of `portal-standing-crew` from an hour earlier:** a passenger who stood on the deck was given the ship's speed on the far side everywhere. On Earth the pull sets them down on the deck again and the deck carries them, so they had that speed twice. Now only one who hovered is given it there; where nothing pulls (deep space away from a Gravity Generator) one who stood still is (`ShipPortalTravel.cross`).
+- Found in the two-player run with two real clients on the pack of b283fbe4d, where the passenger ended 8 to 13 blocks off the ship in both rounds. Only part of that was this: the clients had also lost the ship itself, which `late-ship-stops` mends.
+- Tests: `ShipPortalGameTests.aPassengerStandingOnTheDeckIsLeftToTheDeckOnEarth`, and `aPassengerStandingOnTheDeckKeepsTheShipsSpeedInSpace` as before.
+Client look: two real clients on a96372488, 2 crossings to Earth: no slide any more (2 blocks, not 8 to 13), but the deck was not solid for them until `late-ship-stops`, whose note has the run that shows both.
+
+## 2026-12-24: a passenger who stands on the deck keeps up with the ship past the portal (`portal-standing-crew`)
+- **Fixed:** a passenger who stood on the deck as the ship flew back out to deep space was set down at their spot at rest, with no pull there to bring them down on the deck again, and the ship flew on without them. Found in the two-player run with two real clients: the passenger was still beside the gate, and the next crossing left them in deep space. Everyone in no seat is now given the ship's speed and its frame once it has settled, as those who hovered already were (`ShipPortalTravel.cross`, `RejoinPlace.afterCrossing`). One whose deck carries them again by then, as Earth's pull does, is given nothing on top.
+- Test: `ShipPortalGameTests.aPassengerStandingOnTheDeckKeepsTheShipsSpeedInSpace`.
+
+## 2026-12-24: a tilted ship no longer swings into what lies beside the gate (`portal-swing-room`)
+- A ship that came through the portal askew was checked and put together square to the blocks, then turned to its exact way two ticks later, its ends swinging up to 3 blocks into a ship or a wall beside the spot. Now the blocks it will reach once turned are looked at as well, and it is set down at a clear side spot instead. With none clear it takes its own spot as before, and is never turned back for this.
+- Closes the known issue `portal-tilted-ship-swings-into-another`.
+- Tests: `ShipGateTest.theCellsAHullSwingsIntoAreThoseOfItsTurnedBlocks`, `ShipPortalGameTests.aShipThatWouldSwingIntoAWallLandsBesideIt` and `aShipThatWouldSwingIntoAWallStillCrossesWithNoOtherSpot`; seen to fail with 5 faults.
+- Not seen in a client: an askew ship beside a wall (the straight landing beside a ship is looked at in `land-beside`).
+
+## 2026-12-24: quitting on a moving contraption or in a minecart aboard (`quit-on-contraption`)
+- A player who logged out in a seat that a running bearing or piston carries aboard a ship was saved with the whole contraption, and it left the ship with them. The login then made both again in the ship's plot, millions of blocks out. Now they get off it as they log out: it stays aboard with its blocks, and they come back at their place beside it, wherever the ship has flown to. The same holds for a minecart, and for a server's stop.
+- Their save keeps the ship and their place on it until they are back (`void_reclaimer:rode_aboard` in the player's own data; one without it reads as before). The ships are written as they log out, so a crash right after loses nothing.
+- Narrows the known issue `seat-on-contraption-login`: a crash while they still ride it saves them as before.
+- Tests: `HeldLoginGameTests.aPlayerOnAMovingContraptionLogsOutBesideIt`, `aPlayerInAMinecartAboardLogsOutBesideIt`; both fly the ship 480 blocks on and unload it while the player is away.
+- Not covered by a test: the server's stop, and one who logs out in the very tick they got on (read in the code).
+- The review feared that one who stood on the deck before they sat in a plain Create seat comes back standing. They do not: `aPlayerWhoStoodOnTheDeckBeforeTheySatIsSeatedAgainAtLogin`.
+- Reviewer: two must-fixes, both taken: the player was left behind when the ship flew on, and a server's stop saved them with the vehicle. Its three smaller ones are in too.
+- Not seen in a client: a login puts the player beside what they rode; nothing new is drawn.
+
+## 2026-12-24: a crash right after a Cargo Relay's launch gives no spare relay (`relay-launch-crash`)
+- A launch wrote the relay's row to the disk at once, but the Launch Complex's own chunk only up to ten seconds later. A crash in between brought the relay back in the controller beside its row in orbit. The launch now writes the controller's chunk too, after the row, so a relay is never lost and no longer doubled.
+- Closes the known issue `cargo-relay-payload`.
+- Tests: the restart test `aCargoRelayOutlivesACrash` saves the chunk before the launch and no more after it.
+- Not seen in a client: nothing a player sees changes.
+
+## 2026-12-24: a crash while someone rides a minecart aboard (`ridden-stays-aboard`)
+- A minecart a player rides aboard a ship is now written with the ship at every save, and never into the player's own file. After a crash it is still aboard with what it carries, once, and the player comes back beside it, wherever the ship is by then. Before, it went into the player's file, and the login lost it or made it far out in space. The same holds for a mob in a seat with a player on it.
+- A contraption a bearing or piston moves was already written with the ship, as Create sees to that itself; its rider's place aboard is now in their file at every save too.
+- A ship that unloads under riders leaves them in the world, on nothing, where they were. Before, one on a contraption, or two on one cart, went with it.
+- A save from before this reads as it did. Nothing new is stored: the player's file keeps `void_reclaimer:rode_aboard`, as a logout has written it since `quit-on-contraption`.
+- Closes the known issue `seat-on-contraption-login`.
+- Tests: the crash pair `whatIsRiddenAboardOutlivesACrash` (one rider on a bearing's seat, one in a minecart), `aVesselThatUnloadsLeavesItsRidersInTheWorld`, `aSeatAboardWithARiddenPigInItStaysWithTheVessel`, and the two logout tests of `HeldLoginGameTests`.
+- Seen to fail: 5 of 5 faults (`tools/fault.py`).
+- Reviewer: one must-fix (a ship that unloads low down set its rider at the height of its plot) and three smaller ones, all taken.
+- Not seen in a client: the crash and the login after it with a real client.
+
+## 2026-12-24: a ship's log to read and write, and its name in others' contacts (`ship-log-screen`)
+- Sneak-use a Helm to open its vessel's log: number, name, blocks flown, jumps, crashes, the day it was built, and a switch for its transponder. A plain use still takes the seat.
+- With the transponder on, every player's Mk II contacts call the vessel by its name; off, or unnamed, it is "Vessel". A label of your own still comes first.
+- For computers: the Helm's `isTransponderOn()` and `setTransponder(on)`. Network version 25: both players need the same pack.
+- Tests: `VesselLogGameTests`, `VesselLogScreenTest`, `FarContactsTest`, `VesselRegisterTest`.
+- To look: `/vrphoto screen vessel_log`.
+- Not seen in a client: looked at with the Registry Plate, the next change.
+
+## 2026-12-24: vessels have a number, a name and a log (`ship-registry`)
+- A vessel with a Helm gets a registry number (VR-0412) and, with no name of its own, one from a word list no other vessel has (`vessel_name_words`, a datapack registry). One from before the register keeps having no name until it is given one (the owner, 2026-12-24).
+- Its log counts blocks flown, jumps, crashes and the day it was built. The Helm carries the number, so a dock, a portal, a set-down and a restart keep it all.
+- For computers: the Helm's `getRegistryNumber()`, `setVesselName(name)` and `getLogbook()`. To look: `debug vessels`.
+- Tests: `VesselRegisterTest`, `ShipRegistryGameTests`, a restart pair, and the portal test reads the number on the far side.
+- Not seen in a client: the screen and the plate come in the next two changes, with a look at all three.
+
+## 2026-12-24: the test of `debug shipwrites` allows for what other tests left waiting (`shipwrites-test-leftovers`)
+- `aNewShipIsListedAsWaitingAndThenAsWritten` failed in full runs: a ship write takes everything that waits, and chunks other tests' ships were made from can't be written in a GameTest run, so the write that put this test's ship on the disk was marked "NOT all written", and the whole one five seconds later named the ship no more. The test looked only for a whole write that names it. It now takes the write that names the ship, whole or not, and asks that the ship waits no longer. The game's code is as it was.
+- Tests: with the first write made to end short, as in the red run, the test passes; the fault that keeps a new ship out of the list is still caught. No longer covered: that a write with nothing left out reads as whole, which depends on what other tests left.
+Not seen in a client: a test only.
+
+## 2026-12-24: the ship register forgets unnamed ships that are gone (`vessel-register-prune`)
+- **Fixed:** each unnamed ship with neither Helm nor plate that a Docking Clamp let go left an id in the register's `unnamed_before` for good, so an automated dock running for weeks grew the saved file. A server's start now drops those no level has any more (`ShipRegistry.forgetGone`).
+- The numbered entries all stay, on purpose: a ship set down as plain blocks is in no level's list, and its Helm still carries the number its name and log are kept under. One row is written for each ship ever given a Helm or a plate.
+- Closes `vessel-register-only-grows`.
+- Tests: `VesselRegisterTest.theUnnamedThatAreGoneAreForgottenAndNoEntryIs`, `ShipRegistryGameTests.aLaterStartForgetsTheUnnamedThatAreGone`.
+- Not seen in a client: nothing to see.
+
+## 2026-12-24: `debug vessels` lists a block with another ship's number (`vessels-mismatch`)
+- The owner's answer: Build it (row n1224a-idea-vessels-mismatch). It only reads.
+- Below the register, `debug vessels` lists each loaded Helm or Registry Plate that carries another number than its ship's, with its place and both numbers. Right for up to a second after a dock, a break or a new block; one that stays is a fault.
+- Not listed: a block a clamp or a hangar pad holds, one that is just leaving, and one on a station, which keep their own number on purpose.
+- Tests: `ShipRegistryGameTests.theVesselListNamesAPlateWithAnotherShipsNumber`, and the docked vessel in `RegistryPlateGameTests.aVesselWhoseClampIsBrokenKeepsItsNumber`.
+- Seen to fail with `tools/fault.py` (3 faults).
+- Client look: none needed (a command's text).
+
+## 2026-12-24: the final pack for the server, and the server's folder (`wrap-1223f`)
+- The pack is built from 89f810d6c (protocol 24, as before): `~/Projects/reclaimer-audit/solo-1212c/pack-1213/`.
+- `~/void-reclaimer-server` is made from it with `tools/pack/server_home.py setup`: whitelist and online mode on, a console only this machine reaches. The EULA is not accepted and nothing was started: both are the owner's (`docs/PLAYTEST.md`, sections 9f and 9g), as is switching on the hourly backup timer.
+- Client look (2026-12-24, two clients on the test server with that build): at the First Ship's Helm 13 blocks from a lit portal, "Too heavy to fly on Earth" is not shown while the vessel lies still and is shown while it moves.
+- Eight hours of a server alone (2026-12-23 21:02 to 05:03, build 520ad29c1, no player on; a base, a drone rig, four ships and a launch site kept loaded): killed outright seven times, once an hour, and every time the world read back whole with its 4 ships at their mass and its 2 drones, with no error in the log and the memory level. A tick took 2 to 4 ms on average in most minutes; the slowest 1 in 100 stayed under 50 ms but for eleven minutes (105 ms at worst).
+- That build is older than the ship-and-cargo save fix and the passenger and portal fixes, so the same world was moved to 89f810d6c with `server_home.py update` and run four hours more (05:04 to 09:04, no player on), killed every 20 minutes: 11 kills, 11 times the world read back whole with its 4 ships and 2 drones, no error, about 3 ms a tick, 2 GB at most. **Go**, for the pack as built from 89f810d6c. Not covered: hours of play with people on.
+
+## 2026-12-24: the server pack with the engine plumes (`wrap-1224`)
+- The owner saw the plumes' pictures and said yes: `engine-plumes` merged as a529653ba. The pack was rebuilt from it, and `~/void-reclaimer-server` was moved to it with `server_home.py update` (not started, no EULA accepted, its settings unchanged).
+- Tried first on the test server, with that pack's own files: up in 13 seconds, two clients in, no errors in the log. No new long run: the last one was on 89f810d6c, and the plumes save nothing.
+- Client look (2026-12-24): the plumes' own, in the `engine-plumes` note.
+
+## 2026-12-24: ship identity, landings beside the gate, and the server pack (`wrap-1224b`)
+- The owner's 20 answers on the Running Decisions page (all as recommended) moved to `docs/history/running-decisions-answered.md`; 35 new rows and 3 ideas went on the page.
+- Full CI on a529653ba (seed 2770953531), 86e8e2223 (seed 2263409186), 91cf06255 (seed 2446263845), 006417084 (seed 6559496), 01b88f748 (seed 28872564) and b283fbe4d (seed 2994994148) green, recorded. The run between them, on be268353f, was red for a test that depended on the tick it began in (`plume-test-phase`) and a job past its 30 minutes (`ci-aero-split`).
+- The owner answered all 38 open rows the same day; they moved to the archive too, and 5 new rows went on the page.
+- `docs/PLAYTEST.md`, section 9h: what to try of the ship names, plates, logs and landings; 9i: of the bridges and the hangar bays.
+- The known issue `ci-due-land-slow` is closed: `ci-due-one-read` had fixed it the day before.
+- **The two-player runs** (a real server and two real clients, the ship crossing to Earth and back again and again): three on older packs, each with 6 or 7 misses, found the slid passenger, the ship that vanished and the crew left behind, all mended since. The last, on the pack of 4568fdedc, was not clean either. Two rounds went out and back and a third out, with the ship kept for both, but on the very first crossing to Earth the passenger ended on the ground under the ship (`portal-deck-relief`, a new known issue; the fix is on the branch `relief-before-fall`, not checked yet). A server killed with both on came back after 18 s with both in place (0.26 blocks). After that the run's script flew the ship into the hillside by the gate, a crash that threw the passenger off; whether the script steered wrong or the ship did is not settled. So `~/void-reclaimer-server` was not given the new pack.
+- The owner asked whether the agent board (kit 2) could replace some of our steps. Tried offline with the page's 38 rows: all went in with their ids. It would save the rebuild and republish of the whole page for each new row. Missing: pictures on a question, the Mission Control section of a row, and its answers in the archive's form. Nothing was set up.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
