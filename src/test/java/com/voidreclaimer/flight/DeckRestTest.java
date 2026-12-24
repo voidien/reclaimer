@@ -25,6 +25,22 @@ class DeckRestTest {
         assertEquals(small.scale(DeckRest.GAIN), DeckRest.toward(small));
     }
 
+    /** One reading taken from a client's copy of a ship that was a tick behind (0.8 blocks at 16 b/s) moves the place by its share alone. */
+    @Test
+    void aPlaceIsTheMiddleOfItsReadings() {
+        Vec3 place = new Vec3(0.8, 0, 0);
+        for (int reading = 2; reading <= DeckRest.READINGS; reading++) {
+            place = DeckRest.middle(place, Vec3.ZERO, reading);
+        }
+        assertEquals(0.8 / DeckRest.READINGS, place.x, 1.0E-9);
+    }
+
+    @Test
+    void aWayBackNobodySeesIsNotWalked() {
+        assertEquals(Vec3.ZERO, DeckRest.toward(new Vec3(DeckRest.ENOUGH * 0.9, 0, 0)));
+        assertTrue(DeckRest.toward(new Vec3(DeckRest.ENOUGH * 1.1, 0, 0)).x > 0.0);
+    }
+
     /** A creep of 0.2 blocks a second (the one measured) ends under half a block off, without swinging past the place. */
     @Test
     void aSteadyCreepIsHeldWithinHalfABlockAndGivenBack() {

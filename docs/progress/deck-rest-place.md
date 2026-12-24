@@ -4,3 +4,4 @@
 - `flight/DeckRest` moves a resting body back to its place on the hull, by at most half a block a second. It costs no energy, and a thrust key ends it at once. A hard spin throws a passenger off as before.
 - Tests: `DeckRestTest` (the pure rules; the measured creep stays under half a block) and `DeckRestGameTests.aRestingPassengerKeepsTheirPlaceOnASteeredShip`.
 - Client look: 1,500 blocks at 30 b/s with a course correction every second (two-client session of 2026-12-24): the passenger kept their place on the deck within 0.3 blocks (before: 14 blocks in 72 seconds), and in eight frames of their view the hull stands still.
+- The place is the middle of the first second's readings, as a client's copy of a ship can be a tick behind on any one of them (0.8 blocks at 16 b/s; found in review).

@@ -6,7 +6,6 @@ import com.voidreclaimer.tether.Tether;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Map;
 import java.util.UUID;
-import javax.annotation.Nullable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -36,8 +35,16 @@ public final class DeckRest {
     /** A ship slower than this where the body is, in blocks a tick, is not under way: nothing to hold against. */
     static final double UNDER_WAY = 0.005;
 
-    /** A resting body: the ship, its place in the ship's own coordinates, how far off it is (the way back, smoothed), and the tick read. */
-    record Rest(UUID ship, Vec3 place, Vec3 back, int tick) {}
+    /** The readings a place is the middle of, one a tick: a client's copy of a ship can be a tick behind on any one of them. */
+    static final int READINGS = 20;
+    /** A way back shorter than this, in blocks, is not walked: a second move each tick for nothing anyone sees. */
+    static final double ENOUGH = 1.0E-3;
+
+    /**
+     * A resting body: the ship, its place in the ship's own coordinates (the middle of the {@code readings} so far, up to {@link #READINGS}),
+     * how far off it is (the way back, smoothed; none till the place is taken), and the tick read.
+     */
+    record Rest(UUID ship, Vec3 place, Vec3 back, int readings, int tick) {}
 
     /** Who rests where. Side: both, keyed by identity, so a singleplayer host's client and server players keep their own. */
     private static final Map<Player, Rest> RESTS = new MapMaker().weakKeys().makeMap();
@@ -65,10 +72,18 @@ public final class DeckRest {
             return;
         }
         Vec3 at = player.position();
-        Vec3 back = same ? smoothed(rest.back(), ship.logicalPose().transformPosition(rest.place()).subtract(at)) : null;
-        boolean keeps = back != null && back.length() <= LET_GO + frame.length();
-        RESTS.put(player, new Rest(ship.getUniqueId(), keeps ? rest.place() : ship.logicalPose().transformPositionInverse(at),
-                keeps ? back : Vec3.ZERO, player.tickCount));
+        if (!same || rest.readings() < READINGS) {
+            Vec3 here = ship.logicalPose().transformPositionInverse(at);
+            int readings = same ? rest.readings() + 1 : 1;
+            RESTS.put(player, new Rest(ship.getUniqueId(), same ? middle(rest.place(), here, readings) : here, Vec3.ZERO, readings, player.tickCount));
+            return;
+        }
+        Vec3 back = smoothed(rest.back(), ship.logicalPose().transformPosition(rest.place()).subtract(at));
+        if (back.length() > LET_GO + frame.length()) {
+            RESTS.remove(player);
+            return;
+        }
+        RESTS.put(player, new Rest(ship.getUniqueId(), rest.place(), back, READINGS, player.tickCount));
     }
 
     /** Forgets where {@code player} rested: the server moved it. */
@@ -86,6 +101,11 @@ public final class DeckRest {
         return frame.length() > UNDER_WAY && speed.distanceTo(frame) < STILL;
     }
 
+    /** The middle of {@code readings} places, the last of them {@code now} and {@code before} the middle of the others. Pure. */
+    static Vec3 middle(Vec3 before, Vec3 now, int readings) {
+        return before.lerp(now, 1.0 / readings);
+    }
+
     /** The way back after a reading of {@code now}. Pure. */
     static Vec3 smoothed(Vec3 before, Vec3 now) {
         return before.lerp(now, SMOOTH);
@@ -93,15 +113,11 @@ public final class DeckRest {
 
     /** A tick's move along the way {@code back}. Pure. */
     static Vec3 toward(Vec3 back) {
+        if (back.length() < ENOUGH) {
+            return Vec3.ZERO;
+        }
         Vec3 step = back.scale(GAIN);
         double length = step.length();
         return length <= MOST ? step : step.scale(MOST / length);
-    }
-
-    /** How far off its place on the ship {@code player} is, smoothed, in blocks, or null for one that does not rest: for tests and readouts. */
-    @Nullable
-    public static Double off(Player player) {
-        Rest rest = RESTS.get(player);
-        return rest == null ? null : rest.back().length();
     }
 }
