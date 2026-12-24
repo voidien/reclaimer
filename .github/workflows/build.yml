@@ -405,6 +405,34 @@ jobs:
       - name: Loose things through the portal outlive a crash
         run: tools/restart-test.sh aero looseThingsThroughThePortalOutliveACrash
 
+      - name: A ship just put together outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero aShipJustPutTogetherOutlivesACrash
+
+      - name: A ship just taken apart outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero aShipJustTakenApartOutlivesACrash
+
+      - name: What turns on a ship outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero whatTurnsOnAShipOutlivesACrash
+
+      - name: Cargo put aboard a ship outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero cargoPutAboardOutlivesACrash
+
+      - name: Cargo on a ship left behind outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero cargoOnAShipLeftBehindOutlivesACrash
+
+      - name: A ship's plot outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero aShipsPlotOutlivesACrash
+
+      - name: A ship through the portal outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero theShipThroughThePortalOutlivesACrash
+
       - name: Upload run logs
         if: failure()
         uses: actions/upload-artifact@v7

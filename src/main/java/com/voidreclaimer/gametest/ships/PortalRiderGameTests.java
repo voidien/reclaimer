@@ -29,6 +29,7 @@ import com.voidreclaimer.link.Crossings;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.ShipWrites;
 import com.voidreclaimer.mixin.DimensionDataStorageAccessor;
 import com.voidreclaimer.railgun.CargoCrate;
 import com.voidreclaimer.railgun.CrateList;
@@ -789,6 +790,53 @@ public final class PortalRiderGameTests {
                                 : ((BodyHost) there).items().equals(diamonds(earth));
                         helper.assertTrue(whole, there + " came back without what it held");
                     }
+                    helper.succeed();
+                });
+    }
+
+    private static final int SHIP_X = 1_842_000;
+
+    /** A crash just after a crossing, with the old ship on the disk and neither level saved since: the ship is on Earth, whole, and once. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theShipThroughThePortalOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        rig(helper, SHIP_X, rig -> {
+            helper.startSequence()
+                    // Past the write her building made (ShipWrites), so the crossing's own comes at once.
+                    .thenIdle(ShipWrites.GAP + 5)
+                    .thenExecute(() -> ShipCrashSaveGameTests.hang(rig.space(), blockWith(rig.space(), StationGameTests.shipNamed(rig.space(),
+                            "vr_test_" + (SHIP_X + 4)), Items.DIAMOND), rig.origin()))
+                    // The game reads what was saved in the plot's chunk before it writes what stands there.
+                    .thenIdle(5)
+                    .thenExecute(() -> rig.server().saveEverything(true, true, true))
+                    .thenExecute(rig::push)
+                    .thenWaitUntil(() -> helper.assertTrue(rig.arrived(rig.earth()) != null, "it has not crossed"))
+                    .thenIdle(20)
+                    .thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theShipThroughThePortalOutlivesACrashAfterRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        BlockPos origin = new BlockPos(SHIP_X, 200, 3_000);
+        BlockPos gate = new BlockPos(0, 80, PortalTravel.GATE_Z);
+        String name = "vr_test_" + (SHIP_X + 4);
+        ShipPortalGameTests.force(space, origin);
+        ShipPortalGameTests.force(earth, gate);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.isPositionEntityTicking(origin) && earth.isPositionEntityTicking(gate), "the levels are not up yet"))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    ServerSubLevel there = StationGameTests.shipNamed(earth, name);
+                    ServerSubLevel back = StationGameTests.shipNamed(space, name);
+                    helper.assertTrue(there != null && back == null, "on Earth: " + there + ", in deep space: " + back);
+                    helper.assertTrue(count(earth, blockWith(earth, there, Items.DIAMOND), Items.DIAMOND) == 8
+                            && count(earth, blockWith(earth, there, Items.IRON_INGOT), Items.IRON_INGOT) == 8, "it came back without what it held");
+                    helper.assertTrue(ShipCrashSaveGameTests.frames(earth, origin) == 1 && ShipCrashSaveGameTests.frames(space, origin) == 0,
+                            "item frames on Earth: " + ShipCrashSaveGameTests.frames(earth, origin) + ", in deep space: "
+                                    + ShipCrashSaveGameTests.frames(space, origin));
                     helper.succeed();
                 });
     }

@@ -23,6 +23,12 @@ abstract class GameTestTimeMixin {
     @Shadow
     abstract long getTick();
 
+    /** So a check that fails is heard before a restart test ends the JVM ({@code RestartTests.crash}). */
+    @Inject(method = "fail", at = @At("HEAD"))
+    private void void_reclaimer$noteFailure(Throwable error, CallbackInfo ci) {
+        com.voidreclaimer.gametest.RestartTests.noteFailure(error);
+    }
+
     @Inject(method = "finish", at = @At("TAIL"))
     private void void_reclaimer$logTime(CallbackInfo ci) {
         VoidReclaimer.LOGGER.info("VR_TEST_TIME {} ms {} ticks {}", getRunTime(), getTick(), getTestName());
