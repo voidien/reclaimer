@@ -63,6 +63,8 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     static final int REFUSAL_TICKS = 40;
     /** Every clamp loaded on a server, so a Helm finds the nearest without walking chunks. Server thread only. */
     private static final Set<DockingClampBlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
+    /** The blocks of the ships whose clamp has gone and that are not their own ships again yet ({@link #releaseAsItGoes}), by level. */
+    private static final java.util.Map<ServerLevel, List<List<BlockPos>>> LEAVING = new WeakHashMap<>();
 
     /** What the clamp last did or found, for the peripheral. */
     public enum Status { IDLE, NOT_ON_SHIP, NO_VISITOR, MISALIGNED, BLOCKED, DOCKED, KEPT, RELEASED, EMPTY, LOST, FAILED }
@@ -193,6 +195,24 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         return dockedName;
     }
 
+    /**
+     * The clamp whose docked vessel has the block at {@code pos}, or null when none does: any clamp of the ship that block is on. Of two, as when
+     * the vessel it docked to has docked in its turn, the one that holds the fewer blocks: the vessel's own, not its host's.
+     */
+    @Nullable
+    public static DockingClampBlockEntity holding(ServerLevel level, BlockPos pos) {
+        ServerSubLevel ship = com.voidreclaimer.ship.Ships.shipAt(level, pos);
+        DockingClampBlockEntity holder = null;
+        if (ship != null) {
+            for (BlockEntity entity : com.voidreclaimer.ship.Ships.entitiesOf(level, ship)) {
+                if (entity instanceof DockingClampBlockEntity clamp && clamp.holdsCloser(pos, holder)) {
+                    holder = clamp;
+                }
+            }
+        }
+        return holder;
+    }
+
     /** The vessel it holds was given another name ({@code ship.HelmBlockEntity#renameVessel}): the one it leaves with. */
     public void renameDocked(String name) {
         dockedName = name;
@@ -202,6 +222,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     /** Whether {@code pos}, in the station's plot, is one of the docked vessel's blocks. */
     public boolean holds(BlockPos pos) {
         return docked.contains(pos);
+    }
+
+    /** Whether it holds the vessel with the block at {@code pos}, and more closely than {@code other}, which holds it too, or is null. */
+    public boolean holdsCloser(BlockPos pos, @Nullable DockingClampBlockEntity other) {
+        return holds(pos) && (other == null || docked.size() < other.docked.size());
     }
 
     /** The docked vessel's blocks, in the station's plot; empty when nothing is docked. */
@@ -706,7 +731,23 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         BlockPos at = worldPosition;
         docked.clear();
         var game = server.getServer();
-        game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> release(server, at, held, name, data)));
+        LEAVING.computeIfAbsent(server, any -> new ArrayList<>()).add(held);
+        game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> {
+            try {
+                release(server, at, held, name, data);
+            } finally {
+                LEAVING.getOrDefault(server, new ArrayList<>()).removeIf(one -> one == held);
+            }
+        }));
+    }
+
+    /**
+     * Whether the block at {@code pos} is of a ship whose clamp has just gone: no clamp holds it, and it is not its own ship again until the
+     * next tick, so the ship it stands on is not the one it belongs to.
+     */
+    public static boolean isLeaving(ServerLevel level, BlockPos pos) {
+        List<List<BlockPos>> leaving = LEAVING.get(level);
+        return leaving != null && leaving.stream().anyMatch(held -> held.contains(pos));
     }
 
     /** Assembles the blocks of a ship a clamp at {@code clamp} docked, those of {@code named} still part of the station, back into their own ship. */

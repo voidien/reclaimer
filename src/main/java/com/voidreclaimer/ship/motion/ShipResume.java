@@ -91,6 +91,15 @@ public final class ShipResume {
     }
 
     /**
+     * Whether the ship {@code ship} is in {@code level}, loaded or put away: {@link #known}, less one removed since the last step, such as a
+     * ship that has just docked or left through a portal.
+     */
+    public static boolean about(ServerLevel level, UUID ship) {
+        Set<UUID> removed = REMOVED.get(level);
+        return known(level).contains(ship) && (removed == null || !removed.contains(ship));
+    }
+
+    /**
      * Whether the loaded {@code ship} in {@code level} has yet to wake with its remembered row ({@link ShipSpeeds#waitsToArrive}): its
      * catch-up, if it is owed one, has not been planned yet. False with {@code resumeSpeeds} off, when no row is handed back.
      */

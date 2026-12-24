@@ -1433,6 +1433,9 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
      * Helm still knows the vessel's name.
      */
     private void names(ServerLevel server, ServerSubLevel ship) {
+        if (DockingClampBlockEntity.isLeaving(server, worldPosition)) {
+            return;
+        }
         named = true;
         String own = ship.getName() == null ? "" : ship.getName();
         DockingClampBlockEntity holder = null;
@@ -1441,7 +1444,7 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
             // Ours and Create Propulsion's, which the Helm flies too (i100); a Propulsion multiblock counts once.
             if (entity instanceof ThrusterLike || PropulsionThrusters.pushes(entity)) {
                 count++;
-            } else if (holder == null && entity instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
+            } else if (entity instanceof DockingClampBlockEntity clamp && clamp.holdsCloser(worldPosition, holder)) {
                 holder = clamp;
             }
         }
@@ -1506,15 +1509,7 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
      */
     @Nullable
     public DockingClampBlockEntity holdingClamp() {
-        if (!(level instanceof ServerLevel server) || Ships.shipAt(server, worldPosition) == null) {
-            return null;
-        }
-        for (BlockPos at : Ships.blocksOf(server, Ships.shipAt(server, worldPosition))) {
-            if (server.getBlockEntity(at) instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
-                return clamp;
-            }
-        }
-        return null;
+        return level instanceof ServerLevel server ? DockingClampBlockEntity.holding(server, worldPosition) : null;
     }
 
     /** A name as the Helm reads it: cut to {@code NAME_LIMIT} characters. */

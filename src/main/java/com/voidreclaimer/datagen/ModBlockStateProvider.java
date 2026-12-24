@@ -817,6 +817,34 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         itemModels().basicItem(block.asItem());
     }
 
+    /** The Registry Plate: a sunk dark field, and a brass rim on each side where no plate joins it. As modelled it faces south. */
+    private void registryPlate() {
+        var brass = modLoc("block/registry_plate_rim");
+        var dark = modLoc("block/registry_plate_field");
+        String[] names = {"up", "down", "left", "right"};
+        float[][] rims = {{0, 15, 16, 16}, {0, 0, 16, 1}, {0, 0, 1, 16}, {15, 0, 16, 16}};
+        var joints = java.util.List.of(com.voidreclaimer.ship.identity.RegistryPlateBlock.UP, com.voidreclaimer.ship.identity.RegistryPlateBlock.DOWN,
+                com.voidreclaimer.ship.identity.RegistryPlateBlock.LEFT, com.voidreclaimer.ship.identity.RegistryPlateBlock.RIGHT);
+        var field = models().getBuilder("registry_plate_field").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", dark).texture("field", dark)
+                .element().from(0, 0, 0).to(16, 16, 1).allFaces((side, face) -> face.texture("#field")).end();
+        var whole = itemModels().getBuilder("registry_plate").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", dark).texture("field", dark)
+                .texture("rim", brass).element().from(0, 0, 7).to(16, 16, 8).allFaces((side, face) -> face.texture("#field")).end();
+        var parts = getMultipartBuilder(ModBlocks.REGISTRY_PLATE.get());
+        for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            parts.part().modelFile(field).rotationY((int) facing.toYRot()).addModel().condition(com.voidreclaimer.ship.identity.RegistryPlateBlock.FACING, facing).end();
+        }
+        for (int i = 0; i < names.length; i++) {
+            float[] at = rims[i];
+            var rim = models().getBuilder("registry_plate_rim_" + names[i]).parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", brass)
+                    .texture("rim", brass).element().from(at[0], at[1], 0).to(at[2], at[3], 2).allFaces((side, face) -> face.texture("#rim")).end();
+            whole.element().from(at[0], at[1], 7).to(at[2], at[3], 9).allFaces((side, face) -> face.texture("#rim")).end();
+            for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                parts.part().modelFile(rim).rotationY((int) facing.toYRot()).addModel().condition(com.voidreclaimer.ship.identity.RegistryPlateBlock.FACING, facing)
+                        .condition(joints.get(i), false).end();
+            }
+        }
+    }
+
     /** The Hull Vent (its louvres up, turned as they face), the Hull Grille (a panel on a floor, turned as the Light Strip is) and the Hull Pipe (its arms). */
     private void vents() {
         var plate = modLoc("block/hull_plating");
@@ -856,6 +884,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 }).end();
         directionalBlock(ModBlocks.HULL_GRILLE.get(), grille);
         simpleBlockItem(ModBlocks.HULL_GRILLE.get(), grille);
+        registryPlate();
         var copper = modLoc("block/hull_pipe");
         var arm = models().getBuilder("hull_pipe_arm").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", copper).texture("pipe", copper)
                 // Down, as the model lies: the pipe, and the collar at its end, which with the next piece's makes one.

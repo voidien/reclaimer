@@ -130,7 +130,7 @@ public final class VesselLogScreen extends Screen {
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         Kit.panel(graphics, left, top, WIDTH, HEIGHT, Kit.thinMargin(WIDTH, HEIGHT, width, height));
-        Kit.pane(graphics, left + 6, top + ROWS_Y, left + WIDTH - 6, top + ROWS_Y + 4 * LINE + 6);
+        Kit.pane(graphics, left + 8, top + ROWS_Y, left + WIDTH - 8, top + ROWS_Y + 4 * LINE + 6);
     }
 
     @Override

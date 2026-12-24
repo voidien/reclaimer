@@ -695,6 +695,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('#', standard.block().get()).define('C', net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/copper")))
                 .pattern("C").pattern("#").pattern("C").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/hull_pipe"));
+        // Registry Plates: a hull plate and a brass sheet, as brass trim is priced.
+        replicator(output, "registry_plate", ModItems.REGISTRY_PLATE.get(), 4, DustCost.of(3, 0, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        var brassSheet = net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/brass"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.REGISTRY_PLATE.get(), 4)
+                .define('#', standard.block().get()).define('B', brassSheet).pattern("B#").unlockedBy("has_brass_sheet", has(brassSheet))
+                .save(output, VoidReclaimer.id("hull/registry_plate"));
         // Doors and hatches at First Structure, or crafted from plates as wooden ones are from planks.
         replicator(output, "hull_door", ModItems.HULL_DOOR.get(), 1, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_hatch", ModItems.HULL_HATCH.get(), 2, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);

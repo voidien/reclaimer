@@ -1284,6 +1284,26 @@ public final class CCPeripheralGameTests {
         return List.of(((Number) values[0]).doubleValue(), ((Number) values[1]).doubleValue());
     }
 
+    /** Off any vessel a Registry Plate offers its functions, reads nil, and turns a name and a switch away. Aboard: {@code RegistryPlateGameTests}. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theRegistryPlateIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_837_200, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.RegistryPlatePeripheral();
+            level.setBlock(pos, ModBlocks.REGISTRY_PLATE.get().defaultBlockState(), 3);
+            var plate = (com.voidreclaimer.ship.identity.RegistryPlateBlockEntity) level.getBlockEntity(pos);
+            requireMethods(helper, Lookup.of(level, pos), "Registry Plate", "getRegistryNumber", "getVesselName", "setVesselName", "getLogbook", "isTransponderOn", "setTransponder");
+            boolean nothing = lua.getRegistryNumber(plate) == null && lua.getVesselName(plate) == null && lua.getLogbook(plate) == null && lua.isTransponderOn(plate) == null;
+            boolean named = (null == refusal(() -> lua.setVesselName(plate, "Heron"))), tooLong = (null == refusal(() -> lua.setVesselName(plate, "x".repeat(200))));
+            boolean switched = (null == refusal(() -> lua.setTransponder(plate, false)));
+            level.removeBlock(pos, false);
+            helper.assertTrue(nothing, "off any vessel it reads something");
+            helper.assertTrue(!named && !tooLong && !switched, "off any vessel it was named: " + named + ", " + tooLong + ", or switched: " + switched);
+            helper.succeed();
+        });
+    }
+
     /**
      * A Video Screen reads and sets its joined screen's feed (nil, 0 and below clear it), and lists the loaded cameras of its dimension
      * that have an id, with their names and places: never one of another dimension, never one with no id yet, and listing gives none.

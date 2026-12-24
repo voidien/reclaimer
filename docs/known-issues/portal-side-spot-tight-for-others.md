@@ -1,0 +1,3 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+
+A ship set down beside the portal's own landing spot (`earth/LandingSpots`) keeps 2 blocks clear round its hull, measured to the hull and not to a passenger hovering beside it: one hovering 1.5 to 2 blocks off the flank facing a parked ship can be set down partly inside that ship, and is pushed out within a second (`BodyHarm.relieve`). A spot straight ahead of a ship that is still moving out of the gate also counts as clear, so a faster ship behind can run into the one set down there. Nothing is lost either way. Fixes: widen the room by the crew's and riders' boxes; stretch a moving ship's box along its way. (review of `land-beside`, 2026-12-24)

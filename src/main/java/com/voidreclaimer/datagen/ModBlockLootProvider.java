@@ -111,6 +111,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.ENGINE_HOUSING.get());
         dropSelf(ModBlocks.HULL_VENT.get());
         dropSelf(ModBlocks.HULL_GRILLE.get());
+        dropSelf(ModBlocks.REGISTRY_PLATE.get());
         dropSelf(ModBlocks.HULL_PIPE.get());
         add(ModBlocks.HULL_DOOR.get(), createDoorTable(ModBlocks.HULL_DOOR.get()));
         dropSelf(ModBlocks.HULL_HATCH.get());

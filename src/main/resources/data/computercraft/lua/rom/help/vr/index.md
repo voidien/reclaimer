@@ -327,6 +327,14 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getFeed() -> number or nil: The id of the camera the joined screen shows, or nil when it shows none
 - setFeed([id: number]): Sets the camera the joined screen shows, by its id; nil, 0 or below...
 
+## registry-plate: Registry Plate (void_reclaimer:registry_plate)
+- getLogbook() -> table or nil: The vessel's log, or nil when it has none
+- getRegistryNumber() -> string or nil: The vessel's registry number, such as "VR-0412", or nil on a station...
+- getVesselName() -> string or nil: The name the plate shows, a vessel's or a station's, or nil for none
+- isTransponderOn() -> boolean or nil: Whether the vessel's transponder is on, so that others' contacts show...
+- setTransponder(on: boolean): Turns the vessel's transponder on or off
+- setVesselName(name: string): Names the vessel, docked or not; "" takes its name away
+
 ## wired-hull-plate-and-wired-conduit: Wired Hull Plate and Wired Conduit (void_reclaimer:wired_conduit, void_reclaimer:wired_hull_plate, void_reclaimer:wired_hull_plate_shaped)
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
