@@ -40,6 +40,9 @@ import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import java.util.ArrayList;
+import com.voidreclaimer.helper.HelperDrone;
+import com.voidreclaimer.helper.HelperLinks;
+import java.util.Optional;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -854,6 +857,11 @@ public final class GridGameTests {
             List<net.minecraft.world.level.block.entity.BlockEntity> entities = Ships.entitiesOf(space, ship);
             long hidden = entities.stream().filter(entity -> entity.getBlockState().is(ModBlocks.CONTROL_PANEL_HIDDEN)).count();
             helper.assertTrue(hidden >= 10, "the deck carries " + hidden + " hidden block entities, not its 7 plates, conduit, lamp and Jukebox");
+            // What an earlier test leaves when this deck gets its ship's old plot: a drone linked into the plot, gone but in the index.
+            HelperDrone.spawn(space, player.position().add(0.0, 2.0, 0.0), new HelperLinks(Optional.of(entities.get(0).getBlockPos()), Optional.empty()), player.getUUID()).discard();
+            String old = debugGrid(player).get(5);
+            helper.assertTrue(old.startsWith("Drones: 1 linked here (0 loaded"), "with an old drone linked into the plot debug grid wrote " + old);
+            TestGrids.forgetOldDrones(space, ship);
             List<String> lines = debugGrid(player);
             helper.assertTrue(lines.size() >= 6 && lines.get(5).startsWith("Drones: 0 linked here"), "debug grid on the deck wrote " + lines);
             String name = player.getGameProfile().getName();
