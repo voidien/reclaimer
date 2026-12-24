@@ -1370,7 +1370,7 @@ public final class ShipPortalGameTests {
             var middle = ship.logicalPose().position();
             handle.teleport(new Vector3d(middle.x(), middle.y(), origin.getZ() + 0.5), new org.joml.Quaterniond(ship.logicalPose().orientation()));
             var data = ship.getUserDataTag();
-            data.putLong(COOLDOWN_TAG, space.getGameTime() + 1_000);
+            data.putLong(COOLDOWN_TAG, space.getGameTime() + 100);
             ship.setUserDataTag(data);
         }).thenIdle(2).thenExecute(() -> {
             ServerSubLevel ship = StationGameTests.shipNamed(space, name);

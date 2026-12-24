@@ -888,8 +888,7 @@ public final class ShipPortalTravel {
             for (PortalShape.Rect rect : near) {
                 Vec3 base = rect.centerBottom();
                 double through = speedThrough(ship, rect);
-                CompoundTag data = ship.getUserDataTag();
-                long cooldown = data != null && data.contains(COOLDOWN_TAG) ? Math.max(0, data.getLong(COOLDOWN_TAG) - now) : 0;
+                long cooldown = cooldownLeft(ship, now);
                 lines.add(String.format(java.util.Locale.ROOT,
                         "  portal at %d %d %d (%d by %d): the ship is %.1f off its plane, moving %.2f b/s through it; a crossing takes it now: %s (within %.1f);"
                                 + " the pane leaves %s to it: %s (within %.1f); cooldown %s",
@@ -1012,12 +1011,27 @@ public final class ShipPortalTravel {
     /** Whether a portal turned {@code ship} back within the last {@link #COOLDOWN_TICKS}. */
     private static boolean turnedBack(ServerSubLevel ship, long now) {
         CompoundTag data = ship.getUserDataTag();
-        return data != null && data.getLong(TURNED_BACK_TAG) > now;
+        return data != null && left(data.getLong(TURNED_BACK_TAG), now) > 0;
     }
 
     static boolean coolingDown(ServerSubLevel ship, long now) {
+        return cooldownLeft(ship, now) > 0;
+    }
+
+    /** Ticks until a portal takes {@code ship} again: 0 for now. */
+    private static long cooldownLeft(ServerSubLevel ship, long now) {
         CompoundTag data = ship.getUserDataTag();
-        return data != null && data.contains(COOLDOWN_TAG) && data.getLong(COOLDOWN_TAG) > now;
+        return data == null ? 0 : left(data.getLong(COOLDOWN_TAG), now);
+    }
+
+    /**
+     * Ticks from {@code now} to {@code until}, a time a ship keeps in its own save; 0 once it is over, or when it is further off than any
+     * cooldown lasts. The ship's save can be newer than the world's clock after a crash, which then starts again from before it was set: the
+     * ship flew through the gate for minutes and was not taken (portal-cooldown-clock, the two-player run of 2026-12-24).
+     */
+    static long left(long until, long now) {
+        long left = until - now;
+        return left > COOLDOWN_TICKS ? 0 : Math.max(0, left);
     }
 
     /** Whether a block aboard {@code ship} or aboard a hull joined to it says another hull hangs on it (Sable's chain, which holds the ship too). */
