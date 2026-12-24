@@ -2,6 +2,70 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-24: 38 answers
+
+- `n1224a-da-register-prune` The ship register forgets unnamed ships that are gone: **Keep (recommended)** Kept as built.
+- `n1224a-da-landing-room` A ship set down beside another leaves room for its passengers, and keeps out of a faster ship's way: **Keep (recommended)** Kept as built.
+- `n1224a-da-bay-piston` A Repair Bay knows what a piston is pulling in: **Keep (recommended)** Kept as built.
+- `n1224a-da-dock-chain` A cargo door opened while docked leaves with its own ship: **Keep (recommended)** Kept as built.
+- `n1224a-da-relay-crash` A crash right after a Cargo Relay's launch gives no spare relay: **Keep (recommended)** Kept as built.
+- `n1224a-da-shipwrites` A command shows when ships were last saved: debug shipwrites: **Keep (recommended)** Kept as built.
+- `n1224a-da-quit-riding` Quitting in a minecart or on a moving contraption aboard a ship puts you beside it: **Keep (recommended)** Kept. The crash it left open is mended too (`ridden-stays-aboard`).
+- `n1224a-da-portal-landings` A command shows where ships came out of a portal, and why there: debug portal landings: **Keep (recommended)** Kept as built.
+- `n1224a-da-plate-click` A click on a plate with another plate in hand puts it beside: **Keep (recommended)** Kept as built.
+- `n1224a-da-swing` A tilted ship is set down beside the gate when its ends would swing into something: **Keep (recommended)** Kept as built.
+- `n1224a-da-beside-boxes` A ship set down beside another keeps clear of its whole outline: **Keep (recommended)** Kept as built.
+- `n1224a-da-plate-rows` Only rows of the same width share one large name: **Keep (recommended)** Kept as built.
+- `n1224a-da-ident-old` A ship built before today is numbered but not named: **Keep (recommended)** Kept as built.
+- `n1224a-da-ident-name-wins` A name another mod or a command gives a ship is kept: **Keep (recommended)** Kept as built.
+- `n1224a-da-ident-rocks` Loose rocks, wrecks and stations get no number: **Keep (recommended)** Kept as built.
+- `n1224a-da-ident-sneak` Sneak and use the Helm to open the ship's log: **Keep (recommended)** Kept as built.
+- `n1224a-idea-place-moving` One test helper that places a moving ship: **Later (recommended)** Not built; stays an idea.
+- `n1224a-idea-left-vessel-landing` The tests name whoever leaves a ship on Earth's landing spot: **Build it (recommended)** Built 2026-12-24 (`left-vessel-landing`).
+- `n1224a-idea-vessels-mismatch` debug vessels also lists a block whose number differs from its ship's: **Build it** Built 2026-12-24 (`vessels-mismatch`).
+- `n1224d-q-hangar-cc` What a computer can do with a hangar pad: **Its own two events, apart from the clamp's** Built 2026-12-24: `vr_hangar_parked` and `vr_hangar_left` (`hangar-bays`).
+- `n1224d-q-hangar-helm` A parked ship's Helm does not fly the big ship: **Keep: it does not (recommended)** Kept as built.
+- `n1224d-q-hangar-signal` Redstone: a signal switches the pad off, and a comparator can open doors: **Keep: works without wiring (recommended)** Kept as built.
+- `n1224d-q-hangar-feel` How a pad takes a ship and lets it go: **Keep: these numbers (recommended)** Kept as built.
+- `n1224d-q-hangar-price` The Hangar Cradle's name and price: **Keep: this name and price (recommended)** Kept as built.
+- `n1224d-q-hangar-land` Hangar bays: may they go into the game?: **Yes: land it as it is (recommended)** Landed 2026-12-24 (`hangar-bays`).
+- `n1224c-q-crew-cc` What a computer reads from a Crew Station: **A computer may also hand over the controls** Built 2026-12-24: `giveControls(name)` on the Helm (`crew-stations`).
+- `n1224c-q-crew-switches` Only the one flying works the ship's switches: **Keep: only the one flying (recommended)** Kept as built. The note, "Future Conpilot who may have access to other sub systems", is in the plans as a co-pilot (`docs/design/plans.md`).
+- `n1224c-q-crew-price` The Crew Station's name and price: **Keep: this name and price (recommended)** Kept as built.
+- `n1224c-q-crew-key` One key takes, asks for and hands over the controls: **Keep: Enter for all of it (recommended)** Kept as built.
+- `n1224c-q-crew-land` Multi-seat bridges: may they go into the game?: **Yes: land it as it is (recommended)** Landed 2026-12-24 (`crew-stations`).
+- `n1224a-beside-walls` A clear spot behind a wall counts as clear: **Keep: any clear spot (recommended)** Kept as built.
+- `n1224a-beside-range` How far from the gate a ship may be set down when the spot in front is taken: **Keep: 32 blocks, 2 clear (recommended)** Kept as built.
+- `n1224a-ident-cc` What a computer can do with a ship's name and log: **Keep: these names (recommended)** Kept as built.
+- `n1224a-ident-log` What a ship's log counts: **Keep: these four (recommended)** Kept as built.
+- `n1224a-ident-who` Anyone who can reach the Helm or a plate may rename the ship and switch its transponder: **Keep: anyone in reach (recommended)** Kept as built.
+- `n1224a-ident-plate-price` What a Registry Plate costs: **Keep: 4 for that price (recommended)** Kept as built.
+- `n1224a-ident-number` A ship's number reads VR-0001 and counts up: **Keep: counted up from VR-0001 (recommended)** Kept as built.
+- `n1224a-ident-names` The 60 names new ships are given: **Keep: these 60 (recommended)** Kept as built.
+
+## Moved 2026-12-24: 20 answers
+
+- `n1223f-da-too-heavy` "Too heavy to fly on Earth" at the Helm near a portal (you said yes): **Keep** Kept as built.
+- `n1223f-da-crew-stays` When a portal turns a ship back, its crew stays aboard (you said yes): **Keep** Kept as built.
+- `n1223f-da-ship-in-the-way` A ship is turned back while another lies where it would come out: **Keep** Kept as built.
+- `n1223f-da-portal-clear` A ship that has been through a portal can go through again, whichever way round: **Keep** Kept as built.
+- `n1223f-da-deck-rest` A passenger no longer slides off a ship that is steered: **Keep** Kept as built.
+- `n1223f-da-hover-crosses` A passenger floating over the deck goes through the portal with the ship: **Keep** Kept as built.
+- `n1223f-da-crew-frame-kept` A passenger keeps their ship after a server crash: **Keep** Kept as built.
+- `n1223f-da-no-blur-left` The last four screens no longer blur the world: **Keep** Kept as built.
+- `n1223f-da-kit-frame` Our screens no longer slow the game down: **Keep** Kept as built.
+- `n1223f-da-photo-pose-words` The photo pose takes every pose of a body: **Keep** Kept as built.
+- `n1223f-da-holo-order` Every hologram shows the model's own paint: **Keep** Kept as built.
+- `n1223f-da-wireguard` How friends connect: **Keep** Kept as built.
+- `n1223f-da-backups` How many backups the server keeps: **Keep** Kept as built.
+- `n1223f-da-allow-flight` The server lets players fly: **Keep** Kept as built.
+- `n1223f-da-server-restart` The server comes back by itself: **Keep** Kept as built.
+- `n1223f-da-ship-cargo` Every ship is saved each 30 seconds: **Keep** Kept as built.
+- `n1223f-da-ship-writes` A ship is saved the moment it is made, taken apart or through the portal: **Keep** Kept as built.
+- `n1223f-idea-land-beside` A ship set down beside another at Earth's gate, not turned back: **Build it** Built 2026-12-24 (`land-beside`).
+- `n1223f-idea-debug-ledger` A <code>debug ledger</code> line: which ship the disk says a player is aboard: **Later** Not built; stays an idea.
+- `n1223f-idea-ship-writes-readout` A <code>debug shipwrites</code> line: when ships were last saved and why: **Build it** Built 2026-12-24 as `debug shipwrites` (`debug-shipwrites`).
+
 ## Moved 2026-12-23: 33 answers
 
 - `n1223e-da-old-structures` The Mining probe, Mass Driver and Station redrawn: **Keep** Kept as built.

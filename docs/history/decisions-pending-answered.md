@@ -7,6 +7,12 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-24: 1 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1224a-da-quit-riding) Quitting in a minecart or on a moving contraption aboard a ship puts you beside it at the next login, not on it. Default taken: beside it. The player's save holds the ship and the place until then.
+
 ## Moved 2026-12-23: 2 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
