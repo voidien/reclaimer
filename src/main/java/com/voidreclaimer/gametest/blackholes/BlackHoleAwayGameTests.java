@@ -94,6 +94,14 @@ public final class BlackHoleAwayGameTests {
     }
 
     /**
+     * {@code player}'s line if it was written before game tick {@code since}. A player who is back and aboard a vessel gets a new line at
+     * every save, for a crash ({@code CrewAway.remember}), and a write of any ship in the suite saves them too: that one is no old line.
+     */
+    private static Optional<CrewAway.Aboard> lineFromBefore(MinecraftServer server, UUID player, long since) {
+        return CrewAway.of(server, player).filter(line -> line.loggedOut() < since);
+    }
+
+    /**
      * A seat restored into a plot Sable has since given another vessel is not that vessel's Helm's (known issue restored-seat-reused-plot):
      * a seat at this vessel's Helm that names another vessel, as one saved before its own vessel went would, with a player in it, is no
      * pilot of this Helm even in the tick it comes back, before its own tick drops it, and the Helm still seats a pilot of its own.
@@ -280,15 +288,16 @@ public final class BlackHoleAwayGameTests {
             TestPlayers.remove(back);
             // Now a line naming a vessel that is not loaded: the player is armed until aboard again.
             CrewAway.write(server, id, CrewAway.Aboard.at(space.dimension(), UUID.randomUUID(), Optional.empty(), 0));
+            long since = server.overworld().getGameTime();
             ServerPlayer again = noted(TestPlayers.joinAs(helper, id));
-            helper.assertTrue(CrewAway.of(server, id).isPresent() && CrewAway.armed(id), "a player back with their vessel unloaded is not armed");
+            helper.assertTrue(lineFromBefore(server, id, since).isPresent() && CrewAway.armed(id), "a player back with their vessel unloaded is not armed");
             Holds.hold(again, ship, Direction.UP, HeldDecks.PULL);
             helper.assertTrue(BlackHoleShips.vesselOf(again) == ship, "the player is not aboard after the hold");
             helper.startSequence()
                     .thenIdle(2)
                     .thenExecute(() -> {
                         try {
-                            helper.assertTrue(CrewAway.of(server, id).isEmpty() && !CrewAway.armed(id),
+                            helper.assertTrue(lineFromBefore(server, id, since).isEmpty() && !CrewAway.armed(id),
                                     "a player aboard a vessel again kept the line: " + CrewAway.of(server, id));
                         } finally {
                             TestPlayers.remove(again);
@@ -537,13 +546,16 @@ public final class BlackHoleAwayGameTests {
                         helper.assertTrue(!ship.isRemoved(), "the edge took a vessel an addon spares");
                         helper.assertTrue(CrewAway.of(server, id).isPresent() && CrewAway.of(server, id).get().lost().isEmpty(),
                                 "a spared vessel marked its crew away: " + CrewAway.of(server, id));
+                        long since = server.overworld().getGameTime();
+                        helper.assertTrue(lineFromBefore(server, id, since).isPresent(), "the line is no older than the login, which this test needs");
                         ServerPlayer back = noted(TestPlayers.joinAs(helper, id, "vr_test_away_spared"));
+                        helper.assertTrue(CrewAway.of(server, id).isEmpty(), "a login with the vessel here kept the line: " + CrewAway.of(server, id));
                         back.hasChangedDimension();
                         back.doTick();
                         helper.runAfterDelay(3, () -> {
                             try {
                                 helper.assertTrue(back.isAlive(), "a player back to a spared vessel was taken");
-                                helper.assertTrue(CrewAway.of(server, id).isEmpty(), "the line outlived a login with the vessel here: " + CrewAway.of(server, id));
+                                helper.assertTrue(lineFromBefore(server, id, since).isEmpty(), "the line outlived a login with the vessel here: " + CrewAway.of(server, id));
                             } finally {
                                 TestPlayers.remove(back);
                                 removeShip(space, ship);
