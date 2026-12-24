@@ -30,4 +30,9 @@ public class RcsThrusterBlockEntity extends ElectricThrusterBlockEntity {
     protected int feBuffer() {
         return Config.RCS_FE_BUFFER.get();
     }
+
+    @Override
+    public EnginePlume plume() {
+        return EnginePlume.RCS;
+    }
 }

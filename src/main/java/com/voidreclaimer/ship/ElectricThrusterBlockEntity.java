@@ -21,7 +21,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * capability, or from a touching electric thruster with more. A short supply gives a proportional push. The server tick decides
  * the force; the physics tick only reads it. The subclasses set the numbers.
  */
-public abstract class ElectricThrusterBlockEntity extends BlockEntity implements BlockEntitySubLevelActor, ThrusterLike,
+public abstract class ElectricThrusterBlockEntity extends BlockEntity implements BlockEntitySubLevelActor, ThrusterLike, EngineLook.Shown,
         com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation, MachineGoggles.Readout {
     private final IEnergyStorage energy = new Energy();
     private int stored;
@@ -40,6 +40,7 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
     private int airSeen = 100;
     /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
+    private final EngineLook look = new EngineLook();
 
     protected ElectricThrusterBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -196,15 +197,26 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
         }
     }
 
-    /** What a client knows of it is what the goggles show: it hears once a second, when that has changed. */
+    /** What a client knows of it is what the goggles show: it hears once a second, when that has changed, and when its plume does ({@link EngineLook#tell}). */
     private static void tellClients(Level level, BlockPos pos, BlockState state, ElectricThrusterBlockEntity thruster) {
-        if (level.getGameTime() % 20 == 0 && level instanceof net.minecraft.server.level.ServerLevel server && !Ships.lingering(server, pos)) {
+        boolean plume = thruster.plumeChanged();
+        if ((plume || level.getGameTime() % 20 == 0) && level instanceof net.minecraft.server.level.ServerLevel server && !Ships.lingering(server, pos)) {
             int now = MachineGoggles.shown(thruster::addMachineLines);
-            if (now != thruster.shown) {
+            if (plume || now != thruster.shown) {
                 thruster.shown = now;
                 level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    @Override
+    public EngineLook look() {
+        return look;
+    }
+
+    /** Whether clients must hear now that its plume has changed: the force is the last tick's, in full. */
+    private boolean plumeChanged() {
+        return look.tell(EngineLook.step(force / Math.max(1.0E-6, baseForce())), level.getGameTime());
     }
 
     /** The throttle it fires at now, in percent, or -1 when it isn't firing. */
@@ -247,6 +259,7 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
         CompoundTag tag = saveCustomOnly(registries);
         tag.putInt("firing", firing());
         tag.putInt("air", airPercent());
+        tag.putInt("plume", look.told());
         return tag;
     }
 
@@ -278,6 +291,9 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
         }
         if (tag.contains("air")) {
             airSeen = tag.getInt("air");
+        }
+        if (tag.contains("plume")) {
+            look.hear(tag.getInt("plume"));
         }
     }
 

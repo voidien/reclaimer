@@ -27,7 +27,7 @@ import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
  * force acts at the block, so one placed off-centre also turns the ship. The server tick decides the force; the physics
  * tick only reads it.
  */
-public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, ThrusterLike, MachineGoggles.Readout {
+public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements BlockEntitySubLevelActor, ThrusterLike, EngineLook.Shown, MachineGoggles.Readout {
     private final FluidTank tank = new FluidTank(Config.THRUSTER_TANK.getDefault(), stack -> fuelOf(stack) != null);
     /** Fractions of a mB already burned but not yet taken from the tank. */
     private double burnDebt;
@@ -44,6 +44,7 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
     private int firingSeen = -1;
     /** What the goggles said when the client last heard, see {@link MachineGoggles#shown}. */
     private int shown;
+    private final EngineLook look = new EngineLook();
 
     public ChemicalThrusterBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -158,6 +159,9 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
         if (tank.getCapacity() != Config.THRUSTER_TANK.get()) {
             tank.setCapacity(Config.THRUSTER_TANK.get());
         }
+        if (plumeChanged() && level instanceof net.minecraft.server.level.ServerLevel server && !Ships.lingering(server, worldPosition)) {
+            sendData();
+        }
         firedAt = level.getGameTime();
         fire();
     }
@@ -203,6 +207,21 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
                 sendData();
             }
         }
+    }
+
+    @Override
+    public EngineLook look() {
+        return look;
+    }
+
+    @Override
+    public EnginePlume plume() {
+        return EnginePlume.CHEMICAL;
+    }
+
+    /** Whether clients must hear now that its plume has changed: the force is the last tick's, in full. */
+    private boolean plumeChanged() {
+        return look.tell(EngineLook.step(force / Math.max(1.0E-6, fullForce())), level.getGameTime());
     }
 
     /** The throttle it fires at now, in percent, or -1 when it isn't firing. */
@@ -251,6 +270,7 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
         tag.putDouble("burn_debt", burnDebt);
         if (clientPacket) {
             tag.putInt("firing", firing());
+            tag.putInt("plume", look.told());
         }
     }
 
@@ -261,6 +281,7 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
         burnDebt = tag.getDouble("burn_debt");
         if (clientPacket) {
             firingSeen = tag.getInt("firing");
+            look.hear(tag.getInt("plume"));
         }
     }
 }

@@ -61,4 +61,9 @@ public class IonThrusterBlockEntity extends ElectricThrusterBlockEntity {
         }
         return air;
     }
+
+    @Override
+    public EnginePlume plume() {
+        return EnginePlume.ION;
+    }
 }
