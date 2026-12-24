@@ -206,10 +206,12 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
         pose.translate(0f, -entity.getBbHeight() / 2f, 0f);
         hologram = true;
         try {
-            hologramColor = HoloStyle.argb(HoloStyle.MODEL_TINT, alpha);
-            get().render(entity, 0f, partialTick, pose, buffers, LightTexture.FULL_BRIGHT);
+            // The wash goes first, under the paint: see HoloRenderTypes.WASH.
             hologramColor = HoloStyle.argb(HoloStyle.CYAN, HoloStyle.WASH_ALPHA * alpha);
             hologramWash = true;
+            get().render(entity, 0f, partialTick, pose, buffers, LightTexture.FULL_BRIGHT);
+            hologramWash = false;
+            hologramColor = HoloStyle.argb(HoloStyle.MODEL_TINT, alpha);
             get().render(entity, 0f, partialTick, pose, buffers, LightTexture.FULL_BRIGHT);
         } finally {
             hologram = false;

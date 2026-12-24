@@ -49,10 +49,11 @@ final class HoloModels {
         pose.translate(-fit.centerX(), -fit.centerY(), -fit.centerZ());
         // GeoObjectRenderer moves a model to the middle of its block; a hologram places its own.
         pose.translate(-0.5f, -0.51f, -0.5f);
-        RENDERER.color = HoloStyle.argb(HoloStyle.MODEL_TINT, alpha);
-        RENDERER.render(pose, SUBJECT, buffers, null, null, LightTexture.FULL_BRIGHT, partialTick);
+        // The wash goes first, under the paint: see HoloRenderTypes.WASH.
         RENDERER.color = HoloStyle.argb(HoloStyle.CYAN, HoloStyle.WASH_ALPHA * alpha);
         RENDERER.render(pose, SUBJECT, buffers, HoloRenderTypes.WASH, null, LightTexture.FULL_BRIGHT, partialTick);
+        RENDERER.color = HoloStyle.argb(HoloStyle.MODEL_TINT, alpha);
+        RENDERER.render(pose, SUBJECT, buffers, null, null, LightTexture.FULL_BRIGHT, partialTick);
         pose.popPose();
     }
 
