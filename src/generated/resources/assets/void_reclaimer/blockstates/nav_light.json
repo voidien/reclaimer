@@ -1,0 +1,108 @@
+{
+  "variants": {
+    "facing=down,flashing=false,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 180
+    },
+    "facing=down,flashing=false,lit=true": {
+      "model": "void_reclaimer:block/nav_light_on",
+      "x": 180
+    },
+    "facing=down,flashing=true,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 180
+    },
+    "facing=down,flashing=true,lit=true": {
+      "model": "void_reclaimer:block/nav_light_flash",
+      "x": 180
+    },
+    "facing=east,flashing=false,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,flashing=false,lit=true": {
+      "model": "void_reclaimer:block/nav_light_on",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,flashing=true,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 90,
+      "y": 90
+    },
+    "facing=east,flashing=true,lit=true": {
+      "model": "void_reclaimer:block/nav_light_flash",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north,flashing=false,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 90
+    },
+    "facing=north,flashing=false,lit=true": {
+      "model": "void_reclaimer:block/nav_light_on",
+      "x": 90
+    },
+    "facing=north,flashing=true,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 90
+    },
+    "facing=north,flashing=true,lit=true": {
+      "model": "void_reclaimer:block/nav_light_flash",
+      "x": 90
+    },
+    "facing=south,flashing=false,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,flashing=false,lit=true": {
+      "model": "void_reclaimer:block/nav_light_on",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,flashing=true,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 90,
+      "y": 180
+    },
+    "facing=south,flashing=true,lit=true": {
+      "model": "void_reclaimer:block/nav_light_flash",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up,flashing=false,lit=false": {
+      "model": "void_reclaimer:block/nav_light"
+    },
+    "facing=up,flashing=false,lit=true": {
+      "model": "void_reclaimer:block/nav_light_on"
+    },
+    "facing=up,flashing=true,lit=false": {
+      "model": "void_reclaimer:block/nav_light"
+    },
+    "facing=up,flashing=true,lit=true": {
+      "model": "void_reclaimer:block/nav_light_flash"
+    },
+    "facing=west,flashing=false,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,flashing=false,lit=true": {
+      "model": "void_reclaimer:block/nav_light_on",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,flashing=true,lit=false": {
+      "model": "void_reclaimer:block/nav_light",
+      "x": 90,
+      "y": 270
+    },
+    "facing=west,flashing=true,lit=true": {
+      "model": "void_reclaimer:block/nav_light_flash",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

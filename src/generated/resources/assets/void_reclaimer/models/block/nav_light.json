@@ -1,0 +1,234 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#foot"
+        },
+        "east": {
+          "texture": "#foot"
+        },
+        "north": {
+          "texture": "#foot"
+        },
+        "south": {
+          "texture": "#foot"
+        },
+        "up": {
+          "texture": "#foot"
+        },
+        "west": {
+          "texture": "#foot"
+        }
+      },
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        1,
+        12
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#foot",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            6.0
+          ]
+        },
+        "east": {
+          "texture": "#foot",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            1.0
+          ]
+        },
+        "north": {
+          "texture": "#foot",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            1.0
+          ]
+        },
+        "south": {
+          "texture": "#foot",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            1.0
+          ]
+        },
+        "up": {
+          "texture": "#foot",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            6.0
+          ]
+        },
+        "west": {
+          "texture": "#foot",
+          "uv": [
+            0.0,
+            0.0,
+            6.0,
+            1.0
+          ]
+        }
+      },
+      "from": [
+        5,
+        1,
+        5
+      ],
+      "to": [
+        11,
+        2,
+        11
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#lens",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#lens",
+          "tintindex": 0,
+          "uv": [
+            5.5,
+            10.0,
+            10.5,
+            12.0
+          ]
+        },
+        "north": {
+          "texture": "#lens",
+          "tintindex": 0,
+          "uv": [
+            5.5,
+            10.0,
+            10.5,
+            12.0
+          ]
+        },
+        "south": {
+          "texture": "#lens",
+          "tintindex": 0,
+          "uv": [
+            5.5,
+            10.0,
+            10.5,
+            12.0
+          ]
+        },
+        "up": {
+          "texture": "#lens",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#lens",
+          "tintindex": 0,
+          "uv": [
+            5.5,
+            10.0,
+            10.5,
+            12.0
+          ]
+        }
+      },
+      "from": [
+        5.5,
+        2,
+        5.5
+      ],
+      "to": [
+        10.5,
+        4,
+        10.5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#lens",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#lens",
+          "tintindex": 0,
+          "uv": [
+            6.5,
+            9.0,
+            9.5,
+            10.0
+          ]
+        },
+        "north": {
+          "texture": "#lens",
+          "tintindex": 0,
+          "uv": [
+            6.5,
+            9.0,
+            9.5,
+            10.0
+          ]
+        },
+        "south": {
+          "texture": "#lens",
+          "tintindex": 0,
+          "uv": [
+            6.5,
+            9.0,
+            9.5,
+            10.0
+          ]
+        },
+        "up": {
+          "texture": "#lens",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#lens",
+          "tintindex": 0,
+          "uv": [
+            6.5,
+            9.0,
+            9.5,
+            10.0
+          ]
+        }
+      },
+      "from": [
+        6.5,
+        4,
+        6.5
+      ],
+      "to": [
+        9.5,
+        5,
+        9.5
+      ]
+    }
+  ],
+  "textures": {
+    "foot": "void_reclaimer:block/nav_light_foot",
+    "lens": "void_reclaimer:block/nav_light",
+    "particle": "void_reclaimer:block/nav_light_foot"
+  }
+}

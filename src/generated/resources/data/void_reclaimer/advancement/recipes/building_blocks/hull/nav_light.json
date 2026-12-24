@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_hull_plating": {
+    "has_hull_lamp": {
       "conditions": {
         "items": [
           {
-            "items": "void_reclaimer:hull_plating"
+            "items": "void_reclaimer:hull_lamp"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "void_reclaimer:hull/ship_console"
+        "recipe": "void_reclaimer:hull/nav_light"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_hull_plating"
+      "has_hull_lamp"
     ]
   ],
   "rewards": {
     "recipes": [
-      "void_reclaimer:hull/ship_console"
+      "void_reclaimer:hull/nav_light"
     ]
   }
 }
