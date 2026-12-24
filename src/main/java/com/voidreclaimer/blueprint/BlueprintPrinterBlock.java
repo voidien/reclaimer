@@ -1,6 +1,7 @@
 package com.voidreclaimer.blueprint;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.control.ReadoutClick;
 import com.voidreclaimer.nanite.SchematicPrint;
 import com.voidreclaimer.registry.ModBlockEntities;
 import javax.annotation.Nullable;
@@ -84,6 +85,9 @@ public class BlueprintPrinterBlock extends BaseEntityBlock {
     /** Sneaking takes the schematic out; otherwise it says what it is doing. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (ReadoutClick.standsAside(player)) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof BlueprintPrinterBlockEntity printer) {
             if (player.isSecondaryUseActive() && player.getMainHandItem().isEmpty() && !printer.schematic().isEmpty()) {
                 player.setItemInHand(InteractionHand.MAIN_HAND, printer.take());
