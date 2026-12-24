@@ -1,12 +1,11 @@
 package com.voidreclaimer.flight;
 
+import com.google.common.collect.MapMaker;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.tether.Tether;
 import dev.ryanhcode.sable.sublevel.SubLevel;
-import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
-import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -40,7 +39,8 @@ public final class DeckRest {
     /** A resting body: the ship, its place in the ship's own coordinates, how far off it is (the way back, smoothed), and the tick read. */
     record Rest(UUID ship, Vec3 place, Vec3 back, int tick) {}
 
-    private static final Map<Player, Rest> RESTS = Collections.synchronizedMap(new WeakHashMap<>());
+    /** Who rests where. Side: both, keyed by identity, so a singleplayer host's client and server players keep their own. */
+    private static final Map<Player, Rest> RESTS = new MapMaker().weakKeys().makeMap();
 
     /** The move that takes {@code player} back toward its place this tick; {@link Vec3#ZERO} for one that does not rest. */
     static Vec3 move(Player player) {
