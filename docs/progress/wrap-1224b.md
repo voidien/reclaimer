@@ -4,8 +4,9 @@
 - The owner answered all 38 open rows the same day; they moved to the archive too, and 5 new rows went on the page.
 - `docs/PLAYTEST.md`, section 9h: what to try of the ship names, plates, logs and landings; 9i: of the bridges and the hangar bays.
 - The known issue `ci-due-land-slow` is closed: `ci-due-one-read` had fixed it the day before.
-- **The two-player runs** (a real server and two real clients, the ship crossing to Earth and back again and again): RUNS
+- **The two-player runs** (a real server and two real clients, the ship crossing to Earth and back again and again): three on older packs, each with 6 or 7 misses, found the slid passenger, the ship that vanished and the crew left behind, all mended since. The last, on the pack of 4568fdedc, was not clean either. Two rounds went out and back and a third out, with the ship kept for both, but on the very first crossing to Earth the passenger ended on the ground under the ship (`portal-deck-relief`, a new known issue; the fix is on the branch `relief-before-fall`, not checked yet). A server killed with both on came back after 18 s with both in place (0.26 blocks). After that the run's script flew the ship into the hillside by the gate, a crash that threw the passenger off; whether the script steered wrong or the ship did is not settled. So `~/void-reclaimer-server` was not given the new pack.
 - The owner asked whether the agent board (kit 2) could replace some of our steps. Tried offline with the page's 38 rows: all went in with their ids. It would save the rebuild and republish of the whole page for each new row. Missing: pictures on a question, the Mission Control section of a row, and its answers in the archive's form. Nothing was set up.
 
 ## Decisions pending (for the owner)
 - (n1224e-q-agent-board) Whether to try the agent board for new decision rows for a week. Default: nothing changes, the Running Decisions page stays.
+- (n1224f-q-server-pack) Whether to put the pack of 4568fdedc in the server folder with the passenger fault `portal-deck-relief` known. Default: not updated, `~/void-reclaimer-server` keeps the pack of 44d13c6f0.
