@@ -1158,7 +1158,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.target.lead", "there in %s s");
         add("message.void_reclaimer.target.set", "Target: %s. %s again to label it");
         add("message.void_reclaimer.vessel_log.none", "This is not part of a vessel yet");
-        add("screen.void_reclaimer.vessel_log.title", "Ship's log");
+        add("screen.void_reclaimer.vessel_log.title", "Vessel log");
         add("screen.void_reclaimer.vessel_log.name", "Unnamed vessel");
         add("screen.void_reclaimer.vessel_log.built", "Built");
         add("screen.void_reclaimer.vessel_log.day", "day %s");
@@ -3904,7 +3904,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("asteroid_tug", "Build it into a vessel face forward and fly into a rock. Powered or sneak-used, it grabs the rock and holds it; again lets it go.");
         blockLine("bio_engine", "A strong engine on Purified Water or Bio-Nutrient Slurry. It needs a shaft and a throttle, and fires only on ruined Earth.");
         blockLine("blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it.");
-        blockLine("registry_plate", "Set several side by side, or in rows, for larger letters. Use it to read the ship's log or change its name.");
+        blockLine("registry_plate", "Set several side by side, or in rows, for larger letters. Use it to read the vessel's log or change its name.");
         blockLine("brass_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");

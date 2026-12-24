@@ -184,7 +184,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                         ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get());
         // Blocks an empty-hand sneaking use is for: the click goes to them, not to the body's active tool, in flight too.
         tag(ModBlocks.SNEAK_USE).add(ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
-                ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(),
+                ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.HELM.get(),
                 ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.MATTER_EXTRACTOR.get());
         // What a Lifter carries whole (the owner's answer of 2026-12-22): chests, barrels and our one-block machines. The Dust Tank and the
         // Blueprint Printer answer the same sneaking click themselves, so they are not in it.

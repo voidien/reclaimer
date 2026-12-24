@@ -108,13 +108,22 @@ public final class VesselRegister {
         return String.format(java.util.Locale.ROOT, "VR-%04d", number);
     }
 
-    /** A name as it is kept: no line breaks, control or formatting characters, trimmed, at most {@link #NAME_LENGTH} long. */
+    /** What the names we give loose rocks and wrecks begin with, by which they are told from vessels: no vessel's name may. */
+    private static final String OURS = com.voidreclaimer.VoidReclaimer.MOD_ID + ":";
+
+    /**
+     * A name as it is kept: no line breaks, control or formatting characters, none of our own ids' beginnings, trimmed, at most
+     * {@link #NAME_LENGTH} long.
+     */
     public static String clean(@Nullable String name) {
         if (name == null) {
             return "";
         }
         String kept = name.replace("\u00a7", "").codePoints().filter(c -> !Character.isISOControl(c))
                 .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString().strip();
+        while (kept.startsWith(OURS)) {
+            kept = kept.substring(OURS.length()).strip();
+        }
         if (kept.length() > NAME_LENGTH) {
             int end = Character.isHighSurrogate(kept.charAt(NAME_LENGTH - 1)) ? NAME_LENGTH - 1 : NAME_LENGTH;
             kept = kept.substring(0, end).strip();

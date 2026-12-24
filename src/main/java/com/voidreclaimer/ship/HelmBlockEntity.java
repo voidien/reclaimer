@@ -1420,7 +1420,7 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
             // Ours and Create Propulsion's, which the Helm flies too (i100); a Propulsion multiblock counts once.
             if (entity instanceof ThrusterLike || PropulsionThrusters.pushes(entity)) {
                 count++;
-            } else if (holder == null && entity instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
+            } else if (entity instanceof DockingClampBlockEntity clamp && clamp.holdsCloser(worldPosition, holder)) {
                 holder = clamp;
             }
         }

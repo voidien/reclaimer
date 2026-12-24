@@ -63,8 +63,9 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
     private void look(ServerLevel server) {
         ServerSubLevel ship = Ships.shipAt(server, worldPosition);
         boolean station = ship != null && StationAssembly.isStation(ship);
-        clamp = station ? DockingClampBlockEntity.holding(server, worldPosition) : null;
-        if (ship != null && !station) {
+        // A clamp on another vessel holds a ship as a station's does: its blocks are then the host's, and its number stays its own.
+        clamp = ship == null ? null : DockingClampBlockEntity.holding(server, worldPosition);
+        if (ship != null && !station && clamp == null) {
             VesselRegister.Entry entry = ShipRegistry.claim(server, ship, vesselNumber);
             int number = entry == null ? 0 : entry.number();
             if (number != vesselNumber) {
@@ -73,7 +74,13 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
             }
         }
         VesselRegister.Entry entry = vesselEntry();
-        show(entry != null ? entry.name() : station && ship.getName() != null ? ship.getName() : "", entry == null ? 0 : entry.number());
+        String unlisted = clamp != null ? VesselRegister.clean(clamp.dockedName()) : station && ship.getName() != null ? ship.getName() : "";
+        show(entry != null ? entry.name() : unlisted, entry == null ? 0 : entry.number());
+        // Sable moves a ship's blocks away without telling those left beside them.
+        BlockState joined = RegistryPlateBlock.joined(getBlockState(), server, worldPosition);
+        if (joined != getBlockState()) {
+            server.setBlock(worldPosition, joined, Block.UPDATE_CLIENTS);
+        }
     }
 
     private void show(String name, int number) {

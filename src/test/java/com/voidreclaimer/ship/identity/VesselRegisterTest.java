@@ -168,6 +168,9 @@ class VesselRegisterTest {
         assertEquals("aHeron 2", VesselRegister.clean("  \u00a7aHeron\n 2\t "));
         assertEquals(VesselRegister.NAME_LENGTH, VesselRegister.clean("x".repeat(500)).length());
         assertEquals("", VesselRegister.clean(null));
+        // What marks a loose rock as one is no vessel's name, however it is put.
+        assertEquals("towed_rock", VesselRegister.clean(" void_reclaimer:void_reclaimer: void_reclaimer:towed_rock"));
+        assertEquals("towed_rock", VesselRegister.clean("void_\u00a7reclaimer:towed_rock"));
     }
 
     @Test

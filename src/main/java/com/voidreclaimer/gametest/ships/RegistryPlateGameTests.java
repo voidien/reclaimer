@@ -111,9 +111,18 @@ public final class RegistryPlateGameTests {
             BlockState beside = placed(level, player, pos.east(), Direction.NORTH);
             BlockState below = placed(level, player, pos.east(), Direction.DOWN);
             BlockState floor = placed(level, player, pos, Direction.UP);
+            // A real click with a plate in hand puts it there, and opens no log.
+            TestPlayers.Recorder sent = TestPlayers.record(player, VesselLogPayload.TYPE);
+            ItemStack more = new ItemStack(ModItems.REGISTRY_PLATE.get(), 2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, more);
+            player.gameMode.useItemOn(player, level, more, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos.east()).relative(Direction.NORTH, 0.5), Direction.NORTH, pos.east(), false));
+            boolean put = level.getBlockState(pos.east().north()).is(ModBlocks.REGISTRY_PLATE.get());
+            int logs = sent.count(VesselLogPayload.class);
+            level.removeBlock(pos.east().north(), false);
             level.removeBlock(pos.east(), false);
             level.removeBlock(pos, false);
             TestPlayers.remove(player);
+            helper.assertTrue(put && logs == 0, "a click on a plate with another in hand put it beside: " + put + ", logs opened: " + logs);
             helper.assertTrue(wall.getValue(RegistryPlateBlock.FACING) == Direction.EAST && joints(wall).isEmpty(), "on a wall it is " + wall);
             helper.assertTrue(beside.getValue(RegistryPlateBlock.FACING) == Direction.EAST && joints(beside).equals("L"), "beside a plate it is " + beside);
             helper.assertTrue(below.getValue(RegistryPlateBlock.FACING) == Direction.EAST && joints(below).equals("U"), "under a plate it is " + below);
@@ -202,6 +211,70 @@ public final class RegistryPlateGameTests {
                 helper.assertTrue(log && !stationLog, "docked it has a log: " + log + ", the station's plate: " + stationLog);
                 helper.assertTrue(renamed && "Homespun".equals(holds), "renamed docked, its clamp calls it " + holds);
             }).thenSucceed();
+        });
+    }
+
+    /**
+     * Docked to a clamp of another vessel, and that vessel docked to a station in its turn, a plate is still its own vessel's: renamed there it is
+     * that vessel that is renamed, by its own clamp and not its host's, and both leave with their own names and numbers (the review of ship identity).
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void dockedToAnotherVesselAPlateKeepsItsOwn(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_857_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            DockRig rig = new DockRig(helper, pos);
+            ServerLevel level = rig.space;
+            level.setBlockAndUpdate(rig.the(rig.freighter, Blocks.BARREL).above(), plate(Direction.EAST));
+            level.setBlockAndUpdate(rig.the(rig.shuttle, Blocks.CHEST).above(), plate(Direction.EAST));
+            int[] host = new int[1], guest = new int[1];
+            helper.startSequence().thenExecuteAfter(LOOK, () -> {
+                host[0] = ShipRegistryGameTests.entry(helper, level, rig.ship(rig.freighter)).number();
+                guest[0] = ShipRegistryGameTests.entry(helper, level, rig.ship(rig.shuttle)).number();
+                helper.assertTrue(rig.clamp(rig.freighter, false).dock() == Status.DOCKED, "the shuttle did not dock to the freighter");
+            }).thenExecuteAfter(LOOK, () -> {
+                RegistryPlateBlockEntity plate = plateOf(helper, level, rig.ship(rig.freighter), one -> one.shownNumber() == guest[0]);
+                helper.assertTrue(plate.shownName().equals(rig.shuttle), "docked to the freighter the shuttle's plate shows " + plate.shownName());
+                helper.assertTrue(plate.renameVessel("Homespun") && rig.clamp(rig.freighter, false).dockedName().equals("Homespun"), "its clamp calls it " + rig.clamp(rig.freighter, false).dockedName());
+                helper.assertTrue(ShipRegistryGameTests.entry(helper, level, rig.ship(rig.freighter)).number() == host[0], "the freighter lost its number, or its name to the shuttle's");
+                helper.assertTrue(rig.clamp(rig.station, true).dock() == Status.DOCKED, "the freighter did not dock to the station");
+            }).thenExecuteAfter(LOOK, () -> {
+                ServerSubLevel station = rig.ship(rig.station);
+                RegistryPlateBlockEntity plate = plateOf(helper, level, station, one -> one.shownNumber() == guest[0]);
+                plateOf(helper, level, station, one -> one.shownNumber() == host[0] && one.shownName().equals(rig.freighter));
+                helper.assertTrue(plate.renameVessel("Wren"), "it could not be renamed");
+                String names = rig.clamp(rig.station, false).dockedName() + ", " + rig.clamp(rig.station, true).dockedName();
+                helper.assertTrue(names.equals("Wren, " + rig.freighter), "renamed, the freighter's clamp and the station's call theirs " + names);
+                helper.assertTrue(rig.clamp(rig.station, true).release() == Status.RELEASED, "the freighter was not let go");
+                helper.assertTrue(rig.clamp(rig.freighter, false).release() == Status.RELEASED, "the shuttle was not let go");
+            }).thenExecuteAfter(LOOK, () -> {
+                VesselRegister.Entry shuttle = ShipRegistryGameTests.entry(helper, level, rig.ship("Wren"));
+                VesselRegister.Entry freighter = ShipRegistryGameTests.entry(helper, level, rig.ship(rig.freighter));
+                ShipRegistryGameTests.remove(level, rig.ship("Wren"));
+                rig.remove();
+                helper.assertTrue(shuttle.number() == guest[0] && freighter.number() == host[0] && freighter.name().equals(rig.freighter),
+                        "let go they are " + shuttle.registry() + " and " + freighter.registry() + " " + freighter.name() + ", not " + guest[0] + " and " + host[0]);
+            }).thenSucceed();
+        });
+    }
+
+    /** Sable takes a ship's blocks away without telling those beside them: a plate left behind stops joining on one that went. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPlateLeftBehindJoinsNothingThatWent(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_857_100, 200, 3_000);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            BlockPos right = pos.relative(RegistryPlateBlock.right(Direction.EAST));
+            level.setBlockAndUpdate(pos, plate(Direction.EAST));
+            level.setBlockAndUpdate(right, plate(Direction.EAST));
+            helper.assertTrue(joints(level.getBlockState(pos)).equals("R"), "the two do not join");
+            level.setBlock(right, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+            helper.assertTrue(joints(level.getBlockState(pos)).equals("R"), "it was told of it, so this shows nothing");
+            helper.runAfterDelay(LOOK, () -> {
+                String has = joints(level.getBlockState(pos));
+                level.removeBlock(pos, false);
+                helper.assertTrue(has.isEmpty(), "it still joins on " + has);
+                helper.succeed();
+            });
         });
     }
 }
