@@ -11,11 +11,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "void_reclaimer:ship_console"
+          "name": "void_reclaimer:bridge_console"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "void_reclaimer:blocks/ship_console"
+  "random_sequence": "void_reclaimer:blocks/bridge_console"
 }

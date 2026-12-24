@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "void_reclaimer:hull/ship_console"
+        "recipe": "void_reclaimer:hull/bridge_console"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "void_reclaimer:hull/ship_console"
+      "void_reclaimer:hull/bridge_console"
     ]
   }
 }
