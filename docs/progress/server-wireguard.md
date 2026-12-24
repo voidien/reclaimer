@@ -1,0 +1,6 @@
+## Tools: server-wireguard, a private connection per player to the server (2026-12-23)
+- `tools/pack/wg_home.py` (the owner, 2026-12-23: plain WireGuard, one connection per player): `setup`, `add`, `remove`, `endpoint`, `list`. A player reaches the game's port and can ping; the server's other ports, its home network and the other players are closed to them, whatever routes they set. The steps that need the owner: `docs/PLAYTEST.md`, section 9g.
+- The firewall is one nftables table ahead of Docker's port forwarding, so it holds for the game in its container and does not depend on which of the two starts first. If it cannot be set, the link does not come up.
+- Tests: `tools/test_wg_home.py`, 10 tests. Seen to fail with five faults, one at a time: the last `drop` gone, a player routing the whole network, files readable by all, a removed player's file kept, the checkout not refused.
+- Tried with the real WireGuard in a throwaway container, two players and a forwarded port as Docker makes it: both reached the game; the console port, SSH, the other player and the container's own network did not answer; with the table deleted, the console port, SSH and the container's network did. A removed player was shut out by a reload and the other stayed in.
+- Known issues: none. Not tried through the owner's router. Not seen in a client: a server tool.

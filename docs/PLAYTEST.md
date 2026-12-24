@@ -186,6 +186,17 @@ Known, so you don't report them again: in the pack from 59246670b another player
 - **To put a backup back:** `docker compose down`, `python3 HOME/server_home.py list HOME`, `... restore HOME NAME`, `docker compose up -d`. The world that was there goes to `HOME/replaced/`.
 - **A new pack:** `docker compose down`, `python3 tools/pack/server_home.py update HOME --from PACK`, `docker compose up -d`, and hand every player the matching pack.
 
+## 9g. Players from outside: WireGuard (2026-12-23)
+One private connection per player to the server of section 9f. A player reaches the game's port on this machine and nothing else (`tools/pack/wg_home.py`). LINK is any folder outside the repo; it holds private keys.
+1. Once: `sudo pacman -S wireguard-tools`. On the router, forward UDP 51820 to this machine, and give this machine a fixed address there. If the router's own internet address differs from the one a "what is my IP" page shows, the provider shares addresses (CGNAT) and this cannot work until they give you one of your own.
+2. `python3 tools/pack/wg_home.py setup LINK --endpoint HOST`, HOST being your internet address, or better a dynamic DNS name, since home addresses change.
+3. `python3 tools/pack/wg_home.py add LINK NAME` for each player.
+4. Put it in place: `sudo install -m600 LINK/wg-vr.conf /etc/wireguard/`, `sudo ufw allow 51820/udp`, `sudo systemctl enable --now wg-quick@wg-vr`. After a later `add` or `remove`: the same `install`, then `sudo systemctl reload wg-quick@wg-vr`, which drops nobody.
+5. Give each player their own `LINK/players/NAME.conf` privately. They import it in the WireGuard app (https://www.wireguard.com/install/), switch it on and join `10.77.0.1` in Minecraft. One file works on one device at a time.
+- **Is it up?** `sudo wg show` lists each player with their last handshake. A player can `ping 10.77.0.1`. No handshake at all: the port forward, the firewall or the address.
+- **The address changed:** `python3 tools/pack/wg_home.py endpoint LINK HOST`, and hand every player their file again.
+- The whitelist still decides who may join. Whoever plays on the server's own machine joins `localhost`; on the same home network, the machine's address there.
+
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
 
