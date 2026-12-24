@@ -197,6 +197,14 @@ One private connection per player to the server of section 9f. A player reaches 
 - **The address changed:** `python3 tools/pack/wg_home.py endpoint LINK HOST`, and hand every player their file again.
 - The whitelist still decides who may join. Whoever plays on the server's own machine joins `localhost`; on the same home network, the machine's address there.
 
+## 9h. Ship identity and the portal (2026-12-24)
+- [ ] Build a new ship with a Helm: within a second it has a name of its own and a number (VR-0001). A ship from before today keeps no name until you give it one.
+- [ ] Sneak and use the Helm, on foot and while flying: the ship's log opens. Rename the ship there, switch the transponder off: the other player's Mk II contacts call it "Vessel" again.
+- [ ] Put Registry Plates on the hull, a row of four and a block of six: one large name with the number under it. Read it from 100 blocks away.
+- [ ] Dock to a station and to another ship: the plate keeps showing its own ship's name. Undock: same name, same number, same log.
+- [ ] Fly some way, jump once, crash once: the log counts each.
+- [ ] Take two ships through one portal, the first left lying at the gate: the second comes out beside it.
+
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
 
