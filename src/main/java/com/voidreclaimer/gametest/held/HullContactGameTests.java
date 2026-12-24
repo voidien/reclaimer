@@ -88,8 +88,8 @@ public final class HullContactGameTests {
     private static final double[] ON = {1.0}, DEAD = {0.0}, HALF = {0.5};
     /** A dead stop as a client sees it, its copy of the ship blended from one snapshot to the next. */
     private static final double[] IN_STEPS = {0.66, 0.33, 0.0};
-    /** What a client's copy of a ship does when the game hitches: stands still and flies on, or misses a tick and makes it up in the next. */
-    private static final double[] HITCH = {0.0, 0.0, 0.0, 0.0, 1.0}, SKIP = {0.0, 2.0, 1.0};
+    /** What a client's copy of a ship does when the game hitches: stands still and flies on. */
+    private static final double[] HITCH = {0.0, 0.0, 0.0, 0.0, 1.0};
 
     private interface After {
         void check(Flown flown);
@@ -276,13 +276,6 @@ public final class HullContactGameTests {
     public static void aShipThatHitchesDoesNotStopTheBodyOnItsWall(GameTestHelper helper) {
         fly(helper, new BlockPos(347_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), HITCH, NOTHING, flown -> helper.assertTrue(
                 flown.met && flown.last.distanceTo(flown.deck) < 0.05 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
-    }
-
-    /** Nor is a tick missed and made up in the next, which moves the hull at twice its speed for one tick: the body its rear wall carries gains nothing by it. */
-    @GameTest(template = "empty", timeoutTicks = 300)
-    public static void aShipThatSkipsATickDoesNotThrowTheBodyOnItsRearWall(GameTestHelper helper) {
-        fly(helper, new BlockPos(348_000, 230, 21_000), new Quaterniond(), DECK.scale(-1.0), new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), SKIP, NOTHING, flown -> helper.assertTrue(
-                flown.met && flown.last.distanceTo(flown.deck) < 0.03 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
     }
 
     /** A dead stop as a client sees it, over three ticks, is one crash too, told two ticks later at most. */

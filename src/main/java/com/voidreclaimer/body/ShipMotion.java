@@ -103,17 +103,21 @@ public final class ShipMotion {
 
     /**
      * The furthest the part of {@code ship} at {@code at} went along {@code way} in one of the last {@code ticks} ticks, but for the very furthest,
-     * which may be a jump. A client's copy of a ship misses a tick now and then and may catch it up in one; this looks past both. A ship that has really stopped reads nothing that many ticks on, where
-     * {@link #speedAt} takes about seven to come down.
+     * which may be a jump. A client's copy of a ship misses a tick now and then and may catch it up in one; this looks past both. A ship that has
+     * really stopped reads nothing that many ticks on, where {@link #speedAt} takes about seven to come down.
      */
     public static double fastestLately(Level level, SubLevelAccess ship, Vec3 at, Vec3 way, int ticks) {
         long tick = level.getGameTime();
-        Vec3 point = ship.logicalPose().transformPositionInverse(at);
+        return secondFastest(of(level).see(ship, tick), ship.logicalPose().transformPositionInverse(at), way, tick, ticks);
+    }
+
+    /** {@link #fastestLately} over the poses {@code all}, as of game tick {@code tick}. Pure. */
+    static double secondFastest(Iterable<Seen> all, Vec3 point, Vec3 way, long tick, int ticks) {
         Vec3 before = null;
         long when = 0;
         double fastest = 0.0;
         double second = 0.0;
-        for (Seen seen : of(level).see(ship, tick)) {
+        for (Seen seen : all) {
             if (seen.tick() < tick - ticks) {
                 continue;
             }
