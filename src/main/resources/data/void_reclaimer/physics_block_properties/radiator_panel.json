@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:radiator_panel",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.1
+  }
+}

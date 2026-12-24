@@ -687,6 +687,25 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(net.minecraft.world.item.crafting.Ingredient.of(ModItems.HULL_TRUSS.get()),
                         net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_RUNGS.get(), 2)
                 .unlockedBy("has_hull_truss", has(ModItems.HULL_TRUSS.get())).save(output, VoidReclaimer.id("hull/hull_rungs_cut"));
+        // Outside pieces: a mast and a leg from the open frames, a radiator from grilles on copper, a porthole from plates, glass and a brass rim.
+        var copperSheet = net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/copper"));
+        var rim = net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/brass"));
+        replicator(output, "antenna_mast", ModItems.ANTENNA_MAST.get(), 6, DustCost.of(3, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "landing_leg", ModItems.LANDING_LEG.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "radiator_panel", ModItems.RADIATOR_PANEL.get(), 8, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "porthole", ModItems.PORTHOLE.get(), 4, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ANTENNA_MAST.get(), 6)
+                .define('C', copperSheet).define('T', ModItems.HULL_TRUSS.get()).pattern("C").pattern("T").pattern("T")
+                .unlockedBy("has_hull_truss", has(ModItems.HULL_TRUSS.get())).save(output, VoidReclaimer.id("hull/antenna_mast"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.LANDING_LEG.get(), 4)
+                .define('#', standard.block().get()).define('F', ModItems.HULL_FRAME.get()).pattern("F").pattern("F").pattern("#")
+                .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/landing_leg"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.RADIATOR_PANEL.get(), 8)
+                .define('G', ModItems.HULL_GRILLE.get()).define('C', copperSheet).pattern("GGG").pattern("CCC")
+                .unlockedBy("has_hull_grille", has(ModItems.HULL_GRILLE.get())).save(output, VoidReclaimer.id("hull/radiator_panel"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.PORTHOLE.get(), 4)
+                .define('#', standard.block().get()).define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS).define('B', rim).pattern("#G#").pattern("GBG").pattern("#G#")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/porthole"));
         // A ring of engine housing: as eight plates are painted, round a copper sheet for its lip.
         replicator(output, "engine_housing", ModItems.ENGINE_HOUSING.get(), 8, DustCost.of(6, 1, 0, 0), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_HOUSING.get(), 8)

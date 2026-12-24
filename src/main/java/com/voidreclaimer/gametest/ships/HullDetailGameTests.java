@@ -5,11 +5,13 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.hull.ColumnPieceBlock;
 import com.voidreclaimer.hull.EngineHousingBlock;
 import com.voidreclaimer.hull.FacePieceBlock;
 import com.voidreclaimer.hull.HousingShape;
 import com.voidreclaimer.hull.HullPipeBlock;
 import com.voidreclaimer.hull.OnFace;
+import com.voidreclaimer.hull.PortholeBlock;
 import com.voidreclaimer.hull.TrimBlock;
 import com.voidreclaimer.hull.TrimLine;
 import com.voidreclaimer.hull.Turns;
@@ -348,6 +350,69 @@ public class HullDetailGameTests {
                 Direction.Axis quarter = runs == Direction.Axis.Y ? runs : runs == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
                 helper.assertTrue(FacePieceBlock.runs(state.rotate(Rotation.CLOCKWISE_90)) == quarter && FacePieceBlock.runs(state.rotate(Rotation.CLOCKWISE_180)) == runs,
                         state + " a quarter round is " + state.rotate(Rotation.CLOCKWISE_90));
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A mast and a leg grow away from the face they are put on, piece on piece, and only the last one is the end; one broken makes the one before
+     * it the end again. Turned with a ship, their metal goes along.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aColumnGrowsAndItsLastPieceIsTheEnd(GameTestHelper helper) {
+        BlockPos hull = new BlockPos(1_787_000, 80, 0);
+        TestAreas.inLoadedArea(helper, hull, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 3.5);
+            try {
+                for (Block column : List.of(ModBlocks.ANTENNA_MAST.get(), ModBlocks.LANDING_LEG.get())) {
+                    for (Direction face : Direction.values()) {
+                        clear(level, hull);
+                        level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(column, 2));
+                        BlockPos first = hull.relative(face);
+                        click(player, hull, face, 0.5, 0.5);
+                        BlockState alone = level.getBlockState(first);
+                        helper.assertTrue(alone.is(column) && alone.getValue(ColumnPieceBlock.FACING) == face && alone.getValue(ColumnPieceBlock.END), "one on the " + face + " face is " + alone);
+                        click(player, first, face, 0.5, 0.5);
+                        BlockState last = level.getBlockState(first.relative(face));
+                        helper.assertTrue(!level.getBlockState(first).getValue(ColumnPieceBlock.END) && last.is(column) && last.getValue(ColumnPieceBlock.FACING) == face
+                                && last.getValue(ColumnPieceBlock.END), "two on the " + face + " face are " + level.getBlockState(first) + " and " + last);
+                        level.setBlock(first.relative(face), Blocks.AIR.defaultBlockState(), 3);
+                        helper.assertTrue(level.getBlockState(first).getValue(ColumnPieceBlock.END), "with the last one gone the first is no end");
+                    }
+                    turnsWithAShip(helper, level, hull, column);
+                }
+            } finally {
+                clear(level, hull);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A porthole goes in the way the player looks, ahead, down or up, and light goes through it. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPortholeLooksWhereThePlayerDoes(GameTestHelper helper) {
+        BlockPos hull = new BlockPos(1_788_000, 80, 0);
+        TestAreas.inLoadedArea(helper, hull, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 2.5);
+            try {
+                for (float[] look : new float[][] {{0, 0, 2}, {90, 0, 0}, {180, 10, 2}, {0, 80, 1}, {90, -80, 1}}) {
+                    level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
+                    player.setYRot(look[0]);
+                    player.setXRot(look[1]);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.PORTHOLE.get()));
+                    click(player, hull, Direction.UP, 0.5, 0.5);
+                    BlockState window = level.getBlockState(hull.above());
+                    helper.assertTrue(window.is(ModBlocks.PORTHOLE.get()) && window.getValue(PortholeBlock.AXIS).ordinal() == (int) look[2],
+                            "looking to " + look[0] + ", " + look[1] + " a porthole went in as " + window);
+                    helper.assertTrue(window.getLightBlock(level, hull.above()) == 0 && !window.canOcclude(), "a porthole keeps light out");
+                    level.removeBlock(hull.above(), false);
+                }
+            } finally {
+                clear(level, hull);
             }
             helper.succeed();
         });
