@@ -188,7 +188,7 @@ public final class ThrusterFlight {
      * of it on the windscreen (play run 52). A ship that really stops is felt as a crash this many ticks on, a third of a second.
      */
     private static final int HULL_TICKS = 6;
-    /** The most the hull's own ticks count for over its average of the last 20 ({@code ShipMotion.secondAt}), which a hitch of four brings down by a fifth. */
+    /** The most the hull's own ticks count for over its speed read over the last 20, which a hitch of four brings down by a fifth. */
     private static final double OVER_AVERAGE = 1.25;
 
     /**
@@ -212,11 +212,10 @@ public final class ThrusterFlight {
         // The frame's speed is fitted to the last second's poses: right for a ship that speeds up, but a hitch or a stop bends the fit down to nothing
         // within ticks. The plain average comes down slowly then, so the faster of the two is the measure, and the hull's own last ticks say how it goes.
         Vec3 average = com.voidreclaimer.body.ShipMotion.secondAt(player.level(), ship, player.position());
-        boolean fitted = frame.lengthSqr() >= average.lengthSqr();
-        Vec3 most = fitted ? frame : average;
+        Vec3 most = frame.lengthSqr() >= average.lengthSqr() ? frame : average;
         double speed = most.length();
         double lately = com.voidreclaimer.body.ShipMotion.fastestLately(player.level(), ship, player.position(), most.scale(1.0 / speed), HULL_TICKS);
-        return lately <= 0.0 ? Vec3.ZERO : most.scale(Math.min(fitted ? 1.0 : OVER_AVERAGE, lately / speed));
+        return lately <= 0.0 ? Vec3.ZERO : most.scale(Math.min(OVER_AVERAGE, lately / speed));
     }
 
     /** How fast the ship {@code player} flies with went over the last second, by its average or its fitted speed, whichever is more: blocks a tick. */

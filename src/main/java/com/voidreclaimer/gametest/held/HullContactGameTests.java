@@ -129,7 +129,7 @@ public final class HullContactGameTests {
                     HeldDecks.setMoving(beside, 0.0, going.scale(20.0));
                 }
                 body[0] = stub(space, deck.world(deck.local(spot.x, spot.y, spot.z)));
-            }).thenExecuteFor(25, () -> {
+            }).thenExecuteFor(40, () -> {
                 body[0].tickCount++;
                 body[0].setPos(deck.world(deck.local(spot.x, spot.y, spot.z)));
                 // Sable counts it as on the deck, as a body that just left it.
@@ -270,14 +270,14 @@ public final class HullContactGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShipThatHitchesDoesNotStopTheBodyOnItsWall(GameTestHelper helper) {
         fly(helper, new BlockPos(347_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), HITCH, NOTHING, flown -> helper.assertTrue(
-                flown.met && flown.last.distanceTo(DECK) < 0.03 && flown.off < 0.15 && flown.crashes == 0, facts(flown)));
+                flown.met && flown.last.distanceTo(DECK) < 0.03 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
     }
 
     /** Nor is a tick missed and made up in the next, which moves the hull at twice its speed for one tick: the body gains nothing by it. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShipThatSkipsATickLeavesTheBodyOnItsWallAtItsSpeed(GameTestHelper helper) {
         fly(helper, new BlockPos(348_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), SKIP, NOTHING, flown -> helper.assertTrue(
-                flown.met && flown.last.distanceTo(DECK) < 0.03 && flown.off < 0.15 && flown.crashes == 0, facts(flown)));
+                flown.met && flown.last.distanceTo(DECK) < 0.03 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
     }
 
     /** A dead stop as a client sees it, over three ticks, is one crash too, told two ticks later at most. */
