@@ -1,0 +1,3 @@
+area: Tests and tools (GameTest harness, CI, scripts)
+
+`tools/ci_due.py --land` can take over half an hour when `main` moved during a branch's checks and much has landed since the last recorded run: `hits` reads and scans the whole file from git again for every changed line, since `spans.setdefault(key, sync_spans(show(...)))` works its default out each time. It stopped a landing for 30 minutes on 2026-12-23, before the push, so nothing was half-merged. Until it is fixed, merge `main` into the branch before `tools/land.sh`: with nothing to recount it is skipped. (`ci-due-land-slow`, 2026-12-23)

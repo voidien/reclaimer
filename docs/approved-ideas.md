@@ -262,14 +262,14 @@ Approved, but not built until the owner says more (audit, 2026-11-13).
 
 ### From the Running page's answers of 2026-12-22
 
-- (n1222z-idea-jump-names-joint) **The refused jump names the joint.** As it is: "tied to something that can't come along" does not say what. On a big ship you have to look for it. (section: ships)
+- ~~(n1222z-idea-jump-names-joint) **The refused jump names the joint.** As it is: "tied to something that can't come along" does not say what. On a big ship you have to look for it. (section: ships)~~ **Built (2026-12-23, `jump-names-joint`).**
 - (n1222z-idea-look-steps) **Give a running test client new steps.** As it is: a look in the test client runs a fixed script. A wrong click means a new start, up to an hour in the queue. (section: tooling)
-- (n1222z-idea-link-status-reach) **The link readout says how far the link carries.** As it is: `/void_reclaimer link status` prints the same lines for a link through the Crew pack (64 blocks) and one through a seat or the Uplink module (its own range). (section: control)
+- ~~(n1222z-idea-link-status-reach) **The link readout says how far the link carries.** As it is: `/void_reclaimer link status` prints the same lines for a link through the Crew pack (64 blocks) and one through a seat or the Uplink module (its own range). (section: control)~~ **Built (2026-12-23, `link-status-reach`).**
 - (n1222z-idea-portal-crash-save) **Save both worlds at each portal crossing.** As it is: a ship that crosses the Atmospheric Portal is in two worlds' saves, written a moment apart. A crash in that moment can leave the ship on the old side. (section: ships)
-- (n1222z-idea-ledger-absent) **The away readout works for a player who is away.** As it is: `/void_reclaimer debug ledger` shows what the world keeps for a player while they are gone, but it takes only players who are here, and their lines have just been read and dropped. (section: tooling)
-- (n1222z-idea-debug-look-at) **A debug command that turns your eyes to a body.** As it is: in the test client a click on a parked body or a picture from the side needs exact coordinates. A miss costs a whole new client run, and two of the Diver's pictures failed that way. (section: tooling)
+- ~~(n1222z-idea-ledger-absent) **The away readout works for a player who is away.** As it is: `/void_reclaimer debug ledger` shows what the world keeps for a player while they are gone, but it takes only players who are here, and their lines have just been read and dropped. (section: tooling)~~ **Built (2026-12-23, `ledger-absent`).**
+- ~~(n1222z-idea-debug-look-at) **A debug command that turns your eyes to a body.** As it is: in the test client a click on a parked body or a picture from the side needs exact coordinates. A miss costs a whole new client run, and two of the Diver's pictures failed that way. (section: tooling)~~ **Built (2026-12-23, `debug-look-at`).**
 - (n1222z-idea-usekey) **A line that says who takes your use key.** As it is: a right-click can go to a parked body, a tool, a block, or a pack such as the Waker, in an order that is spread over the code. The Waker's review found a click on a Create filter that got lost that way. (section: tooling)
-- (n1222z-q-crew-pack-idea-status) **The link's status says how far it carries.** As it is: while you are away through a Crew pack, nothing says that the link ends at 64 blocks until the signal falls. (section: tooling)
+- ~~(n1222z-q-crew-pack-idea-status) **The link's status says how far it carries.** As it is: while you are away through a Crew pack, nothing says that the link ends at 64 blocks until the signal falls. (section: tooling)~~ **Built (2026-12-23, `link-status-reach`).**
 
 ### The stretch of 2026-12-17 to 18 (12-17)
 

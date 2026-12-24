@@ -7,6 +7,25 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-23: 14 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- n1223d-q-slab-pays: a placed crafted slab only turns. The wheel could take a second slab from the inventory and make it any whole-plate shape, the other way round from giving one back.
+- n1223d-q-slab-worn: a damaged or failing plate is not cut into two slabs; it says to mend it first.
+- n1223d-da-deployer-slab: a Create Deployer whose owner has the slab picked sets whole plates; its other shapes stay as picked.
+- (n1223d-da-target-key) Decided alone: the target key is Ctrl+T, there only with a HUD Link Mk II fitted.
+- (n1223d-da-target-words) Decided alone: the target's words, colours and the four white corners; it is let go after 5 seconds out of the contacts.
+- (n1223d-da-module-idles-still) Modules move on bodies within 48 blocks (times the body's scale) and in the Assembly view, and stand still further off, in holograms and in the inventory's small preview; without power they stop where they are. No config switch.
+- (n1223d-q-pin-set-down-save) Taken: the moves are kept only while the server runs. Saving them with the level would need a new saved field.
+- (n1223d-q-sensor-loaded-only) Taken: the sensor's wider range shows only vessels the game has loaded, and the text says so. The other way: also list stored vessels at the place they froze, as last seen.
+- (n1223d-q-sensor-dust) Taken: dust takes the same share off the sensor's 512 blocks as off the Mk II's 256.
+- (n1223d-da-sensor-most) Decided alone: at most the nearest 64 far vessels are sent, a scan counts for 2 seconds, and bodies stay at 256 blocks.
+- (n1223d-da-target-label) Decided alone: Ctrl+T on the target itself opens the label box; a label is up to 24 letters and lasts for the visit.
+- n1223d-q-wrench-still: nearly still is 1 block a second, with half a second's grace after the key goes down, and beside a moving vessel a tenth of its speed more along its way.
+- n1223d-q-wrench-covers: Cover Frames, Carved Blocks and trim are not held to the guard; they come off a body at any speed, as before.
+- n1223d-da-wrench-line: a body too fast reads "Moving too fast to pick that up: hover first".
+
 ## Moved 2026-12-23: 10 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
