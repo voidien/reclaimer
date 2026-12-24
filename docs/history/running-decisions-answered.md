@@ -2,6 +2,29 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-24: 20 answers
+
+- `n1223f-da-too-heavy` "Too heavy to fly on Earth" at the Helm near a portal (you said yes): **Keep** Kept as built.
+- `n1223f-da-crew-stays` When a portal turns a ship back, its crew stays aboard (you said yes): **Keep** Kept as built.
+- `n1223f-da-ship-in-the-way` A ship is turned back while another lies where it would come out: **Keep** Kept as built.
+- `n1223f-da-portal-clear` A ship that has been through a portal can go through again, whichever way round: **Keep** Kept as built.
+- `n1223f-da-deck-rest` A passenger no longer slides off a ship that is steered: **Keep** Kept as built.
+- `n1223f-da-hover-crosses` A passenger floating over the deck goes through the portal with the ship: **Keep** Kept as built.
+- `n1223f-da-crew-frame-kept` A passenger keeps their ship after a server crash: **Keep** Kept as built.
+- `n1223f-da-no-blur-left` The last four screens no longer blur the world: **Keep** Kept as built.
+- `n1223f-da-kit-frame` Our screens no longer slow the game down: **Keep** Kept as built.
+- `n1223f-da-photo-pose-words` The photo pose takes every pose of a body: **Keep** Kept as built.
+- `n1223f-da-holo-order` Every hologram shows the model's own paint: **Keep** Kept as built.
+- `n1223f-da-wireguard` How friends connect: **Keep** Kept as built.
+- `n1223f-da-backups` How many backups the server keeps: **Keep** Kept as built.
+- `n1223f-da-allow-flight` The server lets players fly: **Keep** Kept as built.
+- `n1223f-da-server-restart` The server comes back by itself: **Keep** Kept as built.
+- `n1223f-da-ship-cargo` Every ship is saved each 30 seconds: **Keep** Kept as built.
+- `n1223f-da-ship-writes` A ship is saved the moment it is made, taken apart or through the portal: **Keep** Kept as built.
+- `n1223f-idea-land-beside` A ship set down beside another at Earth's gate, not turned back: **Build it** Built 2026-12-24 (`land-beside`).
+- `n1223f-idea-debug-ledger` A <code>debug ledger</code> line: which ship the disk says a player is aboard: **Later** Not built; stays an idea.
+- `n1223f-idea-ship-writes-readout` A <code>debug shipwrites</code> line: when ships were last saved and why: **Build it** Built 2026-12-24 as `debug shipwrites` (`debug-shipwrites`).
+
 ## Moved 2026-12-23: 33 answers
 
 - `n1223e-da-old-structures` The Mining probe, Mass Driver and Station redrawn: **Keep** Kept as built.
