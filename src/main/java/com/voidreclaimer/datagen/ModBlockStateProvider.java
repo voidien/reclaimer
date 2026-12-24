@@ -918,6 +918,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationY(axis == net.minecraft.core.Direction.Axis.X ? 90 : 0).build();
         });
         simpleBlockItem(ModBlocks.PORTHOLE.get(), porthole);
+        var console = models().getExistingFile(modLoc("block/ship_console"));
+        horizontalBlock(ModBlocks.SHIP_CONSOLE.get(), console);
+        simpleBlockItem(ModBlocks.SHIP_CONSOLE.get(), console);
     }
 
     /** A box of {@code #steel}, its x and z changed over for a piece that lies across. */

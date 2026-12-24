@@ -486,6 +486,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.LANDING_LEG.get(), "Landing Leg");
         add(ModItems.RADIATOR_PANEL.get(), "Radiator Panel");
         add(ModItems.PORTHOLE.get(), "Porthole");
+        add(ModItems.SHIP_CONSOLE.get(), "Ship Console");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
         add(ModItems.HULL_GRILLE.get(), "Hull Grille");
@@ -3747,7 +3748,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
         add("replicator.void_reclaimer.description.hull_plating", "A plate to build a vessel or station from, lighter than stone. The Fabricator turns it into light alloy or armored plates. Eight to a batch.");
         add("replicator.void_reclaimer.description.viewport", "A steel-framed window for a hull, sturdier than glass. Four to a batch; six make sixteen thin panes.");
-        add("replicator.void_reclaimer.description.hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door. Eight to a batch. Eight plates around a dye paint them too: plum, cyan, pale, dark, hazard, steel, freighter or brass.");
+        add("replicator.void_reclaimer.description.hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door. Eight to a batch. Eight plates around a dye paint them too: plum, cyan, pale, dark, hazard, steel, freighter, brass, tread for a floor or padded for a cabin.");
         add("replicator.void_reclaimer.description.hull_frame", "A steel beam, the skeleton of a vessel: stronger than a plate and lighter. Place it along any axis. Four to a batch; three plates in a column make six.");
         add("replicator.void_reclaimer.description.hull_truss", "An open lattice of struts, for long reaches that must weigh little; you can see through it. Eight to a batch. Five frames make eight, or a Mechanical Saw cuts a frame into two.");
         add("replicator.void_reclaimer.description.hull_door", "A steel door two blocks tall, with a window. It opens by hand, by redstone, or from a computer. Six plates make three.");
@@ -3766,6 +3767,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.antenna_mast", "Six lengths of mast to stand on a hull or a station, as tall as you like. A look only: it sends nothing.");
         add("replicator.void_reclaimer.description.landing_leg", "Four lengths of a leg for a ship that lands, as long as you like. A look only: a ship rests on its hull as before.");
         add("replicator.void_reclaimer.description.radiator_panel", "Eight finned panels for any face. A look only: they cool nothing.");
+        add("replicator.void_reclaimer.description.ship_console", "Two desks of keys, lamps and a screen for a bridge; side by side they are one. A look only: a Helm flies the ship.");
         add("replicator.void_reclaimer.description.porthole", "Four hull blocks with a round window through them.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");

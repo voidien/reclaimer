@@ -49,6 +49,14 @@
     "void_reclaimer:brass_hull_plating",
     "void_reclaimer:brass_hull_plating_slab",
     "void_reclaimer:brass_hull_plating_stairs",
-    "void_reclaimer:brass_hull_plating_shaped"
+    "void_reclaimer:brass_hull_plating_shaped",
+    "void_reclaimer:tread_plating",
+    "void_reclaimer:tread_plating_slab",
+    "void_reclaimer:tread_plating_stairs",
+    "void_reclaimer:tread_plating_shaped",
+    "void_reclaimer:padded_plating",
+    "void_reclaimer:padded_plating_slab",
+    "void_reclaimer:padded_plating_stairs",
+    "void_reclaimer:padded_plating_shaped"
   ]
 }

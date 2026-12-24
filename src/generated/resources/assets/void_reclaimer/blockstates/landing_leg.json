@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "end=false,facing=down": {
+      "model": "void_reclaimer:block/landing_leg",
+      "x": 180
+    },
+    "end=false,facing=east": {
+      "model": "void_reclaimer:block/landing_leg",
+      "x": 90,
+      "y": 90
+    },
+    "end=false,facing=north": {
+      "model": "void_reclaimer:block/landing_leg",
+      "x": 90
+    },
+    "end=false,facing=south": {
+      "model": "void_reclaimer:block/landing_leg",
+      "x": 90,
+      "y": 180
+    },
+    "end=false,facing=up": {
+      "model": "void_reclaimer:block/landing_leg"
+    },
+    "end=false,facing=west": {
+      "model": "void_reclaimer:block/landing_leg",
+      "x": 90,
+      "y": 270
+    },
+    "end=true,facing=down": {
+      "model": "void_reclaimer:block/landing_leg_end",
+      "x": 180
+    },
+    "end=true,facing=east": {
+      "model": "void_reclaimer:block/landing_leg_end",
+      "x": 90,
+      "y": 90
+    },
+    "end=true,facing=north": {
+      "model": "void_reclaimer:block/landing_leg_end",
+      "x": 90
+    },
+    "end=true,facing=south": {
+      "model": "void_reclaimer:block/landing_leg_end",
+      "x": 90,
+      "y": 180
+    },
+    "end=true,facing=up": {
+      "model": "void_reclaimer:block/landing_leg_end"
+    },
+    "end=true,facing=west": {
+      "model": "void_reclaimer:block/landing_leg_end",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

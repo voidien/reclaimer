@@ -212,6 +212,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.LANDING_LEG.get());
                 output.accept(ModItems.RADIATOR_PANEL.get());
                 output.accept(ModItems.PORTHOLE.get());
+                output.accept(ModItems.SHIP_CONSOLE.get());
                 output.accept(ModItems.HULL_DOOR.get());
                 output.accept(ModItems.HULL_HATCH.get());
                 output.accept(ModItems.SLIDING_HATCH.get());

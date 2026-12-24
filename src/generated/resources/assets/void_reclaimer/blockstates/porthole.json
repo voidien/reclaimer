@@ -1,0 +1,15 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "void_reclaimer:block/porthole",
+      "y": 90
+    },
+    "axis=y": {
+      "model": "void_reclaimer:block/porthole",
+      "x": 90
+    },
+    "axis=z": {
+      "model": "void_reclaimer:block/porthole"
+    }
+  }
+}
