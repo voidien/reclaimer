@@ -68,6 +68,10 @@ public final class CrewCrashGameTests {
                         off[0].teleportTo(DECK.getX() + 0.5, DECK.getY() + 20, DECK.getZ() + 0.5);
                         level.getServer().saveEverything(true, true, true);
                         helper.assertTrue(CrewAway.of(level.getServer(), WALKED_OFF).isEmpty(), "one who left the ship is still written down aboard it");
+                        // The area's chunk is not kept loaded over the crash, so the passenger is back before their ship.
+                        // Only the one chunk: letting go of one not forced would mark the list as saved.
+                        level.setChunkForced(DECK.getX() >> 4, DECK.getZ() >> 4, false);
+                        RestartTests.saveLevelData(level);
                         RestartTests.saveLevelData(level.getServer().overworld());
                     })
                     .thenExecute(RestartTests::crash);
