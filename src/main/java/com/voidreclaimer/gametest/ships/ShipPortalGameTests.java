@@ -424,17 +424,20 @@ public final class ShipPortalGameTests {
                 RigidBodyHandle.of(body).teleport(new Vector3d(body.logicalPose().position()).add(0, 0, 3), new org.joml.Quaterniond(body.logicalPose().orientation()));
                 hovering.setPos(hovering.position().add(0, 0, 3));
                 RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1.0), new Vector3d());
-                // The pane, asked of each while the ship moves in: the passenger is left to the ship, the one in no frame is sent on alone.
+                // The pane, asked of each while the ship moves in: the passenger is left to the ship, the one in no frame is sent on alone. Two
+                // ticks on, once the ship's bounds are where it was moved to.
                 BlockPos pane = origin.east(WIDTH / 2).above(1);
                 var paneState = space.getBlockState(pane);
                 boolean[] sent = new boolean[2];
-                for (int i = 0; i < 2; i++) {
-                    ServerPlayer asked = i == 0 ? hovering : passing;
-                    asked.portalProcess = null;
-                    paneState.entityInside(space, pane, asked);
-                    sent[i] = asked.portalProcess != null;
-                    asked.portalProcess = null;
-                }
+                helper.runAfterDelay(2, () -> {
+                    for (int i = 0; i < 2; i++) {
+                        ServerPlayer asked = i == 0 ? hovering : passing;
+                        asked.portalProcess = null;
+                        paneState.entityInside(space, pane, asked);
+                        sent[i] = asked.portalProcess != null;
+                        asked.portalProcess = null;
+                    }
+                });
                 helper.startSequence().thenWaitUntil(() -> {
                     TestPlayers.acceptTeleports(hovering);
                     ServerSubLevel out = StationGameTests.shipNamed(earth, name);
