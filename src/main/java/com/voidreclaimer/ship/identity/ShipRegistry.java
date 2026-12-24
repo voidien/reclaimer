@@ -39,6 +39,11 @@ public final class ShipRegistry {
 
     private ShipRegistry() {}
 
+    /** A station has its own name; a loose rock or a wreck is known by an id of ours as its name, which must stay as it is. */
+    private static boolean isVessel(ServerSubLevel ship) {
+        return !StationAssembly.isStation(ship) && (ship.getName() == null || !ship.getName().startsWith(VoidReclaimer.MOD_ID + ":"));
+    }
+
     private static final class Data extends SavedData {
         final VesselRegister register;
 
@@ -79,11 +84,11 @@ public final class ShipRegistry {
 
     /**
      * The entry of the vessel {@code ship}, on which a block carrying the number {@code carried} stands, made if it has none; its name is
-     * put on the ship. Null for a station. The block keeps the number of the entry given back, unless it had one of its own.
+     * put on the ship. Null for a station, a loose rock and a wreck. The block keeps the number of the entry given back, unless it had one of its own.
      */
     @Nullable
     public static VesselRegister.Entry claim(ServerLevel level, ServerSubLevel ship, int carried) {
-        if (StationAssembly.isStation(ship) || ship.isRemoved()) {
+        if (!isVessel(ship) || ship.isRemoved()) {
             return null;
         }
         MinecraftServer server = level.getServer();
@@ -105,7 +110,7 @@ public final class ShipRegistry {
     /** The entry of the vessel {@code ship}, or null for one with no Helm, a rock or a station. */
     @Nullable
     public static VesselRegister.Entry of(ServerLevel level, ServerSubLevel ship) {
-        return StationAssembly.isStation(ship) ? null : of(level.getServer()).of(ship.getUniqueId());
+        return !isVessel(ship) ? null : of(level.getServer()).of(ship.getUniqueId());
     }
 
     /** Names the vessel of {@code entry}, and the ship itself where it is loaded; "" takes its name away. */

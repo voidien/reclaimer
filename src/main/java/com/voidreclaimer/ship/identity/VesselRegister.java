@@ -149,7 +149,7 @@ public final class VesselRegister {
      * The entry of {@code ship}, on which a block carrying {@code carried} (0 for none) stands. A ship that has one keeps it, whatever its
      * blocks carry. Else the carried number's entry, unless its ship is another that is still {@code about}; else a new one.
      *
-     * @param shipName what Sable has the ship named, "" for nothing: an entry with a name wins over it, a new one takes it
+     * @param shipName what Sable has the ship named, "" for nothing: the entry takes it, so a vessel renamed just before a dock or a portal keeps that name
      * @param namer the name for a new vessel, from its number
      */
     public Entry claim(UUID ship, int carried, String shipName, Predicate<UUID> about, long now, IntFunction<String> namer) {
@@ -172,7 +172,7 @@ public final class VesselRegister {
             if (own.isEmpty() && !before.contains(ship)) {
                 entry.name = clean(namer.apply(number));
             }
-        } else if (entry.name.isEmpty()) {
+        } else if (!clean(shipName).isEmpty()) {
             entry.name = clean(shipName);
         }
         before.remove(ship);

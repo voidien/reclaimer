@@ -54,12 +54,21 @@ class VesselRegisterTest {
         register.jumped(entry);
         register.crashed(entry);
         register.rename(entry, "Heron");
-        VesselRegister.Entry back = claim(register, B, entry.number(), "an old name");
+        VesselRegister.Entry back = claim(register, B, entry.number(), "");
         assertSame(entry, back);
         assertEquals("Heron", back.name());
         assertEquals(120, back.distance());
         assertSame(entry, register.of(B));
         assertEquals(null, register.of(A));
+    }
+
+    /** Named by another mod or a command, and docked or through a portal before its Helm looked again. */
+    @Test
+    void aNameGivenJustBeforeItCameBackIsKept() {
+        VesselRegister register = new VesselRegister();
+        VesselRegister.Entry entry = claim(register, A, 0, "");
+        assertSame(entry, claim(register, B, entry.number(), "Crane"));
+        assertEquals("Crane", entry.name());
     }
 
     @Test
@@ -77,6 +86,7 @@ class VesselRegisterTest {
         VesselRegister register = new VesselRegister();
         assertEquals(7, claim(register, A, 7, "Heron").number());
         assertEquals("Heron", register.of(A).name());
+        assertEquals(3, claim(register, C, 3, "", A).number());
         assertEquals(8, claim(register, B, 0, "", A).number());
     }
 
@@ -114,6 +124,21 @@ class VesselRegisterTest {
         bad.putString("vessels", "nonsense");
         bad.putInt("next", -5);
         assertEquals(1, claim(VesselRegister.load(bad), A, 0, "").number());
+    }
+
+    /** The next number is past every one read, in whatever order they lie and whatever the save says is next. */
+    @Test
+    void aNumberReadIsNeverGivenAgain() {
+        CompoundTag saved = new CompoundTag();
+        net.minecraft.nbt.ListTag vessels = new net.minecraft.nbt.ListTag();
+        for (int number : new int[] {9, 2}) {
+            CompoundTag row = new CompoundTag();
+            row.putInt("number", number);
+            vessels.add(row);
+        }
+        saved.put("vessels", vessels);
+        saved.putInt("next", 1);
+        assertEquals(10, claim(VesselRegister.load(saved), A, 0, "").number());
     }
 
     @Test
