@@ -7,6 +7,14 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-24: 3 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1224e-da-crew-give) The name `giveControls(name)` on the Helm, and that it works while someone else flies.
+- (n1224e-q-agent-board) Whether to try the agent board for new decision rows for a week. Default: nothing changes, the Running Decisions page stays.
+- (n1224f-q-server-pack) Whether to put the pack of 4568fdedc in the server folder with the passenger fault `portal-deck-relief` known. Default: not updated, `~/void-reclaimer-server` keeps the pack of 44d13c6f0.
+
 ## Moved 2026-12-24: 1 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows
