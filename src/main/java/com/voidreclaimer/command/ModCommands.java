@@ -2312,6 +2312,12 @@ public final class ModCommands {
                                         .then(Commands.argument("edge", DoubleArgumentType.doubleArg(1, 64))
                                                 .executes(ctx -> com.voidreclaimer.debug.DebugAttractor.here(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "edge")))))
                                 .then(Commands.literal("clear").executes(ctx -> com.voidreclaimer.debug.DebugAttractor.clear(ctx.getSource()))))
+                        // Every vessel in the register, read only (ship/identity).
+                        .then(Commands.literal("vessels").executes(ctx -> {
+                            com.voidreclaimer.debug.VesselsReadout.lines(ctx.getSource().getServer())
+                                    .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                            return 1;
+                        }))
                         .then(Commands.literal("stations").executes(ctx -> {
                             com.voidreclaimer.debug.StationsReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition())
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));

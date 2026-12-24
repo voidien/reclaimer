@@ -193,6 +193,12 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         return dockedName;
     }
 
+    /** The vessel it holds was given another name ({@code ship.HelmBlockEntity#renameVessel}): the one it leaves with. */
+    public void renameDocked(String name) {
+        dockedName = name;
+        setChanged();
+    }
+
     /** Whether {@code pos}, in the station's plot, is one of the docked vessel's blocks. */
     public boolean holds(BlockPos pos) {
         return docked.contains(pos);
@@ -754,6 +760,8 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         });
         if (!dockedName.isBlank()) {
             ship.setName(dockedName);
+        } else {
+            com.voidreclaimer.ship.identity.ShipRegistry.cameBackUnnamed(server.getServer(), null, ship.getUniqueId());
         }
         CompoundTag data = FormerShips.undocked(station, clamp, ship.getUniqueId(), dockedData, new java.util.HashSet<>(blocks)::contains, laid);
         if (!data.isEmpty()) {

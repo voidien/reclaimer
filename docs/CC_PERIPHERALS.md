@@ -210,6 +210,9 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `getSpin()` | its turning rate, degrees per second, as the pilot reads it: `{ rollRight, noseUp, yawRight }`; an idle Helm reads it too |
 | `getAttitude()` | degrees: `{ pitch, roll, heading }` (nose above the horizon, roll to the right, compass bearing of the nose) |
 | `getVesselName()` | the vessel's name, or nil; while docked still the vessel's, not the station's |
+| `getRegistryNumber()` | the vessel's registry number, such as `"VR-0412"`, or nil on a station and on no vessel |
+| `setVesselName(name)` | names the vessel, docked or not; `""` takes its name away. An error on no vessel, or for a name longer than a block's may be |
+| `getLogbook()` | the vessel's log, or nil: `{ distance, jumps, crashes, builtDay }`: blocks moved (jumps not counted), jumps, crashes that damaged it, and the world's day it was built on, from 1 |
 | `isDocked()` | whether a station's Docking Clamp holds the vessel |
 | `getDockedTo()` | the name of the station holding it, or nil when not docked or the station has no name |
 | `setInput(surge, sway, heave, roll, pitch, yaw)` | flies the vessel: each axis from -1 to 1 (a value outside is held to the range; not a number is an error). Positive is forward, right, up, roll right, nose up, turn left. This computer becomes the Helm's script, in place of any other, and the input stands until it sets another, lets go, or says nothing for too long (`getScriptTimeout()`) |

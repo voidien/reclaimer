@@ -642,6 +642,35 @@ public final class HelmPeripheral implements GenericPeripheral {
         return name.isEmpty() ? null : name;
     }
 
+    /** The vessel's registry number, such as "VR-0412", or nil on a station and on no vessel. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final String getRegistryNumber(HelmBlockEntity helm) {
+        var entry = helm.vesselEntry();
+        return entry == null ? null : entry.registry();
+    }
+
+    /** Names the vessel, docked or not; "" takes its name away. An error when it is on no vessel, or the name is too long. */
+    @LuaFunction(mainThread = true)
+    public final void setVesselName(HelmBlockEntity helm, String name) throws dan200.computercraft.api.lua.LuaException {
+        int most = com.voidreclaimer.ship.identity.VesselRegister.NAME_LENGTH;
+        if (name.strip().length() > most) {
+            throw new dan200.computercraft.api.lua.LuaException("a name is at most " + most + " characters");
+        }
+        if (!helm.renameVessel(name)) {
+            throw new dan200.computercraft.api.lua.LuaException("not on a vessel");
+        }
+    }
+
+    /** The vessel's log, or nil when it has none: how far it has moved in blocks, its jumps and crashes, and the world's day it was built on. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final java.util.Map<String, Object> getLogbook(HelmBlockEntity helm) {
+        var entry = helm.vesselEntry();
+        return entry == null ? null : java.util.Map.of("distance", entry.distance(), "jumps", entry.jumps(), "crashes", entry.crashes(),
+                "builtDay", entry.builtDay());
+    }
+
     /** Whether a station's Docking Clamp holds the vessel. */
     @LuaFunction(mainThread = true)
     public final boolean isDocked(HelmBlockEntity helm) {
