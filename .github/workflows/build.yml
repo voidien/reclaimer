@@ -220,6 +220,7 @@ jobs:
           - aShellLostWithAnUnreadableHome
           - aMainBodyWreckOutlivesACrash
           - aDockAndAnUndockOutliveACrash
+          - whatIsRiddenAboardOutlivesACrash
           - aClimbOutlivesACrash
           - aClimbCutOffBeforeItsSaveNeverHappened
           - anEscapeOutlivesACrash
