@@ -8,6 +8,7 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.simulated_team.simulated.util.SimAssemblyHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -16,6 +17,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -24,6 +26,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ShipCrashSaveGameTests {
     private static final BlockPos MADE = new BlockPos(1_841_000, 200, 3_000);
+    private static final BlockPos APART = new BlockPos(1_841_480, 200, 3_000);
     /** Longer than a changed chunk waits before the game writes it (10 s): the world's side is then on the disk by itself. */
     private static final int CHUNK_WRITTEN = 260;
 
@@ -76,6 +79,38 @@ public final class ShipCrashSaveGameTests {
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aShipJustPutTogetherOutlivesACrashAfterRestart(GameTestHelper helper) {
         after(helper, MADE);
+    }
+
+    /** A crash just after a ship was set down as blocks, its chunks not written since: the blocks are there, and the ship is not. */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aShipJustTakenApartOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, APART, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            bar(level, APART);
+            command(level.getServer(), level, APART, "sable assemble connected " + APART.getX() + " " + APART.getY() + " " + APART.getZ());
+            helper.startSequence()
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        helper.assertTrue(found(level, APART)[0] == 8, "not put together");
+                        level.getServer().saveEverything(true, true, true);
+                        ServerSubLevel ship = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
+                                .filter(at -> !at.isRemoved() && APART.distToCenterSqr(at.logicalPose().position().x(), at.logicalPose().position().y(),
+                                        at.logicalPose().position().z()) < 32 * 32).findFirst().orElseThrow();
+                        BlockPos stone = StationAssembly.blocksOf(level, ship).stream().filter(pos -> diamonds(level, pos) > 0).findFirst().orElseThrow();
+                        SimAssemblyHelper.disassembleSubLevel(level, ship, stone, APART.above(), Rotation.NONE, true);
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        int[] found = found(level, APART);
+                        helper.assertTrue(found[0] == 0 && found[1] == 8, "not taken apart: " + found[0] + " aboard, " + found[1] + " in the world");
+                    })
+                    .thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aShipJustTakenApartOutlivesACrashAfterRestart(GameTestHelper helper) {
+        after(helper, APART);
     }
 
     private static void after(GameTestHelper helper, BlockPos pos) {

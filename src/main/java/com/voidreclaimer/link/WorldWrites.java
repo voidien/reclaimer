@@ -3,9 +3,11 @@ package com.voidreclaimer.link;
 import com.mojang.logging.LogUtils;
 import com.voidreclaimer.mixin.ChunkMapSaveInvoker;
 import com.voidreclaimer.mixin.ChunkStorageAccessor;
+import com.voidreclaimer.mixin.DimensionDataStorageAccessor;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelOccupancySavedData;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -16,6 +18,7 @@ import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.common.IOUtilities;
 import org.slf4j.Logger;
 
 /**
@@ -58,20 +61,42 @@ public final class WorldWrites {
     }
 
     /**
-     * Writes every loaded vessel of {@code level}; nothing to do without one. Also before a player is saved by itself: what was moved by hand
+     * Writes every loaded vessel of {@code level}, and takes out of the file those removed. Also before a player is saved by itself: what was moved by hand
      * into a vessel's chest since its last save would be in neither file after a crash.
      */
     public static boolean vessels(ServerLevel level) {
         ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container == null || container.getAllSubLevels().isEmpty()) {
+        if (container == null) {
             return true;
         }
         try {
+            plots(level);
+            // Without a vessel loaded too: one removed since the last save is still in the file.
             container.getHoldingChunkMap().saveAll();
             return true;
         } catch (RuntimeException e) {
             LOGGER.warn("The vessels of {} were not written", level.dimension().location(), e);
             return false;
+        }
+    }
+
+    /** As {@link #chunks}, but only those of {@code chunks} that are loaded and changed: any other is on the disk as it is. */
+    static boolean unsaved(ServerLevel level, Collection<ChunkPos> chunks) {
+        return chunks(level, chunks.stream().filter(pos -> {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(pos.x, pos.z);
+            return chunk != null && chunk.isUnsaved();
+        }).toList());
+    }
+
+    /**
+     * Writes which plots are taken, if one was since the last save: a vessel on the disk whose plot reads as free would have it given to the
+     * next one made while it is unloaded, and then could not load.
+     */
+    private static void plots(ServerLevel level) {
+        SubLevelOccupancySavedData taken = SubLevelOccupancySavedData.getOrLoad(level);
+        if (taken.isDirty()) {
+            taken.save(((DimensionDataStorageAccessor) level.getDataStorage()).void_reclaimer$dataFile(SubLevelOccupancySavedData.FILE_ID), level.registryAccess());
+            IOUtilities.waitUntilIOWorkerComplete();
         }
     }
 
