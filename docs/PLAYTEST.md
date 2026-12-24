@@ -203,7 +203,8 @@ One private connection per player to the server of section 9f. A player reaches 
 - [ ] Put Registry Plates on the hull, a row of four and a block of six: one large name with the number under it. Read it from 100 blocks away.
 - [ ] Dock to a station and to another ship: the plate keeps showing its own ship's name. Undock: same name, same number, same log.
 - [ ] Fly some way, jump once, crash once: the log counts each.
-- [ ] Take two ships through one portal, the first left lying at the gate: the second comes out beside it.
+- [ ] Take two ships through one portal, the first left lying at the gate: the second comes out beside it, with room for whoever stands on its deck.
+- [ ] Dock a ship with a piston door, open the door while docked, undock with it open: the door leaves with the ship.
 
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
