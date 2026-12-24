@@ -61,6 +61,9 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
     }
 
     private void look(ServerLevel server) {
+        if (DockingClampBlockEntity.isLeaving(server, worldPosition)) {
+            return;
+        }
         ServerSubLevel ship = Ships.shipAt(server, worldPosition);
         boolean station = ship != null && StationAssembly.isStation(ship);
         // A clamp on another vessel holds a ship as a station's does: its blocks are then the host's, and its number stays its own.

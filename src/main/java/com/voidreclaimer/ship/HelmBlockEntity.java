@@ -1412,6 +1412,9 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
      * Helm still knows the vessel's name.
      */
     private void names(ServerLevel server, ServerSubLevel ship) {
+        if (DockingClampBlockEntity.isLeaving(server, worldPosition)) {
+            return;
+        }
         named = true;
         String own = ship.getName() == null ? "" : ship.getName();
         DockingClampBlockEntity holder = null;
