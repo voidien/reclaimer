@@ -40,6 +40,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -71,6 +72,14 @@ public final class ShipPortalTravel {
     static final double MIN_SPEED = 0.05;
     /** After crossing or bumping, a ship is left alone for this long (ticks). */
     static final int COOLDOWN_TICKS = 100;
+    /**
+     * What keeps a portal's far side loaded once a vessel put away there turned a ship back: for half a minute, well past
+     * {@link #COOLDOWN_TICKS}, so the ship can come round and try again while the other's blocks can be asked. Each such try renews it.
+     */
+    public static final net.minecraft.server.level.TicketType<ChunkPos> FAR_SIDE = net.minecraft.server.level.TicketType.create("void_reclaimer_portal_far_side",
+            java.util.Comparator.comparingLong(ChunkPos::toLong), 600);
+    /** The most chunks each way {@link #FAR_SIDE} holds. */
+    public static final int MOST_FAR_CHUNKS = 12;
     /** Blocks of clear space between the gate and the arriving ship's nearest face. */
     static final int CLEARANCE = 2;
     static final String COOLDOWN_TAG = "void_reclaimer_portal_cooldown";
@@ -265,12 +274,7 @@ public final class ShipPortalTravel {
         if (!overlaps) {
             return 0;
         }
-        RigidBodyHandle body = RigidBodyHandle.of(ship);
-        if (body == null || !body.isValid()) {
-            return 0;
-        }
-        Vector3d velocity = body.getLinearVelocity(new Vector3d());
-        double through = acrossX ? velocity.z : velocity.x;
+        double through = speedThrough(ship, rect);
         if (Math.abs(through) < MIN_SPEED) {
             return 0;
         }
@@ -405,11 +409,12 @@ public final class ShipPortalTravel {
             return;
         }
         // One put away with its chunks, nobody being near, is on no list of ships and would come back inside this one. Only its box is known, so
-        // the far side is loaded for the next try, which asks its blocks.
+        // the far side is loaded for the next tries, which ask its blocks.
         net.minecraft.world.phys.AABB hull = new net.minecraft.world.phys.AABB(origin.getX() + minX, origin.getY() + minY, origin.getZ() + minZ,
                 origin.getX() + maxX + 1, origin.getY() + maxY + 1, origin.getZ() + maxZ + 1);
-        if (com.voidreclaimer.ship.StoredShips.touching(to, hull)) {
-            Jumps.holdFarEnd(to, hull.getCenter());
+        net.minecraft.world.phys.AABB putAway = com.voidreclaimer.ship.StoredShips.touching(to, hull);
+        if (putAway != null) {
+            holdFarSide(to, putAway.minmax(hull));
             bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
             return;
         }
@@ -747,7 +752,8 @@ public final class ShipPortalTravel {
      * item aboard no ship. A Helper Drone, or a loose thing, that goes with its ship ({@link PortalRiders}) is left to it the same way.
      * <p>
      * The crew of a ship a portal turned back is left to it too, for as long as the ship cools down ({@link #turnedBack}): such a ship keeps its
-     * way and drifts on through the pane, and the pane sent whoever was aboard to the far side without it (2026-12-24, portal-crew-stays).
+     * way and drifts on through the pane, and the pane sent whoever was aboard to the far side without it (2026-12-24, portal-crew-stays). So is
+     * the crew of any ship that moves while the plane cuts it: a long or slow one is still in the pane once it has cooled down.
      */
     public static boolean leftToItsShip(ServerLevel level, BlockPos pane, net.minecraft.world.entity.Entity entity) {
         boolean loose = entity instanceof com.voidreclaimer.helper.HelperDrone || PortalRiders.isLoad(entity);
@@ -840,10 +846,7 @@ public final class ShipPortalTravel {
             }
             for (PortalShape.Rect rect : near) {
                 Vec3 base = rect.centerBottom();
-                boolean acrossX = rect.axis() == Direction.Axis.X;
-                RigidBodyHandle body = RigidBodyHandle.of(ship);
-                Vector3d velocity = body == null || !body.isValid() ? new Vector3d() : body.getLinearVelocity(new Vector3d());
-                double through = acrossX ? velocity.z : velocity.x;
+                double through = speedThrough(ship, rect);
                 CompoundTag data = ship.getUserDataTag();
                 long cooldown = data != null && data.contains(COOLDOWN_TAG) ? Math.max(0, data.getLong(COOLDOWN_TAG) - now) : 0;
                 lines.add(String.format(java.util.Locale.ROOT,
@@ -934,9 +937,23 @@ public final class ShipPortalTravel {
         });
     }
 
-    /** Whether the pane of {@code rect} leaves who is aboard {@code ship} to it now: it is passing through, or a portal has just turned it back. */
+    /**
+     * Whether the pane of {@code rect} leaves who is aboard {@code ship} to it now: it is passing through, a portal has just turned it back, or
+     * it moves through the plane while part of it is on either side, as a long or slow one still does when its cooldown is over.
+     */
     private static boolean keepsItsCrew(ServerSubLevel ship, PortalShape.Rect rect, long now) {
-        return turnedBack(ship, now) || approaching(ship, rect, HELD_NEAR) != 0 && !coolingDown(ship, now);
+        return turnedBack(ship, now) || approaching(ship, rect, HELD_NEAR) != 0 && !coolingDown(ship, now)
+                || offPlane(ship, rect) == 0.0 && Math.abs(speedThrough(ship, rect)) >= MIN_SPEED;
+    }
+
+    /** How fast {@code ship} moves through the plane of {@code rect}, in blocks a second, with its sign; 0 with no body to ask. */
+    private static double speedThrough(ServerSubLevel ship, PortalShape.Rect rect) {
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        if (body == null || !body.isValid()) {
+            return 0.0;
+        }
+        Vector3d velocity = body.getLinearVelocity(new Vector3d());
+        return rect.axis() == Direction.Axis.X ? velocity.z : velocity.x;
     }
 
     /** Whether a portal turned {@code ship} back within the last {@link #COOLDOWN_TICKS}. */
@@ -991,6 +1008,22 @@ public final class ShipPortalTravel {
             }
         }
         return false;
+    }
+
+    /**
+     * Keeps the far side loaded round {@code box} for {@link #FAR_SIDE}'s ticks: every chunk under it ticks, or Sable leaves the vessel there
+     * put away. A box wider than {@link #MOST_FAR_CHUNKS} each way is held to that.
+     */
+    private static void holdFarSide(ServerLevel to, net.minecraft.world.phys.AABB box) {
+        ChunkPos middle = new ChunkPos(BlockPos.containing(box.getCenter()));
+        int reach = 0;
+        for (double x : new double[] {box.minX, box.maxX}) {
+            for (double z : new double[] {box.minZ, box.maxZ}) {
+                reach = Math.max(reach, middle.getChessboardDistance(new ChunkPos(BlockPos.containing(x, 0.0, z))));
+            }
+        }
+        // A region ticket's outermost ring is loaded and does not tick, and the one inside it ticks no entities.
+        to.getChunkSource().addRegionTicket(FAR_SIDE, middle, Math.min(reach + 2, MOST_FAR_CHUNKS), middle);
     }
 
     private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message, Object... with) {
