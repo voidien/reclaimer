@@ -426,8 +426,10 @@ public final class ShipPortalTravel {
                     return;
                 }
                 if (!blocked && lies == null) {
-                    // The far side is loaded for the next tries, which ask the blocks of the one put away.
+                    // The far side is loaded for the next tries, which ask the blocks of the one put away. It comes back only with those joined
+                    // to it, which may lie many chunks off: each is held by itself, not the country between them.
                     holdFarSide(to, putAway.minmax(hull));
+                    com.voidreclaimer.ship.StoredShips.comeBackWith(to, hull).forEach(joined -> holdFarSide(to, joined));
                 }
                 bumpFor(inTheWay, ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
                 return;
