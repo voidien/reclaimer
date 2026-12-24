@@ -182,8 +182,14 @@ public final class ThrusterFlight {
     /** What a stopping hull has taken off each body aboard it so far. Side: both, as {@link #ASKED}. */
     private static final java.util.Map<Player, HullStop> STOPS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-    /** How long back the hull's fastest tick counts for {@link #hullSpeed}: a client's copy of a ship may miss a tick or two. */
-    private static final int HULL_TICKS = 3;
+    /**
+     * How long back the hull's fastest tick counts for {@link #hullSpeed}: when the game hitches, a client's copy of a ship stands still for
+     * three or four ticks and then flies on. At 3 such a hitch read as a ship that stopped, and a pilot who had just got up at 8 b/s lost half
+     * of it on the windscreen (play run 52). A ship that really stops is felt as a crash this many ticks on, a third of a second.
+     */
+    private static final int HULL_TICKS = 6;
+    /** The most the hull's fastest tick counts for over the frame's speed, an average over 20 ticks that a hitch of four brings down by a fifth. */
+    private static final double OVER_AVERAGE = 1.25;
 
     /**
      * The speed of the hull round {@code player}, when all it can touch in a move of {@code wanted} is the ship it flies with; else
@@ -206,7 +212,7 @@ public final class ThrusterFlight {
         double speed = frame.length();
         // The frame's speed takes several ticks to come down when a ship stops dead; the hull's own last ticks say so at once.
         double lately = com.voidreclaimer.body.ShipMotion.fastestLately(player.level(), ship, player.position(), frame.scale(1.0 / speed), HULL_TICKS);
-        return lately <= 0.0 ? Vec3.ZERO : frame.scale(Math.min(1.0, lately / speed));
+        return lately <= 0.0 ? Vec3.ZERO : frame.scale(Math.min(OVER_AVERAGE, lately / speed));
     }
 
     /**
