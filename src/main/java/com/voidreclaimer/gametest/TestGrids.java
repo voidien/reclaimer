@@ -1,11 +1,16 @@
 package com.voidreclaimer.gametest;
 
+import com.voidreclaimer.helper.DroneIndex;
+import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.link.RelayBlockEntity;
 import com.voidreclaimer.link.Relays;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
@@ -52,7 +57,7 @@ public final class TestGrids {
      * deck's top, as {@link HeldDecks#build}'s {@code extra}); the deck's own blocks are set first.
      */
     public static Grid build(ServerLevel level, BlockPos pos, BiConsumer<ServerLevel, BlockPos> more) {
-        return new Grid(HeldDecks.build(level, pos, HALF, new Quaterniond(), (space, top) -> {
+        Grid grid = new Grid(HeldDecks.build(level, pos, HALF, new Quaterniond(), (space, top) -> {
             HeldDecks.generatorOn(space, top.below(), BlockPos.ZERO, FIELD);
             space.setBlock(top.offset(-2, 0, -2), Blocks.AIR.defaultBlockState(), 3);
             space.setBlock(top.offset(-2, 0, -2), Blocks.CHEST.defaultBlockState(), 3);
@@ -65,5 +70,24 @@ public final class TestGrids {
             space.setBlock(top.offset(2, 0, HALF), ModBlocks.HULL_LAMP.get().defaultBlockState(), 3);
             more.accept(space, top);
         }));
+        forgetOldDrones(level, grid.deck().ship());
+        return grid;
+    }
+
+    /**
+     * Takes the drones an earlier test left behind off the index, where they are linked into {@code ship}'s plot. Sable gives a removed
+     * ship's plot to the next ship made, and a drone that is not loaded goes by the plot alone ({@code control/GridDrones}), so a new
+     * ship would list them as its own. A loaded drone knows which ship it was linked to, and stays.
+     */
+    public static void forgetOldDrones(ServerLevel level, ServerSubLevel ship) {
+        for (DroneIndex.Row row : DroneIndex.of(level.getServer()).rows()) {
+            HelperLinks links = row.links();
+            boolean here = Stream.of(links.source(), links.destination(), links.mine(), links.collect(), links.repair(), links.watch())
+                    .flatMap(Optional::stream).anyMatch(pos -> Ships.shipAt(level, pos) == ship);
+            ServerLevel in = level.getServer().getLevel(row.dimension());
+            if (here && (in == null || in.getEntity(row.drone()) == null)) {
+                DroneIndex.forget(level.getServer(), row.drone(), row.epoch());
+            }
+        }
     }
 }
