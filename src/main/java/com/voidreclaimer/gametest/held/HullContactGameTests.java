@@ -80,8 +80,12 @@ public final class HullContactGameTests {
 
     /** The step after which a deck that stops does. */
     private static final int STOPS_AT = 15;
-    /** The most ticks after it the crash is told: the three a hull's speed is looked back over, and the one after. */
-    private static final int TOLD_WITHIN = 5;
+    /** The most ticks after it the crash is told: the six a hull's speed is looked back over, and two after. */
+    private static final int TOLD_WITHIN = 8;
+    /** How long a deck that hitches ({@link #HITCH}) stands still, ticks. */
+    private static final int HITCHES_FOR = 4;
+    /** For {@code keptShare}: the deck stands still for {@link #HITCHES_FOR} ticks and flies on, as a client's copy of a ship does when the game hitches. */
+    private static final double HITCH = -1.0;
 
     private interface After {
         void check(Flown flown);
@@ -89,7 +93,7 @@ public final class HullContactGameTests {
 
     /**
      * A deck turned by {@code turn} with a wall across it, going {@code going} blocks a tick, and a body {@code spot} off the deck's middle that is held in its
-     * frame and then let go {@code over} faster for 40 ticks. After {@link #STOPS_AT} the deck goes on at {@code keptShare} of its speed: 1 as before, 0 stopped dead. {@code other} stands still in the
+     * frame and then let go {@code over} faster for 40 ticks. After {@link #STOPS_AT} the deck goes on at {@code keptShare} of its speed: 1 as before, 0 stopped dead, {@link #HITCH}. {@code other} stands still in the
      * way, over the deck and clear of it.
      */
     private static void fly(GameTestHelper helper, BlockPos pos, Quaterniond turn, Vec3 going, Vec3 spot, Vec3 over, double keptShare, String other, After after) {
@@ -146,9 +150,13 @@ public final class HullContactGameTests {
                 };
             }).thenExecuteFor(STOPS_AT, () -> step(body[0], flown, going, over)).thenExecute(() -> {
                 if (keptShare < 1.0) {
-                    HeldDecks.setMoving(deck, 0.0, going.scale(20.0 * (keptShare - 1.0)));
+                    HeldDecks.setMoving(deck, 0.0, going.scale(20.0 * (Math.max(0.0, keptShare) - 1.0)));
                 }
-            }).thenExecuteFor(25, () -> step(body[0], flown, going, keptShare < 1.0 ? Vec3.ZERO : over)).thenExecute(() -> {
+            }).thenExecuteFor(HITCHES_FOR, () -> step(body[0], flown, going, keptShare == 1.0 ? over : Vec3.ZERO)).thenExecute(() -> {
+                if (keptShare == HITCH) {
+                    HeldDecks.setMoving(deck, 0.0, going.scale(20.0));
+                }
+            }).thenExecuteFor(25 - HITCHES_FOR, () -> step(body[0], flown, going, keptShare == 1.0 ? over : Vec3.ZERO)).thenExecute(() -> {
                 ThrusterFlight.crashed = heard;
                 deck.remove(space);
                 for (HeldDecks.Deck more : new HeldDecks.Deck[] {standing, beside}) {
@@ -244,6 +252,16 @@ public final class HullContactGameTests {
     public static void aShipThatBrakesHardSlowsTheBodyOnItsWallAtOnce(GameTestHelper helper) {
         fly(helper, new BlockPos(346_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), 0.5, NOTHING, flown -> helper.assertTrue(
                 flown.met && flown.slowed.distanceTo(DECK.scale(0.5)) < 0.03, facts(flown) + "; " + TOLD_WITHIN + " ticks after it braked it went " + flown.slowed.scale(20.0)));
+    }
+
+    /**
+     * A hitch is no stop: the deck stands still for four ticks and flies on, as a client's copy of a ship does, and the body on its wall keeps the
+     * ship's speed. Before, it lost half of it, and the ship flew on without a pilot who had just got up (play run 52, 2026-12-23).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aShipThatHitchesDoesNotStopTheBodyOnItsWall(GameTestHelper helper) {
+        fly(helper, new BlockPos(347_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), HITCH, NOTHING, flown -> helper.assertTrue(
+                flown.met && flown.last.distanceTo(DECK) < 0.03 && flown.crashes == 0, facts(flown)));
     }
 
     private static void stopped(GameTestHelper helper, BlockPos pos, String other) {
