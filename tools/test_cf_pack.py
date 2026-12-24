@@ -292,8 +292,12 @@ class Docker(unittest.TestCase):
     def test_off_unless_asked(self):
         self.assertFalse(cf_pack_args(['server']).docker)
         self.assertTrue(cf_pack_args(['server', '--docker']).docker)
-        self.assertFalse(cf_pack_args(['server']).with_cc)
-        self.assertTrue(cf_pack_args(['server', '--with-cc']).with_cc)
+
+    def test_cc_rides_along_unless_left_out(self):
+        for cmd in ('build', 'server'):
+            self.assertTrue(cf_pack_args([cmd]).with_cc)
+            self.assertTrue(cf_pack_args([cmd, '--with-cc']).with_cc)
+            self.assertFalse(cf_pack_args([cmd, '--no-cc']).with_cc)
 
     def test_the_compose_file_runs_the_folder_as_its_owner(self):
         y = cf_pack.compose(1234, 99)
@@ -331,12 +335,12 @@ class Docker(unittest.TestCase):
 def cf_pack_args(argv):
     """The parsed arguments main would act on, without acting."""
     seen = {}
-    real = cf_pack.server
-    cf_pack.server = lambda args: seen.setdefault('args', args)
+    real = cf_pack.server, cf_pack.build
+    cf_pack.server = cf_pack.build = lambda args: seen.setdefault('args', args)
     try:
         cf_pack.main(argv)
     finally:
-        cf_pack.server = real
+        cf_pack.server, cf_pack.build = real
     return seen['args']
 
 

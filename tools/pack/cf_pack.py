@@ -7,15 +7,15 @@
     python3 tools/pack/cf_pack.py verify             downloads each locked file from CurseForge's CDN and compares its SHA-1 with the jar
                                                      Gradle tested (~/.gradle/caches): the dev runs and GameTests use Modrinth's and
                                                      cursemaven's copies, the pack hands testers CurseForge's
-    python3 tools/pack/cf_pack.py build [--minimal] [--with-cc] [--jar JAR] [--out ZIP]
+    python3 tools/pack/cf_pack.py build [--minimal] [--no-cc] [--jar JAR] [--out ZIP]
                                                      writes the pack (default build/pack/void-reclaimer-<version>.zip): manifest.json
                                                      (each mod by project and file id, so the launcher downloads it from CurseForge: the
                                                      two All Rights Reserved addons are links, never files), modlist.html, and our jar
                                                      under overrides/mods (build/libs/void_reclaimer-<version>.jar unless --jar);
                                                      --minimal leaves out the recommended mods (JEI, Jade, the performance mods);
-                                                     --with-cc adds CC: Tweaked's jar from Modrinth under overrides/mods (CurseForge
-                                                     lacks the build we need), checked by SHA-1 against the lock
-    python3 tools/pack/cf_pack.py server [--minimal] [--with-cc] [--jar JAR] [--dir DIR] [--docker]
+                                                     CC: Tweaked's jar from Modrinth rides under overrides/mods (CurseForge lacks the
+                                                     build we need), checked by SHA-1 against the lock; --no-cc leaves it out
+    python3 tools/pack/cf_pack.py server [--minimal] [--no-cc] [--jar JAR] [--dir DIR] [--docker]
                                                      a dedicated server folder (default build/pack/server): the server-side mods from
                                                      CurseForge's CDN and our jar in mods/, and NeoForge installed there by its own
                                                      installer; the EULA is left for whoever runs it to accept; --docker also writes
@@ -27,7 +27,7 @@ Sable: when ~/.gradle/gradle.properties names a Sable build of this machine's ow
 2026-12-17; build.gradle's runs load it too), build and server carry that jar in place of CurseForge's Sable, so testers run the
 Sable the local runs tested; --sable-jar JAR names another, --stock-sable keeps CurseForge's.
 
-The lock is committed; build and check need no network (--with-cc takes the jar from the Gradle cache when it is there, else Modrinth). Run resolve after changing a dependency's version, then verify.
+The lock is committed; build and check need no network (CC: Tweaked's jar comes from the Gradle cache when it is there, else Modrinth). Run resolve after changing a dependency's version, then verify.
 """
 import argparse, hashlib, html, json, os, re, shutil, subprocess, sys, tempfile, tomllib, urllib.parse, urllib.request, zipfile
 
@@ -262,7 +262,7 @@ def bundled_jar(entry, mod, p, cache=None):
 
 
 def extras(lock, with_cc, side=None):
-    """The bundled files the flags ask for: --with-cc is CC: Tweaked."""
+    """The bundled files the flags ask for: CC: Tweaked, unless --no-cc."""
     want = {'computercraft'} if with_cc else set()
     return [b for b in lock.get('bundled', []) if b['mod'] in want and (side is None or b['side'] in ('both', side))]
 
@@ -350,7 +350,7 @@ def build(args):
         files = [e for e in files if e['mod'] != 'sable']
     listed = {m['mod']: m for m in load_mods()}
     extra = [(b, bundled_jar(b, listed[b['mod']], p)) for b in extras(lock, args.with_cc)]
-    tag = ('-minimal' if args.minimal else '') + ('-cc' if args.with_cc else '')
+    tag = ('-minimal' if args.minimal else '') + ('' if args.with_cc else '-no-cc')
     out = args.out or os.path.join(ROOT, 'build', 'pack', f'void-reclaimer-{p["mod_version"]}{tag}.zip')
     os.makedirs(os.path.dirname(out), exist_ok=True)
     name = os.path.basename(jar)
@@ -449,7 +449,8 @@ def main(argv=None):
     for name in ('build', 'server'):
         s = sub.add_parser(name)
         s.add_argument('--minimal', action='store_true')
-        s.add_argument('--with-cc', action='store_true', help="also carry CC: Tweaked's jar from Modrinth (off by default)")
+        s.add_argument('--with-cc', action='store_true', default=True, help="carry CC: Tweaked's jar from Modrinth (the default)")
+        s.add_argument('--no-cc', dest='with_cc', action='store_false', help='leave CC: Tweaked out')
         s.add_argument('--jar')
         s.add_argument('--sable-jar', help="carry this Sable jar in place of CurseForge's (default: sable_jar in ~/.gradle/gradle.properties)")
         s.add_argument('--stock-sable', action='store_true', help="carry CurseForge's Sable even when this machine names its own")
