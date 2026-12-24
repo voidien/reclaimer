@@ -1701,7 +1701,8 @@ public final class RestartGameTests {
 
     /**
      * A Launch Complex's chunk can reach the disk long before an autosave writes the level's data: a Cargo Relay that has left the
-     * controller must be in the list by then, or it is lost for good.
+     * controller must be in the list by then, or it is lost for good. And the launch writes that chunk itself, or a crash right after it
+     * would bring the relay back in the controller beside its row (cargo-relay-payload).
      */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aCargoRelayOutlivesACrashBeforeRestart(GameTestHelper helper) {
@@ -1724,12 +1725,13 @@ public final class RestartGameTests {
             relay.set(com.voidreclaimer.registry.ModDataComponents.CARGO_RELAY_LINK.get(), com.voidreclaimer.railgun.CargoRelayLink.NONE.withRailgun(RELAY_RAILGUN).withCatcher(RELAY_CATCHER));
             helper.assertTrue(controller.items().insertItem(0, relay, false).isEmpty(), "the relay was refused");
             RestartTests.saveLevelData(space);
+            // On the disk with the relay in it, and not saved here after the launch.
+            space.getChunkSource().save(true);
             for (int tick = 0; tick < com.voidreclaimer.Config.MASS_DRIVER_FAST_TICKS.get() + 20 && controller.launches() == 0; tick++) {
                 controller.setSpeed(com.voidreclaimer.Config.MASS_DRIVER_FAST_RPM.get());
                 controller.tick();
             }
             helper.assertTrue(controller.launches() == 1, "the relay never launched");
-            space.getChunkSource().save(true);
             RestartTests.crash();
         });
     }
