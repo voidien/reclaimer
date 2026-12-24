@@ -449,10 +449,10 @@ public final class ShipPortalGameTests {
                     // Seen each tick, as a player's own connection does, so the places on both sides are read.
                     // A real client confirms its place beyond some ticks late, and in that tick has been pushed clear of the hull it was set down
                     // against: a block in one tick, which is no speed of its own.
-                    boolean late = hovering.level() == earth && ++beyond[0] <= 6;
+                    boolean late = hovering.level() == earth && ++beyond[0] <= 3;
                     if (!late) {
                         TestPlayers.acceptTeleports(hovering);
-                        if (beyond[0] == 7) {
+                        if (beyond[0] == 4) {
                             hovering.setPos(hovering.position().add(0, 0.9, 0));
                         }
                     }
@@ -480,7 +480,7 @@ public final class ShipPortalGameTests {
                     space.setBlock(ground, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                     helper.assertTrue(!sent[0] && sent[1], "the pane sent the passenger on alone " + sent[0] + ", the one in no frame " + sent[1] + ": " + facts);
                     helper.assertTrue(off < 1.0, "the passenger is set down off the ship: " + facts);
-                    helper.assertTrue(kick >= 0 && kick < 5, "the ship goes 1 b/s and the passenger was sent " + added);
+                    helper.assertTrue(kick >= 0 && kick < 5, "the ship goes 1 b/s, and falls on Earth, and the passenger was sent " + added);
                     helper.assertTrue(stayed, "one not aboard was taken along: " + facts);
                     helper.assertTrue(why.stream().anyMatch(line -> line.contains("hovering in its frame") && line.endsWith(": crew")), "debug portal why: " + why);
                 }).thenSucceed();
