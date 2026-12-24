@@ -58,6 +58,27 @@ class BackdropTest {
         assertFalse(body.contains("super."), "and not vanilla's dark gradient as well: " + body);
     }
 
+    /** Every plain screen of ours that asks vanilla for its background turns the blur off and draws Kit's tint (no-blur-left). */
+    @Test
+    void noScreenOfOursBlursTheWorld() throws IOException {
+        List<Path> containers = containerScreens();
+        List<String> asked = new java.util.ArrayList<>();
+        try (Stream<Path> files = Files.walk(root().resolve("src/main/java/com/voidreclaimer/client"))) {
+            for (Path file : files.filter(p -> p.toString().endsWith("Screen.java") && !containers.contains(p)).toList()) {
+                String source = Files.readString(file);
+                if (!source.contains("super.renderBackground(")) {
+                    continue;
+                }
+                asked.add(file.getFileName().toString());
+                Matcher blur = Pattern.compile("void renderBlurredBackground\\(float \\w+\\) \\{(.*?)\\n    }", Pattern.DOTALL).matcher(source);
+                assertTrue(blur.find() && !blur.group(1).contains("super."), file.getFileName() + " blurs the world behind it");
+                assertTrue(Pattern.compile("void renderMenuBackground\\(").matcher(source).find() && source.contains("Kit.backdrop("),
+                        file.getFileName() + " draws vanilla's dark menu texture behind it");
+            }
+        }
+        assertTrue(asked.containsAll(List.of("BackupCoreScreen.java", "JumpListScreen.java", "ReplicatorScreen.java")), "the scan finds them: " + asked);
+    }
+
     private static List<Path> containerScreens() throws IOException {
         try (Stream<Path> files = Files.walk(root().resolve("src/main/java/com/voidreclaimer"))) {
             return files.filter(p -> p.toString().endsWith(".java")).filter(p -> {

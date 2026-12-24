@@ -208,6 +208,11 @@ public final class HudSettingsScreen extends Screen {
     }
 
     @Override
+    protected void renderBlurredBackground(float partialTick) {
+        // No blur behind our screens (the UI redo, row n1202k-ui-backdrop): the world shows through Kit's light tint.
+    }
+
+    @Override
     protected void renderMenuBackground(GuiGraphics graphics) {
         Kit.backdrop(graphics, width, height);
     }
