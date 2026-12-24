@@ -5,6 +5,8 @@ import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.link.ShipWrites;
+import com.voidreclaimer.link.WorldWrites;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -16,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -27,8 +30,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ShipCrashSaveGameTests {
     private static final BlockPos MADE = new BlockPos(1_841_000, 200, 3_000);
     private static final BlockPos APART = new BlockPos(1_841_480, 200, 3_000);
-    /** Longer than a changed chunk waits before the game writes it (10 s): the world's side is then on the disk by itself. */
-    private static final int CHUNK_WRITTEN = 260;
+    private static final BlockPos KEPT = new BlockPos(1_841_960, 200, 3_000);
+    /** Far enough from {@link #KEPT} that building here does not load the ship there. */
+    private static final BlockPos LATER = new BlockPos(1_843_960, 200, 3_000);
 
     private ShipCrashSaveGameTests() {}
 
@@ -71,7 +75,9 @@ public final class ShipCrashSaveGameTests {
                         int[] found = found(level, MADE);
                         helper.assertTrue(found[0] == 8 && found[1] == 0, "not put together: " + found[0] + " aboard, " + found[1] + " in the world");
                     })
-                    .thenIdle(CHUNK_WRITTEN)
+                    // The game writes a changed chunk ten seconds of the clock after its last write, which a test's fast ticks never reach.
+                    .thenExecute(() -> helper.assertTrue(WorldWrites.chunks(level, ChunkPos.rangeClosed(new ChunkPos(MADE), 1).toList()),
+                            "the world's side is not written"))
                     .thenExecute(RestartTests::crash);
         });
     }
@@ -89,7 +95,8 @@ public final class ShipCrashSaveGameTests {
             bar(level, APART);
             command(level.getServer(), level, APART, "sable assemble connected " + APART.getX() + " " + APART.getY() + " " + APART.getZ());
             helper.startSequence()
-                    .thenIdle(5)
+                    // Past the write the assembly made (ShipWrites), so the set-down's own comes at once.
+                    .thenIdle(ShipWrites.GAP + 5)
                     .thenExecute(() -> {
                         helper.assertTrue(found(level, APART)[0] == 8, "not put together");
                         level.getServer().saveEverything(true, true, true);
@@ -111,6 +118,32 @@ public final class ShipCrashSaveGameTests {
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aShipJustTakenApartOutlivesACrashAfterRestart(GameTestHelper helper) {
         after(helper, APART);
+    }
+
+    /** A ship on the disk keeps its plot through a crash: one made after it, while the first is not loaded, does not get the same. */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aShipsPlotOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, KEPT, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            bar(level, KEPT);
+            command(level.getServer(), level, KEPT, "sable assemble connected " + KEPT.getX() + " " + KEPT.getY() + " " + KEPT.getZ());
+            // The level's own data is not saved here: it would write the taken plots, and that the chunk is forced, which loads the ship too soon.
+            helper.startSequence().thenIdle(ShipWrites.GAP + 5).thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aShipsPlotOutlivesACrashAfterRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, LATER, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            helper.assertTrue(found(level, KEPT)[0] == 0, "the first ship is loaded already, so this shows nothing");
+            bar(level, LATER);
+            command(level.getServer(), level, LATER, "sable assemble connected " + LATER.getX() + " " + LATER.getY() + " " + LATER.getZ());
+            helper.startSequence()
+                    .thenIdle(5)
+                    .thenExecute(() -> helper.assertTrue(found(level, LATER)[0] == 8, "the second ship is not put together"))
+                    .thenExecute(() -> after(helper, KEPT));
+        });
     }
 
     private static void after(GameTestHelper helper, BlockPos pos) {

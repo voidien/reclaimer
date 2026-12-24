@@ -403,6 +403,22 @@ jobs:
       - name: Loose things through the portal outlive a crash
         run: tools/restart-test.sh aero looseThingsThroughThePortalOutliveACrash
 
+      - name: A ship just put together outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero aShipJustPutTogetherOutlivesACrash
+
+      - name: A ship just taken apart outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero aShipJustTakenApartOutlivesACrash
+
+      - name: A ship's plot outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero aShipsPlotOutlivesACrash
+
+      - name: A ship through the portal outlives a crash
+        if: ${{ !cancelled() }}
+        run: tools/restart-test.sh aero theShipThroughThePortalOutlivesACrash
+
       - name: Upload run logs
         if: failure()
         uses: actions/upload-artifact@v7

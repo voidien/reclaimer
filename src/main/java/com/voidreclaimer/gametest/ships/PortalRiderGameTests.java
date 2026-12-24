@@ -29,6 +29,7 @@ import com.voidreclaimer.link.Crossings;
 import com.voidreclaimer.link.HostRole;
 import com.voidreclaimer.link.LinkState;
 import com.voidreclaimer.link.Links;
+import com.voidreclaimer.link.ShipWrites;
 import com.voidreclaimer.mixin.DimensionDataStorageAccessor;
 import com.voidreclaimer.railgun.CargoCrate;
 import com.voidreclaimer.railgun.CrateList;
@@ -799,9 +800,11 @@ public final class PortalRiderGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void theShipThroughThePortalOutlivesACrashBeforeRestart(GameTestHelper helper) {
         rig(helper, SHIP_X, rig -> {
-            rig.server().saveEverything(true, true, true);
-            rig.push();
             helper.startSequence()
+                    // Past the write her building made (ShipWrites), so the crossing's own comes at once.
+                    .thenIdle(ShipWrites.GAP + 5)
+                    .thenExecute(() -> rig.server().saveEverything(true, true, true))
+                    .thenExecute(rig::push)
                     .thenWaitUntil(() -> helper.assertTrue(rig.arrived(rig.earth()) != null, "it has not crossed"))
                     .thenIdle(20)
                     .thenExecute(RestartTests::crash);
