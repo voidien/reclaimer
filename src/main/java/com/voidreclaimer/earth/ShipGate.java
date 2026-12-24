@@ -101,6 +101,16 @@ public final class ShipGate {
     }
 
     /**
+     * {@code room} with the box of one of {@code size} who crosses at {@code feet} in the old world: where it is set down with the hull square to
+     * the blocks, and where it is swung to with the hull once that is given its {@link #exact} way.
+     */
+    static AABB withOne(AABB room, net.minecraft.world.entity.EntityDimensions size, Vec3 feet, Pose3dc pose, Quaterniondc turn, Relaid laid) {
+        Vec3 middle = laid.point(new Vec3(pose.rotationPoint().x(), pose.rotationPoint().y(), pose.rotationPoint().z()));
+        Vector3d swung = turn.transform(new Vector3d(feet.x, feet.y, feet.z).sub(pose.position())).add(middle.x, middle.y, middle.z);
+        return room.minmax(size.makeBoundingBox(laid.point(pose.transformPositionInverse(feet)))).minmax(size.makeBoundingBox(swung.x, swung.y, swung.z));
+    }
+
+    /**
      * The world's blocks {@code blocks} of a hull reach into once it is given its {@link #exact} way, as {@link #onceTurned} has it: those
      * holding each block's middle and the points near its corners, as the hull lies askew to them.
      */
