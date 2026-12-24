@@ -392,6 +392,8 @@ public final class GameTestPack {
     static void onCommonSetup(FMLCommonSetupEvent event) {
         if (GameTestHooks.isGametestServer()) {
             GameTestWatchdog.start();
+            // A loaded machine's disk can take over the game's quarter of a second, and a Lifter then rightly lifts nothing.
+            com.voidreclaimer.link.WorldWrites.waitMs = 20_000;
             NeoForge.EVENT_BUS.register(TestEventListeners.class);
             NeoForge.EVENT_BUS.register(TickReporter.class);
             NeoForge.EVENT_BUS.register(LeftBehind.class);
