@@ -5,3 +5,5 @@
 - For computers: the Helm's six identity functions, on the plate.
 - Art made in code (`tools/art/plates/make_plates.py`).
 - Tests: `PlateLayoutTest`, `RegistryPlateGameTests`, `CCPeripheralGameTests.theRegistryPlateIsAPeripheral`.
+- Seen to fail (`tools/fault.py`): 10 faults, the joining, the turning, the saved name and number, a docked and a station plate, the layout and the recipe among them.
+- Client look: a hull with a row of plates, a block of six, a single one and a pair round the corner (`identity-near`, `-side`, `-far` at 50 blocks, `-very-far` at 120), the log opened from a plate, and the log screen with the widest name and numbers at GUI scale 2 and 3; its lower box is now as wide as the name box.
