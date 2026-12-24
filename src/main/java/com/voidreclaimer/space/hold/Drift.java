@@ -51,6 +51,16 @@ public final class Drift {
         DRIFTING.add(entity);
     }
 
+    /** {@code player} has just got up from a seat aboard a ship going {@code ship}: one that can drift starts to at that speed. False for any other. */
+    public static boolean leaveSeat(Player player, Vec3 ship) {
+        if (!keeps(player)) {
+            return false;
+        }
+        player.setDeltaMovement(ship);
+        DRIFTING.add(player);
+        return true;
+    }
+
     /** {@code own} shortened to {@link #MOST_OWN} if it is longer, its way kept. */
     public static Vec3 capped(Vec3 own) {
         double length = own.length();
