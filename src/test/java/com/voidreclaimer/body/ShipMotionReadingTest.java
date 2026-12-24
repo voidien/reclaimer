@@ -52,6 +52,19 @@ class ShipMotionReadingTest {
         assertEquals(reading.read().x, reading.fit().x, 1e-9);
     }
 
+    private static double lately(java.util.function.LongToDoubleFunction x) {
+        return ShipMotion.secondFastest(poses(30, x), POINT, new Vec3(1.0, 0.0, 0.0), 129L, 7);
+    }
+
+    /** What a hull is taken to go at after a hitch ({@code ThrusterFlight.hullSpeed}). */
+    @Test
+    void aTickMissedAndMadeUpInTheNextDoesNotReadAsTwiceTheSpeed() {
+        assertEquals(0.4, lately(t -> 0.4 * t), 1e-9);
+        assertEquals(0.4, lately(t -> 0.4 * (t == 27 ? 26 : t)), 1e-9, "still at tick 27, twice as far at 28");
+        assertEquals(0.4, lately(t -> 0.4 * Math.min(t, 25)), 1e-9, "still for four ticks: what it did before them counts");
+        assertEquals(0.0, lately(t -> 0.4 * Math.min(t, 22)), 1e-9, "still for all seven: it stopped");
+    }
+
     @Test
     void readingMatchesWhatFlightReads() {
         double a = 0.004;

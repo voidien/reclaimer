@@ -27,6 +27,8 @@ public final class WorldWrites {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** The longest the server waits for the chunk thread, in milliseconds: past it, the write still comes, but nothing may count on it yet. */
     private static final long WAIT_MS = 250;
+    /** {@link #WAIT_MS}, but on the GameTest server ({@code GameTestPack}), whose disk may be slow and whose tests are not about that. */
+    public static volatile long waitMs = WAIT_MS;
 
     private WorldWrites() {}
 
@@ -75,12 +77,12 @@ public final class WorldWrites {
 
     private static boolean waitForWrites(ServerChunkCache source) {
         try {
-            ((ChunkStorageAccessor) source.chunkMap).void_reclaimer$worker().synchronize(false).get(WAIT_MS, TimeUnit.MILLISECONDS);
+            ((ChunkStorageAccessor) source.chunkMap).void_reclaimer$worker().synchronize(false).get(waitMs, TimeUnit.MILLISECONDS);
             return true;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (ExecutionException | TimeoutException e) {
-            LOGGER.warn("Chunks were not on the disk after {} ms: {}", WAIT_MS, e.toString());
+            LOGGER.warn("Chunks were not on the disk after {} ms: {}", waitMs, e.toString());
         }
         return false;
     }
