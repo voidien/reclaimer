@@ -201,8 +201,8 @@ public final class FlightTracker {
         return seen.peekLast();
     }
 
-    /** Forgets where the player was seen: a teleport is not a move. */
-    void forgetSeen() {
+    /** Forgets where the player was seen: a teleport is not a move, nor is going through a portal. */
+    public void forgetSeen() {
         seen.clear();
         seenLong.clear();
     }

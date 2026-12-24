@@ -2,6 +2,8 @@
 - **Found in the two-player survival run:** a ship with its pilot at the Helm and a passenger over the deck flew into an Atmospheric Portal. The ship and the pilot came out on Earth; the passenger was left in deep space. Through the pane alone they would have come out about 500 blocks from the ship.
 - Only the seated, the held and those Sable tracks by touch crossed. A Drone has no legs, so a passenger mostly floats a hand over the deck, where Sable tracks them to nothing. One flying in the ship's frame within 2 blocks of its blocks crosses with it now (`ShipPortalTravel.crossersOf`), and the pane leaves them to the ship as it does the crew.
 - Beyond, once the ship has its speed again, they are given its speed and frame as a returning passenger is (`RejoinPlace`), so it does not fly off without them.
+- The places a player was seen at in the other world no longer count toward that speed (found in review: over a fast connection it could have been a kick of thousands of blocks a second).
+- One standing on the ground beside the ship does not cross with it.
 - One flying further off, or by the ship in no frame of its, crosses alone as before. Who a black hole takes with a ship is not changed.
 - `debug portal why` names the new way: "hovering in its frame".
 - Tests: `ShipPortalGameTests.aPassengerHoveringOverTheDeckCrossesWithTheShip`.
