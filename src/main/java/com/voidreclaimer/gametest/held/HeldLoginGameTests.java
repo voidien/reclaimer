@@ -197,13 +197,14 @@ public final class HeldLoginGameTests {
             helper.assertTrue(rider.getVehicle() == contraption && !Ships.inPlots(space, rider.blockPosition()), "the rider is not on it in the world: " + rider.position());
             return rider;
         }, (back, flight) -> {
+            TestPlayers.clientTick(back);
             SubLevel ship = Holds.ship(flight.space, flight.ship);
             helper.assertTrue(ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel, "the deck is not back");
             AbstractContraptionEntity contraption = contraption(flight.space, (dev.ryanhcode.sable.sublevel.ServerSubLevel) ship);
             helper.assertTrue(contraption != null && contraption.getUUID().equals(moving[0]) && contraption.getContraption().getBlocks().size() == 1,
                     "the contraption did not stay aboard with its block: " + contraption);
             Vec3 spot = ship.logicalPose().transformPosition(contraption.position());
-            helper.assertTrue(!back.isPassenger() && back.position().distanceTo(spot) < 4.0, "the player is not beside it: riding " + back.getVehicle() + ", at " + back.position() + ", it is at " + spot);
+            helper.assertTrue(!back.isPassenger() && back.position().distanceTo(spot) < 4.0 && back.position().distanceTo(flight.loggedOutAt) > AWAY - 10, "the player is not beside it: riding " + back.getVehicle() + ", at " + back.position() + ", it is at " + spot);
         }, null);
     }
 
@@ -224,14 +225,16 @@ public final class HeldLoginGameTests {
             Vec3 spot = deck.ship().logicalPose().transformPosition(made.position());
             ServerPlayer rider = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y + 0.5, spot.z);
             helper.assertTrue(rider.startRiding(made, true) && Ships.inPlots(space, made.blockPosition()), "the rider is not in a cart in the plot: " + made.position());
+            // Where the cart has them once it has ticked: until then a new rider is in the plot.
             rider.setPos(spot);
             return rider;
         }, (back, flight) -> {
+            TestPlayers.clientTick(back);
             SubLevel ship = Holds.ship(flight.space, flight.ship);
             net.minecraft.world.entity.Entity stayed = flight.space.getEntity(cart[0]);
             helper.assertTrue(ship != null && stayed != null && Ships.sameShipAt(flight.space, stayed.blockPosition(), flight.ship), "the cart did not stay aboard: " + stayed);
             Vec3 spot = ship.logicalPose().transformPosition(stayed.position());
-            helper.assertTrue(!back.isPassenger() && back.position().distanceTo(spot) < 4.0, "the player is not beside it: riding " + back.getVehicle() + ", at " + back.position() + ", it is at " + spot);
+            helper.assertTrue(!back.isPassenger() && back.position().distanceTo(spot) < 4.0 && back.position().distanceTo(flight.loggedOutAt) > AWAY - 10, "the player is not beside it: riding " + back.getVehicle() + ", at " + back.position() + ", it is at " + spot);
         }, null);
     }
 

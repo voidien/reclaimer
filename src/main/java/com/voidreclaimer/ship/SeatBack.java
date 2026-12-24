@@ -4,6 +4,10 @@ import com.simibubi.create.AllEntityTypes;
 import com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.CrewAway;
+import com.voidreclaimer.flight.ShipFrame;
+import com.voidreclaimer.link.WorldWrites;
+import com.voidreclaimer.ship.motion.RejoinPlace;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.hold.Holds;
 import com.voidreclaimer.space.hold.LoginLoad;
@@ -11,6 +15,7 @@ import com.voidreclaimer.space.hold.SavedHold;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +23,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -33,6 +39,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -51,14 +58,23 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *
  * <p>Whatever else in the plot carries a rider is another matter, a minecart or a seat that a running bearing or piston moves: vanilla would
  * write the whole of it, blocks and cargo too, into the player's own save and take it off the vessel. So its rider gets off it as they log
- * out ({@link #onLogout}), it stays aboard, and they come back beside it, where the crew ledger has them ({@link CrewAway}).
+ * out or the server stops ({@link #getOff}), it stays aboard, and their save keeps the vessel and their place on it instead ({@link #BESIDE}).
+ * At the login they wait as one in a seat does, and are put at that place ({@link RejoinPlace}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class SeatBack {
-    /** A player to be seated: the level, the seat's block in the plot, and the vessel, when the crew ledger names it. */
+    /**
+     * A player to be seated: the level, the seat's block in the plot, and the vessel, when the crew ledger names it. Or, with no seat, one to
+     * be put at {@code place} aboard the vessel.
+     */
     private static final class Wait {
         final ResourceKey<Level> level;
+        @Nullable
         final BlockPos seat;
+        @Nullable
+        final RejoinPlace.Place place;
+        /** Whether {@link RejoinPlace} has been asked to put them there. */
+        boolean asked;
         @Nullable
         final UUID vessel;
         /** Where their save has them, beside the vessel in the world. */
@@ -68,9 +84,10 @@ public final class SeatBack {
         @Nullable
         ChunkPos loading;
 
-        Wait(ResourceKey<Level> level, BlockPos seat, @Nullable UUID vessel, Vec3 from) {
+        Wait(ResourceKey<Level> level, @Nullable BlockPos seat, @Nullable RejoinPlace.Place place, @Nullable UUID vessel, Vec3 from) {
             this.level = level;
             this.seat = seat;
+            this.place = place;
             this.vessel = vessel;
             this.from = from;
         }
@@ -78,6 +95,10 @@ public final class SeatBack {
 
     /** Blocks from their saved place a seat with no line in the crew ledger may be ({@link #theirs}): a ship at speed, a second or two on. */
     private static final double NEAR = 32.0;
+
+    /** In a player's own persistent data, from the logout that took them off what they rode aboard until they are back: the vessel and their place on it. */
+    static final String BESIDE = "void_reclaimer:rode_aboard";
+    private static final String VESSEL = "vessel", PLACE = "place";
 
     private static final Map<UUID, Wait> WAITING = new HashMap<>();
 
@@ -96,10 +117,18 @@ public final class SeatBack {
         WAITING.remove(player.getUUID());
         CompoundTag vehicle = saved.getCompound("RootVehicle").getCompound("Entity");
         ResourceLocation where = ResourceLocation.tryParse(saved.getString("Dimension"));
-        if (vehicle.isEmpty() || where == null) {
+        if (where == null) {
             return saved;
         }
         ServerLevel level = player.server.getLevel(ResourceKey.create(Registries.DIMENSION, where));
+        CompoundTag beside = player.getPersistentData().getCompound(BESIDE);
+        if (level != null && beside.hasUUID(VESSEL)) {
+            RejoinPlace.Place.CODEC.parse(NbtOps.INSTANCE, beside.get(PLACE)).result().ifPresent(place ->
+                    WAITING.put(player.getUUID(), new Wait(level.dimension(), null, place, beside.getUUID(VESSEL), player.position())));
+        }
+        if (vehicle.isEmpty()) {
+            return saved;
+        }
         var at = vehicle.getList("Pos", Tag.TAG_DOUBLE);
         if (level == null || at.size() != 3) {
             return saved;
@@ -111,7 +140,7 @@ public final class SeatBack {
         Optional<CrewAway.Aboard> line = CrewAway.of(player.server, player.getUUID());
         // One a black hole took the vessel of is taken with it (CrewAway), not seated.
         if (line.flatMap(CrewAway.Aboard::lost).isEmpty()) {
-            WAITING.put(player.getUUID(), new Wait(level.dimension(), seat, line.map(CrewAway.Aboard::vessel).orElse(null),
+            WAITING.put(player.getUUID(), new Wait(level.dimension(), seat, null, line.map(CrewAway.Aboard::vessel).orElse(null),
                     player.position()));
         }
         CompoundTag without = saved.copy();
@@ -122,14 +151,48 @@ public final class SeatBack {
     /** Last, so that the crew ledger still sees them aboard; the player's save comes right after this event. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.isPassenger()
-                && player.getRootVehicle().getType() != AllEntityTypes.SEAT.get()
-                && Ships.inPlots(player.serverLevel(), player.getRootVehicle().blockPosition())) {
-            // Getting off, a rider is set down beside the vehicle, which is in the plot: their own place is the world's.
-            Vec3 at = player.position();
-            player.stopRiding();
-            player.setPos(at);
+        if (event.getEntity() instanceof ServerPlayer player && getOff(player) && !player.serverLevel().noSave()) {
+            // What they rode is in no chunk's save while they ride it: on the disk before their own file, which no longer has it.
+            WorldWrites.vessels(player.serverLevel());
         }
+    }
+
+    /** Before a dedicated server's stop writes the players' files, which it does with everyone still here; a logout after it finds them off. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onServerStopping(ServerStoppingEvent event) {
+        List.copyOf(event.getServer().getPlayerList().getPlayers()).forEach(SeatBack::getOff);
+    }
+
+    /**
+     * Takes {@code player} off what they ride if it stands in a vessel's plot and is no plain Create seat, leaving it aboard, and writes their
+     * place on the vessel down for the login; whether it did.
+     */
+    private static boolean getOff(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        BlockPos under = player.getRootVehicle().blockPosition();
+        if (!player.isPassenger() || player.getVehicle().getType() == AllEntityTypes.SEAT.get() || !Ships.inPlots(level, under)) {
+            return false;
+        }
+        ServerSubLevel ship = Ships.shipAt(level, under);
+        // One who got on this very tick is in the plot still, until what they ride has ticked.
+        boolean inPlot = Ships.inPlots(level, player.blockPosition());
+        Vec3 at = inPlot && ship != null ? ship.logicalPose().transformPosition(player.position()) : player.position();
+        player.stopRiding();
+        if (player.isPassenger()) {
+            return false;
+        }
+        player.setPos(at);
+        if (ship != null) {
+            RejoinPlace.at(player, ship).flatMap(place -> RejoinPlace.Place.CODEC.encodeStart(NbtOps.INSTANCE, place).result()).ifPresent(place -> {
+                CompoundTag beside = new CompoundTag();
+                beside.putUUID(VESSEL, ship.getUniqueId());
+                beside.put(PLACE, place);
+                player.getPersistentData().put(BESIDE, beside);
+            });
+            // Still its crew, for the ledger's line as the stop saves them (CrewAway.remember).
+            ShipFrame.carried(player, ship.getUniqueId(), Vec3.ZERO);
+        }
+        return true;
     }
 
     @SubscribeEvent
@@ -141,6 +204,9 @@ public final class SeatBack {
             String end = level == null ? "their level is gone" : step(level, player, entry.getValue(), event.getServer().getTickCount());
             if (end != null) {
                 it.remove();
+                if (player != null) {
+                    player.getPersistentData().remove(BESIDE);
+                }
                 VoidReclaimer.LOGGER.info("[seat back] {}: {}", player == null ? entry.getKey() : player.getGameProfile().getName(), end);
             }
         }
@@ -164,6 +230,9 @@ public final class SeatBack {
             // Its ticket is left to lapse while the rider's own chunks take the vessel over, as a Helm's.
             if (player.level() != level || !player.isAlive() || player.isPassenger() || player.isSpectator()) {
                 return "not free to sit any more";
+            }
+            if (wait.place != null) {
+                return putBeside(level, player, wait, ship.getUniqueId());
             }
             if (!Ships.sameShipAt(level, wait.seat, ship.getUniqueId()) || !(level.getBlockState(wait.seat).getBlock() instanceof SeatBlock)
                     || SeatBlock.isSeatOccupied(level, wait.seat)) {
@@ -196,6 +265,23 @@ public final class SeatBack {
             LoginLoad.hold(level, wait.loading, player.getUUID());
         }
         return null;
+    }
+
+    /** Has {@link RejoinPlace} put them at their place, once their client has answered the login, and holds the vessel loaded until it has. */
+    @Nullable
+    private static String putBeside(ServerLevel level, ServerPlayer player, Wait wait, UUID vessel) {
+        if (!wait.asked) {
+            wait.asked = true;
+            RejoinPlace.later(player, vessel, wait.place);
+        }
+        if (RejoinPlace.waiting(player.getUUID())) {
+            if (wait.loading != null) {
+                LoginLoad.hold(level, wait.loading, player.getUUID());
+            }
+            return null;
+        }
+        level.getChunkSource().move(player);
+        return "back beside what they rode aboard " + vessel;
     }
 
     private static boolean movedOff(ServerPlayer player, Wait wait) {
