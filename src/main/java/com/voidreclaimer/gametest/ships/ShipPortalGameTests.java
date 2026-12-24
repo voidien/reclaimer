@@ -896,6 +896,21 @@ public final class ShipPortalGameTests {
             boolean movingSent = sent.apply(0), freeSent = sent.apply(1);
             facts.add("across the plane, no mark: at rest aboard sent " + restSent + ", moving aboard sent " + movingSent + ", free sent " + freeSent);
             ok[2] = restSent && !movingSent && freeSent;
+        }).thenIdle(2).thenExecute(() -> {
+            // Its stern just out of the plane: a body at the very edge is still in the pane.
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            RigidBodyHandle handle = RigidBodyHandle.of(ship);
+            var middle = ship.logicalPose().position();
+            handle.teleport(new Vector3d(middle.x(), middle.y(), origin.getZ() + 1.3), new org.joml.Quaterniond(ship.logicalPose().orientation()));
+        }).thenWaitUntil(() -> {
+            double past = StationGameTests.shipNamed(space, name).boundingBox().minZ() - origin.getZ() - 0.5;
+            helper.assertTrue(past > 0.0, "the ship's stern is " + past + " past the plane");
+        }).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            boolean sternSent = sent.apply(0), freeSent = sent.apply(1);
+            double past = ship.boundingBox().minZ() - origin.getZ() - 0.5;
+            facts.add("its stern " + past + " past the plane: aboard sent " + sternSent + ", free sent " + freeSent);
+            ok[2] &= past > 0.0 && past < 0.5 && !sternSent && freeSent;
             com.voidreclaimer.space.hold.Holds.release(bodies[0]);
             for (ServerPlayer body : bodies) {
                 TestPlayers.remove(body);
