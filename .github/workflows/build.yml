@@ -331,7 +331,8 @@ jobs:
           if-no-files-found: ignore
 
   aeronautics:
-    # Create Aeronautics / Sable inside deep space. Its own job, so an upstream problem doesn't hide the main results.
+    # Create Aeronautics / Sable inside deep space. Its own job, so an upstream problem doesn't hide the main results. The suite and the first
+    # of its restart tests; aeronautics-restarts runs the rest. A restart test takes about a minute on a slow runner: a new one goes there.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -383,6 +384,43 @@ jobs:
 
       - name: A chest a Lifter set down aboard a station is in one place after a crash
         run: tools/restart-test.sh aero aSetDownAboardOutlivesACrash
+
+      - name: Upload run logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: aeronautics-logs
+          path: run-aero/logs/
+          if-no-files-found: ignore
+
+  aeronautics-restarts:
+    # The other half of the Aeronautics restart tests. In one job with the suite they reached its 30 minutes on a slow runner, and the last
+    # three never ran (run 51652832637). Reads the aeronautics job's Gradle cache and writes none, as the restart jobs do the build job's.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+        env:
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: aeronautics
+
+      # As in the build job: a 429 from Maven Central is waited out here, before any test.
+      - name: Fetch the build's dependencies
+        run: |
+          for wait in 20 40 60 80 0; do
+            ./gradlew help -q && exit 0
+            [ "$wait" = 0 ] && exit 1
+            echo "fetching the build's dependencies again in $wait s"
+            sleep "$wait"
+          done
 
       - name: A ship saved under a script comes back held
         run: tools/restart-test.sh aero aShipSavedUnderAScriptIsHeld
@@ -443,6 +481,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: aeronautics-logs
+          name: aeronautics-restarts-logs
           path: run-aero/logs/
           if-no-files-found: ignore
