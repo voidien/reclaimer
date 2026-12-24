@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * a second while the pilot steered with small corrections. The body is moved back, gently and by at most {@link #MOST}, to the place on the
  * hull where it came to rest. A hard spin throws a body off faster than that, as before: boots, a seat or a Gravity Generator hold it there.
  *
- * <p>Only a body with its dampener on, no thrust key down and no speed of its own against the ship rests, and only by a ship under way.
+ * <p>A body with its dampener on and no thrust key down takes its place once it has no speed of its own against a ship under way.
  * The move is a move and not a speed, like {@link ShipFrame#coastCarry}. Side: where the body flies, in play its client.
  */
 public final class DeckRest {
@@ -31,7 +31,7 @@ public final class DeckRest {
     static final double SMOOTH = 0.1;
     /** Further off its place than this, plus a tick of the ship's travel, the body was thrown or carried off: where it is now is its place. */
     static final double LET_GO = 2.0;
-    /** Slower than this against the ship, in blocks a tick, a body is at rest on it. */
+    /** Slower than this against the ship, in blocks a tick, a body is at rest on it, and takes its place. */
     static final double STILL = 1.0E-3;
     /** A ship slower than this where the body is, in blocks a tick, is not under way: nothing to hold against. */
     static final double UNDER_WAY = 0.005;
@@ -56,13 +56,15 @@ public final class DeckRest {
     static void moved(Player player) {
         SubLevel ship = ShipFrame.ship(player);
         Vec3 frame = ShipFrame.speed(player);
-        if (ship == null || !mayRest(player) || !rests(player.getDeltaMovement(), frame)) {
+        Rest rest = RESTS.get(player);
+        boolean same = rest != null && ship != null && rest.ship().equals(ship.getUniqueId()) && player.tickCount - rest.tick() <= 1;
+        // A place is taken at rest and kept through a tick or two of not quite: as a turn starts, the frame's speed can jump by more than the
+        // dampener brakes in a tick, and a place taken anew each time would keep every creep.
+        if (ship == null || !mayRest(player) || frame.length() <= UNDER_WAY || !same && !rests(player.getDeltaMovement(), frame)) {
             RESTS.remove(player);
             return;
         }
         Vec3 at = player.position();
-        Rest rest = RESTS.get(player);
-        boolean same = rest != null && rest.ship().equals(ship.getUniqueId()) && player.tickCount - rest.tick() <= 1;
         Vec3 back = same ? smoothed(rest.back(), ship.logicalPose().transformPosition(rest.place()).subtract(at)) : null;
         boolean keeps = back != null && back.length() <= LET_GO + frame.length();
         RESTS.put(player, new Rest(ship.getUniqueId(), keeps ? rest.place() : ship.logicalPose().transformPositionInverse(at),
