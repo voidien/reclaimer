@@ -73,14 +73,20 @@ public final class ShipRegistry {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME).register;
     }
 
-    /** The first start with a register: every vessel the world already has stays as it is, unnamed ones too. */
+    /** The first start with a register: every vessel the world already has stays as it is, unnamed ones too. Each later one forgets those that are gone. */
     @SubscribeEvent
     static void onServerStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         if (server.overworld().getDataStorage().get(FACTORY, NAME) != null) {
+            forgetGone(server, of(server));
             return;
         }
         keepUnnamed(server, of(server));
+    }
+
+    /** Has {@code register} forget the unnamed ships from before it that no level has any more. */
+    public static void forgetGone(MinecraftServer server, VesselRegister register) {
+        register.forgetUnnamed(ship -> about(server, ship));
     }
 
     /** Has {@code register} give none of the ships the world has now a name of its own. */
