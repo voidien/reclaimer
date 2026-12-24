@@ -155,4 +155,45 @@ class ShipGateTest {
             assertEquals(0.0, new Vec3(max[0], max[1], max[2]).distanceTo(new Vec3(box.maxX, box.maxY, box.maxZ)), 1e-6, facts);
         }
     }
+
+    /** A beam of seven yawed 30° reaches cells to both sides of its row, each within the box it swings into, and none when it comes square. */
+    @Test
+    void theCellsAHullSwingsIntoAreThoseOfItsTurnedBlocks() {
+        var pose = new dev.ryanhcode.sable.companion.math.Pose3d();
+        pose.position().set(3000.5, 210.5, -45.5);
+        pose.rotationPoint().set(100.5, 60.5, 203.5);
+        Relaid laid = new Relaid(new net.minecraft.core.BlockPos(100, 60, 203), new net.minecraft.core.BlockPos(4, 66, -7), 0);
+        java.util.List<net.minecraft.core.BlockPos> beam = java.util.stream.IntStream.range(0, 7).mapToObj(i -> new net.minecraft.core.BlockPos(100, 60, 200 + i)).toList();
+        java.util.Set<net.minecraft.core.BlockPos> square = new java.util.HashSet<>();
+        beam.forEach(block -> square.add(laid.block(block)));
+        assertEquals(square, ShipGate.cellsOnceTurned(beam, pose, ShipGate.turn(0), laid));
+        pose.orientation().set(new Quaterniond().rotateY(Math.toRadians(30)));
+        var cells = ShipGate.cellsOnceTurned(beam, pose, ShipGate.turn(0), laid);
+        // The end 3 blocks along lies 1.5 to the side and 2.6 along: the bow to the one side, the stern to the other.
+        assertTrue(cells.contains(new net.minecraft.core.BlockPos(6, 66, -5)) && cells.contains(new net.minecraft.core.BlockPos(2, 66, -9)), "yawed: " + cells);
+        assertTrue(!cells.contains(new net.minecraft.core.BlockPos(4, 66, -4)) && !cells.contains(new net.minecraft.core.BlockPos(4, 66, -10)), "yawed: " + cells);
+        assertTrue(cells.stream().allMatch(cell -> cell.getY() == 66), "yawed: " + cells);
+    }
+
+    /** The room for one who hovers off the flank of a hull 5 wide and 11 long: where they are set down square, and, as it comes 20° askew, where they swing to with it. */
+    @Test
+    void whoHoversBesideAHullNeedsRoomWhereItSwingsThem() {
+        var size = net.minecraft.world.entity.EntityDimensions.scalable(0.6f, 1.8f);
+        var none = new net.minecraft.world.phys.AABB(4, 66, -7, 4, 66, -7);
+        Relaid laid = new Relaid(new net.minecraft.core.BlockPos(100, 60, 200), new net.minecraft.core.BlockPos(4, 66, -7), 0);
+        // Off the flank by 1.8, level with the bow: 4.3 beside the middle and 5 along.
+        Vec3 local = new Vec3(102.5 + 4.3, 60, 205.5 + 5);
+        for (double yaw : new double[] {0, 20}) {
+            var pose = new dev.ryanhcode.sable.companion.math.Pose3d();
+            pose.position().set(3000.3, 210.7, -45.2);
+            pose.rotationPoint().set(102.5, 60, 205.5);
+            pose.orientation().set(new Quaterniond().rotateY(Math.toRadians(yaw)));
+            var room = ShipGate.withOne(none, size, pose.transformPosition(local), pose, ShipGate.turn(0), laid);
+            // Set down square it stands at 10.8 across and 3.5 along; swung, 4.3 cos 20 + 5 sin 20 beside the middle and 5 cos 20 - 4.3 sin 20 along.
+            double across = Math.max(4.3, 4.3 * Math.cos(Math.toRadians(yaw)) + 5 * Math.sin(Math.toRadians(yaw)));
+            assertEquals(6.5 + across + 0.3, room.maxX, 1e-6, "yawed " + yaw + ": " + room);
+            assertEquals(-1.5 + 5 + 0.3, room.maxZ, 1e-6, "yawed " + yaw + ": " + room);
+            assertEquals(66 + 1.8, room.maxY, 1e-6, "yawed " + yaw + ": " + room);
+        }
+    }
 }

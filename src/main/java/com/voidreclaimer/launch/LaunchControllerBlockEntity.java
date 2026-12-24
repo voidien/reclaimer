@@ -295,6 +295,8 @@ public class LaunchControllerBlockEntity extends KineticBlockEntity implements G
         }
         if (relay != null) {
             com.voidreclaimer.railgun.CargoRelays.launch(server.getServer(), relay.railgun().orElseThrow(), relay.catcher().orElseThrow());
+            // Its row is on the disk now: this too, after it, or a crash before the chunk's next write gives a spare relay.
+            com.voidreclaimer.link.WorldWrites.block(server, worldPosition);
         }
         PacketDistributor.sendToAllPlayers(new LaunchStreakPayload(BlockPos.containing(muzzle), truss && !satellite));
     }

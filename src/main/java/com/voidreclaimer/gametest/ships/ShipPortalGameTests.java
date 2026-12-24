@@ -579,6 +579,7 @@ public final class ShipPortalGameTests {
         String[] facts = new String[1];
         // The passenger from its ship's middle, on the last tick before it crossed: a test player floats where it is while its ship flies on.
         Vec3[] offMiddle = new Vec3[1];
+        String[] told = new String[1];
         boolean[] ok = new boolean[3];
         helper.startSequence().thenIdle(5).thenExecute(() -> {
             clearArea(server, space, origin);
@@ -610,6 +611,10 @@ public final class ShipPortalGameTests {
             ServerSubLevel first = StationGameTests.shipNamed(earth, names[0]), second = StationGameTests.shipNamed(earth, names[1]);
             ok[0] = first != null;
             facts[0] = "the first ship at " + lies.at;
+            List<String> landings = com.voidreclaimer.gametest.TestCommands.run(server, "void_reclaimer debug portal landings");
+            String second0 = landings.stream().filter(line -> line.contains(names[1] + ": ")).findFirst().orElse("none in " + landings);
+            told[0] = second0.matches("\\d+\\.\\d s ago, " + names[1] + ": set down in void_reclaimer:ruined_earth at .*, \\d+ further out of the spot before the gate: the ship \"" + names[0]
+                    + "\" is in the way") ? "" : second0;
             if (second != null) {
                 var middle = second.logicalPose().position();
                 double across = middle.x() - lies.at.x, out = middle.z() - lies.at.z;
@@ -630,6 +635,7 @@ public final class ShipPortalGameTests {
             helper.assertTrue(ok[0], "the first ship is not where it came out, so this shows nothing: " + facts[0]);
             helper.assertTrue(ok[1], "the second ship is not set down whole at the nearest clear spot, straight out from the first: " + facts[0]);
             helper.assertTrue(ok[2], "the second ship's passenger is not where it was aboard: " + facts[0]);
+            helper.assertTrue(told[0].isEmpty(), "debug portal landings does not say where the second ship was put and why: " + told[0]);
         }).thenSucceed();
     }
 
@@ -672,6 +678,7 @@ public final class ShipPortalGameTests {
         }).thenExecute(() -> {
             boolean stayed = StationGameTests.shipNamed(space, name[0]) != null && StationGameTests.shipNamed(earth, name[0]) == null;
             List<String> words = saidKeys(told.get(0));
+            List<String> landings = com.voidreclaimer.gametest.TestCommands.run(server, "void_reclaimer debug portal landings");
             TestPlayers.stopRecording(aboard[0]);
             TestPlayers.remove(aboard[0]);
             removeEverywhere(server, space, earth, at, name[0], wide);
@@ -679,6 +686,8 @@ public final class ShipPortalGameTests {
             forceGate(earth, false);
             helper.assertTrue(stayed, "the newcomer crossed, with no clear spot before the gate");
             helper.assertTrue(words.contains("bar message.void_reclaimer.ship_portal.ship_there"), "its passenger is not told which vessel is in the way: " + words);
+            helper.assertTrue(landings.stream().anyMatch(line -> line.contains(name[0] + ": turned back in void_reclaimer:deep_space, told \"") && line.endsWith("the ship \"" + wide + "\" is in the way")),
+                    "debug portal landings does not say what turned it back: " + landings);
             BlockPos top = new BlockPos(0, earth.getMaxBuildHeight() - 1, 0);
             helper.assertTrue(!com.voidreclaimer.earth.ShipPortalTravel.blocked(earth, top) && com.voidreclaimer.earth.ShipPortalTravel.blocked(earth, top.above()),
                     "a hull may be set down over the world's top, or not up to it");
@@ -819,6 +828,109 @@ public final class ShipPortalGameTests {
         }).thenSucceed();
     }
 
+    /** A passenger who hovers beside the flank that comes to lie towards the parked ship is set down clear of that one too: the spot is a block further off. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_room_aboard")
+    public static void aPassengerBesideTheHullIsNotSetDownInTheShipNextToIt(GameTestHelper helper) {
+        // At rest a twentieth of a block to the side, so that no rounding decides the spot: 7 across is just too near for the passenger, 8 is not.
+        besideOne(helper, new BlockPos(1_822_400, 200, 3_000), 0, 0.05, (first, second, passenger) -> {
+            double across = first.getCenter().x - second.getCenter().x;
+            helper.assertTrue(Math.abs(across - 8) < 0.6 && !passenger.intersects(first), "the ship is set down " + across
+                    + " across, not 8, its passenger at " + passenger + ", the one parked there at " + first);
+        });
+    }
+
+    /** With both sides taken a ship is not set down close ahead of one that flies out faster than it does itself, but past its way. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_way_ahead")
+    public static void aShipIsNotSetDownCloseAheadOfAFasterOne(GameTestHelper helper) {
+        besideOne(helper, new BlockPos(1_822_800, 200, 3_000), 8, 0, (first, second, passenger) -> {
+            double across = Math.abs(first.getCenter().x - second.getCenter().x);
+            helper.assertTrue(across > 6.4, "the ship is set down " + across + " across and " + (second.getCenter().z - first.getCenter().z)
+                    + " out, in the way of the one that flies on");
+        });
+    }
+
+    /** One that flies out no faster than the ship set down ahead of it is no reason to go further: at like speeds, straight ahead is clear. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_way_alike")
+    public static void aShipIsSetDownAheadOfOneThatFliesAsFast(GameTestHelper helper) {
+        besideOne(helper, new BlockPos(1_823_200, 200, 3_000), SENT, 0, (first, second, passenger) -> {
+            double across = Math.abs(first.getCenter().x - second.getCenter().x), out = second.getCenter().z - first.getCenter().z;
+            helper.assertTrue(across < 0.6 && out > 6 && out < 9, "the ship is set down " + across + " across and " + out + " out, not straight ahead");
+        });
+    }
+
+    /** What {@link #besideOne} is asked for: the first ship's box, the second's and its passenger's, as the second has just been set down. */
+    private interface Beside {
+        void check(net.minecraft.world.phys.AABB first, net.minecraft.world.phys.AABB second, net.minecraft.world.phys.AABB passenger);
+    }
+
+    /**
+     * One ship lies before the gate, {@code aside} blocks to the side of where it landed, on its way out at {@code speed} blocks a second though held
+     * in its place, and a second comes through with a passenger hovering 2 blocks off the flank that comes to lie towards the first's right. At a
+     * speed a stone lies to each side of the first.
+     */
+    private static void besideOne(GameTestHelper helper, BlockPos origin, double speed, double aside, Beside asked) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        BlockPos at = origin.east(WIDTH / 2).above(1).south(3);
+        String[] names = new String[2];
+        ServerPlayer[] aboard = new ServerPlayer[1];
+        Still lies = new Still();
+        Runnable hold = () -> {
+            ServerSubLevel first = StationGameTests.shipNamed(earth, names[0]);
+            if (first != null && lies.at == null) {
+                lies.mark(first);
+                lies.at.x += aside;
+            }
+            lies.hold(first);
+            if (first != null && speed != 0) {
+                RigidBodyHandle.of(first).addLinearAndAngularVelocity(new Vector3d(0, 0, speed), new Vector3d());
+            }
+        };
+        List<BlockPos> stones = new ArrayList<>();
+        List<net.minecraft.world.phys.AABB> boxes = new ArrayList<>();
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            slab(server, space, at);
+        }).thenIdle(2).thenExecute(() -> names[0] = send(helper, server, space, at, "_first")).thenWaitUntil(() ->
+                helper.assertTrue(StationGameTests.shipNamed(earth, names[0]) != null, "the first ship has not crossed")).thenExecuteFor(20, hold).thenExecute(() -> {
+            for (int side = -7; speed != 0 && side <= 7; side += 14) {
+                stones.add(BlockPos.containing(lies.at.x + side, lies.at.y, lies.at.z));
+            }
+            stones.forEach(stone -> earth.setBlock(stone, Blocks.STONE.defaultBlockState(), 2));
+            slab(server, space, at);
+        }).thenExecuteFor(2, hold).thenExecute(() -> {
+            names[1] = send(helper, server, space, at, "_second");
+            aboard[0] = TestPlayers.survivalInDeepSpace(helper, at.getX() - 2.0, at.getY() + 0.2, at.getZ() + 2.5);
+            com.voidreclaimer.flight.ShipFrame.carried(aboard[0], StationGameTests.shipNamed(space, names[1]).getUniqueId(), Vec3.ZERO);
+        }).thenWaitUntil(() -> {
+            hold.run();
+            TestPlayers.acceptTeleports(aboard[0]);
+            helper.assertTrue(StationGameTests.shipNamed(earth, names[1]) != null, "the second ship has not crossed");
+        }).thenExecute(() -> {
+            boolean came = aboard[0].level() == earth;
+            boxes.add(boxOf(StationGameTests.shipNamed(earth, names[0])));
+            boxes.add(boxOf(StationGameTests.shipNamed(earth, names[1])));
+            boxes.add(aboard[0].getBoundingBox());
+            TestPlayers.remove(aboard[0]);
+            stones.forEach(stone -> earth.setBlock(stone, Blocks.AIR.defaultBlockState(), 2));
+            removeEverywhere(server, space, earth, at, names);
+            takeDownFrame(server, space, origin);
+            forceGate(earth, false);
+            helper.assertTrue(came, "the passenger was left behind");
+            asked.check(boxes.get(0), boxes.get(1), boxes.get(2));
+        }).thenSucceed();
+    }
+
+    private static net.minecraft.world.phys.AABB boxOf(ServerSubLevel ship) {
+        var box = ship.boundingBox();
+        return new net.minecraft.world.phys.AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+    }
+
     /** Two ships side by side reach the portal in the same look: both cross, the second set down clear of the first, which has only just been put together. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_portal_abreast")
     public static void twoShipsAbreastBothCrossAndLandApart(GameTestHelper helper) {
@@ -900,6 +1012,87 @@ public final class ShipPortalGameTests {
                     "a ship came out where the stones lie, so the first was not moved: " + boxes);
             helper.assertTrue(boxes.stream().allMatch(box -> box.getXsize() > 3.5), "the ships did not swing askew, so this shows nothing: " + boxes);
             helper.assertTrue(!boxes.get(0).inflate(1.0).intersects(boxes.get(1)), "one swung to within a block of the other: " + boxes);
+        }).thenSucceed();
+    }
+
+    /** A ship that comes askew where a wall stands on each side of its landing spot is set down where its ends swing clear of them (known issue portal-tilted-ship-swings-into-another). */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "ship_portal_swing_beside")
+    public static void aShipThatWouldSwingIntoAWallLandsBesideIt(GameTestHelper helper) {
+        askewBetweenWalls(helper, new BlockPos(1_846_000, 200, 3_000), false);
+    }
+
+    /** As above with no clear spot before the gate: it takes its own spot all the same, as it did before, rather than be turned back. */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "ship_portal_swing_no_other")
+    public static void aShipThatWouldSwingIntoAWallStillCrossesWithNoOtherSpot(GameTestHelper helper) {
+        askewBetweenWalls(helper, new BlockPos(1_847_000, 200, 3_000), true);
+    }
+
+    /**
+     * Sends a ship seven blocks long, yawed 30°, through to see where it lands, then a second like it with a wall along each side of that spot,
+     * which its blocks clear as they are set down and its ends do not once it is turned; {@code beams}: every other spot is taken.
+     */
+    private static void askewBetweenWalls(GameTestHelper helper, BlockPos origin, boolean beams) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        BlockPos at = origin.east(WIDTH / 2).above(2).south(3);
+        String wide = "vr_test_" + at.getX() + "_wide";
+        String[] names = new String[2];
+        Vector3d[] spot = new Vector3d[2];
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.HashMap<>();
+        Still over = new Still();
+        Runnable hold = () -> over.hold(StationGameTests.shipNamed(earth, wide));
+        java.util.function.IntConsumer sendAskew = i -> {
+            names[i] = send(helper, server, space, at, "_askew" + i);
+            ServerSubLevel ship = StationGameTests.shipNamed(space, names[i]);
+            RigidBodyHandle.of(ship).teleport(new Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond().rotateY(Math.toRadians(30)));
+        };
+        Runnable build = () -> {
+            command(server, space, at, "fill " + at.getX() + " " + at.getY() + " " + at.getZ() + " " + at.getX() + " " + at.getY() + " " + (at.getZ() + 6) + " minecraft:stone");
+            command(server, space, at, "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+        };
+        java.util.function.IntConsumer crossed = i -> {
+            hold.run();
+            ServerSubLevel ship = StationGameTests.shipNamed(earth, names[i]);
+            ServerSubLevel back = StationGameTests.shipNamed(space, names[i]);
+            helper.assertTrue(ship != null || i == 1 && back != null && back.getUserDataTag() != null && !back.getUserDataTag().isEmpty(), "ship " + i + " has not crossed");
+            spot[i] = ship == null ? null : new Vector3d(ship.logicalPose().position());
+        };
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(gateTicks(earth), "Earth's gate does not tick")).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            build.run();
+        }).thenIdle(2).thenExecute(() -> sendAskew.accept(0)).thenWaitUntil(() -> crossed.accept(0)).thenIdle(4).thenExecute(() -> {
+            removeEverywhere(server, space, earth, at, names[0]);
+            BlockPos middle = BlockPos.containing(spot[0].x, spot[0].y, spot[0].z);
+            for (int along = -4; along <= 4; along++) {
+                for (int side = -1; side <= 1; side += 2) {
+                    BlockPos wall = middle.offset(side, 0, along);
+                    was.put(wall, earth.getBlockState(wall));
+                    earth.setBlock(wall, Blocks.STONE.defaultBlockState(), 2);
+                }
+            }
+            if (beams) {
+                beams(server, earth, 20, -5);
+            }
+            build.run();
+        }).thenIdle(2).thenExecute(() -> {
+            if (beams) {
+                nameBeams(helper, server, earth, 20, -5, wide);
+            }
+            sendAskew.accept(1);
+        }).thenWaitUntil(() -> crossed.accept(1)).thenExecute(() -> {
+            was.forEach((wall, state) -> earth.setBlock(wall, state, 2));
+            removeEverywhere(server, space, earth, at, names[1], wide);
+            takeDownFrame(server, space, origin);
+            forceGate(earth, false);
+            String facts = "the first set down at " + spot[0] + ", the second between walls at " + spot[1];
+            helper.assertTrue(spot[1] != null, "the second ship was turned back: " + facts);
+            double moved = Math.hypot(spot[1].x - spot[0].x, spot[1].z - spot[0].z);
+            helper.assertTrue(beams ? moved < 0.5 : moved > 2.5, (beams ? "with no other spot it did not take its own: " : "it was set down where its ends swing into the walls: ") + facts);
         }).thenSucceed();
     }
 
@@ -998,13 +1191,16 @@ public final class ShipPortalGameTests {
         command(server, space, at, "sable assemble connected " + x + " " + y + " " + z);
     }
 
+    /** How fast {@link #send} sends a ship, blocks a second. */
+    private static final double SENT = 3.0;
+
     /** Names the ship just put together at {@code at} and sends it north into the pane; its name. */
     private static String send(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos at, String which) {
         AeronauticsGameTests.nameShip(server, space, at);
         ServerSubLevel ship = StationGameTests.shipNamed(space, "vr_test_" + at.getX());
         helper.assertTrue(ship != null, "no ship to send: " + which);
         ship.setName("vr_test_" + at.getX() + which);
-        RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, -3.0), new Vector3d());
+        RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, -SENT), new Vector3d());
         return ship.getName();
     }
 

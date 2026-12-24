@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.simibubi.create.content.contraptions.piston.MechanicalPistonBlock;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.blockwear.Ghosts;
@@ -428,6 +429,71 @@ public final class BayCopyGameTests {
                         "mended " + new BayCopies.Outcome(BayCopies.Kind.SAVED, 11), "down true",
                         "lost " + new BayCopies.Outcome(BayCopies.Kind.MARKED, 1) + " true");
                 helper.assertTrue(seen.equals(wanted), "the turning block's holds read " + seen + ", not " + wanted);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * The same of a piston that is taken up a block out, which names its blocks as if it were in: held damaged as it starts to pull them back,
+     * the hold marks no ghost where its head and its load were, and once they are down again and the load is lost, it does.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void whatAPistonTakenUpOutMovesIsNeitherLostNorForgotten(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_552_208, 120, 8);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // It lies along the deck: its pole needs the cell behind it free to be pulled in.
+            var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState().setValue(facing, net.minecraft.core.Direction.EAST)
+                        .setValue(MechanicalPistonBlock.STATE, MechanicalPistonBlock.PistonState.EXTENDED), 3);
+                level.setBlock(top.east(), com.simibubi.create.AllBlocks.MECHANICAL_PISTON_HEAD.getDefaultState().setValue(facing, net.minecraft.core.Direction.EAST)
+                        .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.PISTON_TYPE,
+                                net.minecraft.world.level.block.state.properties.PistonType.STICKY), 3);
+                level.setBlock(top.east(2), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            Ghosts.forget(space, id);
+            BlockPos piston = middle(deck).above();
+            BlockPos load = piston.east(2);
+            BlockPos corner = middle(deck).south().east();
+            BlockState whole = space.getBlockState(corner);
+            helper.runAfterDelay(5, () -> {
+                List<String> seen = new ArrayList<>();
+                try {
+                    var machine = (com.simibubi.create.content.contraptions.piston.MechanicalPistonBlockEntity) space.getBlockEntity(piston);
+                    seen.add("clean " + BayCopies.taken(space, deck.ship()));
+                    // Set down by hand it does not know it stands a block out, and would not be pulled in.
+                    machine.offset = 1;
+                    machine.setSpeed(32);
+                    machine.assemble();
+                    machine.setSpeed(0);
+                    seen.add("pulling " + space.getBlockState(load).isAir());
+                    Ghosts.breakLeaving(space, corner, false, null);
+                    seen.add("hurt " + BayCopies.taken(space, deck.ship()) + " " + Ghosts.raw(space, id).keySet().equals(java.util.Set.of(corner)));
+                    seen.add("moving " + BayCopies.diff(space, deck.ship()).map(BayCopies.Diff::moving).orElse(-1));
+                    Ghosts.forget(space, id);
+                    space.setBlock(corner, whole, 3);
+                    seen.add("mended " + BayCopies.taken(space, deck.ship()));
+                    machine.disassemble();
+                    seen.add("down " + space.getBlockState(load).is(Blocks.IRON_BLOCK));
+                    space.setBlock(load, Blocks.AIR.defaultBlockState(), 3);
+                    Ghosts.breakLeaving(space, corner, false, null);
+                    seen.add("lost " + BayCopies.taken(space, deck.ship()) + " " + Ghosts.raw(space, id).containsKey(load));
+                } catch (com.simibubi.create.content.contraptions.AssemblyException e) {
+                    seen.add("can't start: " + e.component.getString());
+                } finally {
+                    Ghosts.forget(space, id);
+                    BayCopies.forget(space, id);
+                    deck.remove(space);
+                }
+                List<String> wanted = List.of("clean " + new BayCopies.Outcome(BayCopies.Kind.SAVED, 12), "pulling true",
+                        "hurt " + new BayCopies.Outcome(BayCopies.Kind.MARKED, 0) + " true", "moving 2",
+                        "mended " + new BayCopies.Outcome(BayCopies.Kind.SAVED, 12), "down true",
+                        "lost " + new BayCopies.Outcome(BayCopies.Kind.MARKED, 1) + " true");
+                helper.assertTrue(seen.equals(wanted), "the pulled load's holds read " + seen + ", not " + wanted);
                 helper.succeed();
             });
         });

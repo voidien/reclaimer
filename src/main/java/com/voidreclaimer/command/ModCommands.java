@@ -1912,6 +1912,11 @@ public final class ModCommands {
                                         .executes(ctx -> portalCrew(ctx.getSource(), 1))
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, com.voidreclaimer.earth.PortalCrewRecord.KEPT))
                                                 .executes(ctx -> portalCrew(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count")))))
+                                .then(Commands.literal("landings").executes(ctx -> {
+                                    var lines = com.voidreclaimer.earth.PortalLandings.lines(ctx.getSource().getServer());
+                                    lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return lines.size();
+                                }))
                                 .then(Commands.literal("loads").executes(ctx -> {
                                     var entries = com.voidreclaimer.earth.PortalLoads.entries(ctx.getSource().getServer());
                                     com.voidreclaimer.debug.PortalLoadsReadout.lines(entries).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
