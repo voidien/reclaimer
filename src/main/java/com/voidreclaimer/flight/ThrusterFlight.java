@@ -188,8 +188,8 @@ public final class ThrusterFlight {
      * of it on the windscreen (play run 52). A ship that really stops is felt as a crash this many ticks on, a third of a second.
      */
     private static final int HULL_TICKS = 7;
-    /** The most the hull's own ticks count for over its speed read over the last 20, which a hitch of four brings down by a fifth. */
-    private static final double OVER_AVERAGE = 1.25;
+    /** The most the hull's own ticks count for over its speed read over the last 20, which a hitch of four or five brings down by up to a third. */
+    private static final double OVER_AVERAGE = 1.5;
 
     /**
      * The speed of the hull round {@code player}, when all it can touch in a move of {@code wanted} is the ship it flies with; else
