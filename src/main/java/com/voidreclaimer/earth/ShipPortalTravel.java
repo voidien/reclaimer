@@ -284,7 +284,14 @@ public final class ShipPortalTravel {
     static void cross(ServerLevel from, ServerSubLevel ship, PortalShape.Rect rect, int sign) {
         MinecraftServer server = from.getServer();
         Direction leaving = rect.normal(sign);
-        List<ServerPlayer> crew = crewOf(from, ship);
+        List<ServerPlayer> crew = crossersOf(from, ship);
+        // Those only hovering aboard, who have the ship's speed from its frame alone: given it again on the far side, once the ship has it.
+        java.util.Set<java.util.UUID> hovering = new java.util.HashSet<>();
+        for (ServerPlayer player : crew) {
+            if (hovers(player, ship)) {
+                hovering.add(player.getUUID());
+            }
+        }
         long now = from.getGameTime();
         // Where to: Earth's gate from anywhere else, or back out through the remembered exit.
         ServerLevel to;
@@ -526,6 +533,13 @@ public final class ShipPortalTravel {
                 Pose3d after = new Pose3d(before);
                 after.orientation().set(exact);
                 PortalRiders.settle(to, landed, arrived, plot, before, after, turn, movingAt, spinningAt);
+                for (int i = 0; i < crew.size(); i++) {
+                    ServerPlayer now2 = server.getPlayerList().getPlayer(crew.get(i).getUUID());
+                    if (now2 != null && now2.level() == to && hovering.contains(now2.getUUID())) {
+                        com.voidreclaimer.ship.motion.RejoinPlace.later(now2, arrived.getUniqueId(), new com.voidreclaimer.ship.motion.RejoinPlace.Place(
+                                plot.point(crewLocal.get(i)), com.voidreclaimer.ship.motion.ShipKinematics.lookInHull(now2.getLookAngle(), exact)));
+                    }
+                }
                 PortalCrew.settled(server, to, record, crew, arrived, after, turns);
             } else {
                 record.settled("never settled: the arrived ship was gone before the settle");
@@ -625,6 +639,32 @@ public final class ShipPortalTravel {
     }
 
     /**
+     * Who crosses a portal with {@code ship}: its crew ({@link #crewOf}) and those who hover aboard ({@link #hovers}). A Drone has no legs to
+     * stand with, so a passenger mostly floats a hand over the deck, where Sable counts them on nothing: the ship crossed and left them
+     * behind (hover-crew-crosses, the two-player run of 2026-12-24).
+     */
+    public static List<ServerPlayer> crossersOf(ServerLevel level, ServerSubLevel ship) {
+        List<ServerPlayer> crossers = crewOf(level, ship);
+        for (ServerPlayer player : level.players()) {
+            if (hovers(player, ship)) {
+                crossers.add(player);
+            }
+        }
+        return crossers;
+    }
+
+    /**
+     * Whether {@code player} hovers aboard {@code ship}: flying in its frame (the ship they were last on, {@code ShipFrame}) within
+     * {@link #HELD_NEAR} of its blocks, seated nowhere, held to nothing and tracked to nothing by Sable. A logout counts the same player as
+     * aboard ({@code CrewAway}); one flying further round the ship, or by a ship that merely passes, is not.
+     */
+    static boolean hovers(ServerPlayer player, ServerSubLevel ship) {
+        return player.isAlive() && !player.isSpectator() && !player.isPassenger() && com.voidreclaimer.space.hold.Holds.of(player) == null
+                && Sable.HELPER.getTrackingOrVehicleSubLevel(player) == null && com.voidreclaimer.flight.ShipFrame.ship(player) == ship
+                && offBlocks(player, ship) <= HELD_NEAR;
+    }
+
+    /**
      * Whether {@code entity} is held in {@code ship}'s frame within {@link #HELD_NEAR} of its blocks, measured in the ship's own frame: its
      * box carried into the ship's coordinates (the box round its corners there) against the box of the ship's blocks. Not the ship's world
      * box, which is loose round a turned ship (a 12-long hull at 45° reaches 2 to 4 blocks past its blocks at the corners), so a body a field
@@ -659,7 +699,7 @@ public final class ShipPortalTravel {
 
     /**
      * Whether the pane at {@code pane} leaves {@code entity} to the vessel it is aboard rather than sending it on alone: a player that is
-     * crew of a ship ({@link #crewOf}: seated, standing or held on it) passing through this very portal now, as a crossing would take it
+     * crew of a ship ({@link #crossersOf}: seated, standing, held or hovering on it) passing through this very portal now, as a crossing would take it
      * (moving through the plane, its middle not past it, no cooldown; at the plane from {@link #HELD_NEAR} further off than a crossing counts
      * it, as a body can stand out ahead of the hull). One standing ahead of its ship's middle reaches the pane before the ship crosses, and
      * was sent alone to the far side of Earth, 500 blocks from where its ship came out (known issue crew-ahead-crosses-alone). Anyone else
@@ -684,7 +724,7 @@ public final class ShipPortalTravel {
         long now = level.getGameTime();
         for (ServerSubLevel ship : ships) {
             if (approaching(ship, rect.get(), HELD_NEAR) != 0 && !coolingDown(ship, now)
-                    && (loose ? !PortalRiders.stays(level, entity) : crewOf(level, ship).contains(entity))) {
+                    && (loose ? !PortalRiders.stays(level, entity) : crossersOf(level, ship).contains(entity))) {
                 return true;
             }
         }
@@ -748,7 +788,10 @@ public final class ShipPortalTravel {
             if (hold != null && ship.getUniqueId().equals(hold.ship)) {
                 ways.add(String.format(java.util.Locale.ROOT, "held in its frame, %.1f off its blocks (crew within %.1f on each axis)", offBlocks(player, ship), HELD_NEAR));
             }
-            boolean crew = crewOf(level, ship).contains(player);
+            if (hovers(player, ship)) {
+                ways.add(String.format(java.util.Locale.ROOT, "hovering in its frame, %.1f off its blocks (crew within %.1f)", offBlocks(player, ship), HELD_NEAR));
+            }
+            boolean crew = crossersOf(level, ship).contains(player);
             lines.add(who + ": aboard " + name + ", " + String.join(", ", ways) + ": " + (crew ? "crew" : "not crew"));
             if (near.isEmpty()) {
                 lines.add(String.format(java.util.Locale.ROOT, "  no lit portal within %.0f blocks", WHY_RANGE));
@@ -814,7 +857,7 @@ public final class ShipPortalTravel {
         return planeAt < min ? min - planeAt : planeAt > max ? planeAt - max : 0.0;
     }
 
-    /** The ships {@code player} may be crew of: the one its seat's Helm is on, the one Sable tracks it on and the one whose frame holds it. */
+    /** The ships {@code player} may be crew of: the one its seat's Helm is on, the one Sable tracks it on, the one whose frame holds it and the one it hovers on. */
     private static List<ServerSubLevel> aboard(ServerLevel level, ServerPlayer player) {
         List<ServerSubLevel> ships = new ArrayList<>(3);
         if (player.getVehicle() instanceof HelmSeat seat && Ships.shipAt(level, seat.helmPos()) instanceof ServerSubLevel seated) {
@@ -826,6 +869,9 @@ public final class ShipPortalTravel {
         com.voidreclaimer.space.hold.Hold hold = com.voidreclaimer.space.hold.Holds.of(player);
         if (hold != null && com.voidreclaimer.space.hold.Holds.ship(level, hold.ship) instanceof ServerSubLevel held && !ships.contains(held)) {
             ships.add(held);
+        }
+        if (com.voidreclaimer.flight.ShipFrame.ship(player) instanceof ServerSubLevel flown && !ships.contains(flown) && hovers(player, flown)) {
+            ships.add(flown);
         }
         return ships;
     }
