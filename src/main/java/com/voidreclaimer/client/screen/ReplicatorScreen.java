@@ -617,6 +617,7 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             onClose();
             return;
         }
+        listed = null;
         ReplicatorData data = player.getData(ModAttachments.REPLICATOR);
         boolean recipeTab = tab < categoryTabs;
         replicateButton.visible = recipeTab;
@@ -1987,7 +1988,12 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         }
     }
 
-    /** Recipes in the current tab: unlocked ones first (cheapest first), then locked ones. */
+    /** {@link #recipesForTab}'s list as last sorted, or null to sort it anew, and what it was sorted for. */
+    private List<RecipeHolder<ReplicatorRecipe>> listed;
+    private int listedTab;
+    private ReplicatorData listedData;
+    private String listedFor = "";
+
     /** Whether something is typed in the search box. */
     private boolean searching() {
         return search != null && !search.getValue().isBlank();
@@ -2033,8 +2039,19 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         return lines.stream().mapToInt(line -> font.width(elsewhereText(line))).toArray();
     }
 
+    /**
+     * The open tab's list, asked for several times a frame and by every row: sorted once a tick, or sooner when the tab, the typed text or
+     * the Replicator's state changes. A tick is as long as it is kept, so recipes reloaded by the server show at once. Never changed by a caller.
+     */
     private List<RecipeHolder<ReplicatorRecipe>> recipesForTab(ReplicatorData data) {
-        return recipesFor(data, tab);
+        String typed = searching() ? search.getValue() : "";
+        if (listed == null || listedTab != tab || listedData != data || !typed.equals(listedFor)) {
+            listed = List.copyOf(recipesFor(data, tab));
+            listedTab = tab;
+            listedData = data;
+            listedFor = typed;
+        }
+        return listed;
     }
 
     /** The designs of the category under chip {@code tab}, as the search box filters and ranks them ({@link DesignSearch#rank}); none for the bar's other tabs. */

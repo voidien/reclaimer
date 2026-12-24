@@ -1,0 +1,11 @@
+## 2026-12-24: a passenger hovering in a ship's frame keeps it over a crash (`crew-frame-kept`)
+- **Found in the two-player survival run:** the server was killed with both players aboard a flying ship. The passenger, who hovered 0.2 blocks over the deck in the ship's frame, came back in the right place but in no ship's frame, and the next flight left them behind (40 blocks in 8 seconds).
+- The crew ledger's line, with the passenger's place on the ship, was written only at a logout or a clean stop. It is written each time a player's own file is saved too (`CrewAway.remember`), before the levels, so it is on the disk in the same save.
+- A passenger who is back before their ship has loaded waited for it and was then let go with no frame, after a clean restart too. They are put back at their place on it once it has loaded (`CrewAway.putsBack`, by `RejoinPlace`).
+- A line of a player who is here is never marked lost with a ship a black hole takes: only those aboard then are (`CrewAway.keptForACrash`).
+- A line that no longer holds is taken off the disk as the player's own file is written alone (just before it at a logout, just after it at a Bay's or a Lifter's save): a crash up to five minutes later would have put one who had left the ship back on it (`CrewAway.endOnDisk`, found in review).
+- The ledger is written with every write of the ships too (30 seconds at most, `link/ShipWrites`), not only at the five-minute autosave (found in review).
+- One whose client drops while it still loads, just back or just through a portal, is written down at the place they were about to be put back at (found in review).
+- Saved data: no new field. The lines have the form they had, so an older world loads as before, and an older build reads a newer world's.
+- Tests: the restart pair `aHoveringPassengerIsBackInTheShipsFrameAfterACrash` (Aeronautics suite, on CI's list; one who had left the ship before the save, and one who left it and logged out after the save, are not put back), and two in `CrewAwayTest`.
+- Client look (two-client session of 2026-12-24): the server killed 6 seconds after a save, the ship under way and the passenger hovering 0.8 blocks off its blocks: back in the ship's frame at the rejoin, and still at their place as the pilot flew on to 12 b/s (before: left 40 blocks behind in 8 seconds).

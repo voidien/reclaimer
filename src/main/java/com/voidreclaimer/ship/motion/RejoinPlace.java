@@ -57,8 +57,11 @@ public final class RejoinPlace {
 
     private RejoinPlace() {}
 
-    /** A guest waiting for their client to confirm where it is before {@link #put}: their vessel, their place on it, and the tick they came. */
-    private record Waiting(UUID vessel, Place place, int since) {}
+    /**
+     * A guest waiting for their client to confirm where it is before {@link #put}: their vessel, their place on it, the tick they came, and
+     * whether their client is known to be at rest ({@link #afterCrossing}).
+     */
+    private record Waiting(UUID vessel, Place place, int since, boolean atRest) {}
 
     /* Side: server, on its thread only (the login event and the server's tick). */
     private static final Map<UUID, Waiting> WAITING = new HashMap<>();
@@ -68,7 +71,21 @@ public final class RejoinPlace {
      * {@code ship.catchUpWaitTicks} have passed ({@link #put}); nothing if they log out again or the vessel is gone or unloaded by then.
      */
     public static void later(ServerPlayer player, UUID vessel, Place place) {
-        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount()));
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), false));
+    }
+
+    /**
+     * As {@link #later}, for a passenger a portal crossing has just set down: a client enters another world at rest, so the hull's whole speed
+     * is sent. How far the server saw it go is no speed here: a body set down against the hull is pushed clear of it, about a block in one
+     * tick, and that push read as a speed was sent back as a kick of 20 blocks a second (hover-crew-crosses, seen in the client on 2026-12-24).
+     */
+    public static void afterCrossing(ServerPlayer player, UUID vessel, Place place) {
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true));
+    }
+
+    /** The vessel {@code player} waits to be put back on, and their place on it ({@link #later}): written down for them meanwhile ({@code CrewAway}). */
+    public static Optional<Map.Entry<UUID, Place>> waitingFor(UUID player) {
+        return Optional.ofNullable(WAITING.get(player)).map(waiting -> Map.entry(waiting.vessel(), waiting.place()));
     }
 
     /** Whether {@code player} waits to be put back at their place on a vessel ({@link #later}). */
@@ -96,7 +113,7 @@ public final class RejoinPlace {
                 continue;
             }
             it.remove();
-            put(player, ship, waiting.place());
+            put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion());
         }
     }
 
@@ -125,6 +142,11 @@ public final class RejoinPlace {
      * held, or waiting for a saved hold.
      */
     public static boolean put(ServerPlayer player, ServerSubLevel ship, Place place) {
+        return put(player, ship, place, player.getData(ModAttachments.FLIGHT_TRACKER).motion());
+    }
+
+    /** As {@link #put(ServerPlayer, ServerSubLevel, Place)}, the body's own speed being {@code ownPerTick}, blocks a tick. */
+    private static boolean put(ServerPlayer player, ServerSubLevel ship, Place place, Vec3 ownPerTick) {
         if (!Jumps.movable(player) || player.getExistingDataOrNull(ModAttachments.SAVED_HOLD) != null
                 || !(ship.getLevel() instanceof ServerLevel level) || player.level() != level) {
             return false;
@@ -137,7 +159,7 @@ public final class RejoinPlace {
         Vec3 from = player.position();
         float[] look = ShipKinematics.yawPitch(ShipKinematics.lookAtHull(place.look(), turn), player.getYRot());
         Vec3 hull = ShipHistory.pointVelocity(level, id, at);
-        Vec3 kick = ShipCatchUp.guestKick(hull, player.getData(ModAttachments.FLIGHT_TRACKER).motion());
+        Vec3 kick = ShipCatchUp.guestKick(hull, ownPerTick);
         // Relative, as a carry's: the client keeps the speed it has, and the kick after it adds the hull's.
         player.connection.teleport(at.x, at.y, at.z, look[0], look[1], EnumSet.allOf(RelativeMovement.class));
         player.setYHeadRot(look[0]);

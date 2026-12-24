@@ -205,6 +205,9 @@ public final class ShipWrites {
         if (write(levels) && besidePlayers(server)) {
             levels.forEach(level -> DUE.get(level).written());
             Links.saveNow(server);
+            // Who is aboard which ship, noted as the players were written (CrewAway.remember): in the overworld's data, which else goes to the
+            // disk only every five minutes, so after a crash a passenger was in no ship's frame, or at a place on it minutes old.
+            Links.saveLevelDataNow(server.overworld());
         }
     }
 

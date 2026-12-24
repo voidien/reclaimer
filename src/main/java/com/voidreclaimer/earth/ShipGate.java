@@ -3,7 +3,9 @@ package com.voidreclaimer.earth;
 import com.voidreclaimer.station.StationMath;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
@@ -77,6 +79,26 @@ public final class ShipGate {
             }
         }
         return new Vec3(maxX - minX, maxY - minY, maxZ - minZ);
+    }
+
+    /**
+     * Where a crossing hull's centre block is set down, pure: the middle of the hull's own box ({@code minX} to {@code maxZ}, its blocks from
+     * the centre block, already turned) goes beyond the gate along {@code arriving} with {@code clearance} whole blocks free between the pane
+     * and its near side, the same whichever way it arrives, centred across the gate, and {@code lowest} one above the gate's floor row. Not the centre block itself there: Sable makes the first block it is given the new
+     * plot's centre, so after one crossing the whole hull lies on one side of it, and a crossing that turned it half round set it down in the
+     * gate: "The far side of the portal is not clear" (portal-lands-clear, the two-player run of 2026-12-24).
+     */
+    static BlockPos landing(Vec3 gateBase, Direction arriving, int clearance, int minX, int maxX, int minZ, int maxZ, int lowest) {
+        boolean alongZ = arriving.getAxis() == Direction.Axis.Z;
+        int x = alongZ ? Mth.floor(gateBase.x - (minX + maxX) / 2.0) : beyond(gateBase.x, arriving.getStepX(), clearance, minX, maxX);
+        int z = alongZ ? beyond(gateBase.z, arriving.getStepZ(), clearance, minZ, maxZ) : Mth.floor(gateBase.z - (minZ + maxZ) / 2.0);
+        return new BlockPos(x, Mth.floor(gateBase.y + 1.0 - lowest), z);
+    }
+
+    /** The centre block's place along the way a hull reaching from {@code min} to {@code max} arrives, {@code step} 1 or -1, off a pane at {@code gate}. */
+    private static int beyond(double gate, int step, int clearance, int min, int max) {
+        int pane = Mth.floor(gate);
+        return step > 0 ? pane + clearance + 1 - min : pane - clearance - 1 - max;
     }
 
     /** Whether a ship of world extents {@code extents} passes a gate {@code width} across along {@code across} and {@code height} tall. */
