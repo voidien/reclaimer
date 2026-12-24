@@ -28,7 +28,7 @@ public final class ShipWritesReadoutGameTests {
 
     private ShipWritesReadoutGameTests() {}
 
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_writes_readout")
+    @GameTest(template = "empty", timeoutTicks = 1200, batch = "ship_writes_readout")
     public static void aNewShipIsListedAsWaitingAndThenAsWritten(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1_840_000, 200, 3_000);
         ServerLevel level = TestPlayers.deepSpace(helper);
@@ -54,7 +54,20 @@ public final class ShipWritesReadoutGameTests {
         return TestCommands.run(helper.getLevel().getServer(), "void_reclaimer debug shipwrites");
     }
 
+    /**
+     * The whole write the ship is on the disk with, or null: the first with nothing left out since the one that names it. A write takes what every
+     * test before this one left waiting too, and a chunk of theirs that can't be written yet makes it "NOT all written": the ship is on the disk
+     * by then, so the next write, five seconds on, is whole and names it no more (a red run of 2026-12-24).
+     */
     private static String row(List<String> lines) {
-        return lines.stream().filter(line -> line.contains(" s ago, ") && line.contains("made ") && line.contains(NAME) && !line.contains("NOT all written")).findFirst().orElse(null);
+        List<String> writes = lines.stream().filter(line -> line.contains(" s ago, ") && line.contains(" ms")).toList();
+        boolean named = false;
+        for (int i = writes.size() - 1; i >= 0; i--) {
+            named |= writes.get(i).contains("made ") && writes.get(i).contains(NAME);
+            if (named && !writes.get(i).contains("NOT all written")) {
+                return writes.get(i);
+            }
+        }
+        return null;
     }
 }
