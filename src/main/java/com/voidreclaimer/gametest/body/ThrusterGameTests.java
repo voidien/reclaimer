@@ -208,7 +208,8 @@ public final class ThrusterGameTests {
             var sent = TestPlayers.blockEntityUpdates(near, pos);
             java.util.function.Supplier<List<Integer>> plumes = () -> sent.stream().filter(tag -> tag.contains("plume")).map(tag -> tag.getInt("plume")).toList();
             List<List<Integer>> seen = new java.util.ArrayList<>();
-            helper.startSequence().thenIdle(5).thenExecute(() -> {
+            // From the tick before a whole second: its charge is told then, with the plume of the tick before, which is still out.
+            helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(level.getGameTime() % 20 == 19, "waiting for the second")).thenExecute(() -> {
                 thruster.energy().receiveEnergy(Integer.MAX_VALUE, false);
                 sent.clear();
                 level.setBlock(pos.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
@@ -221,7 +222,7 @@ public final class ThrusterGameTests {
                 seen.add(plumes.get());
                 TestPlayers.remove(near);
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
-                helper.assertTrue(seen.get(0).contains(5) && !seen.get(0).contains(0), "a thruster at full throttle should be shown at step 5 within 6 ticks: " + seen);
+                helper.assertTrue(seen.get(0).equals(List.of(0, 5)), "a thruster at full throttle should be shown at step 5 within 6 ticks, once, after the second's word of its charge: " + seen);
                 helper.assertTrue(!seen.get(1).isEmpty() && seen.get(1).getLast() == 0, "one that stopped should be shown out within 12 ticks: " + seen);
             }).thenSucceed();
         });

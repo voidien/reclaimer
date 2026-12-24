@@ -148,7 +148,10 @@ public final class ShipPortalTravel {
      * The ships set down square to the grid and not yet given their exact way, each with the box it will swing into: another crossing in the
      * same look keeps clear of that too. Weak, so a ship whose settle never runs, as when the server stops, is not kept.
      */
-    private static final java.util.Map<ServerSubLevel, net.minecraft.world.phys.AABB> TURNING = new java.util.WeakHashMap<>();
+    private static final java.util.Map<ServerSubLevel, Settling> TURNING = new java.util.WeakHashMap<>();
+
+    /** A ship of {@link #TURNING}: the box it will swing into, and the speed it will have then, blocks a second. */
+    private record Settling(net.minecraft.world.phys.AABB swung, Vec3 speed) {}
 
     /** Whether {@code pane} is within {@link #PANE_REACH} of any of the ships' bounds ({@link PaneBoxes#near}). */
     static boolean nearAny(List<ServerSubLevel> ships, BlockPos pane) {
@@ -294,11 +297,12 @@ public final class ShipPortalTravel {
         MinecraftServer server = from.getServer();
         Direction leaving = rect.normal(sign);
         List<ServerPlayer> crew = crossersOf(from, ship);
-        // Those only hovering aboard, who have the ship's speed from its frame alone: given it again on the far side, once the ship has it.
-        java.util.Set<java.util.UUID> hovering = new java.util.HashSet<>();
+        // Everyone in no seat, hovering, standing or held: a client enters the far side at rest, and with no pull there nothing brings one who
+        // stood on the deck down on it again, so the ship flew on without them. Given its speed there, once the ship has it (portal-standing-crew).
+        java.util.Set<java.util.UUID> unseated = new java.util.HashSet<>();
         for (ServerPlayer player : crew) {
-            if (hovers(player, ship)) {
-                hovering.add(player.getUUID());
+            if (!player.isPassenger()) {
+                unseated.add(player.getUUID());
             }
         }
         long now = from.getGameTime();
@@ -401,6 +405,9 @@ public final class ShipPortalTravel {
                 origin.getX() + maxX + 1, origin.getY() + maxY + 1, origin.getZ() + maxZ + 1);
         net.minecraft.world.phys.AABB swung = ShipGate.onceTurned(ship.getPlot().getBoundingBox(), ship.logicalPose(), turn, new Relaid(centreBlock, origin, turns));
         net.minecraft.world.phys.AABB room = LandingSpots.room(hull, swung, origin.getY() + lowest, RuinedEarth.is(to));
+        // One who hovers beside the hull is set down there too, and is no part of the hull's own margin.
+        room = withAboard(from, ship, aboard.going(), turn, new Relaid(centreBlock, origin, turns), room);
+        room = withAboard(from, ship, crew, turn, new Relaid(centreBlock, origin, turns), room);
         net.minecraft.world.phys.AABB area = LandingSpots.area(room, arriving);
         List<net.minecraft.world.phys.AABB> stored = com.voidreclaimer.ship.StoredShips.touching(to, area);
         net.minecraft.world.phys.AABB putAway = stored.stream().filter(hull::intersects).findFirst().orElse(null);
@@ -416,15 +423,18 @@ public final class ShipPortalTravel {
                 : swings ? "once turned, its ends would swing into something" : null;
         BlockPos beside = null;
         if (full || swings) {
-            beside = LandingSpots.next(room, arriving, taken(to, area, stored), where -> blocked(to, where));
+            List<net.minecraft.world.phys.AABB> taken = taken(to, area, stored, null);
+            beside = LandingSpots.next(room, arriving, taken(to, area, stored, speedOf(ship, turn)), taken, where -> blocked(to, where));
             if (beside == null && full) {
                 if (lies != null && lies.getName() != null && !lies.getName().isBlank()) {
                     bumpFor(inTheWay, ship, crew, now, "message.void_reclaimer.ship_portal.ship_there", lies.getName());
                     return;
                 }
                 if (!blocked && lies == null) {
-                    // The far side is loaded for the next tries, which ask the blocks of the one put away.
+                    // The far side is loaded for the next tries, which ask the blocks of the one put away. It comes back only with those joined
+                    // to it, which may lie many chunks off: each is held by itself, not the country between them.
                     holdFarSide(to, putAway.minmax(hull));
+                    com.voidreclaimer.ship.StoredShips.comeBackWith(to, hull).forEach(joined -> holdFarSide(to, joined));
                 }
                 bumpFor(inTheWay, ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
                 return;
@@ -509,7 +519,8 @@ public final class ShipPortalTravel {
             arrived.setUserDataTag(data);
             // Its box is empty until its first tick: worked out now, so another ship crossing in this same look sees it lie here.
             arrived.updateBoundingBox();
-            TURNING.put(arrived, swung);
+            Vector3d speed = turn.transform(new Vector3d(velocity));
+            TURNING.put(arrived, new Settling(swung, new Vec3(speed.x, speed.y, speed.z)));
         }
         // Where the old centre block lies now: Sable puts the first block it is given at the new plot's centre. Loose, they stand in the world.
         Relaid world = new Relaid(centreBlock, origin, turns);
@@ -591,7 +602,7 @@ public final class ShipPortalTravel {
                 PortalRiders.settle(to, landed, arrived, plot, before, after, turn, movingAt, spinningAt);
                 for (int i = 0; i < crew.size(); i++) {
                     ServerPlayer now2 = server.getPlayerList().getPlayer(crew.get(i).getUUID());
-                    if (now2 != null && now2.level() == to && hovering.contains(now2.getUUID())) {
+                    if (now2 != null && now2.level() == to && unseated.contains(now2.getUUID())) {
                         com.voidreclaimer.ship.motion.RejoinPlace.afterCrossing(now2, arrived.getUniqueId(), new com.voidreclaimer.ship.motion.RejoinPlace.Place(
                                 plot.point(crewLocal.get(i)), com.voidreclaimer.ship.motion.ShipKinematics.lookInHull(now2.getLookAngle(), exact)));
                     }
@@ -1030,24 +1041,46 @@ public final class ShipPortalTravel {
     /**
      * What a ship is not set down on beside its own landing spot, besides blocks: {@code stored}, the vessels put away in {@code area}, the
      * loaded ones there, by their boxes and by those they are about to swing into ({@link #TURNING}), and whoever stands there, as the crew of the ship in the way may.
+     * For a ship set down at the speed {@code own}, with where the loaded ones come next ({@link LandingSpots#along}); null leaves that out.
      */
-    private static List<net.minecraft.world.phys.AABB> taken(ServerLevel to, net.minecraft.world.phys.AABB area, List<net.minecraft.world.phys.AABB> stored) {
+    private static List<net.minecraft.world.phys.AABB> taken(ServerLevel to, net.minecraft.world.phys.AABB area, List<net.minecraft.world.phys.AABB> stored,
+            @Nullable Vec3 own) {
         List<net.minecraft.world.phys.AABB> taken = new ArrayList<>(stored);
         ServerSubLevelContainer container = SubLevelContainer.getContainer(to);
         if (container != null) {
             for (ServerSubLevel other : container.getAllSubLevels()) {
                 var box = other.isRemoved() ? null : other.boundingBox();
+                Settling settling = TURNING.get(other);
+                Vec3 speed = own == null || box == null ? null : settling != null ? settling.speed() : speedOf(other, new Quaterniond());
                 if (box != null) {
-                    taken.add(new net.minecraft.world.phys.AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+                    var lies = new net.minecraft.world.phys.AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+                    taken.add(speed == null ? lies : LandingSpots.along(lies, speed, own));
                 }
-                net.minecraft.world.phys.AABB swung = TURNING.get(other);
-                if (swung != null) {
-                    taken.add(swung);
+                if (settling != null) {
+                    taken.add(speed == null ? settling.swung() : LandingSpots.along(settling.swung(), speed, own));
                 }
             }
         }
         to.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area).forEach(one -> taken.add(one.getBoundingBox()));
         return taken;
+    }
+
+    /** The speed of {@code ship}, blocks a second, turned by {@code turn}. */
+    private static Vec3 speedOf(ServerSubLevel ship, Quaterniondc turn) {
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        Vector3d speed = body == null || !body.isValid() ? new Vector3d() : turn.transform(body.getLinearVelocity(new Vector3d()));
+        return new Vec3(speed.x, speed.y, speed.z);
+    }
+
+    /** {@code room} with the boxes of those of {@code aboard} that go along, as the hull is laid down at {@code laid} and then swings ({@link ShipGate#withOne}). */
+    private static net.minecraft.world.phys.AABB withAboard(ServerLevel from, ServerSubLevel ship, List<? extends net.minecraft.world.entity.Entity> aboard,
+            Quaterniondc turn, Relaid laid, net.minecraft.world.phys.AABB room) {
+        for (var one : aboard) {
+            if (!(one instanceof ServerPlayer player) || !PortalTravel.staysInOrbit(from, player)) {
+                room = ShipGate.withOne(room, one.getDimensions(one.getPose()), com.voidreclaimer.space.hold.Holds.clearSpot(one), ship.logicalPose(), turn, laid);
+            }
+        }
+        return room;
     }
 
     /**

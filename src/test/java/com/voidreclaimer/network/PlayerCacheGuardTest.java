@@ -34,9 +34,11 @@ class PlayerCacheGuardTest {
     /**
      * Files whose player map is not a cache of what a client was sent, so a {@code PlayerCache} does not fit: {@code CrewAway} (the LAN
      * guests' ledger, black holes Phase 5) reads a player's arm at their logout before it ends it, and its sweep walks the map each tick,
-     * which a {@code PlayerCache} cannot.
+     * which a {@code PlayerCache} cannot. {@code SeatBack} keeps the players waiting to be seated again after a login: the tick walks the
+     * map and ends each wait, one whose player left too, saying why in the log. Its logout listener is not there to forget them: it takes a
+     * player off what they ride aboard.
      */
-    private static final Set<String> NOT_SENDERS = Set.of("blackhole/CrewAway.java");
+    private static final Set<String> NOT_SENDERS = Set.of("blackhole/CrewAway.java", "ship/SeatBack.java");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();

@@ -293,14 +293,7 @@ public final class BayCopies {
 
     /** The places the contraptions aboard {@code ship} took their blocks from, which stand empty while they move. */
     private static Set<Long> movingCells(ServerLevel level, ServerSubLevel ship) {
-        Set<Long> moving = new HashSet<>();
-        for (var entity : MovingParts.aboard(level, ship)) {
-            var contraption = entity.getContraption();
-            if (contraption != null && contraption.anchor != null) {
-                contraption.getBlocks().keySet().forEach(block -> moving.add(contraption.anchor.offset(block).asLong()));
-            }
-        }
-        return moving;
+        return MovingParts.takenFrom(level, ship).stream().map(BlockPos::asLong).collect(java.util.stream.Collectors.toSet());
     }
 
     /** Which of {@code copy}'s palette entries can be read now: the block is known (a gone mod's reads as air) and the tag is whole. */
