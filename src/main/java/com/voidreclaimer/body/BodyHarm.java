@@ -93,8 +93,13 @@ public final class BodyHarm {
         }
     }
 
+    /**
+     * Before the body's own tick, never after it: the server moves its copy of a player by its falling speed in that tick and puts it back where
+     * the client has it only afterwards. Looked at in between, a passenger who hovered over a deck on Earth was up to 1.8 blocks down in the
+     * hull, and relief moved them off it, twice (relief-before-fall, the two-player run of 2026-12-24).
+     */
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
+    public static void onPlayerTick(PlayerTickEvent.Pre event) {
         if (event.getEntity() instanceof ServerPlayer player && due(player.tickCount)) {
             relieve(player);
         }

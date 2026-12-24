@@ -30,6 +30,8 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -266,6 +268,35 @@ public class BodyHarmGameTests {
                 }
                 helper.succeed();
             });
+        });
+    }
+
+    /**
+     * Relief looks at a body where its client has it, before the server's own move of the tick: one stuck as that move ends, and only then, is
+     * left alone (relief-before-fall). A real server puts the body back right after its tick, which a test player's has no part in.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aBodyIsLookedAtBeforeItsTickMovesItNotAfter(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_350, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            TestPlayers.endSpawnProtection(player);
+            Iterable<BlockPos> cube = BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 3, 2));
+            try {
+                cube.forEach(p -> level.setBlock(p, Blocks.STONE.defaultBlockState(), 3));
+                helper.assertTrue(!level.noCollision(player) && player.isInWall(), "the body starts inside stone");
+                player.tickCount = BodyHarm.RELIEF_TICKS;
+                Vec3 at = player.position();
+                NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+                helper.assertTrue(player.position().equals(at), "relief moved a body after its tick, where the server's own move had it: to " + player.position());
+                NeoForge.EVENT_BUS.post(new PlayerTickEvent.Pre(player));
+                helper.assertTrue(level.noCollision(player), "relief did not move a stuck body before its tick: it is at " + player.position());
+            } finally {
+                cube.forEach(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), 3));
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
         });
     }
 
