@@ -146,6 +146,11 @@ public final class ModBlocks {
             com.voidreclaimer.ship.HelmBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GREEN).strength(2.5f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
+    /** A second chair for the bridge: its sitter sees what the pilot sees, and can be handed the controls. */
+    public static final DeferredBlock<com.voidreclaimer.ship.CrewStationBlock> CREW_STATION = BLOCKS.registerBlock("crew_station",
+            com.voidreclaimer.ship.CrewStationBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GREEN).strength(2.5f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
     /** The chair's upper half: nothing to see or hit, only something for a click to find. No item: a Helm makes its own. */
     public static final DeferredBlock<com.voidreclaimer.ship.HelmTopBlock> HELM_TOP = BLOCKS.registerBlock("helm_top",
             com.voidreclaimer.ship.HelmTopBlock::new,

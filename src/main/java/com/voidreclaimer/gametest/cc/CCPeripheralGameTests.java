@@ -2915,13 +2915,27 @@ public final class CCPeripheralGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theCrewStationIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_861_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            com.voidreclaimer.compat.cc.CrewStationPeripheral lua = new com.voidreclaimer.compat.cc.CrewStationPeripheral();
+            var station = place(level, pos, ModBlocks.CREW_STATION.get(), com.voidreclaimer.ship.CrewStationBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Crew Station", "getSitter", "isFlying", "hasHelm");
+            helper.assertTrue(lua.getSitter(station) == null && !lua.isFlying(station) && !lua.hasHelm(station), "an empty station on no vessel reads as manned");
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHelmIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_600, 80, 0);
         TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HelmPeripheral lua = new HelmPeripheral();
             HelmBlockEntity helm = place(level, pos, ModBlocks.HELM.get(), HelmBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Helm", "isOnShip", "getPilot", "getThrusterCount", "getTranslation", "getRotation", "getSupplies",
+            requireMethods(helper, Lookup.of(level, pos), "Helm", "isOnShip", "getPilot", "getCrew", "giveControls", "getThrusterCount", "getTranslation", "getRotation", "getSupplies",
                     "getVelocity", "getSpin", "getAttitude", "getVesselName", "isDocked", "getDockedTo", "getApproach", "isParked", "setParked", "getMatchedVessel", "matchNearestVessel", "clearMatchedVessel",
                     "setInput", "setDampener", "setRcsLock", "clearInput", "getInput", "hasControl", "faceDirection", "faceVelocity", "holdPosition", "getPosition", "getBlackHoles", "getOrbit", "matchVelocity", "approachDock", "getAutopilot", "clearAutopilot",
                     "setOnScriptLoss", "getOnScriptLoss", "isHoldingAfterScriptLoss", "getScriptTimeout", "getEnergy", "getEnergyCapacity", "getPilotCharge");
@@ -2929,7 +2943,9 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(lua.getEnergyCapacity(helm) == com.voidreclaimer.Config.HELM_FE_BUFFER.get(), "the Helm's buffer reads " + lua.getEnergyCapacity(helm));
             helm.power().receiveEnergy(400, false);
             helper.assertTrue(lua.getEnergy(helm) == 400, "the Helm's energy reads " + lua.getEnergy(helm));
-            helper.assertTrue(!lua.isOnShip(helm) && lua.getPilot(helm) == null && lua.getThrusterCount(helm) == 0, "a Helm in the world reads as a ship");
+            helper.assertTrue(!lua.isOnShip(helm) && lua.getPilot(helm) == null && lua.getCrew(helm).isEmpty() && lua.getThrusterCount(helm) == 0, "a Helm in the world reads as a ship");
+            Object[] given = lua.giveControls(helm, "vrNobody").getResult();
+            helper.assertTrue(java.util.Arrays.equals(given, new Object[] {false, "no_vessel"}), "a Helm in the world gave the controls: " + java.util.Arrays.toString(given));
             helper.assertTrue(lua.getApproach(helm) == null, "a Helm in the world sees a clamp");
             helper.assertTrue(lua.getVesselName(helm) == null && !lua.isDocked(helm) && lua.getDockedTo(helm) == null, "a Helm in the world names a vessel");
             helper.assertTrue(lua.getTranslation(helm).size() == 6 && lua.getRotation(helm).size() == 6, "six axes each way");

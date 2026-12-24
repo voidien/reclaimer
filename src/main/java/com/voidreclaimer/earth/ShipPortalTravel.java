@@ -6,6 +6,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.MovingParts;
+import com.voidreclaimer.ship.ShipChair;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.space.ModDimensions;
@@ -65,6 +66,9 @@ import org.joml.Vector3d;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipPortalTravel {
+    /** What a crew member's seat was before the crossing: a Crew Station's or a Helm's, the Helm its sitter flew by from a Crew Station, and whether the Helm's sitter had let go of the controls. */
+    private record SatIn(boolean station, @javax.annotation.Nullable BlockPos flies, boolean letGo) {}
+
     /** Ticks between looks at ships near portals. */
     static final int LOOK_TICKS = 2;
     /** How far (blocks) from the pane's plane a ship counts as at the portal: before it can hit the frame round the opening. */
@@ -468,6 +472,7 @@ public final class ShipPortalTravel {
         leaveTheTooBig(from, crew);
         List<Vec3> crewLocal = new ArrayList<>();
         List<BlockPos> crewHelm = new ArrayList<>();
+        List<SatIn> crewSeats = new ArrayList<>();
         List<PortalCrewRecord.Member> crewRecord = new ArrayList<>();
         for (ServerPlayer player : crew) {
             // A held body's spot is where a let-go would set it, lifted clear along its up: one held on a wall or underside would
@@ -475,6 +480,7 @@ public final class ShipPortalTravel {
             crewLocal.add(ship.logicalPose().transformPositionInverse(com.voidreclaimer.space.hold.Holds.clearSpot(player)));
             crewRecord.add(PortalCrew.before(ship, player, crewLocal.get(crewLocal.size() - 1)));
             crewHelm.add(player.getVehicle() instanceof HelmSeat seat ? seat.helmPos() : null);
+            crewSeats.add(player.getVehicle() instanceof HelmSeat seat ? new SatIn(seat.atStation(), seat.flies(), seat.letGo()) : null);
             if (player.getVehicle() != null) {
                 player.stopRiding();
             }
@@ -552,9 +558,13 @@ public final class ShipPortalTravel {
             }
             if (arrived != null && helmPlot != null && now2 != null) {
                 BlockPos helmWorld = origin.offset(StationMath.rotateY(helmPlot.subtract(centreBlock), turns));
-                HelmBlockEntity helm = Ships.helmNearest(to, arrived, Vec3.atCenterOf(helmWorld));
-                if (helm != null) {
-                    helm.seat(now2);
+                SatIn sat = crewSeats.get(i);
+                BlockPos chair = Ships.chairNearest(to, arrived, Vec3.atCenterOf(helmWorld), sat.station());
+                if (chair != null && to.getBlockEntity(chair) instanceof ShipChair seat && seat.seat(now2) && now2.getVehicle() instanceof HelmSeat on) {
+                    // Whoever flew flies on.
+                    on.setLetGo(sat.letGo());
+                    on.fly(sat.flies() == null ? null : Ships.chairNearest(to, arrived,
+                            Vec3.atCenterOf(origin.offset(StationMath.rotateY(sat.flies().subtract(centreBlock), turns))), false));
                 }
             }
         }

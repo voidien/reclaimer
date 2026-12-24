@@ -132,6 +132,8 @@ class EveryPayloadRoundTripsTest {
         s.put("GForcePayload", () -> new GForcePayload(4.75f));
         s.put("BodyHeadingPayload", () -> new BodyHeadingPayload(true, 91.5f, -12.25f, 3.125f));
         s.put("PilotInputPayload", () -> new PilotInputPayload(new PilotInput((short) 0b1010_0110_0101)));
+        s.put("ControlsKeyPayload", () -> ControlsKeyPayload.INSTANCE);
+        s.put("CrewControlsPayload", () -> new CrewControlsPayload(new BlockPos(-1, 60, -2), java.util.Optional.of(new BlockPos(4, 70, 5)), true, "Ada", false, true, false));
         s.put("PilotMousePayload", () -> new PilotMousePayload(0.375f, -1.5f));
         s.put("ToggleFlightSettingPayload", () -> new ToggleFlightSettingPayload(ToggleFlightSettingPayload.Setting.RCS_LOCK));
         s.put("DampenerFrameVerdictPayload", () -> new DampenerFrameVerdictPayload(true, java.util.Optional.of(new java.util.UUID(7L, 0x0fed_cba9_8765_4321L))));

@@ -1,0 +1,30 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 40.0,
+    "void_reclaimer:ice": 20.0,
+    "void_reclaimer:metallic": 26.0,
+    "void_reclaimer:silicate": 12.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 40.0,
+    "void_reclaimer:ice": 20.0,
+    "void_reclaimer:metallic": 30.0,
+    "void_reclaimer:silicate": 20.0
+  },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:starship",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:crew_station"
+  },
+  "ticks": 800
+}

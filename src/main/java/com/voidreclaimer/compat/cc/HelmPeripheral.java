@@ -15,6 +15,7 @@ import com.voidreclaimer.space.OrbitMath;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -505,11 +506,33 @@ public final class HelmPeripheral implements GenericPeripheral {
         helm.clearMatch();
     }
 
-    /** The pilot's name, or nil. */
+    /** The name of whoever flies the vessel, from the Helm or a Crew Station, or nil. */
     @Nullable
     @LuaFunction(mainThread = true)
     public final String getPilot(HelmBlockEntity helm) {
         return helm.pilot() == null ? null : helm.pilot().getGameProfile().getName();
+    }
+
+    /** Everyone in the vessel's chairs, the Helm's sitter first: a list of {name, seat = "helm" or "station", flies}. */
+    @LuaFunction(mainThread = true)
+    public final java.util.List<Map<String, Object>> getCrew(HelmBlockEntity helm) {
+        return helm.controls().crew().stream().map(member -> {
+            Map<String, Object> out = new LinkedHashMap<String, Object>();
+            out.put("name", member.name());
+            out.put("seat", member.station() ? "station" : "helm");
+            out.put("flies", member.flies());
+            return out;
+        }).toList();
+    }
+
+    /**
+     * Gives the controls to the player named {@code name}, who sits in this Helm or at a Crew Station that works with it, whoever flies now.
+     * True, or false and why: {@code "not_seated"}, {@code "already_flies"} or {@code "no_vessel"}.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult giveControls(HelmBlockEntity helm, String name) {
+        String refused = helm.controls().give(name);
+        return refused == null ? MethodResult.of(true) : MethodResult.of(false, refused);
     }
 
     /** Thrusters the Helm found on its ship. */

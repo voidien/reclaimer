@@ -201,10 +201,11 @@ public final class Jumps {
                 (int) Math.ceil(Math.max(0L, asked.until() - level.getGameTime()) / 20.0));
     }
 
-    /** The vessel whose Helm {@code pilot} sits at, or null. */
+    /** The vessel {@code pilot} flies, from its Helm or a Crew Station, or null. */
     @Nullable
     static ServerSubLevel seatedAt(ServerPlayer pilot) {
-        ServerSubLevel ship = pilot.getVehicle() instanceof HelmSeat seat ? Ships.shipAt(pilot.serverLevel(), seat.helmPos()) : null;
+        com.voidreclaimer.ship.HelmBlockEntity helm = com.voidreclaimer.ship.CrewControls.flownBy(pilot);
+        ServerSubLevel ship = helm == null ? null : Ships.shipAt(pilot.serverLevel(), helm.getBlockPos());
         return ship == null || ship.isRemoved() ? null : ship;
     }
 

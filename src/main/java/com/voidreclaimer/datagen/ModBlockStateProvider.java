@@ -328,6 +328,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 .modelFile(state.getValue(com.voidreclaimer.station.ArtificialMassBlock.LIT) ? massLit : mass).build(), com.voidreclaimer.station.ArtificialMassBlock.POWERED);
         simpleBlockItem(ModBlocks.ARTIFICIAL_MASS.get(), mass);
         // Its front is the model's north side.
+        var crewStation = kitWhole("crew_station");
+        horizontalBlock(ModBlocks.CREW_STATION.get(), crewStation);
+        simpleBlockItem(ModBlocks.CREW_STATION.get(), crewStation);
         var uplinkSeat = kitWhole("uplink_seat");
         horizontalBlock(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockItem(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);

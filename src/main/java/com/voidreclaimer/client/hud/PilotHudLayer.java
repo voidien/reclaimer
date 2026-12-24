@@ -4,7 +4,10 @@ import com.mojang.math.Axis;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.client.screen.Kit;
 import com.voidreclaimer.earth.RuinedEarth;
+import com.voidreclaimer.client.input.ClientControls;
 import com.voidreclaimer.client.input.ClientPilotController;
+import com.voidreclaimer.client.input.ModKeyMappings;
+import com.voidreclaimer.network.CrewControlsPayload;
 import java.util.ArrayList;
 import com.voidreclaimer.flight.FlightSettings;
 import com.voidreclaimer.registry.ModAttachments;
@@ -72,8 +75,19 @@ public final class PilotHudLayer {
         HelmBlockEntity.Readout readout = ClientPilotController.readout();
         FlightSettings settings = player.getData(ModAttachments.FLIGHT_SETTINGS);
         Font font = mc.font;
-        out.add(CoverageGlyph.piece(readout.move(), readout.turn()));
-        out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.thrusters", readout.thrusters()), COLOR_NORMAL));
+        String leave = ClientPilotController.leaveKey().getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+        if (ClientControls.onlySits(player)) {
+            // A Crew Station with no Helm to work with is a seat and nothing more.
+            out.add(HudPiece.fitted(room, COLOR_DIM, true, leaveForms(leave, false).toArray(Component[]::new)));
+            return;
+        }
+        CrewControlsPayload controls = ClientControls.flies(player) ? null : ClientControls.view(player);
+        // With nobody flying, the Helm looks at no thruster: nothing is said of them, rather than that there are none.
+        boolean idle = controls != null && controls.flier().isEmpty() && readout.thrusters() == 0;
+        if (!idle) {
+            out.add(CoverageGlyph.piece(readout.move(), readout.turn()));
+            out.add(HudPiece.right(Component.translatable("hud.void_reclaimer.pilot.thrusters", readout.thrusters()), COLOR_NORMAL));
+        }
         // Supplies: only the kinds the ship carries.
         if (readout.energyCapacity() > 0) {
             out.add(supply(room, "hud.void_reclaimer.pilot.energy", readout.energy(), readout.energyCapacity()));
@@ -81,15 +95,21 @@ public final class PilotHudLayer {
         if (readout.fuelCapacity() > 0) {
             out.add(supply(room, "hud.void_reclaimer.pilot.fuel", readout.fuel(), readout.fuelCapacity()));
         }
-        holds(font, room, settings.rcsLock(), settings.dampener(), out);
-        // How the ship steers: with the mouse's movement, or to where the pilot looks.
-        String steering = settings.aimSteering() ? "hud.void_reclaimer.pilot.steer_aim" : "hud.void_reclaimer.pilot.steer_mouse";
-        out.add(HudPiece.fitted(room, COLOR_NORMAL, true, Component.translatable(steering), Component.translatable(steering + ".short")));
+        holds(font, room, controls == null ? settings.rcsLock() : controls.rcsLock(), controls == null ? settings.dampener() : controls.dampener(), out);
+        if (controls != null) {
+            // Who flies, in the steering's place: it is not this player's to steer.
+            String key = ModKeyMappings.CONTROLS.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+            out.add(HudPiece.fitted(room, controls.flier().isEmpty() ? COLOR_CAUTION : COLOR_NORMAL, true, flierForms(controls, key).toArray(Component[]::new)));
+        } else {
+            // How the ship steers: with the mouse's movement, or to where the pilot looks.
+            String steering = settings.aimSteering() ? "hud.void_reclaimer.pilot.steer_aim" : "hud.void_reclaimer.pilot.steer_mouse";
+            out.add(HudPiece.fitted(room, COLOR_NORMAL, true, Component.translatable(steering), Component.translatable(steering + ".short")));
+        }
         // Speed, or why there is none.
         if (!readout.onShip()) {
             out.add(HudPiece.fitted(room, COLOR_WARNING, true, Component.translatable("hud.void_reclaimer.pilot.no_ship"),
                     Component.translatable("hud.void_reclaimer.pilot.no_ship.short")));
-        } else if (readout.thrusters() == 0) {
+        } else if (readout.thrusters() == 0 && !idle) {
             out.add(HudPiece.fitted(room, COLOR_WARNING, true, Component.translatable("hud.void_reclaimer.pilot.no_thrusters"),
                     Component.translatable("hud.void_reclaimer.pilot.no_thrusters.short")));
         } else {
@@ -141,7 +161,6 @@ public final class PilotHudLayer {
                     GForceHudLine.marked(hull, Component.translatable("hud.void_reclaimer.pilot.hull_load", load, limit)),
                     GForceHudLine.marked(hull, Component.translatable("hud.void_reclaimer.pilot.hull_load.short", load))));
         } else if (HudSlots.leaveLineShows(false, GravityHudLine.shows(player))) {
-            String leave = ClientPilotController.leaveKey().getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
             out.add(HudPiece.fitted(room, COLOR_DIM, true, leaveForms(leave, readout.parked()).toArray(Component[]::new)));
         }
     }
@@ -304,6 +323,16 @@ public final class PilotHudLayer {
         Component exit = Component.translatable("hud.void_reclaimer.pilot.leave.short", key);
         return parked ? List.of(Component.translatable("hud.void_reclaimer.pilot.leave_parked", key),
                 Component.translatable("hud.void_reclaimer.pilot.leave_parked.short", key), exit) : List.of(plain, exit);
+    }
+
+    /** Who flies, for one in a chair who does not, with the controls {@code key} and what it does now, its forms longest first. */
+    static List<Component> flierForms(CrewControlsPayload controls, String key) {
+        if (!controls.flier().isEmpty()) {
+            return List.of(Component.translatable("hud.void_reclaimer.pilot.flier", controls.flier(), key),
+                    Component.translatable("hud.void_reclaimer.pilot.flier.short", controls.flier()));
+        }
+        String who = controls.computer() ? "hud.void_reclaimer.pilot.computer_flies" : "hud.void_reclaimer.pilot.nobody_flies";
+        return List.of(Component.translatable(who, key), Component.translatable("hud.void_reclaimer.pilot.nobody_flies.short", key));
     }
 
     /**

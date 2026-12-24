@@ -73,6 +73,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getBalance() -> table or nil: The balance of the vessel the Helm is built into (docs/design/ui.md,...
 - getBlackHoles() -> list: The black holes found so far in the Helm's level, nearest first (black...
 - getCollisionWarning() -> table or nil: What the vessel would meet along its motion, within ten seconds and 640...
+- getCrew() -> java.util.List: Everyone in the vessel's chairs, the Helm's sitter first
 - getDockedTo() -> string or nil: The name of the station holding the vessel, or nil when it is not...
 - getEnergy() -> number: Forge Energy the Helm holds to charge its pilot's body with; flying...
 - getEnergyCapacity() -> number: The most Forge Energy the Helm holds
@@ -84,7 +85,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getMatchedVessel() -> string or nil: The name of the vessel the Helm matches speed with ("" for one with no...
 - getOnScriptLoss() -> string: `"hold"` or `"coast"`
 - getOrbit() -> table or nil: The orbit of the Helm's vessel round the black hole that pulls it (item...
-- getPilot() -> string or nil: The pilot's name, or nil
+- getPilot() -> string or nil: The name of whoever flies the vessel, from the Helm or a Crew Station,...
 - getPilotCharge() -> number: The energy a second the Helm gave its pilot's body at its last look,...
 - getPosition() -> table or nil: Where the Helm is in the world right now
 - getRegistryNumber() -> string or nil: The vessel's registry number, such as "VR-0412", or nil on a station...
@@ -98,6 +99,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getVelocity() -> table: The ship's speed along the Helm's axes, blocks per second
 - getVesselName() -> string or nil: The vessel's name, or nil when it has none
 - getWear() -> table or nil: The condition of the vessel the Helm is built into (block wear PR 8a)
+- giveControls(name: string) -> values: Gives the controls to the player named `name`, who sits in this Helm or...
 - hasControl() -> boolean: Whether the calling computer's input flies the vessel now
 - holdPosition([x: number], [y: number], [z: number]) -> boolean: Autopilot
 - isDocked() -> boolean: Whether a station's Docking Clamp holds the vessel
@@ -229,6 +231,11 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getSeatId() -> string: The seat's id, which it keeps for good
 - isOccupied() -> boolean: Whether a player is linked from this seat
 - isShielded() -> boolean: Whether it has an Ion Shield Upgrade
+
+## crew-station: Crew Station (void_reclaimer:crew_station)
+- getSitter() -> string or nil: The name of whoever sits here, or nil
+- hasHelm() -> boolean: Whether there is a Helm aboard for this station to work with
+- isFlying() -> boolean: Whether whoever sits here flies the vessel
 
 ## relay: Relay (modem, void_reclaimer:relay)
 - close(channel: number): Closes `channel` for the calling computer

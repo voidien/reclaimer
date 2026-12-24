@@ -50,7 +50,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * from the pilot's keys ({@link PilotInput}, synced from the client) through {@link ThrustAllocator}. The ship's forward is
  * the way the chair faces; right and up follow. Without a ship (the Helm stands in the world) it does nothing.
  */
-public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.ship.identity.VesselBlock, GeoBlockEntity, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
+public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidreclaimer.ship.identity.VesselBlock, GeoBlockEntity, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
         com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final String CONTROLLER = "helm";
     /** Below this speed (blocks per second) or spin (radians per second) a hold treats the ship as stopped. */
@@ -191,6 +191,7 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
      */
     @Nullable
     private HelmSeat seat;
+    private final CrewControls controls = new CrewControls(this);
     /** The vessel's name, whether a clamp holds it and the station's name (a name "" when none); looked up every {@link #NAME_TICKS}. */
     private String vessel = "";
     /** Its vessel's number in the register, 0 before it has one: the vessel keeps its name and log by it through a dock, a portal or a set-down. */
@@ -806,13 +807,13 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
     public record Match(@Nullable ServerSubLevel vessel, boolean found) {}
 
     /**
-     * The seated {@code pilot} flips their Helm's speed match: off if it was on, else on to the nearest other vessel within
-     * {@code ship.helmMatchRange}. Null when they sit in no Helm on a vessel.
+     * The {@code pilot} flips the speed match of the Helm they fly by, from its chair or a Crew Station: off if it was on, else on to the nearest other vessel within
+     * {@code ship.helmMatchRange}. Null when they fly no vessel.
      */
     @Nullable
     public static Match toggleMatch(Player pilot) {
-        if (!(pilot.getVehicle() instanceof HelmSeat seat) || !(pilot.level() instanceof ServerLevel server)
-                || !(server.getBlockEntity(seat.helmPos()) instanceof HelmBlockEntity helm)) {
+        HelmBlockEntity helm = CrewControls.flownBy(pilot);
+        if (helm == null || !(pilot.level() instanceof ServerLevel server)) {
             return null;
         }
         ServerSubLevel ship = Ships.shipAt(server, helm.worldPosition);
@@ -929,34 +930,33 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
         return matchLostTold;
     }
 
-    /** The seated {@code pilot} flips their Helm's parking hold. The Helm, or null when they sit in none. */
+    /** The {@code pilot} flips the parking hold of the Helm they fly by. The Helm, or null when they fly none. */
     @Nullable
     public static HelmBlockEntity togglePark(Player pilot) {
-        if (pilot.getVehicle() instanceof HelmSeat seat && pilot.level().getBlockEntity(seat.helmPos()) instanceof HelmBlockEntity helm) {
+        HelmBlockEntity helm = CrewControls.flownBy(pilot);
+        if (helm != null) {
             helm.setParked(!helm.parked);
-            return helm;
         }
-        return null;
+        return helm;
     }
 
     /** Puts {@code player} in the chair, unless someone is already sitting. True when they are now riding the seat. */
+    @Override
     public boolean seat(Player player) {
-        if (!(level instanceof ServerLevel server) || pilot() != null) {
+        if (!(level instanceof ServerLevel server) || sitter() != null) {
             return false;
         }
-        // On a ship the Helm's block position is in the ship's plot; the seat floats where the Helm is in the world and
-        // follows it from there (see HelmSeat.tick).
-        Vec3 where = HelmSeat.worldSpot(server, worldPosition);
-        if (where == null) {
-            return false;
-        }
-        HelmSeat seat = HelmSeat.at(server, worldPosition, where);
-        if (!server.addFreshEntity(seat) || !player.startRiding(seat, true)) {
-            seat.discard();
+        HelmSeat seat = HelmSeat.sit(server, worldPosition, player);
+        if (seat == null) {
             return false;
         }
         this.seat = seat;
         return true;
+    }
+
+    /** Who has the controls of this Helm's vessel, among those in its chairs. */
+    public CrewControls controls() {
+        return controls;
     }
 
     /** Tells the game bus when the pilot is not the one last told of: that one has left, and this one, if any, is seated. */
@@ -982,9 +982,26 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
         return power;
     }
 
-    /** Who sits in the chair, or null. */
+    /**
+     * Who flies the vessel, or null: whoever has the controls at a Crew Station aboard, else whoever sits in the chair, unless they let go
+     * of them ({@link CrewControls}). On a vessel with no Crew Station, whoever sits in the chair.
+     */
     @Nullable
     public Player pilot() {
+        if (!(level instanceof ServerLevel server)) {
+            return sitter();
+        }
+        Player crew = HelmSeats.flying(server, worldPosition);
+        if (crew != null) {
+            return crew;
+        }
+        Player sitter = sitter();
+        return sitter != null && seat != null && seat.letGo() ? null : sitter;
+    }
+
+    /** Who sits in the chair, whether they fly or not, or null. */
+    @Nullable
+    public Player sitter() {
         if (level == null) {
             return null;
         }
@@ -1073,6 +1090,9 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
     public static void serverTick(Level level, BlockPos pos, BlockState state, HelmBlockEntity helm) {
         long started = com.voidreclaimer.debug.TickCost.start();
         tick(level, pos, state, helm);
+        if (level instanceof ServerLevel server) {
+            helm.controls.tick(server);
+        }
         com.voidreclaimer.debug.TickCost.end(com.voidreclaimer.debug.TickCost.HELM, started);
     }
 
@@ -1084,12 +1104,13 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
             HelmBlock.growTop(level, pos);
         }
         Player pilot = helm.pilot();
+        Player sitter = helm.sitter();
         helm.tellOfPilot(server, pilot);
         if (level.getGameTime() % com.voidreclaimer.energy.BodyCharge.LOOK_TICKS == 0) {
-            helm.power.look(pos, pilot);
+            helm.power.look(pos, sitter);
         }
-        if ((pilot != null) != helm.chairTurned) {
-            helm.chairTurned = pilot != null;
+        if ((sitter != null) != helm.chairTurned) {
+            helm.chairTurned = sitter != null;
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
         ServerSubLevel ship = Ships.shipAt(server, pos);
@@ -1460,6 +1481,11 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
         docked = false;
         parkedInHangar = false;
         dockedTo = "";
+    }
+
+    @Override
+    public int carriedNumber() {
+        return vesselNumber;
     }
 
     /**

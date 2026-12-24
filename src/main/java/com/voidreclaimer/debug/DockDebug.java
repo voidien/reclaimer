@@ -4,7 +4,6 @@ import com.voidreclaimer.Config;
 import com.voidreclaimer.debug.ClampsReadout.Row;
 import com.voidreclaimer.ship.DockingApproach;
 import com.voidreclaimer.ship.HelmBlockEntity;
-import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.DockingClampBlockEntity.Status;
@@ -27,7 +26,8 @@ public final class DockDebug {
 
     /** {@code debug dock}: the approach of the Helm {@code player} sits at. */
     public static int approach(CommandSourceStack source, ServerPlayer player) {
-        if (!(player.getVehicle() instanceof HelmSeat seat) || !(player.level().getBlockEntity(seat.helmPos()) instanceof HelmBlockEntity helm)) {
+        HelmBlockEntity helm = com.voidreclaimer.ship.CrewControls.helmOf(player);
+        if (helm == null) {
             source.sendFailure(Component.literal(player.getScoreboardName() + " is not at a Helm"));
             return 0;
         }

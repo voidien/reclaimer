@@ -66,6 +66,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP, "key.forward", "key.left", "key.back", "key.right", "key.jump",
                 "key.sneak", "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.pitch_up",
                 "key.void_reclaimer.pitch_down", "key.void_reclaimer.yaw_left", "key.void_reclaimer.yaw_right", "key.void_reclaimer.free_look");
+        // The Crew Station (multi-seat bridges, 2026-12-24): a chair with a small console, a little under the Helm it is no use without. A draft.
+        replicator(output, "crew_station", ModItems.CREW_STATION.get(), 1, DustCost.of(30, 20, 20, 40), Take.none().circuits(1), 40,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         // The Hull Camera, at the Helm's step (the owner's call cam-recipe, 2026-12-16): a circuit, a plate and glass, at a placeholder
         // price. The glass is an input of its own beside the components; the dust-only price stands for all three.
         DustCost cameraBase = DustCost.of(20, 20, 10, 20);

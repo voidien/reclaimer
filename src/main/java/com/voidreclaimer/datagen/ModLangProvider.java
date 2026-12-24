@@ -295,6 +295,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CHEMICAL_THRUSTER.get(), "Chemical Thruster");
         add(ModItems.ION_THRUSTER.get(), "Ion Thruster");
         add(ModItems.HELM.get(), "Helm");
+        add(ModItems.CREW_STATION.get(), "Crew Station");
         add(ModBlocks.HELM_TOP.get(), "Helm");
         add("entity.void_reclaimer.helm_seat", "Helm Seat");
         add("entity.void_reclaimer.debris_rock", "Debris Rock");
@@ -1285,6 +1286,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_aim_steering", "Switch Helm Steering (mouse or aim)");
         add("key.void_reclaimer.free_look", "Free Look (hold, at the Helm)");
         add("key.void_reclaimer.leave_seat", "Leave Seat (at the Helm)");
+        add("key.void_reclaimer.controls", "Take or Hand Over Controls (in a vessel's chair)");
+        add("message.void_reclaimer.controls.took", "You have the controls. %s lets go of them.");
+        add("message.void_reclaimer.controls.asked", "Asked %s for the controls");
+        add("message.void_reclaimer.controls.asks", "%1$s asks for the controls: %2$s hands them over");
+        add("message.void_reclaimer.controls.another_asks", "%s has already asked for the controls");
+        add("message.void_reclaimer.controls.handed", "%s has the controls");
+        add("message.void_reclaimer.controls.yours_from", "%1$s gave you the controls. %2$s hands them back.");
+        add("message.void_reclaimer.controls.yours", "You have the controls again");
+        add("message.void_reclaimer.controls.let_go", "Nobody has the controls. %s takes them.");
+        add("message.void_reclaimer.controls.nobody_flies", "Nobody has the controls: %s takes them");
+        add("message.void_reclaimer.controls.other_flies", "%1$s has the controls: %2$s asks for them");
+        add("message.void_reclaimer.controls.no_helm", "No Helm on this vessel to fly it by");
         add("message.void_reclaimer.helm.onboard", "Press %s to leave the seat");
         // A key at the Helm for a way none of the vessel's thrusters push (client/input/NoPushThatWay).
         add("message.void_reclaimer.helm.anchor_holds", "The Station Anchor holds this vessel still. Switch off its Hold to fly.");
@@ -1297,6 +1310,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helm.dry.energy", "The thrusters are out of power");
         add("message.void_reclaimer.helm.dry.fuel", "The thrusters are out of fuel");
         add("message.void_reclaimer.helm.dry.both", "The thrusters are out of power and fuel");
+        add("hud.void_reclaimer.pilot.flier", "%1$s FLIES, %2$s: ASK");
+        add("hud.void_reclaimer.pilot.flier.short", "%s FLIES");
+        add("hud.void_reclaimer.pilot.nobody_flies", "NOBODY FLIES, %s: FLY");
+        add("hud.void_reclaimer.pilot.nobody_flies.short", "%s: FLY");
+        add("hud.void_reclaimer.pilot.computer_flies", "COMPUTER FLIES, %s: FLY");
         add("hud.void_reclaimer.pilot.leave", "%s: LEAVE SEAT");
         add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
         // L88: with the parking hold on, the leave row says the vessel holds still once the pilot is up.
@@ -3775,6 +3793,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.terraforming_spire", "The heart of a Spire tower. Build a 5 x 5 base of Scaffold or Portal Frame with this block in the middle of one side, with four corner pillars 9 tall, then sneak-use it. Feed it a Catalyst Core, Purified Water, Bio-Nutrient Slurry and rotation, and it restores one sector of ruined Earth.");
         add("replicator.void_reclaimer.description.chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle. A Create pipe brings the propellant.");
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
+        add("replicator.void_reclaimer.description.crew_station", "A second chair for the bridge. Its sitter sees what the pilot sees, and the two can hand the controls to each other. It needs a Helm on the same vessel.");
         add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later, in a body of the same frame, to rebuild it from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
@@ -3942,7 +3961,7 @@ public final class ModLangProvider extends LanguageProvider {
      */
     private void addBlockTooltips() {
         for (String id : List.of("backup_core", "cargo_railgun", "charging_pad", "cloud_siphon", "data_monolith", "electrolyzer", "fabricator",
-                "greenhouse", "heater", "kinetic_drive_base", "magnetic_barrel_nozzle", "monolith_stone", "payload_chamber", "portal_frame",
+                "crew_station", "greenhouse", "heater", "kinetic_drive_base", "magnetic_barrel_nozzle", "monolith_stone", "payload_chamber", "portal_frame",
                 "probe_launcher", "pylon_stone", "railgun_catcher", "relay", "shield_pylon", "spinner", "uplink_seat")) {
             blockLine(id);
         }

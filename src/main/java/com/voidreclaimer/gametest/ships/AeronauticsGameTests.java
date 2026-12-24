@@ -542,7 +542,7 @@ public final class AeronauticsGameTests {
     }
 
     /** {@link #helmShip}, with {@code more} setting blocks of its own on the hull (and adding to the log) before it is assembled. */
-    private static void helmShip(GameTestHelper helper, BlockPos pos, boolean nook, java.util.function.Consumer<List<String>> more,
+    static void helmShip(GameTestHelper helper, BlockPos pos, boolean nook, java.util.function.Consumer<List<String>> more,
                                  java.util.function.Consumer<List<String>> then) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);

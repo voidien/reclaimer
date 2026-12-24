@@ -5,7 +5,6 @@ import com.voidreclaimer.api.event.ShipUndockedEvent;
 import com.voidreclaimer.earth.FormerShips;
 import com.voidreclaimer.earth.Relaid;
 import com.voidreclaimer.ship.AboardEntities;
-import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.HelmSeats;
 import com.voidreclaimer.ship.MovingParts;
@@ -157,7 +156,11 @@ public final class DockedShip {
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
         // The disassembly leaves block changes recorded as if an item had made them (RecordedChanges).
         RecordedChanges.isolated(server, () -> SimAssemblyHelper.disassembleSubLevel(server, visitor, from, to, rotation, true));
-        seats.forEach((helm, seat) -> seat.moveTo(transform.apply(helm), station));
+        seats.forEach((helm, seat) -> {
+            BlockPos flies = seat.flies();
+            seat.moveTo(transform.apply(helm), station);
+            seat.fly(flies == null ? null : transform.apply(flies));
+        });
         Relaid laid = new Relaid(from, to, turns);
         clampsMoved(server, landing, chained, laid);
         FormerShips.docked(station, owner.getBlockPos(), vessel, data, laid);
@@ -403,8 +406,16 @@ public final class DockedShip {
             return new Released(Status.EMPTY, null);
         }
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
+        java.util.function.Function<BlockPos, Vec3> inWorld = pos -> station == null ? Vec3.atCenterOf(pos) : station.logicalPose().transformPosition(Vec3.atCenterOf(pos));
         Map<HelmSeat, Vec3> places = new HashMap<>();
-        seats.forEach((helm, seat) -> places.put(seat, station == null ? Vec3.atCenterOf(helm) : station.logicalPose().transformPosition(Vec3.atCenterOf(helm))));
+        // By Crew Station's seat, where the Helm its sitter flies by stood.
+        Map<HelmSeat, Vec3> flown = new HashMap<>();
+        seats.forEach((helm, seat) -> {
+            places.put(seat, inWorld.apply(helm));
+            if (seat.flies() != null) {
+                flown.put(seat, inWorld.apply(seat.flies()));
+            }
+        });
         // Its glue and what stands on it, which Sable's assembly would leave on the station.
         var carried = AboardEntities.pickUpFrom(server, blocks, blocks.get(0));
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(server, blocks.get(0), blocks, new BoundingBox3i(min, max));
@@ -422,9 +433,11 @@ public final class DockedShip {
             }
         }
         places.forEach((seat, place) -> {
-            HelmBlockEntity helm = Ships.helmNearest(server, ship, place);
-            if (helm != null) {
-                seat.moveTo(helm.getBlockPos(), ship);
+            BlockPos chair = Ships.chairNearest(server, ship, place, seat.atStation());
+            if (chair != null) {
+                seat.moveTo(chair, ship);
+                Vec3 helm = flown.get(seat);
+                seat.fly(helm == null ? null : Ships.chairNearest(server, ship, helm, false));
             }
         });
         if (!dockedName.isBlank()) {

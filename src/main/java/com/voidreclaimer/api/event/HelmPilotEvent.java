@@ -7,8 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.Event;
 
 /**
- * A Helm's pilot has changed, on the game bus and the server side: {@link Seated} when a player takes the chair, {@link Left} when the
- * one who sat there is gone from it: got up, was thrown out, died, or left a shared server. A Helm broken or taken away under its pilot
+ * A Helm's pilot, whoever flies its vessel, has changed, on the game bus and the server side: {@link Seated} when a player takes the chair,
+ * or the controls from a Crew Station aboard, {@link Left} when the one who flew flies no more: handed the controls over, let go of them, got up, was thrown out, died, or left a shared server. A Helm broken or taken away under its pilot
  * is a {@code Left} too, told by the seat, with the ship the Helm was on. One pilot giving way to another in the same tick is a
  * {@code Left}, then a {@code Seated}.
  *

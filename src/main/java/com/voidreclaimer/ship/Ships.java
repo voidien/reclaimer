@@ -326,6 +326,17 @@ public final class Ships {
         return best;
     }
 
+    /** The chair on {@code ship} nearest to {@code world}: a Crew Station's, or a Helm's as {@link #helmNearest} finds it. Null with none. */
+    @Nullable
+    public static BlockPos chairNearest(ServerLevel level, ServerSubLevel ship, Vec3 world, boolean station) {
+        if (!station) {
+            HelmBlockEntity helm = helmNearest(level, ship, world);
+            return helm == null ? null : helm.getBlockPos();
+        }
+        return entitiesOf(level, ship).stream().filter(CrewStationBlockEntity.class::isInstance).map(net.minecraft.world.level.block.entity.BlockEntity::getBlockPos)
+                .min(java.util.Comparator.comparingDouble(pos -> ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)).distanceToSqr(world))).orElse(null);
+    }
+
     /**
      * Where the middle of {@code pos} is in the world, whether or not it is on a ship, or null in a ship's plot with no ship there (unloaded,
      * or gone). On either side: the client has its ships' poses too.

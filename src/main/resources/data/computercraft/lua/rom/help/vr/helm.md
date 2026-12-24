@@ -1,14 +1,16 @@
 # Helm
 
-A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's own steering, the real thrusters, their fuel and the speed cap do the rest, so a script can never push harder than a pilot could. The player wins: while someone sits at the Helm the script's input is not used and not kept, and the same holds while a Docking Clamp holds the vessel; set it again after (`hasControl()`). The computer must be on the vessel, beside the Helm or on a wired modem.
+A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's own steering, the real thrusters, their fuel and the speed cap do the rest, so a script can never push harder than a pilot could. The player wins: while someone flies the vessel, from the Helm or from a Crew Station, the script's input is not used and not kept, and the same holds while a Docking Clamp holds the vessel; set it again after (`hasControl()`). The computer must be on the vessel, beside the Helm or on a wired modem.
 
 - `isOnShip()`: whether the Helm is built into a ship
-- `isParked()`: whether the parking hold is on: the Helm holds its vessel still while nobody sits in it
+- `isParked()`: whether the parking hold is on: the Helm holds its vessel still while nobody flies it
 - `setParked(on)`: turns the parking hold on or off; off, it also ends the hold a lost script left (`isHoldingAfterScriptLoss()` then reads false), so a restarted script can let the vessel coast without taking the Helm first
 - `getMatchedVessel()`: the name of the vessel the Helm matches speed with (`""` for one with no name), or nil
 - `matchNearestVessel()`: matches speed with the nearest other vessel in range (`ship.helmMatchRange`); true when there was one
 - `clearMatchedVessel()`: ends the speed match the Helm holds (a pilot's, or the script's `matchNearestVessel()`). A `matchVelocity()` command has its own vessel and goes on: end it with `clearAutopilot()`
-- `getPilot()`: the pilot's name, or nil
+- `getPilot()`: the name of whoever flies, from the Helm or from a Crew Station, or nil
+- `getCrew()`: everyone in the vessel's chairs, as a list of `{ name, seat, flies }`: `seat` is `"helm"` or `"station"`, and `flies` is true for the one who has the controls. The Helm's sitter comes first, then the Crew Stations that work with this Helm, by name
+- `giveControls(name)`: gives the controls to the player of that name, whoever flies now, and tells them both; that player must sit in this Helm or at a Crew Station that works with it. True, or false and why: `"not_seated"` (nobody of that name sits there), `"already_flies"` or `"no_vessel"` (the Helm is on no vessel)
 - `getThrusterCount()`: thrusters the Helm found on its ship
 - `getTranslation()`: how well the ship can push each way, 0 to 1: `{ forward, back, right, left, up, down }`
 - `getRotation()`: how well it can turn each way: `{ rollRight, rollLeft, noseUp, noseDown, yawLeft, yawRight }`

@@ -35,14 +35,14 @@ public final class MagClamps {
     public record Toggled(int clamps, boolean on, int keptOn) {}
 
     /**
-     * The Helm's Mag Clamps key (Ctrl+P by default): every loaded clamp built into the vessel of the Helm {@code pilot} sits in is switched
+     * The Helm's Mag Clamps key (Ctrl+P by default): every loaded clamp built into the vessel {@code pilot} flies is switched
      * on, or, when any of them is switched on already, off. The key and a computer share one switch on each clamp ({@code setOn}), the last
-     * to set it winning; redstone keeps a clamp on whatever the switch says. Null when {@code pilot} sits at no Helm aboard a vessel.
+     * to set it winning; redstone keeps a clamp on whatever the switch says. Null when {@code pilot} flies no vessel.
      */
     @javax.annotation.Nullable
     public static Toggled toggleAtHelm(net.minecraft.server.level.ServerPlayer pilot) {
-        if (!(pilot.getVehicle() instanceof HelmSeat seat) || !(pilot.level() instanceof ServerLevel server)
-                || !(server.getBlockEntity(seat.helmPos()) instanceof HelmBlockEntity helm)) {
+        HelmBlockEntity helm = CrewControls.flownBy(pilot);
+        if (helm == null || !(pilot.level() instanceof ServerLevel server)) {
             return null;
         }
         dev.ryanhcode.sable.sublevel.ServerSubLevel ship = Ships.shipAt(server, helm.getBlockPos());

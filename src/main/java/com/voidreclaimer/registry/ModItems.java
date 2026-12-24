@@ -261,6 +261,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> REPAIR_BAY_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.REPAIR_BAY_FRAME);
     public static final DeferredItem<BlockItem> ASTEROID_TUG = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_TUG);
     public static final DeferredItem<BlockItem> MAG_CLAMP = ITEMS.registerSimpleBlockItem(ModBlocks.MAG_CLAMP);
+    public static final DeferredItem<BlockItem> CREW_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.CREW_STATION);
     public static final DeferredItem<BlockItem> UPLINK_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.UPLINK_SEAT);
     public static final DeferredItem<BlockItem> RELAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELAY);
     public static final DeferredItem<BlockItem> GRAVITY_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.GRAVITY_GENERATOR);

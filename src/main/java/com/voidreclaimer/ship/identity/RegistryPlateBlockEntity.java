@@ -53,6 +53,11 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
         return shownNumber;
     }
 
+    @Override
+    public int carriedNumber() {
+        return vesselNumber;
+    }
+
     static void serverTick(Level level, BlockPos pos, BlockState state, RegistryPlateBlockEntity plate) {
         if (level instanceof ServerLevel server && (!plate.looked || (server.getGameTime() + pos.asLong()) % LOOK_TICKS == 0)) {
             plate.looked = true;
