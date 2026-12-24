@@ -774,6 +774,11 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.LIGHT_STRIP.get(), 6)
                 .define('#', ModItems.HULL_LAMP.get()).pattern("###").unlockedBy("has_hull_lamp", has(ModItems.HULL_LAMP.get()))
                 .save(output, VoidReclaimer.id("hull/light_strip"));
+        // Placeholder price: a lamp's, for twice as many of a quarter its size.
+        replicator(output, "nav_light", ModItems.NAV_LIGHT.get(), 8, DustCost.of(2, 3, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.NAV_LIGHT.get(), 4)
+                .requires(ModItems.HULL_LAMP.get()).requires(rim).unlockedBy("has_hull_lamp", has(ModItems.HULL_LAMP.get()))
+                .save(output, VoidReclaimer.id("hull/nav_light"));
     }
 
     /**

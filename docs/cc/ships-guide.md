@@ -56,7 +56,7 @@ The blocks a ship script uses:
 | Sky Sensor | `void_reclaimer:sky_sensor` | `getWeather()`, `getCloud()` |
 | Mag Clamp, Asteroid Tug | `void_reclaimer:mag_clamp`, `asteroid_tug` | holding another ship, towing a rock |
 | Hull Door, Sliding Hatch, Iris Hatch | `void_reclaimer:hull_door`, `sliding_hatch`, `iris_hatch` | doors |
-| Hull Lamp, Light Strip | `void_reclaimer:hull_lamp`, `light_strip` | lights |
+| Hull Lamp, Light Strip, Nav Light | `void_reclaimer:hull_lamp`, `light_strip`, `nav_light` | lights |
 
 Many of them answer the same names: a Jump Drive and a Hull Battery both have `getEnergy()`. `peripheral.find` with the type picks the
 right one.

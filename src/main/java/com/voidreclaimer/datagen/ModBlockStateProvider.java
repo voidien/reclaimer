@@ -564,6 +564,16 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationY(facing.getAxis().isVertical() ? 0 : (((int) facing.toYRot()) + 180) % 360).build();
         }, com.voidreclaimer.hull.ShipLightBlock.COLOR);
         simpleBlockItem(ModBlocks.LIGHT_STRIP.get(), strip);
+        // The Nav Light: a dome on a small foot. Lit, its lens shines by itself; flashing, the lens's texture does the flashing.
+        var nav = navLight("nav_light", "nav_light", false);
+        var navOn = navLight("nav_light_on", "nav_light_on", true);
+        var navFlash = navLight("nav_light_flash", "nav_light_flash", true);
+        getVariantBuilder(ModBlocks.NAV_LIGHT.get()).forAllStatesExcept(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.LightStripBlock.FACING);
+            var model = !state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? nav : state.getValue(com.voidreclaimer.hull.NavLightBlock.FLASHING) ? navFlash : navOn;
+            return ConfiguredModel.builder().modelFile(model).rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        }, com.voidreclaimer.hull.ShipLightBlock.COLOR, com.voidreclaimer.hull.ShipLightBlock.POWERED);
+        simpleBlockItem(ModBlocks.NAV_LIGHT.get(), navOn);
         // The Hull Camera: a small box on the face it was placed on, its lens on the face away from it, turned as the strip is.
         var camera = hullCamera();
         getVariantBuilder(ModBlocks.HULL_CAMERA.get()).forAllStates(state -> {
@@ -642,6 +652,29 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     }
                 })
                 .end();
+    }
+
+    /** A Nav Light: an andesite foot, a brass collar and two steps of glass that carry tint index 0. */
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder navLight(String name, String lens, boolean lit) {
+        var foot = modLoc("block/nav_light_foot");
+        var model = models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", foot).texture("foot", foot).texture("lens", modLoc("block/" + lens));
+        model.element().from(4, 0, 4).to(12, 1, 12).allFaces((side, face) -> face.texture("#foot")).end();
+        model.element().from(5, 1, 5).to(11, 2, 11).allFaces((side, face) -> face.texture("#foot").uvs(0, 0, 6, side.getAxis().isVertical() ? 6 : 1)).end();
+        for (float[] step : new float[][] {{5.5f, 2, 4}, {6.5f, 4, 5}}) {
+            float in = step[0];
+            var dome = model.element().from(in, step[1], in).to(16 - in, step[2], 16 - in).allFaces((side, face) -> {
+                face.texture("#lens").tintindex(0);
+                if (side.getAxis().isHorizontal()) {
+                    face.uvs(in, 14 - step[2], 16 - in, 14 - step[1]);
+                }
+                if (lit) {
+                    face.emissivity(15, 15);
+                }
+            });
+            (lit ? dome.shade(false) : dome).end();
+        }
+        return model;
     }
 
     /**

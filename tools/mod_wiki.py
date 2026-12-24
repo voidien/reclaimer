@@ -45,7 +45,7 @@ SECTIONS = [('start', 'Getting started', 'start.md'), ('progression', 'Progressi
             ('hud', 'The HUD and waypoints', 'hud.md'), ('computers', 'Computers', 'computers.md'),
             ('mods', 'The other mods', 'mods.md'), ('index', 'Index A-Z', 'index.md')]
 SHIP_WORDS = ('hull', 'helm', 'dock', 'hatch', 'door', 'viewport', 'station', 'vessel', 'thruster', 'clamp', 'deck_grating', 'airship',
-              'railgun', 'relay', 'anchor', 'jump_drive', 'plating', 'cargo', 'lamp', 'light_strip', 'gyro', 'portal', 'launch', 'probe')
+              'railgun', 'relay', 'anchor', 'jump_drive', 'plating', 'cargo', 'lamp', 'light_strip', 'nav_light', 'gyro', 'portal', 'launch', 'probe')
 TEXTURE_KEYS = ('layer0', 'front', 'face', 'all', 'side', 'panel', 'end', 'pane', 'cross', 'top', 'particle')
 STATIONS = {'crafting_shaped': 'Crafting table', 'crafting_shapeless': 'Crafting table', 'stonecutting': 'Stonecutter', 'fabricating': 'Fabricator'}
 # A section intro that still starts with this is unwritten; --check refuses it.

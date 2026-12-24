@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 257 | 0 | 0 | 2 | 0 | 0 | 255 |
+| Blocks | 261 | 0 | 0 | 2 | 0 | 0 | 259 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (257)
+### Blocks (261)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -398,6 +398,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_battery | `block/hull_battery.png` | 16x16 | no | made in code | a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face |  |
 | jump_drive | `block/jump_drive.png` | 16x16 | no | made in code | a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face |  |
 | light_strip | `block/light_strip.png` | 16x16 | yes | made in code | a thin ship light panel, dark: steel plate with a dim band across the middle |  |
+| nav_light | `block/nav_light.png` | 16x16 | yes | made in code | a Nav Light's glass, dark and white, for a dye to colour |  |
+| nav_light_on | `block/nav_light_on.png` | 16x16 | yes | made in code | a Nav Light's glass, lit and white, for a dye to colour |  |
+| nav_light_flash | `block/nav_light_flash.png` | 16x16 | yes | made in code | a Nav Light's glass flashing: two frames, dark and lit |  |
+| nav_light_foot | `block/nav_light_foot.png` | 16x16 | yes | made in code | a Nav Light's andesite foot, with its brass collar in the corner |  |
 | light_strip_on | `block/light_strip_on.png` | 16x16 | yes | made in code | the same light panel lit: the band glows pale cyan-white |  |
 | pylon_stone | `block/pylon_stone.png` | 16x16 | yes | made in code | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
 | shield_pylon | `block/shield_pylon.png` | 16x16 | no | made in code | pale grey stone with a shaft socket at its middle and a ring of cold blue metal |  |

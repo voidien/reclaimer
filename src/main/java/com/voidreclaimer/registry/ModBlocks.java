@@ -619,6 +619,9 @@ public final class ModBlocks {
     /** A ship light as a thin panel on any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.LightStripBlock> LIGHT_STRIP = BLOCKS.registerBlock("light_strip",
             com.voidreclaimer.hull.LightStripBlock::new, light().noOcclusion());
+    /** A ship light as a small dome that can flash. */
+    public static final DeferredBlock<com.voidreclaimer.hull.NavLightBlock> NAV_LIGHT = BLOCKS.registerBlock("nav_light",
+            com.voidreclaimer.hull.NavLightBlock::new, light().lightLevel(com.voidreclaimer.hull.NavLightBlock::light).noOcclusion());
     /** The Hull Camera: a small camera on any face, looking out from it (ship cameras, docs/design/ships-and-stations.md). */
     public static final DeferredBlock<com.voidreclaimer.shipcam.HullCameraBlock> HULL_CAMERA = BLOCKS.registerBlock("hull_camera",
             com.voidreclaimer.shipcam.HullCameraBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f)

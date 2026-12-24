@@ -591,6 +591,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.waypoint.full", "No waypoint made: you have %s, the most. Remove one first");
         add("message.void_reclaimer.waypoint.too_far", "No waypoint made: that point is too far away");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
+        add(ModItems.NAV_LIGHT.get(), "Nav Light");
         add(ModItems.HULL_CAMERA.get(), "Hull Camera");
         add(ModItems.FEED_CARD.get(), "Feed Card");
         add(ModItems.VIDEO_SCREEN.get(), "Video Screen");
@@ -636,6 +637,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.ship_light.redstone", "Held off by redstone");
         add("goggles.void_reclaimer.ship_light.use", "Uses %s FE/t while lit");
         add("goggles.void_reclaimer.ship_light.colour", "Colour: %s");
+        add("goggles.void_reclaimer.ship_light.flashing", "Flashing");
         add("message.void_reclaimer.ship_light.energy", ", %s / %s FE, %s FE/t");
         add(ModItems.DATA_MONOLITH.get(), "Data Monolith");
         add(ModItems.MONOLITH_STONE.get(), "Monolith Stone");
@@ -3767,6 +3769,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.antenna_mast", "Six lengths of mast to stand on a hull or a station, as tall as you like. A look only: it sends nothing.");
         add("replicator.void_reclaimer.description.landing_leg", "Four lengths of a leg for a ship that lands, as long as you like. A look only: a ship rests on its hull as before.");
         add("replicator.void_reclaimer.description.radiator_panel", "Eight finned panels for any face. A look only: they cool nothing.");
+        add("replicator.void_reclaimer.description.nav_light", "Eight small domes for the edges of a hull, on any face. Lit by Forge Energy, coloured by dye; a wrench makes one flash.");
         add("replicator.void_reclaimer.description.ship_console", "Two desks of keys, lamps and a screen for a bridge; side by side they are one. A look only: a Helm flies the ship.");
         add("replicator.void_reclaimer.description.porthole", "Four hull blocks with a round window through them.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
@@ -4006,6 +4009,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");
         blockLine("hull_camera");
         blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");
+        blockLine("nav_light", "A small light for the edges of a hull, dark without Forge Energy. Dye colours it, a wrench makes it flash and a redstone signal switches it off.");
         blockLine("ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Nozzle out; redstone opens the throttle.");
         blockLine("hull_pipe", "Carries nothing: it is for the look of a hull. Pieces join the pipe you put them on and open ends beside them; a wrench opens or shuts an arm.");
         blockLine("iris_hatch", "Lay iris segments in a square on a floor, ceiling or wall, up to 16 by 16, and they open as one iris: by hand, redstone or a computer.");

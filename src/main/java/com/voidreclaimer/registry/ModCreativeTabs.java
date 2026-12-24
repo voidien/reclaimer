@@ -224,6 +224,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.JUMP_DRIVE.get());
                 output.accept(ModItems.MATTER_EXTRACTOR.get());
                 output.accept(ModItems.LIGHT_STRIP.get());
+                output.accept(ModItems.NAV_LIGHT.get());
                 output.accept(ModItems.HULL_CAMERA.get());
                 output.accept(ModItems.VIDEO_SCREEN.get());
                 output.accept(ModItems.FEED_CARD.get());

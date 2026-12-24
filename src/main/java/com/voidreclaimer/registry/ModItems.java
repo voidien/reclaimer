@@ -384,6 +384,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> JUMP_DRIVE = ITEMS.registerSimpleBlockItem(ModBlocks.JUMP_DRIVE);
     public static final DeferredItem<BlockItem> MATTER_EXTRACTOR = ITEMS.registerSimpleBlockItem(ModBlocks.MATTER_EXTRACTOR);
     public static final DeferredItem<BlockItem> LIGHT_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.LIGHT_STRIP);
+    public static final DeferredItem<BlockItem> NAV_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.NAV_LIGHT);
     public static final DeferredItem<BlockItem> HULL_CAMERA = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_CAMERA);
     public static final DeferredItem<BlockItem> REGISTRY_PLATE = ITEMS.registerSimpleBlockItem(ModBlocks.REGISTRY_PLATE);
     public static final DeferredItem<BlockItem> VIDEO_SCREEN = ITEMS.registerSimpleBlockItem(ModBlocks.VIDEO_SCREEN);

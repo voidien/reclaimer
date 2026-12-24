@@ -11,6 +11,9 @@ public final class LightTint {
     /** How much of a lit light's tint is white, 0 to 1. */
     static final double LIT_WHITE = 0.4;
 
+    /** How much of a lit lens's tint is white. */
+    static final double LENS_WHITE = 0.1;
+
     private LightTint() {}
 
     /** The 0xRRGGBB a ship light's face is tinted with: {@code dye} is a dye's texture colour (any alpha is ignored), {@code lit} whether the light shines. */
@@ -24,6 +27,20 @@ public final class LightTint {
     /** The tint for {@code dye}: white is the plain light, so it tints with pure white and not white dye's own 0xF9FFFE, which would dim every light a little. */
     public static int of(DyeColor dye, boolean lit) {
         return of(dye == DyeColor.WHITE ? 0xFFFFFF : dye.getTextureDiffuseColor(), lit);
+    }
+
+    /** The tint of a Nav Light's lens: lit, the dye as bright as it goes with only {@link #LENS_WHITE} of white, so red and green tell apart from afar. */
+    public static int lens(DyeColor dye, boolean lit) {
+        int colour = of(dye, false);
+        if (!lit) {
+            return colour;
+        }
+        int top = Math.max(1, Math.max(colour >> 16 & 255, Math.max(colour >> 8 & 255, colour & 255)));
+        int out = 0;
+        for (int shift : new int[] {16, 8, 0}) {
+            out |= (int) Math.round((colour >> shift & 255) * 255.0 / top * (1 - LENS_WHITE) + 255 * LENS_WHITE) << shift;
+        }
+        return out;
     }
 
     private static int channel(int packed, boolean lit) {
