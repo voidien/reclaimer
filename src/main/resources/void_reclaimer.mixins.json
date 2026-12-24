@@ -61,6 +61,7 @@
     "BlockEntityKeptKeysMixin",
     "GameTestBatchCheckMixin",
     "GameTestStepThrowsMixin",
+    "GameTestRunningMixin",
     "GameTestFilterCheckMixin",
     "GameTestHoldersMixin",
     "GameTestBatchChunkMixin",
