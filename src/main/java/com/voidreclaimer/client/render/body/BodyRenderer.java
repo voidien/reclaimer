@@ -8,6 +8,7 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.BodyView;
 import com.voidreclaimer.body.Cosmetics;
+import com.voidreclaimer.client.render.holo.HoloRenderTypes;
 import com.voidreclaimer.client.render.holo.HoloStyle;
 import com.voidreclaimer.debug.FrameCost;
 import java.util.HashMap;
@@ -244,7 +245,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
     }
 
     private static RenderType hologramType(ResourceLocation texture) {
-        return RenderType.entityTranslucentEmissive(hologramWash ? HoloStyle.PANEL : texture, false);
+        return hologramWash ? HoloRenderTypes.WASH : RenderType.entityTranslucentEmissive(texture, false);
     }
 
     /** Spreads the body's sections apart for the draws until this is set back to 0. */

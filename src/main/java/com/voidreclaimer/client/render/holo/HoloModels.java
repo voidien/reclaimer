@@ -52,7 +52,7 @@ final class HoloModels {
         RENDERER.color = HoloStyle.argb(HoloStyle.MODEL_TINT, alpha);
         RENDERER.render(pose, SUBJECT, buffers, null, null, LightTexture.FULL_BRIGHT, partialTick);
         RENDERER.color = HoloStyle.argb(HoloStyle.CYAN, HoloStyle.WASH_ALPHA * alpha);
-        RENDERER.render(pose, SUBJECT, buffers, RenderType.entityTranslucentEmissive(HoloStyle.PANEL, false), null, LightTexture.FULL_BRIGHT, partialTick);
+        RENDERER.render(pose, SUBJECT, buffers, HoloRenderTypes.WASH, null, LightTexture.FULL_BRIGHT, partialTick);
         pose.popPose();
     }
 
