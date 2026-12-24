@@ -40,6 +40,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -71,6 +72,14 @@ public final class ShipPortalTravel {
     static final double MIN_SPEED = 0.05;
     /** After crossing or bumping, a ship is left alone for this long (ticks). */
     static final int COOLDOWN_TICKS = 100;
+    /**
+     * What keeps a portal's far side loaded once a vessel put away there turned a ship back: for half a minute, well past
+     * {@link #COOLDOWN_TICKS}, so the ship can come round and try again while the other's blocks can be asked. Each such try renews it.
+     */
+    public static final net.minecraft.server.level.TicketType<ChunkPos> FAR_SIDE = net.minecraft.server.level.TicketType.create("void_reclaimer_portal_far_side",
+            java.util.Comparator.comparingLong(ChunkPos::toLong), 600);
+    /** The most chunks each way {@link #FAR_SIDE} holds. */
+    public static final int MOST_FAR_CHUNKS = 12;
     /** Blocks of clear space between the gate and the arriving ship's nearest face. */
     static final int CLEARANCE = 2;
     static final String COOLDOWN_TAG = "void_reclaimer_portal_cooldown";
@@ -393,6 +402,25 @@ public final class ShipPortalTravel {
             }
             landing.add(where);
         }
+        ServerSubLevel lies = shipInTheWay(to, landing);
+        if (lies != null) {
+            if (lies.getName() == null || lies.getName().isBlank()) {
+                bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
+            } else {
+                bump(ship, crew, now, "message.void_reclaimer.ship_portal.ship_there", lies.getName());
+            }
+            return;
+        }
+        // One put away with its chunks, nobody being near, is on no list of ships and would come back inside this one. Only its box is known, so
+        // the far side is loaded for the next tries, which ask its blocks.
+        net.minecraft.world.phys.AABB hull = new net.minecraft.world.phys.AABB(origin.getX() + minX, origin.getY() + minY, origin.getZ() + minZ,
+                origin.getX() + maxX + 1, origin.getY() + maxY + 1, origin.getZ() + maxZ + 1);
+        net.minecraft.world.phys.AABB putAway = com.voidreclaimer.ship.StoredShips.touching(to, hull);
+        if (putAway != null) {
+            holdFarSide(to, putAway.minmax(hull));
+            bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
+            return;
+        }
         if (way != null) {
             to.setData(ModAttachments.PORTAL_LINKS, to.getData(ModAttachments.PORTAL_LINKS).withExit(way));
         }
@@ -460,6 +488,8 @@ public final class ShipPortalTravel {
             CompoundTag data = userData == null ? new CompoundTag() : userData;
             data.putLong(COOLDOWN_TAG, to.getGameTime() + COOLDOWN_TICKS);
             arrived.setUserDataTag(data);
+            // Its box is empty until its first tick: worked out now, so another ship crossing in this same look sees it lie here.
+            arrived.updateBoundingBox();
         }
         // Where the old centre block lies now: Sable puts the first block it is given at the new plot's centre. Loose, they stand in the world.
         Relaid world = new Relaid(centreBlock, origin, turns);
@@ -920,12 +950,66 @@ public final class ShipPortalTravel {
         return dev.ryanhcode.sable.api.SubLevelHelper.getConnectedChain(ship).stream().anyMatch(other -> other != ship);
     }
 
-    private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message) {
+    /**
+     * The loaded ship in {@code to} with a block in one of {@code cells}, or null: a ship is no block of the world, so one still lying where it came
+     * out was not seen, and the next was put together inside it (portal-ship-in-the-way). Its blocks are asked, not its box, which is loose
+     * round a turned ship.
+     */
+    @Nullable
+    private static ServerSubLevel shipInTheWay(ServerLevel to, List<BlockPos> cells) {
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(to);
+        if (container == null || cells.isEmpty()) {
+            return null;
+        }
+        for (ServerSubLevel other : container.getAllSubLevels()) {
+            var box = other.isRemoved() ? null : other.boundingBox();
+            if (box == null) {
+                continue;
+            }
+            for (BlockPos cell : cells) {
+                if (cell.getX() + 1 > box.minX() && cell.getX() < box.maxX() && cell.getY() + 1 > box.minY() && cell.getY() < box.maxY()
+                        && cell.getZ() + 1 > box.minZ() && cell.getZ() < box.maxZ() && hasBlockIn(to, other, cell)) {
+                    return other;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Whether a block of {@code ship} is at the middle of the world's {@code cell}, or near one of its corners, as the ship may be turned. */
+    private static boolean hasBlockIn(ServerLevel level, ServerSubLevel ship, BlockPos cell) {
+        Vec3 middle = Vec3.atCenterOf(cell);
+        for (int i = -1; i < 8; i++) {
+            Vec3 point = i < 0 ? middle : middle.add((i & 1) == 0 ? -0.4 : 0.4, (i & 2) == 0 ? -0.4 : 0.4, (i & 4) == 0 ? -0.4 : 0.4);
+            if (!level.getBlockState(BlockPos.containing(ship.logicalPose().transformPositionInverse(point))).isAir()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Keeps the far side loaded round {@code box} for {@link #FAR_SIDE}'s ticks: every chunk under it ticks, or Sable leaves the vessel there
+     * put away. A box wider than {@link #MOST_FAR_CHUNKS} each way is held to that.
+     */
+    private static void holdFarSide(ServerLevel to, net.minecraft.world.phys.AABB box) {
+        ChunkPos middle = new ChunkPos(BlockPos.containing(box.getCenter()));
+        int reach = 0;
+        for (double x : new double[] {box.minX, box.maxX}) {
+            for (double z : new double[] {box.minZ, box.maxZ}) {
+                reach = Math.max(reach, middle.getChessboardDistance(new ChunkPos(BlockPos.containing(x, 0.0, z))));
+            }
+        }
+        // A region ticket's outermost ring is loaded and does not tick, and the one inside it ticks no entities.
+        to.getChunkSource().addRegionTicket(FAR_SIDE, middle, Math.min(reach + 2, MOST_FAR_CHUNKS), middle);
+    }
+
+    private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message, Object... with) {
         CompoundTag data = ship.getUserDataTag() == null ? new CompoundTag() : ship.getUserDataTag();
         data.putLong(COOLDOWN_TAG, now + COOLDOWN_TICKS);
         ship.setUserDataTag(data);
         for (ServerPlayer player : crew) {
-            player.displayClientMessage(Component.translatable(message).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.translatable(message, with).withStyle(ChatFormatting.RED), true);
         }
     }
 
