@@ -136,6 +136,13 @@ public class ChemicalThrusterBlockEntity extends KineticBlockEntity implements B
         return ThrusterMath.chemicalForce(fullForce(), fuel.thrust(), 1.0, spin);
     }
 
+    /** With its shaft at full speed, whatever it turns at now: that is the pilot's to raise, and air weakens no Chemical Thruster. */
+    @Override
+    public double maxForceAt(net.minecraft.server.level.ServerLevel there, org.joml.Vector3dc at) {
+        ThrusterFuel fuel = fuelOf(tank.getFluid());
+        return fuel == null || tank.isEmpty() || level == null || !works() ? 0.0 : ThrusterMath.chemicalForce(fullForce(), fuel.thrust(), 1.0, 1.0);
+    }
+
     /** The way the ship is pushed: away from the nozzle. */
     @Override
     public Direction pushDirection() {

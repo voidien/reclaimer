@@ -10,6 +10,7 @@ import com.voidreclaimer.ship.ThrusterLike;
 import com.voidreclaimer.ship.balance.ShipBalance;
 import dev.eriksonn.aeronautics.content.blocks.hot_air.BlockEntityLiftingGasProvider;
 import dev.ryanhcode.sable.api.block.propeller.BlockEntitySubLevelPropellerActor;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import dev.ryanhcode.sable.physics.config.dimension_physics.DimensionPhysicsData;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -40,10 +41,12 @@ import org.joml.Vector3d;
 public final class EarthWeight {
     private EarthWeight() {}
 
-    /** Ticks between looks; the words over the hotbar last 60, so they stay up while the vessel is near. */
+    /** Ticks between looks; the words over the hotbar last 60, so they stay up while the vessel nears. */
     static final int EVERY = 40;
     /** How near a lit portal the vessel's box is when its pilot is told, in blocks. */
     public static final double NEAR = 32.0;
+    /** How fast the vessel moves when its pilot is told, in blocks a second: one parked by a portal would hide every other line there. */
+    static final double MOVING = 0.2;
     public static final String TOO_HEAVY = "message.void_reclaimer.ship_portal.too_heavy";
 
     @SubscribeEvent
@@ -61,10 +64,15 @@ public final class EarthWeight {
         }
         for (ServerPlayer player : space.players()) {
             if (player.getVehicle() instanceof HelmSeat seat && Ships.shipAt(space, seat.helmPos()) instanceof ServerSubLevel ship
-                    && !ShipPortalTravel.coolingDown(ship, space.getGameTime()) && nearPortal(space, ship) && tooHeavy(space, ship, earth)) {
+                    && !ShipPortalTravel.coolingDown(ship, space.getGameTime()) && moving(ship) && nearPortal(space, ship) && tooHeavy(space, ship, earth)) {
                 player.displayClientMessage(Component.translatable(TOO_HEAVY).withStyle(ChatFormatting.YELLOW), true);
             }
         }
+    }
+
+    private static boolean moving(ServerSubLevel ship) {
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        return body != null && body.isValid() && body.getLinearVelocity(new Vector3d()).length() >= MOVING;
     }
 
     /** Whether a lit portal's pane is within {@link #NEAR} of {@code ship}'s box on every axis. */

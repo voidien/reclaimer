@@ -7,6 +7,7 @@ import com.voidreclaimer.earth.RuinedEarth;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.ship.PilotInput;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Vector3d;
 
 /** The words that a vessel nearing a portal is too heavy to fly on Earth ({@link EarthWeight}; Aeronautics suite). */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
@@ -39,7 +41,8 @@ public final class EarthWeightGameTests {
 
     /**
      * A small vessel with one Ion Thruster, its pilot at the Helm beside a lit portal: strong enough in space and too weak in Earth's air, the
-     * pilot is told over the hotbar. Not one that lifts in the air too, not one with a propeller, and not one with no portal near.
+     * pilot is told over the hotbar while it moves. Not one that lifts in the air too, not one with a propeller, not one with no portal near,
+     * and not one lying still there, where the words would hide every other line.
      */
     @GameTest(template = "empty", timeoutTicks = 600, batch = BATCH)
     public static void aPilotNearAPortalIsToldTheVesselCantLiftOnEarth(GameTestHelper helper) {
@@ -78,20 +81,23 @@ public final class EarthWeightGameTests {
             sums[0] = "too heavy in thick air at full thrust " + strongInAir + ", weakened by it " + weakInAir + ", with a propeller " + withPropeller + ", weight " + weight;
             pilot[0] = AeronauticsGameTests.pilot(helper, space, at, PilotInput.NONE);
             told.add(TestPlayers.recordPackets(pilot[0], ClientboundSystemChatPacket.class));
-        }).thenIdle(90).thenExecute(() -> {
+        }).thenExecuteFor(90, () -> sway(space, name)).thenExecute(() -> {
             told.set(0, List.copyOf(told.get(0)));
             ShipPortalGameTests.buildFrame(space, origin, net.minecraft.core.Direction.EAST);
             helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
             told.add(TestPlayers.recordPackets(pilot[0], ClientboundSystemChatPacket.class));
-        }).thenIdle(90).thenExecute(() -> {
-            int away = said(told.get(0)), near = said(told.get(1));
+        }).thenExecuteFor(90, () -> push(space, name, 0.0)).thenExecute(() -> {
+            told.set(1, List.copyOf(told.get(1)));
+            told.add(TestPlayers.recordPackets(pilot[0], ClientboundSystemChatPacket.class));
+        }).thenExecuteFor(90, () -> sway(space, name)).thenExecute(() -> {
+            int away = said(told.get(0)), still = said(told.get(1)), near = said(told.get(2));
             TestPlayers.stopRecording(pilot[0]);
             TestPlayers.remove(pilot[0]);
             run(server, space, at, "sable remove @e[name=" + name + ",limit=1]");
             ShipPortalGameTests.takeDownFrame(server, space, origin, net.minecraft.core.Direction.EAST);
-            String facts = sums[0] + ", told " + away + " times with no portal, " + near + " times beside one";
+            String facts = sums[0] + ", told " + away + " times with no portal, " + still + " times lying still beside one, " + near + " times moving there";
             helper.assertTrue(sums[0].startsWith("too heavy in thick air at full thrust false, weakened by it true, with a propeller false"), facts);
-            helper.assertTrue(away == 0 && near >= 2, "the pilot should be told beside a portal, again and again, and nowhere else: " + facts);
+            helper.assertTrue(away == 0 && still == 0 && near >= 2, "the pilot should be told moving beside a portal, again and again, and at no other time: " + facts);
         }).thenSucceed();
     }
 
@@ -102,6 +108,16 @@ public final class EarthWeightGameTests {
             ServerLevel earth = space.getServer().getLevel(RuinedEarth.DIMENSION);
             helper.assertTrue(EarthWeight.tooHeavy(space, ship, earth), "the First Ship should be too heavy for Earth, mass " + ship.getMassTracker().getMass());
         });
+    }
+
+    /** Moves the vessel to and fro at half a block a second, so it ends about where it was. */
+    private static void sway(ServerLevel space, String name) {
+        push(space, name, space.getGameTime() / 20 % 2 == 0 ? 0.5 : -0.5);
+    }
+
+    private static void push(ServerLevel space, String name, double speed) {
+        RigidBodyHandle body = RigidBodyHandle.of(StationGameTests.shipNamed(space, name));
+        body.addLinearAndAngularVelocity(new Vector3d(speed, 0.0, 0.0).sub(body.getLinearVelocity(new Vector3d())), new Vector3d());
     }
 
     /** How many times these packets say the words over the hotbar. */
