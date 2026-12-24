@@ -740,6 +740,79 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * A ship the portal turns back drifts on through the pane, and the pane sent whoever was aboard to the far side alone. A ship too wide for the
+     * gate is turned back; a body held aboard it, standing in the pane, is left alone while the ship cools down, and one aboard nothing is sent as
+     * ever. Once the ship has cooled down, at rest, the pane sends the body aboard too: a ship parked in a portal keeps nobody from using it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "ship_portal_turned_back_crew")
+    public static void theCrewOfAShipTurnedBackIsNotSentOnAlone(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_824_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        force(space, origin);
+        BlockPos at = origin.east(WIDTH / 2).above(1).north(5);
+        BlockPos pane = origin.east(WIDTH / 2).above(1);
+        String name = "vr_test_" + at.getX();
+        ServerPlayer[] bodies = new ServerPlayer[2];
+        java.util.function.IntFunction<Boolean> sent = i -> {
+            bodies[i].portalProcess = null;
+            space.getBlockState(pane).entityInside(space, pane, bodies[i]);
+            boolean on = bodies[i].portalProcess != null;
+            bodies[i].portalProcess = null;
+            return on;
+        };
+        java.util.function.LongSupplier cooldown = () -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            return ship == null || ship.getUserDataTag() == null ? 0 : ship.getUserDataTag().getLong(COOLDOWN_TAG) - space.getGameTime();
+        };
+        List<String> facts = new java.util.ArrayList<>();
+        boolean[] ok = new boolean[2];
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            int x = at.getX(), y = at.getY(), z = at.getZ();
+            command(server, space, at, "fill " + (x - WIDTH / 2 - 2) + " " + y + " " + z + " " + (x + WIDTH / 2 + 1) + " " + y + " " + z + " minecraft:stone");
+            command(server, space, at, "sable assemble connected " + x + " " + y + " " + z);
+        }).thenIdle(2).thenExecute(() -> {
+            AeronauticsGameTests.nameShip(server, space, at);
+            RigidBodyHandle.of(StationGameTests.shipNamed(space, name)).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
+        }).thenWaitUntil(() -> helper.assertTrue(cooldown.getAsLong() > 0, "the ship has not been turned back")).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            RigidBodyHandle handle = RigidBodyHandle.of(ship);
+            handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new Vector3d()).negate(), handle.getAngularVelocity(new Vector3d()).negate());
+            var middle = ship.logicalPose().position();
+            handle.teleport(new Vector3d(middle.x(), middle.y(), origin.getZ() - 1.5), new org.joml.Quaterniond(ship.logicalPose().orientation()));
+        }).thenIdle(3).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            for (int i = 0; i < 2; i++) {
+                bodies[i] = TestPlayers.survivalInDeepSpace(helper, pane.getX() + 0.5, pane.getY(), origin.getZ() - 0.3);
+            }
+            com.voidreclaimer.space.hold.Holds.hold(bodies[0], ship, net.minecraft.core.Direction.UP, HeldDecks.PULL);
+            boolean crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, ship).contains(bodies[0]);
+            boolean aboardSent = sent.apply(0);
+            boolean freeSent = sent.apply(1);
+            List<String> why = com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, bodies[0]);
+            facts.add("turned back, " + cooldown.getAsLong() + " ticks to go: crew " + crew + ", aboard sent " + aboardSent + ", free sent " + freeSent + ", why " + why);
+            ok[0] = cooldown.getAsLong() > 0 && crew && !aboardSent && freeSent && why.stream().anyMatch(line -> line.contains("yes, just turned back"));
+        }).thenWaitUntil(() -> helper.assertTrue(cooldown.getAsLong() < 0, "the ship is still cooling down")).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            boolean crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, ship).contains(bodies[0]);
+            boolean aboardSent = sent.apply(0);
+            facts.add("cooled down, at rest: crew " + crew + ", aboard sent " + aboardSent);
+            ok[1] = crew && aboardSent;
+            com.voidreclaimer.space.hold.Holds.release(bodies[0]);
+            for (ServerPlayer body : bodies) {
+                TestPlayers.remove(body);
+            }
+            command(server, space, at, "sable remove @e[name=" + name + ",limit=1]");
+            takeDownFrame(server, space, origin);
+            helper.assertTrue(ok[0], "the pane does not leave a turned-back ship's crew to it, and nobody else: " + facts);
+            helper.assertTrue(ok[1], "a ship parked by the portal keeps its crew from using it: " + facts);
+        }).thenSucceed();
+    }
+
+    /**
      * A crew member standing out ahead of its ship's bow (on the bow's face in Mag Boots, or a big body at the edge) reaches the pane while
      * the hull is still two blocks off the plane, out of a crossing's own reach: the pane still leaves it to the ship moving in (the review
      * of 2026-11-29, the pane's window {@code HELD_NEAR} wider than the crossing's).

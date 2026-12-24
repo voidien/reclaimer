@@ -74,6 +74,8 @@ public final class ShipPortalTravel {
     /** Blocks of clear space between the gate and the arriving ship's nearest face. */
     static final int CLEARANCE = 2;
     static final String COOLDOWN_TAG = "void_reclaimer_portal_cooldown";
+    /** Where a ship a portal turned back keeps until when its crew is left to it ({@link #leftToItsShip}); one that came out cools down without it. */
+    static final String TURNED_BACK_TAG = "void_reclaimer_portal_turned_back";
     /**
      * Names of ships whose far-side assembly fails on purpose. For GameTests and the debug scene {@code portal_loose}
      * ({@code debug/PortalScene}) only: nothing else adds to it, and there is no other way to make the assembler refuse a ship that fits.
@@ -741,9 +743,11 @@ public final class ShipPortalTravel {
      * (moving through the plane, its middle not past it, no cooldown; at the plane from {@link #HELD_NEAR} further off than a crossing counts
      * it, as a body can stand out ahead of the hull). One standing ahead of its ship's middle reaches the pane before the ship crosses, and
      * was sent alone to the far side of Earth, 500 blocks from where its ship came out (known issue crew-ahead-crosses-alone). Anyone else
-     * goes through by itself as before: a body on a ship parked in the pane, a bumped ship's crew, one held to the world's blocks or floating
-     * free, an animal or an item aboard no ship. A Helper Drone, or a loose thing, that goes with its ship ({@link PortalRiders}) is left to it
-     * the same way.
+     * goes through by itself as before: a body on a ship parked in the pane, one held to the world's blocks or floating free, an animal or an
+     * item aboard no ship. A Helper Drone, or a loose thing, that goes with its ship ({@link PortalRiders}) is left to it the same way.
+     * <p>
+     * The crew of a ship a portal turned back is left to it too, for as long as the ship cools down ({@link #turnedBack}): such a ship keeps its
+     * way and drifts on through the pane, and the pane sent whoever was aboard to the far side without it (2026-12-24, portal-crew-stays).
      */
     public static boolean leftToItsShip(ServerLevel level, BlockPos pane, net.minecraft.world.entity.Entity entity) {
         boolean loose = entity instanceof com.voidreclaimer.helper.HelperDrone || PortalRiders.isLoad(entity);
@@ -761,7 +765,7 @@ public final class ShipPortalTravel {
         }
         long now = level.getGameTime();
         for (ServerSubLevel ship : ships) {
-            if (approaching(ship, rect.get(), HELD_NEAR) != 0 && !coolingDown(ship, now)
+            if (keepsItsCrew(ship, rect.get(), now)
                     && (loose ? !PortalRiders.stays(level, entity) : crossersOf(level, ship).contains(entity))) {
                 return true;
             }
@@ -847,7 +851,7 @@ public final class ShipPortalTravel {
                                 + " the pane leaves %s to it: %s (within %.1f); cooldown %s",
                         (int) Math.floor(base.x), (int) Math.floor(base.y), (int) Math.floor(base.z), rect.width(), rect.height(), offPlane(ship, rect), through,
                         approaching(ship, rect) != 0 && cooldown == 0 ? "yes" : "no", REACH, who,
-                        crew && approaching(ship, rect, HELD_NEAR) != 0 && cooldown == 0 ? "yes" : "no", REACH + HELD_NEAR,
+                        crew && keepsItsCrew(ship, rect, now) ? turnedBack(ship, now) ? "yes, just turned back" : "yes" : "no", REACH + HELD_NEAR,
                         cooldown == 0 ? "none" : String.format(java.util.Locale.ROOT, "%.1f s", cooldown / 20.0)));
             }
         }
@@ -930,6 +934,17 @@ public final class ShipPortalTravel {
         });
     }
 
+    /** Whether the pane of {@code rect} leaves who is aboard {@code ship} to it now: it is passing through, or a portal has just turned it back. */
+    private static boolean keepsItsCrew(ServerSubLevel ship, PortalShape.Rect rect, long now) {
+        return turnedBack(ship, now) || approaching(ship, rect, HELD_NEAR) != 0 && !coolingDown(ship, now);
+    }
+
+    /** Whether a portal turned {@code ship} back within the last {@link #COOLDOWN_TICKS}. */
+    private static boolean turnedBack(ServerSubLevel ship, long now) {
+        CompoundTag data = ship.getUserDataTag();
+        return data != null && data.getLong(TURNED_BACK_TAG) > now;
+    }
+
     private static boolean coolingDown(ServerSubLevel ship, long now) {
         CompoundTag data = ship.getUserDataTag();
         return data != null && data.contains(COOLDOWN_TAG) && data.getLong(COOLDOWN_TAG) > now;
@@ -981,6 +996,7 @@ public final class ShipPortalTravel {
     private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message, Object... with) {
         CompoundTag data = ship.getUserDataTag() == null ? new CompoundTag() : ship.getUserDataTag();
         data.putLong(COOLDOWN_TAG, now + COOLDOWN_TICKS);
+        data.putLong(TURNED_BACK_TAG, now + COOLDOWN_TICKS);
         ship.setUserDataTag(data);
         for (ServerPlayer player : crew) {
             player.displayClientMessage(Component.translatable(message, with).withStyle(ChatFormatting.RED), true);
