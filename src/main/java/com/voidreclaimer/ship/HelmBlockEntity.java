@@ -82,6 +82,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     private static final FlightSettings PARKED = new FlightSettings(true, false, true, false);
     private static final String PARKED_TAG = "parked";
     private static final String ENERGY_TAG = "energy";
+    /** Its vessel's number in the register ({@code ship/identity}). */
+    private static final String VESSEL_NUMBER_TAG = "vessel_number";
     /** Saved: the pilot the Helm last told of ({@link com.voidreclaimer.api.event.HelmPilotEvent}), by id and name; absent with none. */
     private static final String TOLD_PILOT_TAG = "told_pilot";
     private static final String TOLD_PILOT_NAME_TAG = "told_pilot_name";
@@ -191,6 +193,8 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     private HelmSeat seat;
     /** The vessel's name, whether a clamp holds it and the station's name (a name "" when none); looked up every {@link #NAME_TICKS}. */
     private String vessel = "";
+    /** Its vessel's number in the register, 0 before it has one: the vessel keeps its name and log by it through a dock, a portal or a set-down. */
+    private int vesselNumber;
     private boolean docked;
     private String dockedTo = "";
     private boolean named;
@@ -1427,9 +1431,47 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             dockedTo = limited(own);
             return;
         }
+        var entry = com.voidreclaimer.ship.identity.ShipRegistry.claim(server, ship, vesselNumber);
+        if (entry != null) {
+            own = entry.name();
+            carry(entry);
+        }
         vessel = limited(own);
         docked = false;
         dockedTo = "";
+    }
+
+    /**
+     * Writes down the number of the vessel it stands on. A Helm whose own number is another vessel's that is still about has changed ships
+     * (a piece broken off), and one with none is new. A Helm of a vessel docked to this one is not asked ({@link #names}).
+     */
+    private void carry(com.voidreclaimer.ship.identity.VesselRegister.Entry entry) {
+        if (vesselNumber != entry.number()) {
+            vesselNumber = entry.number();
+            setChanged();
+        }
+    }
+
+    /** Its vessel's entry in the register, docked or not, or null before it has one and on a station. */
+    @Nullable
+    public com.voidreclaimer.ship.identity.VesselRegister.Entry vesselEntry() {
+        return vesselNumber > 0 && level instanceof ServerLevel server
+                ? com.voidreclaimer.ship.identity.ShipRegistry.of(server.getServer()).of(vesselNumber) : null;
+    }
+
+    /** Names its vessel, docked or not; "" takes the name away. False when it is on no vessel in the register. */
+    public boolean renameVessel(String name) {
+        var entry = vesselEntry();
+        if (entry == null || !(level instanceof ServerLevel server)) {
+            return false;
+        }
+        com.voidreclaimer.ship.identity.ShipRegistry.rename(server.getServer(), entry, name);
+        DockingClampBlockEntity clamp = holdingClamp();
+        if (clamp != null) {
+            clamp.renameDocked(entry.name());
+        }
+        named = false;
+        return true;
     }
 
     /**
@@ -1768,6 +1810,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         super.saveAdditional(tag, registries);
         tag.putBoolean(PARKED_TAG, parked);
         tag.putInt(ENERGY_TAG, power.getEnergyStored());
+        if (vesselNumber > 0) {
+            tag.putInt(VESSEL_NUMBER_TAG, vesselNumber);
+        }
         if (state.coastsOnLoss()) {
             tag.putBoolean(SCRIPT_COAST_TAG, true);
         }
@@ -1796,6 +1841,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         parked = tag.getBoolean(PARKED_TAG);
         // None in a save from before Helms took power: it loads empty.
         power.load(tag.getInt(ENERGY_TAG));
+        vesselNumber = Math.max(0, tag.getInt(VESSEL_NUMBER_TAG));
         // Only the server saves these two; a client's update tag has neither, and a client steers nothing.
         state.loadSaved(tag.getBoolean(SCRIPT_COAST_TAG), tag.getBoolean(LOSS_HOLD_TAG));
         toldPilot = tag.hasUUID(TOLD_PILOT_TAG) ? tag.getUUID(TOLD_PILOT_TAG) : null;
