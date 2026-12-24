@@ -91,6 +91,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // Nine Hangar Cradles, a pad three by three, at the Docking Clamp's price with more plate (a draft for the owner, 2026-12-24).
+        replicator(output, "hangar_cradle", ModItems.HANGAR_CRADLE.get(), 9, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(4), 60,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         // The Repair Bay and its frame, with the Docking Clamp (the owner's answers of 2026-12-18; the times and the frame's dust are
         // placeholders, the crash plan's bay-blocks note).
         replicator(output, "repair_bay", ModItems.REPAIR_BAY.get(), 1, DustCost.of(112, 112, 40, 240), Take.none().motors(4).plates(8).circuits(2), 180,

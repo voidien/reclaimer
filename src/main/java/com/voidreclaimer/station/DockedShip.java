@@ -166,8 +166,8 @@ public final class DockedShip {
     }
 
     /**
-     * The blocks that Docking Clamps and Hangar Cradles among {@code blocks} hold, and the clamps among those in turn: the ships docked to a ship that is itself
-     * docked or let go, which go where it goes. Each of those clamps first forgets the cells that are none of {@code ship}'s, the one they are all
+     * The blocks that Docking Clamps and Hangar Cradles among {@code blocks} hold, and those among them in turn: the ships docked to a ship
+     * that is itself docked or let go, which go where it goes. Each of those clamps first forgets the cells that are none of {@code ship}'s, the one they are all
      * part of now ({@link #forgetOthersCells}): once the ship has moved, the place it leaves can be given to any other.
      */
     private static Set<BlockPos> heldByClampsAmong(ServerLevel server, @Nullable ServerSubLevel ship, java.util.Collection<BlockPos> blocks) {
@@ -275,6 +275,11 @@ public final class DockedShip {
      * is breaking the block.
      */
     void releaseAsItGoes(ServerLevel server) {
+        releaseAsItGoes(server, ship -> {});
+    }
+
+    /** The same, telling {@code free} of the ship once it is one. */
+    void releaseAsItGoes(ServerLevel server, java.util.function.Consumer<ServerSubLevel> free) {
         if (!isDocked()) {
             return;
         }
@@ -284,7 +289,12 @@ public final class DockedShip {
         BlockPos at = owner.getBlockPos();
         docked.clear();
         var game = server.getServer();
-        game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> release(server, at, held, named, its)));
+        game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> {
+            Released released = release(server, at, held, named, its);
+            if (released.ship() != null) {
+                free.accept(released.ship());
+            }
+        }));
     }
 
     /** Assembles the blocks of a ship a holder at {@code clamp} docked, those of {@code named} still part of the station, back into their own ship. */

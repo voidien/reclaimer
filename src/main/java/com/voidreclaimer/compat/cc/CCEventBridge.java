@@ -545,7 +545,7 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onShipDocked(ShipDockedEvent event) {
         ServerLevel level = event.getLevel();
-        ListeningComputers.queue(level, event.getClamp(), DOCKED, event.getName());
+        com.voidreclaimer.station.DockHolder.cells(level, event.getClamp()).forEach(at -> ListeningComputers.queue(level, at, DOCKED, event.getName()));
         holdAtHelms(level, event.getBlocks(), DOCKED, stationName(level, event.getClamp()));
     }
 
@@ -564,7 +564,7 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onShipUndocked(ShipUndockedEvent event) {
         ServerLevel level = event.getLevel();
-        ListeningComputers.queue(level, event.getClamp(), UNDOCKED, event.getName());
+        com.voidreclaimer.station.DockHolder.cells(level, event.getClamp()).forEach(at -> ListeningComputers.queue(level, at, UNDOCKED, event.getName()));
         SubLevelContainer ships = SubLevelContainer.getContainer(level);
         if (ships != null && ships.getSubLevel(event.getVessel()) instanceof ServerSubLevel vessel) {
             List<BlockPos> blocks = new ArrayList<>();

@@ -10,7 +10,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.Event;
 
 /**
- * A Docking Clamp has just docked a ship, on the game bus and the server side: the ship's blocks have moved into the station's plot, the
+ * A Docking Clamp or a Hangar Cradle ("the clamp" here, either) has just docked a ship, on the game bus and the server side: the ship's blocks have moved into the station's plot, the
  * two are one body, and the ship it was is gone until the clamp lets it go ({@link ShipUndockedEvent}). The clamp already reads as docked.
  *
  * <p>Once for each docking, by redstone, a hand or a computer alike. Told only, nothing to change: a clamp that turned a ship away (not

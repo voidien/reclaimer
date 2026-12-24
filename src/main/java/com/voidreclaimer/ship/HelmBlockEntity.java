@@ -196,6 +196,8 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
     /** Its vessel's number in the register, 0 before it has one: the vessel keeps its name and log by it through a dock, a portal or a set-down. */
     private int vesselNumber;
     private boolean docked;
+    /** Parked in a hangar: the vessel is cargo there, so its Helms leave the carrier's thrusters alone ({@code station/DockHolder#idlesHelms}). */
+    private boolean parkedInHangar;
     private String dockedTo = "";
     private boolean named;
     /** The thrusters aboard (the station's too while docked), counted with the names, for the goggles. */
@@ -833,6 +835,13 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
         return nearest;
     }
 
+    /** Matches speed with {@code vessel} unless it matches one already: what a ship let go by a carrier under way does, to go on with it. */
+    public void matchWith(java.util.UUID vessel) {
+        if (!state.matching()) {
+            state.match(vessel);
+        }
+    }
+
     /** The nearest other vessel within the range a match is made in, or null; nothing is changed. */
     @Nullable
     private static ServerSubLevel nearestVessel(ServerLevel server, ServerSubLevel ship) {
@@ -1121,7 +1130,9 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
         if (pilot == null) {
             helm.outOfPower = OutOfPower.IDLE;
         }
-        if ((pilot == null && !parking && script == null) || ship == null) {
+        // Nor does one whose vessel a hangar pad draws in, or holds parked: it is the pad's to move then, and a key held asks it to let go.
+        boolean cargo = ship != null && (helm.parkedInHangar || com.voidreclaimer.station.HangarDraws.isDrawn(level, ship.getUniqueId()));
+        if ((pilot == null && !parking && script == null) || cargo || ship == null) {
             helm.givePropulsionBack(server);
             if (pilot != null) {
                 pilot.setData(ModAttachments.PILOT_MOUSE, PilotMouse.NONE);
@@ -1428,6 +1439,7 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
         if (holder != null) {
             vessel = limited(holder.dockedShip().name());
             docked = true;
+            parkedInHangar = holder.idlesHelms();
             dockedTo = limited(own);
             return;
         }
@@ -1438,6 +1450,7 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
         }
         vessel = limited(own);
         docked = false;
+        parkedInHangar = false;
         dockedTo = "";
     }
 

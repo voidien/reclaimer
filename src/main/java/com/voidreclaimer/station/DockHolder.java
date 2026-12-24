@@ -20,6 +20,21 @@ public interface DockHolder {
     /** The vessel it holds came ({@code holds}), or is gone with nothing let go: its last block was mined away. */
     void dockedChanged(boolean holds);
 
+    /** Every block that answers for this one: itself, or the whole pad it is part of. */
+    default java.util.Collection<BlockPos> cells() {
+        return List.of(dockedShip().holderPos());
+    }
+
+    /** The {@link #cells()} of the holder at {@code pos}; {@code pos} alone when it is gone, as a broken one is once its vessel is free. */
+    static java.util.Collection<BlockPos> cells(ServerLevel level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof DockHolder holder ? holder.cells() : List.of(pos);
+    }
+
+    /** Whether the Helms of the vessel it holds leave the thrusters alone: from a clamp's they fly the station with the vessel's own. */
+    default boolean idlesHelms() {
+        return false;
+    }
+
     /** The holder whose docked vessel has the block at {@code pos}, or null when none does: any aboard the ship that block is on. */
     @Nullable
     static DockHolder holding(ServerLevel level, BlockPos pos) {

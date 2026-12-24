@@ -246,6 +246,50 @@ def registry_plate():
             'registry_plate_field': [[field(x, y) + (255,) for x in range(16)] for y in range(16)]}
 
 
+def hangar_cradle():
+    """The Hangar Cradle: its andesite deck with a dark channel for the lamp down the middle, its side with a brass band, the hazard-striped curb
+    round a pad, the brass rail a ship lies on with its dark rubber top, and its lamps (four columns of four: off, ready, moving, parked)."""
+    steel, iron, brass, yellow, copper = (RAMPS[r] for r in ('andesite', 'iron', 'brass', 'yellow', 'copper'))
+    lamps = ((iron[1], iron[3]), (RAMPS['cyan'][1], RAMPS['cyan'][3]), (yellow[3], yellow[5]), ((0x3F, 0xA8, 0x4E), (0x9A, 0xEE, 0x9C)))
+
+    def deck(x, y):
+        if x in (6, 9):
+            return iron[2]
+        if x in (7, 8):
+            return iron[0]
+        if x in (0, 15) or y in (0, 15):
+            return steel[4 if x == 0 or y == 0 else 1]
+        if x in (1, 14) and y in (3, 12):
+            return copper[4]
+        if x in (2, 5, 10, 13):
+            return steel[1]
+        return steel[3 if (x * 7 + y * 5) % 9 else 2]
+
+    def side(x, y):
+        # The deck's edge is at the top; the side is twelve high, and its picture hangs from the bottom of the texture.
+        if y <= 4:
+            return steel[5]
+        if y in (7, 8, 9):
+            return brass[(5 if x % 8 in (3, 4) else 4, 5 if x % 8 in (3, 4) else 3, 1)[y - 7]]
+        if y == 15 or y == 10:
+            return steel[1]
+        return steel[4 if y == 11 else 3 if (x * 5 + y * 3) % 11 else 2]
+
+    def rim(x, y):
+        return yellow[4 if x + y & 1 and (x + y) % 8 < 1 else 3] if (x + y) % 8 < 4 else iron[2]
+
+    def rail(x, y):
+        # Its top is the texture's first two columns, its flanks the next four, both along the texture's height.
+        if x < 2:
+            return iron[(3, 2)[x] if y % 4 else 1]
+        return brass[(4, 3, 3, 1)[x - 2] if y % 8 != 4 else (5, 4, 2, 1)[x - 2]] if x < 6 else brass[3]
+
+    def lamp(x, y):
+        return lamps[x // 4][1 if x % 4 in (1, 2) and y % 4 in (1, 2) else 0]
+    return {'hangar_cradle_' + name: [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+            for name, one in (('deck', deck), ('side', side), ('rim', rim), ('rail', rail), ('lamp', lamp))}
+
+
 def trim_icon(ramp):
     """A trim in the hand: two strips side by side, slanting up to the right, with their rivets."""
     def one(x, y):
@@ -267,6 +311,7 @@ def drawn():
     out.update(engine_housing=housing(), engine_housing_end=housing_end())
     out.update(vent())
     out.update(registry_plate())
+    out.update(hangar_cradle())
     out.update({name: paint(True) for name, paint in looks.PAINTS.items()})
     return out
 

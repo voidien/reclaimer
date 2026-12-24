@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.Event;
 
 /**
- * A Docking Clamp has just let its ship go, on the game bus and the server side: the blocks it held are their own ship again, with the name
+ * A Docking Clamp or a Hangar Cradle ("the clamp" here, either) has just let its ship go, on the game bus and the server side: the blocks it held are their own ship again, with the name
  * and the data the ship docked with ({@link ShipDockedEvent}), moving as the station moves. The clamp, if it still stands, already holds
  * nothing.
  *
