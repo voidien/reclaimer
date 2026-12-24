@@ -1,0 +1,6 @@
+## 2026-12-24: a ship that has crossed a portal once can cross it again, whichever way round (`portal-lands-clear`)
+- **Found in the two-player survival run:** a ship backing out of deep space into the portal was turned back with "The far side of the portal is not clear for the vessel.", though nothing at all stood in front of Earth's gate. Its passenger went through the pane alone and came out 526 blocks from the gate.
+- A crossing set the plot's centre block down in the middle of the landing spot, not the hull. Sable makes the first block it is given the new plot's centre, so after one crossing the whole hull lies on one side of it. A crossing that turned the ship half round then put the hull into the gate itself, and any other set it down some blocks to the side.
+- The hull's own box is centred now: two blocks clear of the gate and in the middle of it, whichever block is the plot's centre (`ShipGate.landing`).
+- Nothing saved changes.
+- Tests: `ShipGateTest.aHullIsSetDownByItsOwnMiddleAndNotItsCentreBlock`, `ShipPortalGameTests.aShipWithItsCentreBlockAtOneEndLandsClearOfTheGate`.

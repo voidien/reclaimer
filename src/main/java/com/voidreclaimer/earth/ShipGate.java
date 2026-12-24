@@ -3,6 +3,7 @@ package com.voidreclaimer.earth;
 import com.voidreclaimer.station.StationMath;
 import dev.ryanhcode.sable.companion.math.BoundingBox3ic;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
@@ -77,6 +78,20 @@ public final class ShipGate {
             }
         }
         return new Vec3(maxX - minX, maxY - minY, maxZ - minZ);
+    }
+
+    /**
+     * Where a crossing hull's centre block is set down, pure: the middle of the hull's own box ({@code minX} to {@code maxZ}, its blocks from
+     * the centre block, already turned) goes {@code clearance} and half its depth beyond the gate along {@code arriving}, centred across it,
+     * and {@code lowest} one above the gate's floor row. Not the centre block itself there: Sable makes the first block it is given the new
+     * plot's centre, so after one crossing the whole hull lies on one side of it, and a crossing that turned it half round set it down in the
+     * gate: "The far side of the portal is not clear" (portal-lands-clear, the two-player run of 2026-12-24).
+     */
+    static BlockPos landing(Vec3 gateBase, Direction arriving, double clearance, int minX, int maxX, int minZ, int maxZ, int lowest) {
+        double depth = arriving.getAxis() == Direction.Axis.Z ? maxZ - minZ + 1 : maxX - minX + 1;
+        double along = clearance + depth / 2.0;
+        return BlockPos.containing(gateBase.x + arriving.getStepX() * along - (minX + maxX) / 2.0, gateBase.y + 1.0 - lowest,
+                gateBase.z + arriving.getStepZ() * along - (minZ + maxZ) / 2.0);
     }
 
     /** Whether a ship of world extents {@code extents} passes a gate {@code width} across along {@code across} and {@code height} tall. */
