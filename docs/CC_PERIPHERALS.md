@@ -212,6 +212,7 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `getVesselName()` | the vessel's name, or nil; while docked still the vessel's, not the station's |
 | `getRegistryNumber()` | the vessel's registry number, such as `"VR-0412"`, or nil on a station and on no vessel |
 | `setVesselName(name)` | names the vessel, docked or not; `""` takes its name away. An error on no vessel, or for a name longer than a block's may be |
+| `isTransponderOn()`, `setTransponder(on)` | whether the vessel's name shows in others' contacts (nil on no vessel), and turning that on or off (an error on no vessel) |
 | `getLogbook()` | the vessel's log, or nil: `{ distance, jumps, crashes, builtDay }`: blocks moved (jumps not counted), jumps, crashes that damaged it, and the world's day it was built on, from 1 |
 | `isDocked()` | whether a station's Docking Clamp holds the vessel |
 | `getDockedTo()` | the name of the station holding it, or nil when not docked or the station has no name |

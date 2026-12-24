@@ -117,6 +117,28 @@ class VesselRegisterTest {
     }
 
     @Test
+    void aTransponderGivesOnlyANameThatIsOn() {
+        VesselRegister register = new VesselRegister();
+        VesselRegister.Entry entry = claim(register, A, 0, "Heron");
+        assertTrue(register.takeCallsChanged());
+        assertFalse(register.takeCallsChanged(), "said once");
+        assertEquals(java.util.Map.of(A, "Heron"), register.calls());
+        register.setQuiet(entry, true);
+        assertTrue(register.takeCallsChanged());
+        assertEquals(java.util.Map.of(), register.calls());
+        register.setQuiet(entry, false);
+        register.takeCallsChanged();
+        register.rename(entry, "Wren");
+        assertTrue(register.takeCallsChanged());
+        assertEquals("Wren", register.calls().get(A));
+        register.rename(entry, "");
+        assertEquals(java.util.Map.of(), register.calls(), "one with no name gives none");
+        register.takeCallsChanged();
+        register.moved(entry, 5);
+        assertFalse(register.takeCallsChanged(), "a flight alone sends nothing");
+    }
+
+    @Test
     void aNameIsCleaned() {
         assertEquals("aHeron 2", VesselRegister.clean("  \u00a7aHeron\n 2\t "));
         assertEquals(VesselRegister.NAME_LENGTH, VesselRegister.clean("x".repeat(500)).length());

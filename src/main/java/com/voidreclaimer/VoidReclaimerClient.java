@@ -152,6 +152,12 @@ public final class VoidReclaimerClient {
                 control.answer(payload);
             }
         };
+        com.voidreclaimer.network.VesselCallsPayload.clientHandler = com.voidreclaimer.client.hud.VesselCalls::onCalls;
+        com.voidreclaimer.network.VesselLogPayload.clientHandler = payload -> {
+            if (Minecraft.getInstance().screen == null) {
+                Minecraft.getInstance().setScreen(new com.voidreclaimer.client.screen.VesselLogScreen(payload));
+            }
+        };
         // The jump list the same way: only over the game or the list itself.
         com.voidreclaimer.network.JumpListPayload.clientHandler = payload -> {
             Minecraft mc = Minecraft.getInstance();

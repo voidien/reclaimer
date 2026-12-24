@@ -47,6 +47,20 @@ class FarContactsTest {
         assertEquals(List.of(away), ContactLayer.nearest(List.of(away), Vec3.ZERO, 4), "a ship saved before sizes were kept shows nothing");
     }
 
+    @Test
+    void aVesselWithItsTransponderOnGoesByItsName() {
+        var named = new ContactLayer.Seen(new UUID(0, 5), new Vec3(400, 0, 0), 5, ContactLayer.Kind.VESSEL, Vec3.ZERO, 0, Double.POSITIVE_INFINITY);
+        var quiet = new ContactLayer.Seen(new UUID(0, 6), new Vec3(400, 0, 0), 5, ContactLayer.Kind.VESSEL, Vec3.ZERO, 0, Double.POSITIVE_INFINITY);
+        VesselCalls.onCalls(new com.voidreclaimer.network.VesselCallsPayload(java.util.Map.of(named.id(), "Slow Burn")));
+        try {
+            var words = (net.minecraft.network.chat.contents.TranslatableContents) ContactLayer.label(named, Vec3.ZERO).getContents();
+            assertEquals("Slow Burn", ((net.minecraft.network.chat.Component) words.getArgs()[0]).getString());
+            assertEquals("hud.void_reclaimer.contact.vessel", what(ContactLayer.label(quiet, Vec3.ZERO)));
+        } finally {
+            VesselCalls.onCalls(new com.voidreclaimer.network.VesselCallsPayload(java.util.Map.of()));
+        }
+    }
+
     /** The key of the words a contact's label names it by. */
     private static String what(net.minecraft.network.chat.Component label) {
         var args = ((net.minecraft.network.chat.contents.TranslatableContents) label.getContents()).getArgs();

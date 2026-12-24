@@ -100,6 +100,8 @@ public final class VesselRegister {
     private final Set<UUID> before = new HashSet<>();
     private int next = 1;
     private boolean changed;
+    /** Whether {@link #calls} may differ from what was last sent. */
+    private boolean callsChanged;
 
     /** {@code VR-0412}. */
     public static String registry(int number) {
@@ -182,6 +184,7 @@ public final class VesselRegister {
         entry.ship = ship;
         byShip.put(ship, entry.number);
         changed = true;
+        callsChanged = true;
         return entry;
     }
 
@@ -193,11 +196,13 @@ public final class VesselRegister {
     public void rename(Entry entry, String name) {
         String kept = clean(name);
         changed |= !kept.equals(entry.name);
+        callsChanged |= !kept.equals(entry.name);
         entry.name = kept;
     }
 
     public void setQuiet(Entry entry, boolean quiet) {
         changed |= entry.quiet != quiet;
+        callsChanged |= entry.quiet != quiet;
         entry.quiet = quiet;
     }
 
@@ -217,6 +222,24 @@ public final class VesselRegister {
     public void crashed(Entry entry) {
         entry.crashes++;
         changed = true;
+    }
+
+    /** What each vessel calls itself to others, by its Sable id: those with a name and their transponder on. */
+    public Map<UUID, String> calls() {
+        Map<UUID, String> calls = new HashMap<>();
+        for (Entry entry : entries.values()) {
+            if (entry.ship != null && !entry.quiet && !entry.name.isEmpty()) {
+                calls.put(entry.ship, entry.name);
+            }
+        }
+        return calls;
+    }
+
+    /** Whether {@link #calls} may have changed since this was last asked. */
+    public boolean takeCallsChanged() {
+        boolean was = callsChanged;
+        callsChanged = false;
+        return was;
     }
 
     public boolean changed() {

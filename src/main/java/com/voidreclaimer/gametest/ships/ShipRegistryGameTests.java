@@ -47,7 +47,7 @@ public final class ShipRegistryGameTests {
     private ShipRegistryGameTests() {}
 
     /** A bar of three stones at {@code pos} put together as a ship, with a Helm on its middle or none. */
-    private static ServerSubLevel ship(GameTestHelper helper, ServerLevel level, BlockPos pos, boolean helm) {
+    static ServerSubLevel ship(GameTestHelper helper, ServerLevel level, BlockPos pos, boolean helm) {
         List<BlockPos> blocks = new ArrayList<>(List.of(pos.north(), pos, pos.south()));
         blocks.forEach(at -> level.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState()));
         if (helm) {
@@ -60,18 +60,18 @@ public final class ShipRegistryGameTests {
         return ship;
     }
 
-    private static VesselRegister.Entry entry(GameTestHelper helper, ServerLevel level, ServerSubLevel ship) {
+    static VesselRegister.Entry entry(GameTestHelper helper, ServerLevel level, ServerSubLevel ship) {
         VesselRegister.Entry entry = ShipRegistry.of(level, ship);
         helper.assertTrue(entry != null, "a vessel with a Helm is not in the register");
         return entry;
     }
 
     @Nullable
-    private static HelmBlockEntity helmOf(ServerLevel level, ServerSubLevel ship) {
+    static HelmBlockEntity helmOf(ServerLevel level, ServerSubLevel ship) {
         return Ships.entitiesOf(level, ship).stream().filter(HelmBlockEntity.class::isInstance).map(HelmBlockEntity.class::cast).findFirst().orElse(null);
     }
 
-    private static void remove(ServerLevel level, ServerSubLevel... ships) {
+    static void remove(ServerLevel level, ServerSubLevel... ships) {
         for (ServerSubLevel ship : ships) {
             if (ship != null && !ship.isRemoved()) {
                 SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
