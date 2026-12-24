@@ -5,3 +5,7 @@
 - `docs/PLAYTEST.md`, section 9h: what to try of the ship names, plates, logs and landings; 9i: of the bridges and the hangar bays.
 - The known issue `ci-due-land-slow` is closed: `ci-due-one-read` had fixed it the day before.
 - **The two-player runs** (a real server and two real clients, the ship crossing to Earth and back again and again): RUNS
+- The owner asked whether the agent board (kit 2) could replace some of our steps. Tried offline with the page's 38 rows: all went in with their ids. It would save the rebuild and republish of the whole page for each new row. Missing: pictures on a question, the Mission Control section of a row, and its answers in the archive's form. Nothing was set up.
+
+## Decisions pending (for the owner)
+- (n1224e-q-agent-board) Whether to try the agent board for new decision rows for a week. Default: nothing changes, the Running Decisions page stays.
