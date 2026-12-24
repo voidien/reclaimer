@@ -29,6 +29,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ShipCrashSaveGameTests {
     private static final BlockPos MADE = new BlockPos(1_841_000, 200, 3_000);
+    /** As {@link #MADE}, but its chunk is left as the game had it: on the disk with the blocks still in it. */
+    private static final BlockPos MADE_TOO = new BlockPos(1_841_000, 200, 4_000);
     private static final BlockPos APART = new BlockPos(1_841_480, 200, 3_000);
     private static final BlockPos KEPT = new BlockPos(1_841_960, 200, 3_000);
     /** Far enough from {@link #KEPT} that building here does not load the ship there. */
@@ -61,30 +63,41 @@ public final class ShipCrashSaveGameTests {
         return new int[] {aboard, diamonds(level, pos.above())};
     }
 
-    /** A crash some seconds after a ship was put together, before the level's next save: the ship is there, with what it holds, and once. */
+    private static void assemble(ServerLevel level, BlockPos pos) {
+        command(level.getServer(), level, pos, "sable assemble connected " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
+    }
+
+    /**
+     * A crash some seconds after two ships were put together, before the level's next save: each is there, with what it holds, and once. The
+     * chunk of the one is on the disk without the blocks by then, so the ship must be written; that of the other is not, so the chunk must.
+     */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aShipJustPutTogetherOutlivesACrashBeforeRestart(GameTestHelper helper) {
-        TestAreas.inLoadedArea(helper, MADE, 3, () -> {
+        TestAreas.inLoadedArea(helper, MADE, 3, () -> TestAreas.inLoadedArea(helper, MADE_TOO, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             bar(level, MADE);
+            bar(level, MADE_TOO);
             level.getServer().saveEverything(true, true, true);
-            command(level.getServer(), level, MADE, "sable assemble connected " + MADE.getX() + " " + MADE.getY() + " " + MADE.getZ());
+            assemble(level, MADE);
+            assemble(level, MADE_TOO);
             helper.startSequence()
                     .thenIdle(5)
                     .thenExecute(() -> {
-                        int[] found = found(level, MADE);
-                        helper.assertTrue(found[0] == 8 && found[1] == 0, "not put together: " + found[0] + " aboard, " + found[1] + " in the world");
+                        for (BlockPos pos : new BlockPos[] {MADE, MADE_TOO}) {
+                            int[] found = found(level, pos);
+                            helper.assertTrue(found[0] == 8 && found[1] == 0, "not put together: " + found[0] + " aboard, " + found[1] + " in the world");
+                        }
                     })
                     // The game writes a changed chunk ten seconds of the clock after its last write, which a test's fast ticks never reach.
                     .thenExecute(() -> helper.assertTrue(WorldWrites.chunks(level, ChunkPos.rangeClosed(new ChunkPos(MADE), 1).toList()),
                             "the world's side is not written"))
                     .thenExecute(RestartTests::crash);
-        });
+        }));
     }
 
-    @GameTest(template = "empty", timeoutTicks = 500)
+    @GameTest(template = "empty", timeoutTicks = 900)
     public static void aShipJustPutTogetherOutlivesACrashAfterRestart(GameTestHelper helper) {
-        after(helper, MADE);
+        after(helper, MADE, () -> after(helper, MADE_TOO, helper::succeed));
     }
 
     /** A crash just after a ship was set down as blocks, its chunks not written since: the blocks are there, and the ship is not. */
@@ -93,7 +106,7 @@ public final class ShipCrashSaveGameTests {
         TestAreas.inLoadedArea(helper, APART, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             bar(level, APART);
-            command(level.getServer(), level, APART, "sable assemble connected " + APART.getX() + " " + APART.getY() + " " + APART.getZ());
+            assemble(level, APART);
             helper.startSequence()
                     // Past the write the assembly made (ShipWrites), so the set-down's own comes at once.
                     .thenIdle(ShipWrites.GAP + 5)
@@ -117,7 +130,7 @@ public final class ShipCrashSaveGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aShipJustTakenApartOutlivesACrashAfterRestart(GameTestHelper helper) {
-        after(helper, APART);
+        after(helper, APART, helper::succeed);
     }
 
     /** A ship on the disk keeps its plot through a crash: one made after it, while the first is not loaded, does not get the same. */
@@ -126,7 +139,7 @@ public final class ShipCrashSaveGameTests {
         TestAreas.inLoadedArea(helper, KEPT, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             bar(level, KEPT);
-            command(level.getServer(), level, KEPT, "sable assemble connected " + KEPT.getX() + " " + KEPT.getY() + " " + KEPT.getZ());
+            assemble(level, KEPT);
             // The level's own data is not saved here: it would write the taken plots, and that the chunk is forced, which loads the ship too soon.
             helper.startSequence().thenIdle(ShipWrites.GAP + 5).thenExecute(RestartTests::crash);
         });
@@ -138,15 +151,15 @@ public final class ShipCrashSaveGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             helper.assertTrue(found(level, KEPT)[0] == 0, "the first ship is loaded already, so this shows nothing");
             bar(level, LATER);
-            command(level.getServer(), level, LATER, "sable assemble connected " + LATER.getX() + " " + LATER.getY() + " " + LATER.getZ());
+            assemble(level, LATER);
             helper.startSequence()
                     .thenIdle(5)
                     .thenExecute(() -> helper.assertTrue(found(level, LATER)[0] == 8, "the second ship is not put together"))
-                    .thenExecute(() -> after(helper, KEPT));
+                    .thenExecute(() -> after(helper, KEPT, helper::succeed));
         });
     }
 
-    private static void after(GameTestHelper helper, BlockPos pos) {
+    private static void after(GameTestHelper helper, BlockPos pos, Runnable then) {
         ServerLevel level = TestPlayers.deepSpace(helper);
         level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
         helper.startSequence()
@@ -155,7 +168,7 @@ public final class ShipCrashSaveGameTests {
                 .thenExecute(() -> {
                     int[] found = found(level, pos);
                     helper.assertTrue(found[0] + found[1] == 8, "of 8 diamonds, " + found[0] + " are aboard a ship and " + found[1] + " in the world");
-                    helper.succeed();
+                    then.run();
                 });
     }
 }
