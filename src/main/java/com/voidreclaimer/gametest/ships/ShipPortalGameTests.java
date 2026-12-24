@@ -2882,4 +2882,61 @@ public final class ShipPortalGameTests {
             helper.assertTrue(sentAt[0].startsWith("server tick") && added.contains(sentAt[0]), "one its deck carries was sent the ship's speed again: " + added + ", first at " + sentAt[0]);
         }).thenSucceed();
     }
+
+    /**
+     * The two-player run of 2026-12-24, down to Earth: a passenger who stood on the deck is pulled down on it again and carried by it. Sent the
+     * ship's speed as well, they slid off the bow when the pilot braked: they are sent none.
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_stood_earth")
+    public static void aPassengerStandingOnTheDeckIsLeftToTheDeckOnEarth(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_864_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        BlockPos ship = origin.east(WIDTH / 2).above(1).north(5);
+        int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+        String name = "vr_test_" + x;
+        ServerPlayer[] stands = new ServerPlayer[1];
+        Vec3[] place = new Vec3[1];
+        String[] before = new String[2];
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(space.isPositionEntityTicking(origin), "the portal's side does not tick")).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            command(server, space, ship, "fill " + (x - 1) + " " + y + " " + (z - 1) + " " + (x + 1) + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+        }).thenIdle(2).thenExecute(() -> {
+            AeronauticsGameTests.nameShip(server, space, ship);
+            ServerSubLevel body = StationGameTests.shipNamed(space, name);
+            helper.assertTrue(body != null, "no ship");
+            stands[0] = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 1.0, z + 0.5);
+            ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.EntityMovementExtension) stands[0]).sable$setTrackingSubLevel(body);
+            place[0] = body.logicalPose().transformPositionInverse(stands[0].position());
+            before[0] = String.join(" ", com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, stands[0]));
+            before[1] = com.voidreclaimer.flight.AddedSpeed.line(stands[0]);
+            RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 8.0), new Vector3d());
+        }).thenWaitUntil(() -> {
+            ServerSubLevel body = StationGameTests.shipNamed(space, name);
+            if (body != null && stands[0].level() == space) {
+                stands[0].setPos(body.logicalPose().transformPosition(place[0]));
+                helper.fail("the ship has not crossed");
+            }
+            ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+            helper.assertTrue(stands[0].level() == earth && out != null, "the ship crossed and its passenger did not");
+            helper.assertTrue(RigidBodyHandle.of(out).getLinearVelocity(new Vector3d()).length() > 3, "the ship has not been given its speed yet");
+        }).thenExecuteFor(20, () -> {
+            TestPlayers.acceptTeleports(stands[0]);
+            stands[0].doTick();
+        }).thenExecute(() -> {
+            boolean waits = com.voidreclaimer.ship.motion.RejoinPlace.waiting(stands[0].getUUID());
+            String added = com.voidreclaimer.flight.AddedSpeed.line(stands[0]);
+            TestPlayers.remove(stands[0]);
+            command(server, earth, ship, "sable remove @e[name=" + name + ",limit=1]");
+            forceGate(earth, false);
+            helper.assertTrue(before[0].contains(": crew"), "they were no crew before the crossing: " + before[0]);
+            helper.assertTrue(!waits && added.equals(before[1]), "one who stood on the deck was sent the ship's speed on Earth: waits " + waits + ", " + added + "; before " + before[1]);
+        }).thenSucceed();
+    }
 }
