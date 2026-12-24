@@ -380,6 +380,8 @@ block('engine_housing_end', 'block/engine_housing_end.png', 'the end of the same
 block('hull_vent_slat', 'block/hull_vent_slat.png', 'a grey steel louvre, lit along its upper edge, a dark joint every eight pixels', tile='yes',
       notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_vent_well', 'block/hull_vent_well.png', 'the dark duct behind the louvres, a faint mesh', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('registry_plate_rim', 'block/registry_plate_rim.png', 'a brass rim, a rivet every eight pixels', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('registry_plate_field', 'block/registry_plate_field.png', 'near-black metal with a faint grain, behind lit letters', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_grille', 'block/hull_grille.png', 'a framed panel of steel bars, open between them', tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_pipe', 'block/hull_pipe.png', 'copper pipe: its barrel at the left, a joint face, a collar edge and the dark open end', tile='no',
       notes='Made in code: tools/art/plates/make_plates.py. Each part of the model takes its own patch.')

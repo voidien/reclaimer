@@ -275,6 +275,7 @@ public final class VoidReclaimerClient {
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HELM.get(), com.voidreclaimer.client.render.HelmRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SLIDING_HATCH.get(), com.voidreclaimer.client.render.SlidingHatchRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.IRIS_HATCH.get(), com.voidreclaimer.client.render.IrisHatchRenderer::new);
+        event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.REGISTRY_PLATE.get(), com.voidreclaimer.client.render.RegistryPlateRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.VIDEO_SCREEN.get(), com.voidreclaimer.client.render.VideoScreenRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.LAUNCH_CONTROLLER.get(), com.voidreclaimer.client.render.LaunchComplexRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HOLO_PROJECTOR.get(), com.voidreclaimer.client.render.holo.HoloProjectorRenderer::new);

@@ -193,6 +193,20 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         return dockedName;
     }
 
+    /** The clamp whose docked vessel has the block at {@code pos}, or null when none does: any clamp of the ship that block is on. */
+    @Nullable
+    public static DockingClampBlockEntity holding(ServerLevel level, BlockPos pos) {
+        ServerSubLevel ship = com.voidreclaimer.ship.Ships.shipAt(level, pos);
+        if (ship != null) {
+            for (BlockEntity entity : com.voidreclaimer.ship.Ships.entitiesOf(level, ship)) {
+                if (entity instanceof DockingClampBlockEntity clamp && clamp.holds(pos)) {
+                    return clamp;
+                }
+            }
+        }
+        return null;
+    }
+
     /** The vessel it holds was given another name ({@code ship.HelmBlockEntity#renameVessel}): the one it leaves with. */
     public void renameDocked(String name) {
         dockedName = name;

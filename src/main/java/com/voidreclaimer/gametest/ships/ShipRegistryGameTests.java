@@ -183,7 +183,7 @@ public final class ShipRegistryGameTests {
         });
     }
 
-    private static ServerSubLevel nearest(ServerLevel level, BlockPos pos) {
+    static ServerSubLevel nearest(ServerLevel level, BlockPos pos) {
         ServerSubLevel best = null;
         double least = 16;
         for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {
