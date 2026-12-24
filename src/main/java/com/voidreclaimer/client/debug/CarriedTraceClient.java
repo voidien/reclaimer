@@ -32,7 +32,7 @@ public final class CarriedTraceClient {
 
     private static int set(CommandSourceStack source, boolean on) {
         CarriedTrace.setClientOn(on);
-        String line = on ? "Carried trace on: the next carry aboard writes [carried-trace] lines to the log for " + CarriedTrace.TICKS + " ticks."
+        String line = on ? "Carried trace on: the next carry aboard, or getting up from a seat aboard, writes [carried-trace] lines to the log for " + CarriedTrace.TICKS + " ticks."
                 : "Carried trace off (a -D" + com.voidreclaimer.debug.PlaytestRecorder.PROPERTY + "=true game keeps tracing).";
         source.sendSuccess(() -> Component.literal(line), false);
         VoidReclaimer.LOGGER.info("[carried-trace] {}", line);

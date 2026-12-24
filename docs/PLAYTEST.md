@@ -176,6 +176,27 @@ Known, so you don't report them again: in the pack from 59246670b another player
   - **In Docker** (2026-12-12, `cf-pack-docker`, the owner's yes; off unless asked): `python3 tools/pack/cf_pack.py server --docker` also writes `build/pack/server/docker-compose.yml`, which runs that folder's own `run.sh` in a Java 21 container (`eclipse-temurin:21-jre`) as the folder's owner, the folder mounted as it is (so `debug record` bundles, `logs/` and crash reports stay in it), port 25565, the JVM let use 75% of an 8 GB cap, restarted up to 3 times after a crash. Accept the EULA in `eula.txt`, then `docker compose up -d` in the folder; `docker attach void-reclaimer` is the console (Ctrl+P, Ctrl+Q leaves it), `docker compose down` stops it and the world saves (Java runs as the container's first process and has two minutes; checked end to end on 2026-12-13, `docker-stop-saves`: before, a stop killed it unsaved). Worth it for a server reached from the internet (it keeps a bad mod away from the rest of the machine); on LAN or Tailscale plain `run.sh` does as well. RCON is not mapped: add `25575:25575` under `ports` when `mp.sh`'s `server cmd` should reach it.
   - Whichever way: keep `online-mode=true` in `server.properties` (each player signs in with their own account) and turn the whitelist on (`/whitelist on`, `/whitelist add NAME`). A dev client from `./gradlew runClient` has no real session and needs `online-mode=false` or a LAN world opened with `-PlanOffline` (section 9d): not for a server on the internet.
 
+## 9f. A server that stays up (2026-12-23)
+`tools/pack/server_home.py` gives the server folder of section 9e a permanent home with backups (`server-home`). HOME is any empty folder, PACK the folder `cf_pack.py server --docker` made.
+1. `python3 tools/pack/server_home.py setup HOME --from PACK`. It starts nothing.
+2. Read the EULA (https://aka.ms/MinecraftEULA); to accept it, write `eula=true` in `HOME/eula.txt`. A seed goes in `HOME/server.properties` as `level-seed=`, before the first start.
+3. In HOME: `docker compose up -d`. It comes back by itself after a crash or a reboot, until `docker compose down`. A `/stop` in the game only restarts it.
+4. Players: `python3 HOME/server_home.py console HOME "whitelist add NAME"`, and `"op NAME"` for whoever runs it.
+5. Hourly backups: `systemctl --user link HOME/systemd/void-reclaimer-backup.{service,timer}`, then `systemctl --user enable --now void-reclaimer-backup.timer`. They need the account to stay on after logout (`loginctl enable-linger`). They are on the same disk as the world: copy `HOME/backups` to another machine now and then.
+- **To put a backup back:** `docker compose down`, `python3 HOME/server_home.py list HOME`, `... restore HOME NAME`, `docker compose up -d`. The world that was there goes to `HOME/replaced/`.
+- **A new pack:** `docker compose down`, `python3 tools/pack/server_home.py update HOME --from PACK`, `docker compose up -d`, and hand every player the matching pack.
+
+## 9g. Players from outside: WireGuard (2026-12-23)
+One private connection per player to the server of section 9f. A player reaches the game's port on this machine and nothing else (`tools/pack/wg_home.py`). LINK is any folder outside the repo; it holds private keys.
+1. Once: `sudo pacman -S wireguard-tools`. On the router, forward UDP 51820 to this machine, and give this machine a fixed address there. If the router's own internet address differs from the one a "what is my IP" page shows, the provider shares addresses (CGNAT) and this cannot work until they give you one of your own.
+2. `python3 tools/pack/wg_home.py setup LINK --endpoint HOST`, HOST being your internet address, or better a dynamic DNS name, since home addresses change.
+3. `python3 tools/pack/wg_home.py add LINK NAME` for each player.
+4. Put it in place: `sudo install -m600 LINK/wg-vr.conf /etc/wireguard/`, `sudo ufw allow 51820/udp`, `sudo systemctl enable --now wg-quick@wg-vr`. After a later `add` or `remove`: the same `install`, then `sudo systemctl reload wg-quick@wg-vr`, which drops nobody.
+5. Give each player their own `LINK/players/NAME.conf` privately. They import it in the WireGuard app (https://www.wireguard.com/install/), switch it on and join `10.77.0.1` in Minecraft. One file works on one device at a time.
+- **Is it up?** `sudo wg show` lists each player with their last handshake. A player can `ping 10.77.0.1`. No handshake at all: the port forward, the firewall or the address.
+- **The address changed:** `python3 tools/pack/wg_home.py endpoint LINK HOST`, and hand every player their file again.
+- The whitelist still decides who may join. Whoever plays on the server's own machine joins `localhost`; on the same home network, the machine's address there.
+
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
 
