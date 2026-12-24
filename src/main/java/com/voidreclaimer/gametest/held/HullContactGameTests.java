@@ -278,10 +278,10 @@ public final class HullContactGameTests {
                 flown.met && flown.last.distanceTo(flown.deck) < 0.05 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
     }
 
-    /** Nor is a tick missed and made up in the next, which moves the hull at twice its speed for one tick: the body gains nothing by it. */
+    /** Nor is a tick missed and made up in the next, which moves the hull at twice its speed for one tick: the body its rear wall carries gains nothing by it. */
     @GameTest(template = "empty", timeoutTicks = 300)
-    public static void aShipThatSkipsATickLeavesTheBodyOnItsWallAtItsSpeed(GameTestHelper helper) {
-        fly(helper, new BlockPos(348_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), SKIP, NOTHING, flown -> helper.assertTrue(
+    public static void aShipThatSkipsATickDoesNotThrowTheBodyOnItsRearWall(GameTestHelper helper) {
+        fly(helper, new BlockPos(348_000, 230, 21_000), new Quaterniond(), DECK.scale(-1.0), new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), SKIP, NOTHING, flown -> helper.assertTrue(
                 flown.met && flown.last.distanceTo(flown.deck) < 0.03 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
     }
 
