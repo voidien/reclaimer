@@ -367,7 +367,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> LANDING_LEG = ITEMS.registerSimpleBlockItem(ModBlocks.LANDING_LEG);
     public static final DeferredItem<BlockItem> RADIATOR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.RADIATOR_PANEL);
     public static final DeferredItem<BlockItem> PORTHOLE = ITEMS.registerSimpleBlockItem(ModBlocks.PORTHOLE);
-    public static final DeferredItem<BlockItem> SHIP_CONSOLE = ITEMS.registerSimpleBlockItem(ModBlocks.SHIP_CONSOLE);
+    public static final DeferredItem<BlockItem> BRIDGE_CONSOLE = ITEMS.registerSimpleBlockItem(ModBlocks.BRIDGE_CONSOLE);
     public static final DeferredItem<BlockItem> ENGINE_HOUSING = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_HOUSING);
     public static final DeferredItem<BlockItem> HULL_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_VENT);
     public static final DeferredItem<BlockItem> HULL_GRILLE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_GRILLE);

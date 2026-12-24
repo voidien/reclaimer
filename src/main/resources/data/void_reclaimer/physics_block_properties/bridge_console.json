@@ -1,5 +1,5 @@
 {
-  "selector": "void_reclaimer:ship_console",
+  "selector": "void_reclaimer:bridge_console",
   "priority": 1100,
   "properties": {
     "sable:mass": 0.4

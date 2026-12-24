@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "all": "void_reclaimer:block/ship_console",
-    "particle": "void_reclaimer:block/ship_console_particle"
+    "all": "void_reclaimer:block/bridge_console",
+    "particle": "void_reclaimer:block/bridge_console_particle"
   },
   "elements": [
     {

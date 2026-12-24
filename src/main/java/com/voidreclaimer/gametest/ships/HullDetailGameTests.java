@@ -15,7 +15,7 @@ import com.voidreclaimer.hull.LightStripBlock;
 import com.voidreclaimer.hull.NavLightBlock;
 import com.voidreclaimer.hull.OnFace;
 import com.voidreclaimer.hull.PortholeBlock;
-import com.voidreclaimer.hull.ShipConsoleBlock;
+import com.voidreclaimer.hull.BridgeConsoleBlock;
 import com.voidreclaimer.hull.ShipLightBlock;
 import com.voidreclaimer.hull.ShipLightBlockEntity;
 import com.voidreclaimer.hull.TrimBlock;
@@ -432,7 +432,7 @@ public class HullDetailGameTests {
         TestAreas.inLoadedArea(helper, deck, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, deck.getX() + 0.5, deck.getY() + 0.5, deck.getZ() - 2.5);
-            Block console = ModBlocks.SHIP_CONSOLE.get();
+            Block console = ModBlocks.BRIDGE_CONSOLE.get();
             try {
                 level.setBlock(deck, Blocks.STONE.defaultBlockState(), 3);
                 for (Direction look : Direction.Plane.HORIZONTAL) {
@@ -444,7 +444,7 @@ public class HullDetailGameTests {
                     Vec3 screen = new Vec3(0.5, 0.95, 0.5).add(Vec3.atLowerCornerOf(look.getNormal()).scale(0.4));
                     Vec3 keys = new Vec3(0.5, 0.95, 0.5).subtract(Vec3.atLowerCornerOf(look.getNormal()).scale(0.4));
                     var shape = state.getShape(level, deck.above());
-                    helper.assertTrue(state.is(console) && state.getValue(ShipConsoleBlock.FACING) == look.getOpposite() && inside(shape, screen) && !inside(shape, keys),
+                    helper.assertTrue(state.is(console) && state.getValue(BridgeConsoleBlock.FACING) == look.getOpposite() && inside(shape, screen) && !inside(shape, keys),
                             "looking " + look + " a console went in as " + state);
                     level.removeBlock(deck.above(), false);
                 }
