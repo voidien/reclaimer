@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -19,19 +20,22 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
- * A hangar for a test: a carrier, or a station, of an iron floor with a pad of Hangar Cradles on it, 5 by 7, and a shuttle over it, three blocks
+ * A hangar for a test: a carrier, or a station, of an iron floor with a pad of Hangar Cradles on it, 5 by 7, and a thruster, and a shuttle over it, three blocks
  * wide and five long with a Helm and a chest of 5 diamonds aboard. {@link #put} sets the shuttle over the pad as a pilot would have brought it.
  */
 public final class HangarRig {
@@ -44,29 +48,47 @@ public final class HangarRig {
     private final BlockPos pos;
     public final String carrier;
     public final String shuttle;
-    /** The middle of the shuttle's blocks, in its plot, and its turn's middle there. */
-    private Vec3 middle;
+    /** The pad faces up, or down from a ceiling: a gap is counted off its face. */
+    private final Direction facing;
 
-    /** Builds both at {@code pos}, the pad's lowest corner, in chunks held for the test. {@code station}: the carrier is assembled by an Anchor. */
-    public HangarRig(GameTestHelper helper, BlockPos pos, boolean station) {
+    /** A ship that carries a pad facing up. */
+    public HangarRig(GameTestHelper helper, BlockPos pos) {
+        this(helper, pos, false, Direction.UP, WIDE);
+    }
+
+    private HangarRig(GameTestHelper helper, BlockPos pos, Direction facing) {
         this.helper = helper;
         this.space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
         this.pos = pos;
-        this.carrier = "vr_test_" + pos.getX() + "_carrier";
-        this.shuttle = "vr_test_" + pos.getX() + "_shuttle";
-        BlockState cradle = ModBlocks.HANGAR_CRADLE.get().defaultBlockState();
+        this.facing = facing;
+        String name = "vr_test_" + pos.getX() + "_" + pos.getZ();
+        this.carrier = name + "_carrier";
+        this.shuttle = name + "_shuttle";
+    }
+
+    /** The hangar an earlier run built at {@code pos}, with its pad facing up. */
+    public static HangarRig found(GameTestHelper helper, BlockPos pos) {
+        return new HangarRig(helper, pos, Direction.UP);
+    }
+
+    /**
+     * Builds both at {@code pos}, the pad's lowest corner, in chunks held for the test. {@code station}: the carrier is assembled by an
+     * Anchor. {@code facing} is up or down, and {@code wide} the pad's side along x.
+     */
+    public HangarRig(GameTestHelper helper, BlockPos pos, boolean station, Direction facing, int wide) {
+        this(helper, pos, facing);
+        BlockState cradle = ModBlocks.HANGAR_CRADLE.get().defaultBlockState().setValue(HangarCradleBlock.FACING, facing);
         List<BlockPos> blocks = new ArrayList<>();
         if (station) {
-            // The Anchor stands beside the floor, which it is joined to by its deck.
+            // The Anchor stands beside the floor, which touches the one stone of its deck.
             BlockPos anchor = pos.offset(-2, -1, 0);
             var built = StationRigs.anchorStation(space.getServer(), space, anchor, carrier, 1, (level, top) -> {
-                floor(blocks, cradle);
-                level.setBlockAndUpdate(anchor.south().east(), Blocks.STONE.defaultBlockState());
+                floor(blocks, cradle, wide);
             });
             helper.assertTrue(built == StationAssembly.Result.ASSEMBLED, "the station: " + built);
         } else {
             AeronauticsGameTests.clearArea(space.getServer(), space, pos.offset(2, 2, 3));
-            floor(blocks, cradle);
+            floor(blocks, cradle, wide);
             assemble(carrier, blocks);
         }
         // Built well clear of the pad; put() brings it.
@@ -82,16 +104,26 @@ public final class HangarRig {
         BlockPos helm = keel.offset(1, 1, 2);
         space.setBlockAndUpdate(helm, ModBlocks.HELM.get().defaultBlockState().setValue(HelmBlock.FACING, Direction.SOUTH));
         blocks.addAll(List.of(chest, helm, helm.above()));
-        ServerSubLevel ship = assemble(shuttle, blocks);
-        middle = middleOf(ship);
+        // For a rope, on top of the chest.
+        BlockPos hook = chest.above();
+        space.setBlockAndUpdate(hook, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("simulated", "rope_connector"))
+                .defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+        blocks.add(hook);
+        assemble(shuttle, blocks);
     }
 
-    private void floor(List<BlockPos> blocks, BlockState cradle) {
-        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(WIDE, -1, DEEP))) {
+    private void floor(List<BlockPos> blocks, BlockState cradle, int wide) {
+        int under = -facing.getStepY();
+        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-1, under, -1), pos.offset(wide, under, DEEP))) {
             space.setBlockAndUpdate(at, Blocks.IRON_BLOCK.defaultBlockState());
             blocks.add(at.immutable());
         }
-        for (BlockPos at : BlockPos.betweenClosed(pos, pos.offset(WIDE - 1, 0, DEEP - 1))) {
+        // A thruster that needs no fuel, for a Helm aboard to fire, pushing toward z as the shuttle's Helm faces.
+        BlockPos thruster = pos.offset(0, under, -2);
+        space.setBlockAndUpdate(thruster, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("createpropulsion", "creative_thruster"))
+                .defaultBlockState().setValue(BlockStateProperties.FACING, Direction.NORTH));
+        blocks.add(thruster);
+        for (BlockPos at : BlockPos.betweenClosed(pos, pos.offset(wide - 1, 0, DEEP - 1))) {
             space.setBlockAndUpdate(at, cradle);
             blocks.add(at.immutable());
         }
@@ -127,7 +159,12 @@ public final class HangarRig {
 
     /** The pad's cradles, the lowest first. */
     public List<HangarCradleBlockEntity> cradles() {
-        return Ships.entitiesOf(space, ship(carrier)).stream().filter(HangarCradleBlockEntity.class::isInstance).map(HangarCradleBlockEntity.class::cast)
+        return cradles(carrier);
+    }
+
+    /** The pad's cradles aboard {@code name}: a station the carrier docked to has them. */
+    public List<HangarCradleBlockEntity> cradles(String name) {
+        return Ships.entitiesOf(space, ship(name)).stream().filter(HangarCradleBlockEntity.class::isInstance).map(HangarCradleBlockEntity.class::cast)
                 .sorted(java.util.Comparator.comparing(HangarCradleBlockEntity::getBlockPos)).toList();
     }
 
@@ -140,7 +177,13 @@ public final class HangarRig {
 
     public void assertStatus(Status want) {
         Status is = cradle().padStatus();
-        helper.assertTrue(is == want, "the pad is " + is + ", not " + want);
+        helper.assertTrue(is == want, "not " + want + ": " + how());
+    }
+
+    /** What the pad does and where the shuttle is, for a test's message. */
+    public String how() {
+        return "the pad is " + cradle().padStatus() + (flies(shuttle) ? ", the shuttle " + off() + " off it, going " + past() + " past it" : "") + ", the carrier at "
+                + HeldDecks.speedOf(ship(carrier));
     }
 
     /** What a comparator reads of every cradle: one number, or the test fails. */
@@ -166,11 +209,11 @@ public final class HangarRig {
         helper.assertTrue(load(name) == LOAD, load(name) + " of " + LOAD + " diamonds aboard " + name);
     }
 
-    /** The middle of the pad's top, in the carrier's plot. */
+    /** The middle of the pad's face, in the carrier's plot. */
     public Vec3 padMiddle() {
         List<HangarCradleBlockEntity> all = cradles();
         Vec3 low = Vec3.atLowerCornerOf(all.getFirst().getBlockPos()), high = Vec3.atLowerCornerOf(all.getLast().getBlockPos());
-        return low.add(high).scale(0.5).add(0.5, 1, 0.5);
+        return low.add(high).scale(0.5).add(0.5, facing == Direction.UP ? 1 : 0, 0.5);
     }
 
     /** Where the shuttle's middle is, off the pad's middle, in the carrier's frame: up is y. */
@@ -200,27 +243,38 @@ public final class HangarRig {
      */
     public void put(double gap, double aside, double yaw, double lean, double past) {
         ServerSubLevel ship = ship(shuttle), under = ship(carrier);
-        Quaterniond turn = new Quaterniond(under.logicalPose().orientation()).rotateY(Math.toRadians(yaw)).rotateX(Math.toRadians(lean));
-        Vec3 to = under.logicalPose().transformPosition(padMiddle().add(aside, gap + 1.5, 0));
-        var at = ship.logicalPose().position();
-        Vec3 now = ship.logicalPose().transformPosition(middle);
-        // The body is placed by its own middle, which need not be the middle of its blocks.
-        Vector3d arm = new Quaterniond(ship.logicalPose().orientation()).conjugate().transform(new Vector3d(now.x - at.x(), now.y - at.y(), now.z - at.z()));
-        turn.transform(arm);
         RigidBodyHandle body = RigidBodyHandle.of(ship);
-        body.teleport(new Vector3d(to.x - arm.x, to.y - arm.y, to.z - arm.z), turn);
-        Vector3d faster = new Quaterniond(under.logicalPose().orientation()).transform(new Vector3d(past, 0, 0));
-        Vec3 speed = carried(to).add(faster.x, faster.y, faster.z);
-        body.addLinearAndAngularVelocity(new Vector3d(speed.x, speed.y, speed.z).sub(body.getLinearVelocity(new Vector3d())),
-                RigidBodyHandle.of(under).getAngularVelocity(new Vector3d()).sub(body.getAngularVelocity(new Vector3d()), new Vector3d()));
+        // Stopped first, moved a tick later and set going the tick after: the precision corrector puts a ship that has a speed back in the
+        // step it is moved.
+        speed(ship, Vec3.ZERO, new Vector3d());
+        helper.runAfterDelay(1, () -> {
+            Quaterniond turn = new Quaterniond(under.logicalPose().orientation()).rotateY(Math.toRadians(yaw)).rotateX(Math.toRadians(lean));
+            Vec3 to = under.logicalPose().transformPosition(padMiddle().add(aside, (gap + 1.5) * facing.getStepY(), 0));
+            var at = ship.logicalPose().position();
+            Vec3 now = ship.logicalPose().transformPosition(middleOf(ship));
+            // The body is placed by its own middle, which need not be the middle of its blocks.
+            Vector3d arm = new Quaterniond(ship.logicalPose().orientation()).conjugate().transform(new Vector3d(now.x - at.x(), now.y - at.y(), now.z - at.z()));
+            turn.transform(arm);
+            body.teleport(new Vector3d(to.x - arm.x, to.y - arm.y, to.z - arm.z), turn);
+            helper.runAfterDelay(1, () -> {
+                Vector3d faster = new Quaterniond(under.logicalPose().orientation()).transform(new Vector3d(past, 0, 0));
+                speed(ship, carried(ShipHistory.centreOfMass(ship)).add(faster.x, faster.y, faster.z), RigidBodyHandle.of(under).getAngularVelocity(new Vector3d()));
+            });
+        });
+    }
+
+    private static void speed(ServerSubLevel ship, Vec3 speed, Vector3d spin) {
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        body.addLinearAndAngularVelocity(new Vector3d(speed.x, speed.y, speed.z).sub(body.getLinearVelocity(new Vector3d())), spin.sub(body.getAngularVelocity(new Vector3d())));
         ShipKeeper.letRest(ship, true, true);
     }
 
-    /** Whether the shuttle's keel lies on the pad, wholly: each of its stones over a cradle, in the carrier's plot. */
+    /** Fails unless the shuttle lies on the pad, wholly: each stone of its keel has a cradle under it, or two blocks over it for a pad facing down. */
     public void assertOnThePad() {
-        List<BlockPos> keel = StationAssembly.blocksOf(space, ship(carrier)).stream().filter(at -> space.getBlockState(at).is(Blocks.STONE)
-                && space.getBlockState(at.below()).getBlock() instanceof HangarCradleBlock).toList();
-        helper.assertTrue(keel.size() == 15, keel.size() + " of the shuttle's 15 keel blocks lie on the pad");
+        int keel = facing == Direction.UP ? 0 : 2;
+        long over = StationAssembly.blocksOf(space, ship(carrier)).stream().filter(at -> space.getBlockState(at).is(Blocks.STONE)
+                && space.getBlockState(at.relative(facing.getOpposite(), keel + 1)).getBlock() instanceof HangarCradleBlock).count();
+        helper.assertTrue(over == 15, over + " of the shuttle's 15 keel blocks lie over the pad");
     }
 
     /** Takes both away. */

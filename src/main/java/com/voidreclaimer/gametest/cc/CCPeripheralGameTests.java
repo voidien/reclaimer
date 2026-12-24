@@ -2616,6 +2616,33 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** Any cradle answers for its whole pad; in the world it is none. What it does with a ship: {@code HangarBayGameTests}. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theHangarCradleIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_860_000, 80, 3_600);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.HangarCradlePeripheral();
+            for (int x = 1; x <= 2; x++) {
+                level.setBlock(pos.east(x), ModBlocks.HANGAR_CRADLE.get().defaultBlockState(), 3);
+            }
+            var cradle = place(level, pos, ModBlocks.HANGAR_CRADLE.get(), com.voidreclaimer.station.HangarCradleBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Hangar Cradle", "getStatus", "isParked", "getShipName", "getPadSize", "release", "isOn", "setOn", "listen", "stopListening");
+            helper.assertTrue("not_on_ship".equals(lua.getStatus(cradle)) && !lua.isParked(cradle) && "".equals(lua.getShipName(cradle)) && "empty".equals(lua.release(cradle)),
+                    "in the world it reads " + lua.getStatus(cradle));
+            helper.assertTrue(lua.getPadSize(cradle).equals(java.util.Map.of("long", 3, "short", 1)), "the pad reads " + lua.getPadSize(cradle));
+            helper.assertTrue(lua.isOn(cradle), "a fresh pad is off");
+            lua.setOn(cradle, false);
+            var other = (com.voidreclaimer.station.HangarCradleBlockEntity) level.getBlockEntity(pos.east(2));
+            helper.assertTrue(!lua.isOn(other), "setOn(false) at one cradle left the pad on");
+            lua.setOn(other, true);
+            level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            helper.assertTrue(!lua.isOn(other), "a signal at one cradle left the pad on");
+            BlockPos.betweenClosed(pos.below(), pos.east(2)).forEach(at -> level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theAsteroidTugIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_968, 80, 0);

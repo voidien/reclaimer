@@ -178,7 +178,7 @@ class HangarRulesTest {
     /** One that turns level lifts off the pad first, or its low end would strike it; one that lies true comes straight down. */
     @Test
     void itLiftsOffToTurnAndNotOtherwise() {
-        Quaterniond leaned = new Quaterniond().rotationX(Math.toRadians(10));
+        Quaterniond leaned = new Quaterniond().rotateX(Math.toRadians(10));
         Way askew = HangarRules.way(new Vec3(0, -0.2, 0), leaned, new Quaterniond(), Direction.UP, 9, false, 1.5);
         assertTrue(askew.linear().y > 0 && !askew.linedUp(), "it is to go " + askew.linear());
         Way level = HangarRules.way(new Vec3(0, -0.2, 0), new Quaterniond(), new Quaterniond(), Direction.UP, 9, false, 1.5);

@@ -396,6 +396,12 @@ jobs:
       - name: A vessel's name and log outlive a restart
         run: tools/restart-test.sh aero aVesselsNameAndLogOutliveARestart
 
+      - name: A ship parked in a hangar outlives a restart
+        run: tools/restart-test.sh aero aParkedShipOutlivesARestart
+
+      - name: A ship just parked in a hangar outlives a crash
+        run: tools/restart-test.sh aero aShipJustParkedOutlivesACrash
+
       - name: A Hull Camera's id outlives its ship's assembly and a restart
         run: tools/restart-test.sh aero aCameraIdOutlivesAssemblyAndARestart
 
