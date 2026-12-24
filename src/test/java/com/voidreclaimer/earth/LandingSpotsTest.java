@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 /** Where a ship is set down when its own landing spot before a portal is taken ({@link LandingSpots}). */
@@ -104,6 +105,23 @@ class LandingSpotsTest {
             return pos.equals(pillar);
         }));
         assertTrue(reads[0] <= 2 * 9 * 9 * 3, reads[0] + " blocks read for two spots");
+    }
+
+    /** Another ship's box reaches as far as it comes in three seconds, by one set down at a speed of its own: only level, and 32 blocks at most. */
+    @Test
+    void theWayAnotherShipTakesIsNoClearSpot() {
+        assertEquals(HULL, LandingSpots.along(HULL, Vec3.ZERO, Vec3.ZERO));
+        assertEquals(HULL, LandingSpots.along(HULL, new Vec3(0, -9, 4), new Vec3(0, 1, 4)), "both fly on alike, one falls");
+        assertEquals(HULL.expandTowards(0, 0, 15), LandingSpots.along(HULL, new Vec3(0, 0, 8), new Vec3(0, 0, 3)), "it catches up with one ahead");
+        assertEquals(HULL.expandTowards(0, 0, -9), LandingSpots.along(HULL, Vec3.ZERO, new Vec3(0, 0, 3)), "one behind flies into it");
+        assertEquals(HULL.expandTowards(32, 0, 0), LandingSpots.along(HULL, new Vec3(100, 0, 0), Vec3.ZERO));
+        // Sides taken: ahead of a ship at rest is clear, ahead of a fast one is not until its three seconds are over.
+        List<AABB> sides = List.of(new AABB(-60, 60, -9, -4, 70, 60), new AABB(5, 60, -9, 60, 70, 60));
+        for (double speed : new double[] {0, 5}) {
+            List<AABB> taken = new ArrayList<>(sides.stream().map(side -> side.move(side.minX < 0 ? -1 : 1, 0, 0)).toList());
+            taken.add(LandingSpots.along(HULL, new Vec3(0, 0, speed), Vec3.ZERO));
+            assertEquals(new BlockPos(0, 0, 7 + (int) (3 * speed)), LandingSpots.next(ROOM, Direction.SOUTH, taken, pos -> false), "at " + speed + " blocks a second");
+        }
     }
 
     /** A hull that comes askew keeps a block free round where it swings to, and two round where it is set down; its floor is never lower than asked. */

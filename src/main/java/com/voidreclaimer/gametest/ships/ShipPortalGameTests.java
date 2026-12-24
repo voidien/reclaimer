@@ -828,6 +828,94 @@ public final class ShipPortalGameTests {
         }).thenSucceed();
     }
 
+    /** A passenger who hovers beside the flank that comes to lie towards the parked ship is set down clear of that one too: the spot is a block further off. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_room_aboard")
+    public static void aPassengerBesideTheHullIsNotSetDownInTheShipNextToIt(GameTestHelper helper) {
+        besideOne(helper, new BlockPos(1_822_400, 200, 3_000), 0, (first, second, passenger) -> {
+            double across = first.getCenter().x - second.getCenter().x;
+            helper.assertTrue(Math.abs(across - 8) < 0.6 && !passenger.intersects(first), "the ship is set down " + across
+                    + " across, not 8, its passenger at " + passenger + ", the one parked there at " + first);
+        });
+    }
+
+    /** With both sides taken a ship is not set down close ahead of one that flies out faster than it does itself, but past its way. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_way_ahead")
+    public static void aShipIsNotSetDownCloseAheadOfAFasterOne(GameTestHelper helper) {
+        besideOne(helper, new BlockPos(1_822_800, 200, 3_000), 8, (first, second, passenger) -> {
+            double across = Math.abs(first.getCenter().x - second.getCenter().x);
+            helper.assertTrue(across > 6.4, "the ship is set down " + across + " across and " + (second.getCenter().z - first.getCenter().z)
+                    + " out, in the way of the one that flies on");
+        });
+    }
+
+    /** What {@link #besideOne} is asked for: the first ship's box, the second's and its passenger's, as the second has just been set down. */
+    private interface Beside {
+        void check(net.minecraft.world.phys.AABB first, net.minecraft.world.phys.AABB second, net.minecraft.world.phys.AABB passenger);
+    }
+
+    /**
+     * One ship lies before the gate, on its way out at {@code speed} blocks a second though held in its place, and a second comes through with a
+     * passenger hovering 1.8 blocks off the flank that comes to lie towards the first's right. At a speed a stone lies to each side of the first.
+     */
+    private static void besideOne(GameTestHelper helper, BlockPos origin, double speed, Beside asked) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        BlockPos at = origin.east(WIDTH / 2).above(1).south(3);
+        String[] names = new String[2];
+        ServerPlayer[] aboard = new ServerPlayer[1];
+        Still lies = new Still();
+        Runnable hold = () -> {
+            ServerSubLevel first = StationGameTests.shipNamed(earth, names[0]);
+            lies.hold(first);
+            if (first != null && speed != 0) {
+                RigidBodyHandle.of(first).addLinearAndAngularVelocity(new Vector3d(0, 0, speed), new Vector3d());
+            }
+        };
+        List<BlockPos> stones = new ArrayList<>();
+        List<net.minecraft.world.phys.AABB> boxes = new ArrayList<>();
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            slab(server, space, at);
+        }).thenIdle(2).thenExecute(() -> names[0] = send(helper, server, space, at, "_first")).thenWaitUntil(() ->
+                helper.assertTrue(StationGameTests.shipNamed(earth, names[0]) != null, "the first ship has not crossed")).thenExecuteFor(20, hold).thenExecute(() -> {
+            for (int side = -7; speed != 0 && side <= 7; side += 14) {
+                stones.add(BlockPos.containing(lies.at.x + side, lies.at.y, lies.at.z));
+            }
+            stones.forEach(stone -> earth.setBlock(stone, Blocks.STONE.defaultBlockState(), 2));
+            slab(server, space, at);
+        }).thenExecuteFor(2, hold).thenExecute(() -> {
+            names[1] = send(helper, server, space, at, "_second");
+            aboard[0] = TestPlayers.survivalInDeepSpace(helper, at.getX() - 1.8, at.getY() + 0.2, at.getZ() + 2.5);
+            com.voidreclaimer.flight.ShipFrame.carried(aboard[0], StationGameTests.shipNamed(space, names[1]).getUniqueId(), Vec3.ZERO);
+        }).thenWaitUntil(() -> {
+            hold.run();
+            TestPlayers.acceptTeleports(aboard[0]);
+            helper.assertTrue(StationGameTests.shipNamed(earth, names[1]) != null, "the second ship has not crossed");
+        }).thenExecute(() -> {
+            boolean came = aboard[0].level() == earth;
+            boxes.add(boxOf(StationGameTests.shipNamed(earth, names[0])));
+            boxes.add(boxOf(StationGameTests.shipNamed(earth, names[1])));
+            boxes.add(aboard[0].getBoundingBox());
+            TestPlayers.remove(aboard[0]);
+            stones.forEach(stone -> earth.setBlock(stone, Blocks.AIR.defaultBlockState(), 2));
+            removeEverywhere(server, space, earth, at, names);
+            takeDownFrame(server, space, origin);
+            forceGate(earth, false);
+            helper.assertTrue(came, "the passenger was left behind");
+            asked.check(boxes.get(0), boxes.get(1), boxes.get(2));
+        }).thenSucceed();
+    }
+
+    private static net.minecraft.world.phys.AABB boxOf(ServerSubLevel ship) {
+        var box = ship.boundingBox();
+        return new net.minecraft.world.phys.AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+    }
+
     /** Two ships side by side reach the portal in the same look: both cross, the second set down clear of the first, which has only just been put together. */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_portal_abreast")
     public static void twoShipsAbreastBothCrossAndLandApart(GameTestHelper helper) {
