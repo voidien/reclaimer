@@ -64,8 +64,8 @@ public final class HelmPeripheral implements GenericPeripheral {
             server.getServer().execute(() -> {
                 var clamp = block.holdingClamp();
                 if (clamp != null) {
-                    Vec3 at = Ships.worldCentre(server, clamp.getBlockPos());
-                    ListeningComputers.tell(computer, CCEventBridge.DOCKED_HERE, CCEventBridge.stationName(server, clamp.getBlockPos()), at.x, at.y, at.z);
+                    Vec3 at = Ships.worldCentre(server, clamp.dockedShip().holderPos());
+                    ListeningComputers.tell(computer, CCEventBridge.DOCKED_HERE, CCEventBridge.stationName(server, clamp.dockedShip().holderPos()), at.x, at.y, at.z);
                 }
             });
         }

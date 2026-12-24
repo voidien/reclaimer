@@ -2,7 +2,7 @@ package com.voidreclaimer.ship.identity;
 
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.DockHolder;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import javax.annotation.Nullable;
@@ -36,7 +36,7 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
     private int shownNumber;
     /** The clamp that holds its vessel, as last looked for; null when none does. */
     @Nullable
-    private DockingClampBlockEntity clamp;
+    private DockHolder clamp;
     private boolean looked;
 
     public RegistryPlateBlockEntity(BlockPos pos, BlockState state) {
@@ -63,7 +63,7 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
     private void look(ServerLevel server) {
         ServerSubLevel ship = Ships.shipAt(server, worldPosition);
         boolean station = ship != null && StationAssembly.isStation(ship);
-        clamp = station ? DockingClampBlockEntity.holding(server, worldPosition) : null;
+        clamp = station ? DockHolder.holding(server, worldPosition) : null;
         if (ship != null && !station) {
             VesselRegister.Entry entry = ShipRegistry.claim(server, ship, vesselNumber);
             int number = entry == null ? 0 : entry.number();
@@ -105,9 +105,9 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
             return false;
         }
         ShipRegistry.rename(server.getServer(), entry, to);
-        DockingClampBlockEntity holder = DockingClampBlockEntity.holding(server, worldPosition);
+        DockHolder holder = DockHolder.holding(server, worldPosition);
         if (holder != null) {
-            holder.renameDocked(entry.name());
+            holder.dockedShip().rename(entry.name());
         }
         show(entry.name(), entry.number());
         return true;

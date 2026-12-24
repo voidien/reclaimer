@@ -280,12 +280,12 @@ public final class BayCopies {
         return data.isEmpty() ? null : data;
     }
 
-    /** The cells of {@code ship} that Docking Clamps aboard hold a docked visitor's blocks in. */
+    /** The cells of {@code ship} that Docking Clamps and Hangar Cradles aboard hold a docked visitor's blocks in. */
     private static Set<BlockPos> dockedCells(ServerLevel level, ServerSubLevel ship) {
         Set<BlockPos> docked = new HashSet<>();
         for (net.minecraft.world.level.block.entity.BlockEntity entity : Ships.entitiesOf(level, ship)) {
-            if (entity instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
-                docked.addAll(clamp.dockedBlocks());
+            if (entity instanceof DockHolder clamp && clamp.dockedShip().isDocked()) {
+                docked.addAll(clamp.dockedShip().blocks());
             }
         }
         return docked;

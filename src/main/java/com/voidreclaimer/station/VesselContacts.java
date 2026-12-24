@@ -58,10 +58,10 @@ public final class VesselContacts {
         ServerSubLevel own = Ships.shipAt(server, pos);
         // What each vessel has docked, from the clamps aboard it: a clamp knows the name of the vessel it took in.
         Map<ServerSubLevel, List<String>> docked = new HashMap<>();
-        for (DockingClampBlockEntity clamp : DockingClampBlockEntity.loaded(server)) {
-            ServerSubLevel holder = clamp.isDocked() ? Ships.shipAt(server, clamp.getBlockPos()) : null;
+        for (DockedShip clamp : DockHolder.loaded(server)) {
+            ServerSubLevel holder = clamp.isDocked() ? Ships.shipAt(server, clamp.holderPos()) : null;
             if (holder != null) {
-                docked.computeIfAbsent(holder, ship -> new ArrayList<>()).add(clamp.dockedName());
+                docked.computeIfAbsent(holder, ship -> new ArrayList<>()).add(clamp.name());
             }
         }
         List<Contact> contacts = new ArrayList<>();

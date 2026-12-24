@@ -1414,19 +1414,19 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
     private void names(ServerLevel server, ServerSubLevel ship) {
         named = true;
         String own = ship.getName() == null ? "" : ship.getName();
-        DockingClampBlockEntity holder = null;
+        com.voidreclaimer.station.DockHolder holder = null;
         int count = 0;
         for (BlockEntity entity : Ships.entitiesOf(server, ship)) {
             // Ours and Create Propulsion's, which the Helm flies too (i100); a Propulsion multiblock counts once.
             if (entity instanceof ThrusterLike || PropulsionThrusters.pushes(entity)) {
                 count++;
-            } else if (holder == null && entity instanceof DockingClampBlockEntity clamp && clamp.holds(worldPosition)) {
+            } else if (holder == null && entity instanceof com.voidreclaimer.station.DockHolder clamp && clamp.dockedShip().holds(worldPosition)) {
                 holder = clamp;
             }
         }
         thrusters = count;
         if (holder != null) {
-            vessel = limited(holder.dockedName());
+            vessel = limited(holder.dockedShip().name());
             docked = true;
             dockedTo = limited(own);
             return;
@@ -1471,21 +1471,21 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
             return false;
         }
         com.voidreclaimer.ship.identity.ShipRegistry.rename(server.getServer(), entry, name);
-        DockingClampBlockEntity clamp = holdingClamp();
+        com.voidreclaimer.station.DockHolder clamp = holdingClamp();
         if (clamp != null) {
-            clamp.renameDocked(entry.name());
+            clamp.dockedShip().rename(entry.name());
         }
         named = false;
         return true;
     }
 
     /**
-     * The Docking Clamp that holds this Helm's vessel, or null when none does: the clamp whose docked blocks include this Helm, which
+     * The Docking Clamp or Hangar Cradle that holds this Helm's vessel, or null when none does: the clamp whose docked blocks include this Helm, which
      * {@code names} looks for each second. For the main thread.
      */
     @Nullable
-    public DockingClampBlockEntity holdingClamp() {
-        return level instanceof ServerLevel server ? DockingClampBlockEntity.holding(server, worldPosition) : null;
+    public com.voidreclaimer.station.DockHolder holdingClamp() {
+        return level instanceof ServerLevel server ? com.voidreclaimer.station.DockHolder.holding(server, worldPosition) : null;
     }
 
     /** A name as the Helm reads it: cut to {@code NAME_LIMIT} characters. */
