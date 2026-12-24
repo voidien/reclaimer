@@ -293,12 +293,13 @@ public final class ShipPortalTravel {
         MinecraftServer server = from.getServer();
         Direction leaving = rect.normal(sign);
         List<ServerPlayer> crew = crossersOf(from, ship);
-        // Everyone in no seat, hovering, standing or held: a client enters the far side at rest, and with no pull there nothing brings one who
-        // stood on the deck down on it again, so the ship flew on without them. Given its speed there, once the ship has it (portal-standing-crew).
-        java.util.Set<java.util.UUID> unseated = new java.util.HashSet<>();
+        // Everyone in no seat, and whether they hovered: a client enters the far side at rest, so they are given the ship's speed there, once the
+        // ship has it. One who stood on the deck or was held to it, only where nothing pulls them down on it again (portal-standing-crew): where
+        // something does, as on Earth, the deck carries them, and the ship's speed on top slid them off it as soon as the pilot braked.
+        java.util.Map<java.util.UUID, Boolean> unseated = new java.util.HashMap<>();
         for (ServerPlayer player : crew) {
             if (!player.isPassenger()) {
-                unseated.add(player.getUUID());
+                unseated.put(player.getUUID(), hovers(player, ship));
             }
         }
         long now = from.getGameTime();
@@ -592,7 +593,8 @@ public final class ShipPortalTravel {
                 PortalRiders.settle(to, landed, arrived, plot, before, after, turn, movingAt, spinningAt);
                 for (int i = 0; i < crew.size(); i++) {
                     ServerPlayer now2 = server.getPlayerList().getPlayer(crew.get(i).getUUID());
-                    if (now2 != null && now2.level() == to && unseated.contains(now2.getUUID())) {
+                    Boolean hovered = now2 == null ? null : unseated.get(now2.getUUID());
+                    if (hovered != null && now2.level() == to && (hovered || com.voidreclaimer.space.ZeroGravity.isZeroG(now2))) {
                         com.voidreclaimer.ship.motion.RejoinPlace.afterCrossing(now2, arrived.getUniqueId(), new com.voidreclaimer.ship.motion.RejoinPlace.Place(
                                 plot.point(crewLocal.get(i)), com.voidreclaimer.ship.motion.ShipKinematics.lookInHull(now2.getLookAngle(), exact)));
                     }
