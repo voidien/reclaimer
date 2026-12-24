@@ -10,8 +10,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
 /**
- * A per-tick log of a body carried back aboard by an orbit catch-up (rejoin-drift-cause, 2026-12-13): for {@link #TICKS} ticks after each
- * carry, each side writes a {@code [carried-trace]} line a tick to its log, the client from its flight step (the frame, the ship's fall it
+ * A per-tick log of a body carried back aboard by an orbit catch-up (rejoin-drift-cause, 2026-12-13), or up from a Helm or another seat
+ * aboard (carried-trace-seat, 2026-12-23): for {@link #TICKS} ticks after each, each side writes a {@code [carried-trace]} line a tick to its log, the client from its flight step (the frame, the ship's fall it
  * took off, the pull felt, whether the dampener held it, the speed in and out, where the body and this side's copy of the ship are) and the
  * server from the frame's tick (where the body is to its hull, and Sable's own speed and spin of the hull). Only with
  * {@code -Dvoid_reclaimer.record=true}, which {@code tools/client-test/mp.sh} passes to the server and its clients, or, for the client's
@@ -73,6 +73,20 @@ public final class CarriedTrace {
                 last = new CarriedTraceSummary();
             }
         }
+    }
+
+    /** {@code player} sat aboard {@code seat} last tick, or nowhere (null): up since, its trace starts, as at a carry (carried-trace-seat, 2026-12-23). */
+    public static void seat(Player player, @javax.annotation.Nullable java.util.UUID seat) {
+        if (startsAtSeat(on(player), seat != null, player.isPassenger())) {
+            carried(player);
+            VoidReclaimer.LOGGER.info("[carried-trace] {} got up from a seat: the {}'s trace starts", player.getGameProfile().getName(),
+                    player.level().isClientSide ? "client" : "server");
+        }
+    }
+
+    /** Whether a trace starts at the tick a body that {@code sat} aboard a ship is looked at: once it no longer rides. */
+    static boolean startsAtSeat(boolean on, boolean sat, boolean rides) {
+        return on && sat && !rides;
     }
 
     /**
