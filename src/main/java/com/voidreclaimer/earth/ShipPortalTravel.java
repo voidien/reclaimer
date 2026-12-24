@@ -401,8 +401,8 @@ public final class ShipPortalTravel {
         net.minecraft.world.phys.AABB swung = ShipGate.onceTurned(ship.getPlot().getBoundingBox(), ship.logicalPose(), turn, new Relaid(centreBlock, origin, turns));
         net.minecraft.world.phys.AABB room = LandingSpots.room(hull, swung, origin.getY() + lowest, RuinedEarth.is(to));
         // One who hovers beside the hull is set down there too, and is no part of the hull's own margin.
-        Relaid there = new Relaid(centreBlock, origin, turns);
-        room = withAboard(from, ship, aboard.going(), there, withAboard(from, ship, crew, there, room));
+        room = withAboard(from, ship, aboard.going(), turn, new Relaid(centreBlock, origin, turns), room);
+        room = withAboard(from, ship, crew, turn, new Relaid(centreBlock, origin, turns), room);
         net.minecraft.world.phys.AABB area = LandingSpots.area(room, arriving);
         List<net.minecraft.world.phys.AABB> stored = com.voidreclaimer.ship.StoredShips.touching(to, area);
         net.minecraft.world.phys.AABB putAway = stored.stream().filter(hull::intersects).findFirst().orElse(null);
@@ -419,12 +419,7 @@ public final class ShipPortalTravel {
         BlockPos beside = null;
         if (full || swings) {
             List<net.minecraft.world.phys.AABB> taken = taken(to, area, stored, null);
-            List<net.minecraft.world.phys.AABB> crossed = taken(to, area, stored, speedOf(ship, turn));
-            beside = LandingSpots.next(room, arriving, crossed, where -> blocked(to, where));
-            // Rather one another ship may drift into, as Sable pushes the two apart, than none.
-            if (beside == null && !crossed.equals(taken)) {
-                beside = LandingSpots.next(room, arriving, taken, where -> blocked(to, where));
-            }
+            beside = LandingSpots.next(room, arriving, taken(to, area, stored, speedOf(ship, turn)), taken, where -> blocked(to, where));
             if (beside == null && full) {
                 if (lies != null && lies.getName() != null && !lies.getName().isBlank()) {
                     bumpFor(inTheWay, ship, crew, now, "message.void_reclaimer.ship_portal.ship_there", lies.getName());
@@ -1049,7 +1044,7 @@ public final class ShipPortalTravel {
                     taken.add(speed == null ? lies : LandingSpots.along(lies, speed, own));
                 }
                 if (settling != null) {
-                    taken.add(settling.swung());
+                    taken.add(speed == null ? settling.swung() : LandingSpots.along(settling.swung(), speed, own));
                 }
             }
         }
@@ -1064,13 +1059,12 @@ public final class ShipPortalTravel {
         return new Vec3(speed.x, speed.y, speed.z);
     }
 
-    /** {@code room} with the boxes of those of {@code aboard} that go along, each where it is set down as the hull lies at {@code there}. */
+    /** {@code room} with the boxes of those of {@code aboard} that go along, as the hull is laid down at {@code laid} and then swings ({@link ShipGate#withOne}). */
     private static net.minecraft.world.phys.AABB withAboard(ServerLevel from, ServerSubLevel ship, List<? extends net.minecraft.world.entity.Entity> aboard,
-            Relaid there, net.minecraft.world.phys.AABB room) {
+            Quaterniondc turn, Relaid laid, net.minecraft.world.phys.AABB room) {
         for (var one : aboard) {
             if (!(one instanceof ServerPlayer player) || !PortalTravel.staysInOrbit(from, player)) {
-                Vec3 feet = there.point(ship.logicalPose().transformPositionInverse(com.voidreclaimer.space.hold.Holds.clearSpot(one)));
-                room = room.minmax(one.getDimensions(one.getPose()).makeBoundingBox(feet));
+                room = ShipGate.withOne(room, one.getDimensions(one.getPose()), com.voidreclaimer.space.hold.Holds.clearSpot(one), ship.logicalPose(), turn, laid);
             }
         }
         return room;

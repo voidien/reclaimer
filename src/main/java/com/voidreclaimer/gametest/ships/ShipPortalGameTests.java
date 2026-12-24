@@ -831,7 +831,8 @@ public final class ShipPortalGameTests {
     /** A passenger who hovers beside the flank that comes to lie towards the parked ship is set down clear of that one too: the spot is a block further off. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_room_aboard")
     public static void aPassengerBesideTheHullIsNotSetDownInTheShipNextToIt(GameTestHelper helper) {
-        besideOne(helper, new BlockPos(1_822_400, 200, 3_000), 0, (first, second, passenger) -> {
+        // At rest a twentieth of a block to the side, so that no rounding decides the spot: 7 across is just too near for the passenger, 8 is not.
+        besideOne(helper, new BlockPos(1_822_400, 200, 3_000), 0, 0.05, (first, second, passenger) -> {
             double across = first.getCenter().x - second.getCenter().x;
             helper.assertTrue(Math.abs(across - 8) < 0.6 && !passenger.intersects(first), "the ship is set down " + across
                     + " across, not 8, its passenger at " + passenger + ", the one parked there at " + first);
@@ -841,10 +842,19 @@ public final class ShipPortalGameTests {
     /** With both sides taken a ship is not set down close ahead of one that flies out faster than it does itself, but past its way. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_way_ahead")
     public static void aShipIsNotSetDownCloseAheadOfAFasterOne(GameTestHelper helper) {
-        besideOne(helper, new BlockPos(1_822_800, 200, 3_000), 8, (first, second, passenger) -> {
+        besideOne(helper, new BlockPos(1_822_800, 200, 3_000), 8, 0, (first, second, passenger) -> {
             double across = Math.abs(first.getCenter().x - second.getCenter().x);
             helper.assertTrue(across > 6.4, "the ship is set down " + across + " across and " + (second.getCenter().z - first.getCenter().z)
                     + " out, in the way of the one that flies on");
+        });
+    }
+
+    /** One that flies out no faster than the ship set down ahead of it is no reason to go further: at like speeds, straight ahead is clear. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_way_alike")
+    public static void aShipIsSetDownAheadOfOneThatFliesAsFast(GameTestHelper helper) {
+        besideOne(helper, new BlockPos(1_823_200, 200, 3_000), SENT, 0, (first, second, passenger) -> {
+            double across = Math.abs(first.getCenter().x - second.getCenter().x), out = second.getCenter().z - first.getCenter().z;
+            helper.assertTrue(across < 0.6 && out > 6 && out < 9, "the ship is set down " + across + " across and " + out + " out, not straight ahead");
         });
     }
 
@@ -854,10 +864,11 @@ public final class ShipPortalGameTests {
     }
 
     /**
-     * One ship lies before the gate, on its way out at {@code speed} blocks a second though held in its place, and a second comes through with a
-     * passenger hovering 1.8 blocks off the flank that comes to lie towards the first's right. At a speed a stone lies to each side of the first.
+     * One ship lies before the gate, {@code aside} blocks to the side of where it landed, on its way out at {@code speed} blocks a second though held
+     * in its place, and a second comes through with a passenger hovering 2 blocks off the flank that comes to lie towards the first's right. At a
+     * speed a stone lies to each side of the first.
      */
-    private static void besideOne(GameTestHelper helper, BlockPos origin, double speed, Beside asked) {
+    private static void besideOne(GameTestHelper helper, BlockPos origin, double speed, double aside, Beside asked) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
@@ -869,6 +880,10 @@ public final class ShipPortalGameTests {
         Still lies = new Still();
         Runnable hold = () -> {
             ServerSubLevel first = StationGameTests.shipNamed(earth, names[0]);
+            if (first != null && lies.at == null) {
+                lies.mark(first);
+                lies.at.x += aside;
+            }
             lies.hold(first);
             if (first != null && speed != 0) {
                 RigidBodyHandle.of(first).addLinearAndAngularVelocity(new Vector3d(0, 0, speed), new Vector3d());
@@ -890,7 +905,7 @@ public final class ShipPortalGameTests {
             slab(server, space, at);
         }).thenExecuteFor(2, hold).thenExecute(() -> {
             names[1] = send(helper, server, space, at, "_second");
-            aboard[0] = TestPlayers.survivalInDeepSpace(helper, at.getX() - 1.8, at.getY() + 0.2, at.getZ() + 2.5);
+            aboard[0] = TestPlayers.survivalInDeepSpace(helper, at.getX() - 2.0, at.getY() + 0.2, at.getZ() + 2.5);
             com.voidreclaimer.flight.ShipFrame.carried(aboard[0], StationGameTests.shipNamed(space, names[1]).getUniqueId(), Vec3.ZERO);
         }).thenWaitUntil(() -> {
             hold.run();
@@ -1176,13 +1191,16 @@ public final class ShipPortalGameTests {
         command(server, space, at, "sable assemble connected " + x + " " + y + " " + z);
     }
 
+    /** How fast {@link #send} sends a ship, blocks a second. */
+    private static final double SENT = 3.0;
+
     /** Names the ship just put together at {@code at} and sends it north into the pane; its name. */
     private static String send(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos at, String which) {
         AeronauticsGameTests.nameShip(server, space, at);
         ServerSubLevel ship = StationGameTests.shipNamed(space, "vr_test_" + at.getX());
         helper.assertTrue(ship != null, "no ship to send: " + which);
         ship.setName("vr_test_" + at.getX() + which);
-        RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, -3.0), new Vector3d());
+        RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, -SENT), new Vector3d());
         return ship.getName();
     }
 

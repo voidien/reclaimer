@@ -107,6 +107,16 @@ class LandingSpotsTest {
         assertTrue(reads[0] <= 2 * 9 * 9 * 3, reads[0] + " blocks read for two spots");
     }
 
+    /** With every spot in the way of a ship that flies on, one it does not lie in yet is taken all the same; with none, none is. */
+    @Test
+    void aSpotInAnothersWayIsBetterThanNone() {
+        List<AABB> lie = List.of(HULL), onTheirWay = List.of(HULL.inflate(100));
+        assertNull(LandingSpots.next(ROOM, Direction.SOUTH, onTheirWay, pos -> false));
+        assertEquals(LandingSpots.next(ROOM, Direction.SOUTH, lie, pos -> false), LandingSpots.next(ROOM, Direction.SOUTH, onTheirWay, lie, pos -> false));
+        assertEquals(new BlockPos(0, 0, 7), LandingSpots.next(ROOM, Direction.SOUTH, List.of(HULL, HULL.move(-7, 0, 0), HULL.move(7, 0, 0)), lie, pos -> false), "a spot clear of both first");
+        assertNull(LandingSpots.next(ROOM, Direction.SOUTH, onTheirWay, onTheirWay, pos -> false));
+    }
+
     /** Another ship's box reaches as far as it comes in three seconds, by one set down at a speed of its own: only level, and 32 blocks at most. */
     @Test
     void theWayAnotherShipTakesIsNoClearSpot() {

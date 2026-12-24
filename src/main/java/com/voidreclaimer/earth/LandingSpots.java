@@ -74,6 +74,16 @@ final class LandingSpots {
     }
 
     /**
+     * {@link #next} clear of {@code onTheirWay}, the boxes of what lies there with where it comes next; with none, clear of {@code lie}, where it
+     * is now: rather a spot another ship may drift into, as Sable pushes the two apart, than none.
+     */
+    @Nullable
+    static BlockPos next(AABB room, Direction arriving, List<AABB> onTheirWay, List<AABB> lie, Predicate<BlockPos> blocked) {
+        BlockPos clear = next(room, arriving, onTheirWay, blocked);
+        return clear != null || onTheirWay.equals(lie) ? clear : next(room, arriving, lie, blocked);
+    }
+
+    /**
      * How far to move {@code room} to the nearest spot that touches none of {@code taken} and holds no {@code blocked} block, or null when
      * there is none within {@link #RANGE} or {@link #MOST_READS} blocks were read. A block found in the way rules out every spot that would
      * hold it, unread. {@code blocked} is handed a position it must not keep.
