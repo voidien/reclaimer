@@ -410,6 +410,9 @@ The earlier AIs left code behind. Wrecks hold programs they wrote, **and the pro
 - **The name lives on the ship** (`ServerSubLevel.setName`), as every readout reads it, and in the register. One that something else gave (another mod, a command) wins at the next look, also when the vessel docked or crossed a portal in between. A clamp is told of a rename while it holds the vessel, which leaves with the new name.
 - **No vessel:** a station (its own name), and a loose rock or wreck, whose name is an id of ours the game knows it by.
 - **The log:** blocks flown (looked at once a second; under 0.1 blocks a second is at rest), jumps, crashes (one for each crash, however many blocks it broke) and the world's day it was built. Saved with the overworld as `void_reclaimer_vessels`.
+- **Where it is read and written:** the log screen (`docs/design/ui.md`, "The ship's log") from a block that stands for its vessel (`VesselBlock`): the Helm, by a sneak-use, and the Registry Plate. Whoever is in reach may write.
+- **The transponder:** on, the vessel's name goes to every player, whose Mk II contacts then call it that. Off (`quiet` in the register), it is "Vessel".
+- **The Registry Plate (`registry_plate`):** a plate 2 pixels thick on a hull's side, facing any of the four level ways. Each knows which of its four neighbours it joins, so the brass rim runs only round the outside; rows of one width are one plate, whose top left one draws the letters over all of it (`PlateLayout`, pure; `client/render/RegistryPlateRenderer`). The letters are lit. It carries the vessel's number as the Helm does, so a vessel with only a plate is registered. It shows its vessel's name docked, the station's name on a station (no number, no log), and the last name it had when set down as blocks.
 
 ## Moving stations and docking (interview 2026-10-31, owner's answers)
 
