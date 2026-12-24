@@ -443,20 +443,21 @@ public final class BayCopyGameTests {
         BlockPos pos = new BlockPos(1_552_208, 120, 8);
         ServerLevel space = TestPlayers.deepSpace(helper);
         TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
-            var up = net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
+            // It lies along the deck: its pole needs the cell behind it free to be pulled in.
+            var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
             HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
-                level.setBlock(top, com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState().setValue(up, net.minecraft.core.Direction.UP)
+                level.setBlock(top, com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState().setValue(facing, net.minecraft.core.Direction.EAST)
                         .setValue(MechanicalPistonBlock.STATE, MechanicalPistonBlock.PistonState.EXTENDED), 3);
-                level.setBlock(top.above(), com.simibubi.create.AllBlocks.MECHANICAL_PISTON_HEAD.getDefaultState().setValue(up, net.minecraft.core.Direction.UP)
+                level.setBlock(top.east(), com.simibubi.create.AllBlocks.MECHANICAL_PISTON_HEAD.getDefaultState().setValue(facing, net.minecraft.core.Direction.EAST)
                         .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.PISTON_TYPE,
                                 net.minecraft.world.level.block.state.properties.PistonType.STICKY), 3);
-                level.setBlock(top.above(2), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                level.setBlock(top.east(2), Blocks.IRON_BLOCK.defaultBlockState(), 3);
             });
             UUID id = deck.ship().getUniqueId();
             BayCopies.forget(space, id);
             Ghosts.forget(space, id);
             BlockPos piston = middle(deck).above();
-            BlockPos load = piston.above(2);
+            BlockPos load = piston.east(2);
             BlockPos corner = middle(deck).south().east();
             BlockState whole = space.getBlockState(corner);
             helper.runAfterDelay(5, () -> {
@@ -464,6 +465,8 @@ public final class BayCopyGameTests {
                 try {
                     var machine = (com.simibubi.create.content.contraptions.piston.MechanicalPistonBlockEntity) space.getBlockEntity(piston);
                     seen.add("clean " + BayCopies.taken(space, deck.ship()));
+                    // Set down by hand it does not know it stands a block out, and would not be pulled in.
+                    machine.offset = 1;
                     machine.setSpeed(32);
                     machine.assemble();
                     machine.setSpeed(0);
