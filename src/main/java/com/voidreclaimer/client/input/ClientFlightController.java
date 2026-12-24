@@ -82,7 +82,8 @@ public final class ClientFlightController {
                 input.jumping = false;
                 return;
             }
-            shiftThrust = ShiftThrust.IDLE;
+            // The key itself, not the event's copy: at a Helm the pilot's controls may have taken that already.
+            shiftThrust = player.isPassenger() ? ShiftThrust.seated(Minecraft.getInstance().options.keyShift.isDown()) : ShiftThrust.IDLE;
             setInput(player, FlightInput.NONE);
             return;
         }

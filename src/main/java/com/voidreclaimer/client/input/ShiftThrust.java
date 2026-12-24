@@ -26,6 +26,13 @@ public record ShiftThrust(int thrustTicks, boolean chord, boolean down, boolean 
     public static final int CHORD_TICKS = 10;
     /** Shift not held. */
     public static final ShiftThrust IDLE = new ShiftThrust(0, false, false, false);
+    /** Shift held for something done already, such as getting up from a seat: no thrust until it is let go. */
+    public static final ShiftThrust SPENT = new ShiftThrust(0, true, false, false);
+
+    /** The state while the body sits in a seat, where Shift is the key that gets it up: that press is spent once it is out of the seat. */
+    public static ShiftThrust seated(boolean shift) {
+        return shift ? SPENT : IDLE;
+    }
 
     /** The next tick's state where Shift is never an item's sneak, as at a Helm. */
     public ShiftThrust next(boolean shift, boolean shiftKeyBindingDown) {
