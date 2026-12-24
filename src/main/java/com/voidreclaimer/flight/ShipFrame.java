@@ -96,7 +96,7 @@ public final class ShipFrame {
     @Nullable
     private UUID sableAtPick;
 
-    /** The vessel whose Helm the body sat at last tick, or null: a pilot who gets up leaves with its speed ({@link #leftSeat}). */
+    /** The vessel the body sat aboard last tick, at its Helm or in another seat, or null: who gets up leaves with its speed ({@link #leftSeat}). */
     @Nullable
     private UUID seatedOn;
     /** Ticks a pilot who just got up still keeps the vessel's speed through a teleport ({@link #serverMoved}). */
@@ -162,7 +162,8 @@ public final class ShipFrame {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
         UUID seat = frame.seatedOn;
         work(player, frame);
-        SubLevel at = player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat ? Aboard.heldOrSeated(player) : null;
+        // A rider of any other seat aboard (Create's) is on the ship by Sable's own count.
+        SubLevel at = player.isPassenger() ? Aboard.shipOf(player) : null;
         frame.seatedOn = at == null ? null : at.getUniqueId();
         frame.upLeft = nextCoast(frame.upLeft);
         if (leftSeat(seat, player.isPassenger(), com.voidreclaimer.space.hold.Holds.isHeld(player), frame.carried != null, frame.ship)) {
