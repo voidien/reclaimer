@@ -265,12 +265,7 @@ public final class ShipPortalTravel {
         if (!overlaps) {
             return 0;
         }
-        RigidBodyHandle body = RigidBodyHandle.of(ship);
-        if (body == null || !body.isValid()) {
-            return 0;
-        }
-        Vector3d velocity = body.getLinearVelocity(new Vector3d());
-        double through = acrossX ? velocity.z : velocity.x;
+        double through = speedThrough(ship, rect);
         if (Math.abs(through) < MIN_SPEED) {
             return 0;
         }
@@ -747,7 +742,8 @@ public final class ShipPortalTravel {
      * item aboard no ship. A Helper Drone, or a loose thing, that goes with its ship ({@link PortalRiders}) is left to it the same way.
      * <p>
      * The crew of a ship a portal turned back is left to it too, for as long as the ship cools down ({@link #turnedBack}): such a ship keeps its
-     * way and drifts on through the pane, and the pane sent whoever was aboard to the far side without it (2026-12-24, portal-crew-stays).
+     * way and drifts on through the pane, and the pane sent whoever was aboard to the far side without it (2026-12-24, portal-crew-stays). So is
+     * the crew of any ship that moves while the plane cuts it: a long or slow one is still in the pane once it has cooled down.
      */
     public static boolean leftToItsShip(ServerLevel level, BlockPos pane, net.minecraft.world.entity.Entity entity) {
         boolean loose = entity instanceof com.voidreclaimer.helper.HelperDrone || PortalRiders.isLoad(entity);
@@ -840,10 +836,7 @@ public final class ShipPortalTravel {
             }
             for (PortalShape.Rect rect : near) {
                 Vec3 base = rect.centerBottom();
-                boolean acrossX = rect.axis() == Direction.Axis.X;
-                RigidBodyHandle body = RigidBodyHandle.of(ship);
-                Vector3d velocity = body == null || !body.isValid() ? new Vector3d() : body.getLinearVelocity(new Vector3d());
-                double through = acrossX ? velocity.z : velocity.x;
+                double through = speedThrough(ship, rect);
                 CompoundTag data = ship.getUserDataTag();
                 long cooldown = data != null && data.contains(COOLDOWN_TAG) ? Math.max(0, data.getLong(COOLDOWN_TAG) - now) : 0;
                 lines.add(String.format(java.util.Locale.ROOT,
@@ -934,9 +927,23 @@ public final class ShipPortalTravel {
         });
     }
 
-    /** Whether the pane of {@code rect} leaves who is aboard {@code ship} to it now: it is passing through, or a portal has just turned it back. */
+    /**
+     * Whether the pane of {@code rect} leaves who is aboard {@code ship} to it now: it is passing through, a portal has just turned it back, or
+     * it moves through the plane while part of it is on either side, as a long or slow one still does when its cooldown is over.
+     */
     private static boolean keepsItsCrew(ServerSubLevel ship, PortalShape.Rect rect, long now) {
-        return turnedBack(ship, now) || approaching(ship, rect, HELD_NEAR) != 0 && !coolingDown(ship, now);
+        return turnedBack(ship, now) || approaching(ship, rect, HELD_NEAR) != 0 && !coolingDown(ship, now)
+                || offPlane(ship, rect) == 0.0 && Math.abs(speedThrough(ship, rect)) >= MIN_SPEED;
+    }
+
+    /** How fast {@code ship} moves through the plane of {@code rect}, in blocks a second, with its sign; 0 with no body to ask. */
+    private static double speedThrough(ServerSubLevel ship, PortalShape.Rect rect) {
+        RigidBodyHandle body = RigidBodyHandle.of(ship);
+        if (body == null || !body.isValid()) {
+            return 0.0;
+        }
+        Vector3d velocity = body.getLinearVelocity(new Vector3d());
+        return rect.axis() == Direction.Axis.X ? velocity.z : velocity.x;
     }
 
     /** Whether a portal turned {@code ship} back within the last {@link #COOLDOWN_TICKS}. */

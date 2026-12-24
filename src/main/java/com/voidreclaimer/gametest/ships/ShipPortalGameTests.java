@@ -766,7 +766,7 @@ public final class ShipPortalGameTests {
             return ship == null || ship.getUserDataTag() == null ? 0 : ship.getUserDataTag().getLong(COOLDOWN_TAG) - space.getGameTime();
         };
         List<String> facts = new java.util.ArrayList<>();
-        boolean[] ok = new boolean[2];
+        boolean[] ok = new boolean[3];
         helper.startSequence().thenIdle(5).thenExecute(() -> {
             clearArea(server, space, origin);
             buildFrame(space, origin);
@@ -801,6 +801,20 @@ public final class ShipPortalGameTests {
             boolean aboardSent = sent.apply(0);
             facts.add("cooled down, at rest: crew " + crew + ", aboard sent " + aboardSent);
             ok[1] = crew && aboardSent;
+            // A long or slow ship whose stern is still in the pane once the five seconds are over: neither the mark nor its middle says it any more.
+            RigidBodyHandle handle = RigidBodyHandle.of(ship);
+            var middle = ship.logicalPose().position();
+            handle.teleport(new Vector3d(middle.x(), middle.y(), origin.getZ() + 0.5), new org.joml.Quaterniond(ship.logicalPose().orientation()));
+            var data = ship.getUserDataTag();
+            data.putLong(COOLDOWN_TAG, space.getGameTime() + 1_000);
+            ship.setUserDataTag(data);
+        }).thenIdle(2).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            boolean restSent = sent.apply(0);
+            RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, 0.2), new Vector3d());
+            boolean movingSent = sent.apply(0), freeSent = sent.apply(1);
+            facts.add("across the plane, no mark: at rest aboard sent " + restSent + ", moving aboard sent " + movingSent + ", free sent " + freeSent);
+            ok[2] = restSent && !movingSent && freeSent;
             com.voidreclaimer.space.hold.Holds.release(bodies[0]);
             for (ServerPlayer body : bodies) {
                 TestPlayers.remove(body);
@@ -809,6 +823,7 @@ public final class ShipPortalGameTests {
             takeDownFrame(server, space, origin);
             helper.assertTrue(ok[0], "the pane does not leave a turned-back ship's crew to it, and nobody else: " + facts);
             helper.assertTrue(ok[1], "a ship parked by the portal keeps its crew from using it: " + facts);
+            helper.assertTrue(ok[2], "the pane does not leave the crew to a ship that moves while it lies across the plane, or keeps a parked one's: " + facts);
         }).thenSucceed();
     }
 
