@@ -165,6 +165,7 @@ public final class ShipFrame {
         // A rider of any other seat aboard (Create's) is on the ship by Sable's own count.
         SubLevel at = player.isPassenger() ? Aboard.shipOf(player) : null;
         frame.seatedOn = at == null ? null : at.getUniqueId();
+        com.voidreclaimer.debug.CarriedTrace.seat(player, seat);
         frame.upLeft = nextCoast(frame.upLeft);
         if (leftSeat(seat, player.isPassenger(), com.voidreclaimer.space.hold.Holds.isHeld(player), frame.carried != null, frame.ship)) {
             if (own) {
