@@ -69,6 +69,8 @@ public final class HullContactGameTests {
         /** The step of its first crash, 0 without one. */
         int crashedAt;
         Vec3 last = Vec3.ZERO;
+        /** The deck's own speed at the end, by the physics engine: one stopped and set going again is not back at its old speed to the bit. */
+        Vec3 deck = Vec3.ZERO;
         /** Its speed {@link #TOLD_WITHIN} ticks after the deck slowed. */
         Vec3 slowed = Vec3.ZERO;
     }
@@ -156,6 +158,8 @@ public final class HullContactGameTests {
                 }).thenExecuteFor(1, () -> step(body[0], flown, going, shares == ON ? over : Vec3.ZERO));
             }
             steps.thenExecuteFor(25 - shares.length, () -> step(body[0], flown, going, shares == ON ? over : Vec3.ZERO)).thenExecute(() -> {
+                var real = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(deck.ship()).getLinearVelocity(new org.joml.Vector3d());
+                flown.deck = new Vec3(real.x, real.y, real.z).scale(1.0 / 20.0);
                 deck.remove(space);
                 for (HeldDecks.Deck more : new HeldDecks.Deck[] {standing, beside}) {
                     if (more != null) {
@@ -199,8 +203,8 @@ public final class HullContactGameTests {
     }
 
     private static String facts(Flown flown) {
-        return String.format(Locale.ROOT, "met the hull %s, at most %.2f b/s off the ship's 8 b/s, %d crashes, the first %d ticks after the stop, going %s b/s at the end", flown.met,
-                flown.off * 20.0, flown.crashes, flown.crashedAt - STOPS_AT, flown.last.scale(20.0));
+        return String.format(Locale.ROOT, "met the hull %s, at most %.2f b/s off the ship's 8 b/s, %d crashes, the first %d ticks after the stop, going %s b/s at the end, the ship %s", flown.met,
+                flown.off * 20.0, flown.crashes, flown.crashedAt - STOPS_AT, flown.last.scale(20.0), flown.deck.scale(20.0));
     }
 
     /** Pushed onto the hull all the way, the body never goes more than its own push off the ship's speed, and nothing is a crash. */
@@ -270,20 +274,20 @@ public final class HullContactGameTests {
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShipThatHitchesDoesNotStopTheBodyOnItsWall(GameTestHelper helper) {
         fly(helper, new BlockPos(347_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), HITCH, NOTHING, flown -> helper.assertTrue(
-                flown.met && flown.last.distanceTo(DECK) < 0.03 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
+                flown.met && flown.last.distanceTo(flown.deck) < 0.03 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
     }
 
     /** Nor is a tick missed and made up in the next, which moves the hull at twice its speed for one tick: the body gains nothing by it. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShipThatSkipsATickLeavesTheBodyOnItsWallAtItsSpeed(GameTestHelper helper) {
         fly(helper, new BlockPos(348_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), SKIP, NOTHING, flown -> helper.assertTrue(
-                flown.met && flown.last.distanceTo(DECK) < 0.03 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
+                flown.met && flown.last.distanceTo(flown.deck) < 0.03 && flown.off < 0.2 && flown.crashes == 0, facts(flown)));
     }
 
     /** A dead stop as a client sees it, over three ticks, is one crash too, told two ticks later at most. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShipSeenToStopInStepsCrashesTheBodyInItOnce(GameTestHelper helper) {
-        fly(helper, new BlockPos(336_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), IN_STEPS, NOTHING, flown -> helper.assertTrue(
+        fly(helper, new BlockPos(351_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), IN_STEPS, NOTHING, flown -> helper.assertTrue(
                 flown.met && flown.last.length() < 0.02 && flown.crashes == 1 && flown.crashedAt - STOPS_AT <= TOLD_WITHIN + 2, facts(flown)));
     }
 
