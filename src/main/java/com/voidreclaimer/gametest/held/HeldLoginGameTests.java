@@ -179,12 +179,15 @@ public final class HeldLoginGameTests {
         BlockPos pos = new BlockPos(337_600, 230, 21_000);
         UUID[] moving = new UUID[1];
         away(helper, pos, (level, top) -> {
-            level.setBlock(top, com.simibubi.create.AllBlocks.MECHANICAL_BEARING.getDefaultState()
+            // Driven: a bearing at rest sets its block down again as it loads.
+            level.setBlock(top, com.simibubi.create.AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                    .setValue(com.simibubi.create.content.kinetics.motor.CreativeMotorBlock.FACING, net.minecraft.core.Direction.UP), 3);
+            level.setBlock(top.above(), com.simibubi.create.AllBlocks.MECHANICAL_BEARING.getDefaultState()
                     .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.UP), 3);
-            level.setBlock(top.above(), com.simibubi.create.AllBlocks.SEATS.get(net.minecraft.world.item.DyeColor.WHITE).getDefaultState(), 3);
+            level.setBlock(top.above(2), com.simibubi.create.AllBlocks.SEATS.get(net.minecraft.world.item.DyeColor.WHITE).getDefaultState(), 3);
         }, (space, deck) -> {
             for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(space, deck.ship())) {
-                if (space.getBlockEntity(block) instanceof com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity bearing) {
+                if (space.getBlockEntity(block) instanceof com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity bearing && !bearing.isRunning()) {
                     bearing.assemble();
                 }
             }
@@ -202,7 +205,7 @@ public final class HeldLoginGameTests {
             helper.assertTrue(ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel, "the deck is not back");
             AbstractContraptionEntity contraption = contraption(flight.space, (dev.ryanhcode.sable.sublevel.ServerSubLevel) ship);
             helper.assertTrue(contraption != null && contraption.getUUID().equals(moving[0]) && contraption.getContraption().getBlocks().size() == 1,
-                    "the contraption did not stay aboard with its block: " + contraption);
+                    "the contraption did not stay aboard with its block: " + contraption + bearings(flight.space, (dev.ryanhcode.sable.sublevel.ServerSubLevel) ship));
             Vec3 spot = ship.logicalPose().transformPosition(contraption.position());
             helper.assertTrue(!back.isPassenger() && back.position().distanceTo(spot) < 4.0 && back.position().distanceTo(flight.loggedOutAt) > AWAY - 10, "the player is not beside it: riding " + back.getVehicle() + ", at " + back.position() + ", it is at " + spot);
         }, null);
@@ -236,6 +239,16 @@ public final class HeldLoginGameTests {
             Vec3 spot = ship.logicalPose().transformPosition(stayed.position());
             helper.assertTrue(!back.isPassenger() && back.position().distanceTo(spot) < 4.0 && back.position().distanceTo(flight.loggedOutAt) > AWAY - 10, "the player is not beside it: riding " + back.getVehicle() + ", at " + back.position() + ", it is at " + spot);
         }, null);
+    }
+
+    /** What the bearing aboard {@code ship} says of itself, and the block over it, for a failure's words. */
+    private static String bearings(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
+            if (level.getBlockEntity(block) instanceof com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity bearing) {
+                return ", the bearing running " + bearing.isRunning() + ", over it " + level.getBlockState(block.above());
+            }
+        }
+        return ", no bearing aboard";
     }
 
     /** The one contraption moving aboard {@code ship}, or null. */
