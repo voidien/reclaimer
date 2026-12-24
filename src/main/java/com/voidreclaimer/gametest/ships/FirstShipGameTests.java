@@ -85,6 +85,33 @@ public final class FirstShipGameTests {
         return blocks;
     }
 
+    /** Hands {@code check} the First Ship, assembled at {@code pos} in deep space and ticking, then takes it away and passes the test. */
+    static void whileBuilt(GameTestHelper helper, BlockPos pos, java.util.function.BiConsumer<ServerLevel, dev.ryanhcode.sable.sublevel.ServerSubLevel> check) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                space.setChunkForced((pos.getX() >> 4) + x, (pos.getZ() >> 4) + z, true);
+            }
+        }
+        helper.runAfterDelay(10, () -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            BlockPos corner = pos.offset(-5, -1, -5);
+            place(space, corner);
+            var anchor = (StationAnchorBlockEntity) space.getBlockEntity(corner.offset(ANCHOR));
+            anchor.setStationName("vr_test_" + pos.getX());
+            helper.assertTrue(StationAssembly.assemble(anchor) == StationAssembly.Result.ASSEMBLED, "the First Ship did not assemble");
+            AeronauticsGameTests.whenAboardTicks(helper, space, pos, 5, () -> {
+                try {
+                    check.accept(space, StationGameTests.shipNamed(space, "vr_test_" + pos.getX()));
+                } finally {
+                    AeronauticsGameTests.removeShip(server, space, pos);
+                }
+                helper.succeed();
+            });
+        });
+    }
+
     /** Every block has an item Create prints it with, every item a recipe that is open by Starship, and nothing beside its Anchor charges it. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void everyBlockOfTheFirstShipCanBeMadeByStarship(GameTestHelper helper) {

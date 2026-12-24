@@ -2393,6 +2393,7 @@
   "message.void_reclaimer.ship_portal.no_way_back": "The portal leads nowhere for a vessel.",
   "message.void_reclaimer.ship_portal.ship_there": "The vessel %s is in the way on the far side.",
   "message.void_reclaimer.ship_portal.too_big": "The vessel does not fit through the gate.",
+  "message.void_reclaimer.ship_portal.too_heavy": "Too heavy to fly on Earth: its thrusters can't lift this vessel there",
   "message.void_reclaimer.ship_portal.unassembled": "The vessel came through the portal in loose blocks. Assemble it again.",
   "message.void_reclaimer.signal_map_off": "Signal map off",
   "message.void_reclaimer.signal_map_on": "Signal map on",

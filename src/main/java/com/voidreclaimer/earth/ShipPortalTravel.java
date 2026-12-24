@@ -945,7 +945,7 @@ public final class ShipPortalTravel {
         return data != null && data.getLong(TURNED_BACK_TAG) > now;
     }
 
-    private static boolean coolingDown(ServerSubLevel ship, long now) {
+    static boolean coolingDown(ServerSubLevel ship, long now) {
         CompoundTag data = ship.getUserDataTag();
         return data != null && data.contains(COOLDOWN_TAG) && data.getLong(COOLDOWN_TAG) > now;
     }

@@ -22,6 +22,14 @@ public interface ThrusterLike {
     /** Force at full throttle, with what it has right now (fuel, power, spin). */
     double maxForce();
 
+    /**
+     * Force at full throttle if it stood at {@code at} in {@code level}, for a look at whether the ship could fly there before it goes: the air
+     * there decides for a thruster that air weakens. One this is not known for says what it has here.
+     */
+    default double maxForceAt(net.minecraft.server.level.ServerLevel level, org.joml.Vector3dc at) {
+        return maxForce();
+    }
+
     /** The force it pushes with right now (0 when not firing). */
     double force();
 

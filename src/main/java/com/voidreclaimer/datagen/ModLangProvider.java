@@ -1001,6 +1001,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.ship_portal.blocked", "The far side of the portal is not clear for the vessel.");
         add("message.void_reclaimer.ship_portal.ship_there", "The vessel %s is in the way on the far side.");
         add("message.void_reclaimer.ship_portal.joined", "Let go of what a swivel bearing, rope, spring or docking connector joins to the vessel before it can cross.");
+        add("message.void_reclaimer.ship_portal.too_heavy", "Too heavy to fly on Earth: its thrusters can't lift this vessel there");
         add("message.void_reclaimer.ship_portal.no_way_back", "The portal leads nowhere for a vessel.");
         add("message.void_reclaimer.clamp.docked", "Docked.");
         add("message.void_reclaimer.clamp.released", "Released.");

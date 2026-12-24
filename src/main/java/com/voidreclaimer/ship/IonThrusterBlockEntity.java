@@ -39,6 +39,11 @@ public class IonThrusterBlockEntity extends ElectricThrusterBlockEntity {
         return Config.ION_FE_BUFFER.get();
     }
 
+    @Override
+    protected double airShareAt(net.minecraft.server.level.ServerLevel there, org.joml.Vector3dc at) {
+        return ThrusterMath.airShare(DimensionPhysicsData.getAirPressure(there, at), Config.ION_AIR_THRUST.get());
+    }
+
     /** Sable's air pressure where it is in the world (on a ship, where the ship has it now), looked at once a second. */
     @Override
     protected double airShare() {
