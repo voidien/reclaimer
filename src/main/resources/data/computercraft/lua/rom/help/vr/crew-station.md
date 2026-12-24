@@ -1,6 +1,6 @@
 # Crew Station
 
-Type `void_reclaimer:crew_station`. Read-only: only the players hand the controls about.
+Type `void_reclaimer:crew_station`. Read-only: a computer gives the controls with the Helm's `giveControls(name)`.
 
 - `getSitter()`: the name of whoever sits here, or nil
 - `isFlying()`: whether they have the vessel's controls

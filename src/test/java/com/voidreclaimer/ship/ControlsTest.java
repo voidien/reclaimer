@@ -48,6 +48,16 @@ class ControlsTest {
     }
 
     @Test
+    void aComputerGivesThemToAnyoneSeatedWhoeverFlies() {
+        Ask ofOne = new Ask(ONE, 300);
+        assertEquals(new Press(Did.HANDED, new Seats(HELM, false, ONE), null, HELM), Controls.give(ONE, new Seats(HELM, false, null), ofOne));
+        assertEquals(new Press(Did.HANDED, new Seats(HELM, false, TWO), ofOne, HELM), Controls.give(TWO, new Seats(HELM, false, null), ofOne), "another's ask stands");
+        assertEquals(new Press(Did.HANDED, new Seats(HELM, false, null), null, ONE), Controls.give(HELM, new Seats(HELM, false, ONE), null));
+        assertEquals(new Press(Did.TOOK, new Seats(HELM, false, null), null, null), Controls.give(HELM, new Seats(HELM, true, null), null));
+        assertEquals(Did.NOTHING, Controls.give(ONE, new Seats(HELM, false, ONE), null).did());
+    }
+
+    @Test
     void withSomebodyFlyingAPressOnlyAsks() {
         Seats seats = new Seats(HELM, false, null);
         Press asked = press(ONE, seats, null, 100);

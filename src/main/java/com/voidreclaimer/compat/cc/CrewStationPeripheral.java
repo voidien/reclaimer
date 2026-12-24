@@ -6,7 +6,7 @@ import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import javax.annotation.Nullable;
 
-/** Lua functions of the Crew Station (CC: Tweaked generic peripheral). Read-only: the controls go from hand to hand. */
+/** Lua functions of the Crew Station (CC: Tweaked generic peripheral). Read-only: a computer gives the controls by the Helm ({@link HelmPeripheral#giveControls}). */
 public final class CrewStationPeripheral implements GenericPeripheral {
     @Override
     public String id() {

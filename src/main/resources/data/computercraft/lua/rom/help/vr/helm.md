@@ -10,6 +10,7 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 - `clearMatchedVessel()`: ends the speed match the Helm holds (a pilot's, or the script's `matchNearestVessel()`). A `matchVelocity()` command has its own vessel and goes on: end it with `clearAutopilot()`
 - `getPilot()`: the name of whoever flies, from the Helm or from a Crew Station, or nil
 - `getCrew()`: everyone in the vessel's chairs, as a list of `{ name, seat, flies }`: `seat` is `"helm"` or `"station"`, and `flies` is true for the one who has the controls. The Helm's sitter comes first, then the Crew Stations that work with this Helm, by name
+- `giveControls(name)`: gives the controls to the player of that name, whoever flies now, and tells them both; that player must sit in this Helm or at a Crew Station that works with it. True, or false and why: `"not_seated"` (nobody of that name sits there), `"already_flies"` or `"no_vessel"` (the Helm is on no vessel)
 - `getThrusterCount()`: thrusters the Helm found on its ship
 - `getTranslation()`: how well the ship can push each way, 0 to 1: `{ forward, back, right, left, up, down }`
 - `getRotation()`: how well it can turn each way: `{ rollRight, rollLeft, noseUp, noseDown, yawLeft, yawRight }`

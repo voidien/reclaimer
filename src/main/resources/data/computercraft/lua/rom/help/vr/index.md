@@ -99,6 +99,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getVelocity() -> table: The ship's speed along the Helm's axes, blocks per second
 - getVesselName() -> string or nil: The vessel's name, or nil when it has none
 - getWear() -> table or nil: The condition of the vessel the Helm is built into (block wear PR 8a)
+- giveControls(name: string) -> values: Gives the controls to the player named `name`, who sits in this Helm or...
 - hasControl() -> boolean: Whether the calling computer's input flies the vessel now
 - holdPosition([x: number], [y: number], [z: number]) -> boolean: Autopilot
 - isDocked() -> boolean: Whether a station's Docking Clamp holds the vessel

@@ -144,12 +144,7 @@ public final class CrewControls {
         Controls.Seats before = seats(server);
         boolean stations = Ships.entitiesOf(server, ship).stream().anyMatch(CrewStationBlockEntity.class::isInstance);
         Controls.Press press = Controls.press(player.getUUID(), stations, before, standing(server), now, since);
-        ask = press.ask();
-        if (!Controls.sameFlier(before, press.seats())) {
-            since = now;
-        }
-        set(server, before, press.seats());
-        crewFlew = press.seats().crew();
+        settle(server, before, press, now);
         ServerPlayer other = press.other() == null ? null : server.getServer().getPlayerList().getPlayer(press.other());
         Component key = Component.keybind(KEY);
         switch (press.did()) {
@@ -170,6 +165,52 @@ public final class CrewControls {
             case LET_GO -> say(player, ChatFormatting.YELLOW, "let_go", key);
             case NOTHING -> { }
         }
+    }
+
+    /** Makes what {@code press} says so: the ask, the seats, and since when whoever flies now does. */
+    private void settle(ServerLevel server, Controls.Seats before, Controls.Press press, long now) {
+        ask = press.ask();
+        if (!Controls.sameFlier(before, press.seats())) {
+            since = now;
+        }
+        set(server, before, press.seats());
+        crewFlew = press.seats().crew();
+    }
+
+    /** Why {@link #give} gave nothing: the Helm is on no vessel, nobody of that name sits in this Helm's chairs, or they fly already. */
+    public static final String NO_VESSEL = "no_vessel", NOT_SEATED = "not_seated", ALREADY_FLIES = "already_flies";
+
+    /**
+     * Gives the controls to the player named {@code name} (in any case, as commands take names), who sits in this Helm or at a Crew Station that
+     * works with it, whoever flies now; both are told. For a computer. Null when done, else why not. Server thread.
+     */
+    @Nullable
+    public String give(String name) {
+        if (!(helm.getLevel() instanceof ServerLevel server) || Ships.shipAt(server, helm.getBlockPos()) == null) {
+            return NO_VESSEL;
+        }
+        Player to = java.util.stream.Stream.concat(java.util.stream.Stream.ofNullable(helm.sitter()), stations().map(CrewStationBlockEntity::sitter))
+                .filter(one -> one.getGameProfile().getName().equalsIgnoreCase(name)).findFirst().orElse(null);
+        if (!(to instanceof ServerPlayer player)) {
+            return NOT_SEATED;
+        }
+        Controls.Seats before = seats(server);
+        Controls.Press given = Controls.give(player.getUUID(), before, standing(server));
+        if (given.did() == Controls.Did.NOTHING) {
+            return ALREADY_FLIES;
+        }
+        settle(server, before, given, server.getGameTime());
+        say(player, ChatFormatting.AQUA, "took", Component.keybind(KEY));
+        say(given.other() == null ? null : server.getServer().getPlayerList().getPlayer(given.other()), ChatFormatting.AQUA, "handed", name(player));
+        return null;
+    }
+
+    /** The Crew Stations with somebody in them that work with this Helm. */
+    private java.util.stream.Stream<CrewStationBlockEntity> stations() {
+        return helm.getLevel() instanceof ServerLevel server && Ships.shipAt(server, helm.getBlockPos()) instanceof ServerSubLevel ship
+                ? Ships.entitiesOf(server, ship).stream().filter(CrewStationBlockEntity.class::isInstance).map(CrewStationBlockEntity.class::cast)
+                        .filter(station -> station.sitter() != null && station.helm() == helm)
+                : java.util.stream.Stream.empty();
     }
 
     /** The ask that stands: made by someone who still sits at this vessel's chairs. Null, and forgotten, otherwise. */
@@ -264,12 +305,8 @@ public final class CrewControls {
         if (sitter != null) {
             out.add(new Member(sitter.getGameProfile().getName(), false, sitter == pilot));
         }
-        if (helm.getLevel() instanceof ServerLevel server && Ships.shipAt(server, helm.getBlockPos()) instanceof ServerSubLevel ship) {
-            Ships.entitiesOf(server, ship).stream().filter(CrewStationBlockEntity.class::isInstance).map(CrewStationBlockEntity.class::cast)
-                    .filter(station -> station.sitter() != null && station.helm() == helm)
-                    .map(station -> new Member(station.sitter().getGameProfile().getName(), true, station.sitter() == pilot))
-                    .sorted(java.util.Comparator.comparing(Member::name)).forEach(out::add);
-        }
+        stations().map(station -> new Member(station.sitter().getGameProfile().getName(), true, station.sitter() == pilot))
+                .sorted(java.util.Comparator.comparing(Member::name)).forEach(out::add);
         return out;
     }
 

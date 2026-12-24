@@ -96,6 +96,18 @@ public final class Controls {
         return stations ? new Press(Did.LET_GO, new Seats(seats.helm(), true, null), null, null) : new Press(Did.NOTHING, seats, null, null);
     }
 
+    /**
+     * The controls given to {@code who}, seated aboard as for {@link #press}, by a computer (the Helm's {@code giveControls}): whoever flies has them no
+     * more, and nobody is asked. An ask of somebody else stands, now to the new hand. NOTHING when they fly already.
+     */
+    public static Press give(UUID who, Seats seats, @Nullable Ask ask) {
+        UUID flier = seats.flier();
+        if (who.equals(flier)) {
+            return new Press(Did.NOTHING, seats, ask, null);
+        }
+        return new Press(flier == null ? Did.TOOK : Did.HANDED, seats.flownBy(who), ask != null && ask.who().equals(who) ? null : ask, flier);
+    }
+
     /** Whether two seatings have the same one flying. */
     static boolean sameFlier(Seats a, Seats b) {
         return Objects.equals(a.flier(), b.flier());

@@ -242,6 +242,46 @@ public final class CrewStationGameTests {
         });
     }
 
+    private static void gives(GameTestHelper helper, Bridge b, String name, Object... answer) {
+        Object[] said = new HelmPeripheral().giveControls(b.helm, name).getResult();
+        helper.assertTrue(java.util.Arrays.equals(said, answer), "giveControls(" + name + ") answered " + java.util.Arrays.toString(said));
+    }
+
+    /** A computer gives the controls to whoever is seated, whoever flies; both are told as after a hand-over. Never to one who is not seated, or who flies. */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aComputerGivesTheControlsToOneWhoIsSeated(GameTestHelper helper) {
+        bridge(helper, 1_866_000, true, b -> {
+            ServerPlayer pilot = b.player("vrPilot");
+            ServerPlayer crew = b.player("vrCrew");
+            ServerPlayer third = b.player("vrThird");
+            helper.assertTrue(b.helm.seat(pilot) && b.one.seat(crew), "someone could not sit");
+            List<Packet<?>> toPilot = lines(pilot);
+            List<Packet<?>> toCrew = lines(crew);
+            helper.startSequence().thenIdle(3).thenExecute(() -> {
+                gives(helper, b, "vrThird", false, "not_seated");
+                gives(helper, b, "vrNobody", false, "not_seated");
+                gives(helper, b, "vrPilot", false, "already_flies");
+                flies(helper, b.helm, pilot, "after three refusals");
+                helper.assertTrue(keys(toPilot).isEmpty() && keys(toCrew).isEmpty(), "a refusal said " + keys(toPilot) + " and " + keys(toCrew));
+                PilotInputPayload.take(pilot, AHEAD);
+                gives(helper, b, "vrCrew", true);
+                flies(helper, b.helm, crew, "after a computer gave them the controls");
+                helper.assertTrue(pilot.getData(ModAttachments.PILOT_INPUT).equals(PilotInput.NONE), "the old hand's keys are still held");
+                helper.assertTrue(keys(toPilot).equals(List.of("handed")) && keys(toCrew).equals(List.of("took")), "they were told " + keys(toPilot) + " and " + keys(toCrew));
+                CrewControls.key(crew);
+                flies(helper, b.helm, crew, "after a press made just as the controls came");
+                gives(helper, b, "vrCrew", false, "already_flies");
+            }).thenIdle(3).thenExecute(() -> {
+                helper.assertTrue(b.told().equals(List.of("+vrPilot", "-vrPilot", "+vrCrew")), "the Helm told of " + b.told());
+                gives(helper, b, "vrPilot", true);
+                flies(helper, b.helm, pilot, "given back by a computer");
+            }).thenIdle(3).thenExecute(() -> {
+                helper.assertTrue(keys(toPilot).equals(List.of("handed", "took")), "the Helm's sitter was told " + keys(toPilot));
+                b.remove(pilot, crew, third);
+            }).thenSucceed();
+        });
+    }
+
     /** With nobody flying a press takes them at once; let go of, the vessel is as with an empty Helm: its parking hold holds. */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void withNobodyFlyingAPressTakesThem(GameTestHelper helper) {

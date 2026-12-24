@@ -2908,7 +2908,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             HelmPeripheral lua = new HelmPeripheral();
             HelmBlockEntity helm = place(level, pos, ModBlocks.HELM.get(), HelmBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Helm", "isOnShip", "getPilot", "getCrew", "getThrusterCount", "getTranslation", "getRotation", "getSupplies",
+            requireMethods(helper, Lookup.of(level, pos), "Helm", "isOnShip", "getPilot", "getCrew", "giveControls", "getThrusterCount", "getTranslation", "getRotation", "getSupplies",
                     "getVelocity", "getSpin", "getAttitude", "getVesselName", "isDocked", "getDockedTo", "getApproach", "isParked", "setParked", "getMatchedVessel", "matchNearestVessel", "clearMatchedVessel",
                     "setInput", "setDampener", "setRcsLock", "clearInput", "getInput", "hasControl", "faceDirection", "faceVelocity", "holdPosition", "getPosition", "getBlackHoles", "getOrbit", "matchVelocity", "approachDock", "getAutopilot", "clearAutopilot",
                     "setOnScriptLoss", "getOnScriptLoss", "isHoldingAfterScriptLoss", "getScriptTimeout", "getEnergy", "getEnergyCapacity", "getPilotCharge");
@@ -2917,6 +2917,8 @@ public final class CCPeripheralGameTests {
             helm.power().receiveEnergy(400, false);
             helper.assertTrue(lua.getEnergy(helm) == 400, "the Helm's energy reads " + lua.getEnergy(helm));
             helper.assertTrue(!lua.isOnShip(helm) && lua.getPilot(helm) == null && lua.getCrew(helm).isEmpty() && lua.getThrusterCount(helm) == 0, "a Helm in the world reads as a ship");
+            Object[] given = lua.giveControls(helm, "vrNobody").getResult();
+            helper.assertTrue(java.util.Arrays.equals(given, new Object[] {false, "no_vessel"}), "a Helm in the world gave the controls: " + java.util.Arrays.toString(given));
             helper.assertTrue(lua.getApproach(helm) == null, "a Helm in the world sees a clamp");
             helper.assertTrue(lua.getVesselName(helm) == null && !lua.isDocked(helm) && lua.getDockedTo(helm) == null, "a Helm in the world names a vessel");
             helper.assertTrue(lua.getTranslation(helm).size() == 6 && lua.getRotation(helm).size() == 6, "six axes each way");
