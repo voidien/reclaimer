@@ -309,9 +309,11 @@ public final class HangarBayGameTests {
                 rig.space.setBlockAndUpdate(post.above(), Blocks.IRON_BLOCK.defaultBlockState());
                 rig.space.setBlockAndUpdate(post, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("simulated", "rope_connector"))
                         .defaultBlockState().setValue(BlockStateProperties.FACING, Direction.DOWN));
-            }).after(2, () -> {
-                rig.put(2, 0, 0, 0, 0);
+                // Off until the rope is on: tied before the move, it would drag the shuttle.
+                rig.cradle().setOn(false);
+            }).after(LOOK, () -> rig.put(2, 0, 0, 0, 0)).after(LOOK, () -> {
                 helper.assertTrue(rope(rig, post), "no rope to the world");
+                rig.cradle().setOn(true);
             }).turnedAway(Status.HELD).run(() -> {
                 rig.put(4.5, 0, 0, 0, 0);
                 rig.space.destroyBlock(post, false);

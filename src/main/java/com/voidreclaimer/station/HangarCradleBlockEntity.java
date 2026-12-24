@@ -44,7 +44,7 @@ import org.joml.Vector3d;
 public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
         MachineGoggles.Readout {
     /** Ticks between looks for a ship over the pad. */
-    static final int LOOK_TICKS = 5;
+    public static final int LOOK_TICKS = 5;
     /** Looks in a row that turn a ship away for the same reason before its pilot is told: one flying past is not. */
     private static final int TELL_LOOKS = 3;
     /** A ship that has not come in after this many ticks is stuck on something: the pad gives it up. */

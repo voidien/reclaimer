@@ -242,6 +242,11 @@ public final class HangarRig {
      * carrier's frame, going with the carrier and {@code past} blocks a second faster along its x.
      */
     public void put(double gap, double aside, double yaw, double lean, double past) {
+        // All three steps go between two looks of the pad, or it would find the shuttle still.
+        if (space.getGameTime() % HangarCradleBlockEntity.LOOK_TICKS >= HangarCradleBlockEntity.LOOK_TICKS - 2) {
+            helper.runAfterDelay(1, () -> put(gap, aside, yaw, lean, past));
+            return;
+        }
         ServerSubLevel ship = ship(shuttle), under = ship(carrier);
         RigidBodyHandle body = RigidBodyHandle.of(ship);
         // Stopped first, moved a tick later and set going the tick after: the precision corrector puts a ship that has a speed back in the

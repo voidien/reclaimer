@@ -940,20 +940,20 @@ public final class Config {
                 .defineInRange("feBuffer", 16_000, 1, 100_000_000);
         BUILDER.pop();
 
-        BUILDER.comment("The Hangar Cradle (station/HangarCradleBlockEntity): cradles side by side are one pad, which draws in a small ship over it and holds it docked.").push("hangar");
-        HANGAR_MAX_SIDE = BUILDER.comment("The most cradles a side of a pad. A ship must fit the pad whole, so this is also the longest ship a hangar takes.")
+        BUILDER.comment("The Hangar Cradle (station/HangarCradleBlockEntity): cradles side by side are one pad, which draws in a small vessel over it and holds it docked.").push("hangar");
+        HANGAR_MAX_SIDE = BUILDER.comment("The most cradles a side of a pad. A vessel must fit the pad whole, so this is also the longest vessel a hangar takes.")
                 .defineInRange("maxSide", 16, 1, 32);
-        HANGAR_REACH = BUILDER.comment("How far off the pad, in blocks, a ship over it may be and still be drawn in.")
+        HANGAR_REACH = BUILDER.comment("How far off the pad, in blocks, a vessel over it may be and still be drawn in.")
                 .defineInRange("reach", 4.0, 0.5, 32.0);
-        HANGAR_CAPTURE_SPEED = BUILDER.comment("The fastest, in blocks a second, a ship may move past the pad and still be drawn in, its turning counted at its ends.")
+        HANGAR_CAPTURE_SPEED = BUILDER.comment("The fastest, in blocks a second, a vessel may move past the pad and still be drawn in, its turning counted at its ends.")
                 .defineInRange("captureSpeed", 2.0, 0.1, 100.0);
-        HANGAR_ALIGN_DEGREES = BUILDER.comment("How far, in degrees, a ship may lie from level and from a quarter turn of its carrier and still be drawn in; it is turned true on the way.")
+        HANGAR_ALIGN_DEGREES = BUILDER.comment("How far, in degrees, a vessel may lie from level and from a quarter turn of its carrier and still be drawn in; it is turned true on the way.")
                 .defineInRange("alignDegrees", 15.0, 1.0, 40.0);
-        HANGAR_DRAW_SPEED = BUILDER.comment("How fast, in blocks a second, a pad draws a ship in.")
+        HANGAR_DRAW_SPEED = BUILDER.comment("How fast, in blocks a second, a pad draws a vessel in.")
                 .defineInRange("drawSpeed", 1.5, 0.3, 20.0);
-        HANGAR_PUSH_SPEED = BUILDER.comment("How fast, in blocks a second, a ship let go is pushed off the pad, on top of its carrier's own speed.")
+        HANGAR_PUSH_SPEED = BUILDER.comment("How fast, in blocks a second, a vessel let go is pushed off the pad, on top of its carrier's own speed.")
                 .defineInRange("pushSpeed", 1.0, 0.0, 20.0);
-        HANGAR_LET_GO_TICKS = BUILDER.comment("Ticks in a row the pilot of a parked ship, or of one being drawn in, must hold a flight key before the pad lets it go, so a stray tap does not.")
+        HANGAR_LET_GO_TICKS = BUILDER.comment("Ticks in a row the pilot of a parked vessel, or of one being drawn in, must hold a flight key before the pad lets it go, so a stray tap does not.")
                 .defineInRange("letGoTicks", 5, 1, 200);
         BUILDER.pop();
 
