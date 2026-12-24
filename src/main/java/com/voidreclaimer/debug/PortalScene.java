@@ -29,8 +29,8 @@ import org.joml.Vector3d;
  * standing on the deck's stern corner, facing the portal (a body that flies, such as a Drone, or that nothing holds there, is left
  * behind as the deck drifts on: {@code debug hold @s} holds a legged one). In {@code portal_loose} the far side does not assemble the ship
  * ({@link ShipPortalTravel#UNASSEMBLED_FOR_TESTS}), so its blocks lie loose beyond Earth's gate and its crew is taken to them. Building
- * again takes the old scene ships away here; blocks a loose crossing left on Earth stay, and a second loose crossing into them is turned
- * back as blocked (clear them with {@code fill} there).
+ * again takes the old scene ships away here; blocks a loose crossing left on Earth stay, and a second loose crossing is set
+ * down beside them (clear them with {@code fill} there).
  */
 public final class PortalScene {
     public static final String PREFIX = "Portal ";
