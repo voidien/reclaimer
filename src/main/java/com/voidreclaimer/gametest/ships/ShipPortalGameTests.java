@@ -91,6 +91,7 @@ public final class ShipPortalGameTests {
                 ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x, where.y + 1, where.z);
                 ServerPlayer pilot = server.getPlayerList().getPlayer(player.getUUID());
                 helper.assertTrue(pilot != null && helm.seat(pilot), "the pilot could not sit");
+                var claimed = com.voidreclaimer.ship.identity.ShipRegistry.claim(space, body, 0);
                 RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
                 // Earth's gate stands on the ground, and gravity soon sets the ship down on it, so its speed is read as it comes out.
                 boolean[] cameOutMoving = new boolean[1];
@@ -116,6 +117,7 @@ public final class ShipPortalGameTests {
                     String report = "left=" + (left != null) + " arrived=" + (arrived != null) + " stones=" + stones + " v=" + velocity + " pilot in "
                             + (now == null ? "nowhere" : now.level().dimension().location() + " riding " + now.getVehicle())
                             + " seat helm " + (now != null && now.getVehicle() instanceof HelmSeat s ? s.helmPos().toShortString() : "-") + " blocks " + blocksAboard;
+                    var registered = arrived == null ? null : com.voidreclaimer.ship.identity.ShipRegistry.of(earth, arrived);
                     TestPlayers.remove(player);
                     if (arrived != null) {
                         command(server, earth, BlockPos.containing(arrived.logicalPose().position().x(), arrived.logicalPose().position().y(), arrived.logicalPose().position().z()), "sable remove @e[name=" + name + ",limit=1]");
@@ -128,6 +130,7 @@ public final class ShipPortalGameTests {
                     helper.assertTrue(diamonds == 7, "the chest's 7 diamonds came through as " + diamonds + ": " + report);
                     helper.assertTrue(cameOutMoving[0], "the ship came out without its speed: " + report);
                     helper.assertTrue(pilotAboard, "the pilot did not come along seated: " + report);
+                    helper.assertTrue(registered == claimed, "it crossed as " + claimed.registry() + " and is " + (registered == null ? "none" : registered.registry()));
                     takeDownFrame(space.getServer(), space, origin); // off the deep space portal list for later batches (n1201d-portal-frames-left-lit)
                     helper.succeed();
                 });

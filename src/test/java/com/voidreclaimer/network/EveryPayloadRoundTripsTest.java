@@ -108,6 +108,9 @@ class EveryPayloadRoundTripsTest {
     private static Map<String, Supplier<Object>> samples() {
         Map<String, Supplier<Object>> s = new LinkedHashMap<>();
         s.put("ProbeChartPayload", () -> new ProbeChartPayload(-12, 70, 300, List.of(5, -3, 900, 0)));
+        s.put("EditVesselPayload", () -> new EditVesselPayload(AT, Optional.of("Second Wind"), Optional.of(false)));
+        s.put("VesselCallsPayload", () -> new VesselCallsPayload(Map.of(new java.util.UUID(5, -9), "Second Wind")));
+        s.put("VesselLogPayload", () -> new VesselLogPayload(AT, "Second Wind", true, new VesselLogPayload.Log(412, 37, 10_250.5, 3, 2)));
         s.put("HintPayload", () -> new HintPayload(VoidReclaimer.id("first_cloud"), true));
         s.put("FabricatorPatternsPayload", () -> new FabricatorPatternsPayload(AT, List.of(RECIPE, ResourceLocation.withDefaultNamespace("stick")), 4));
         s.put("FabricatorOrdersPayload", () -> new FabricatorOrdersPayload(AT, List.of(

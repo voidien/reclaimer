@@ -117,7 +117,11 @@ public class HelmBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
-            helm.seat(player);
+            if (player.isSecondaryUseActive() && player instanceof net.minecraft.server.level.ServerPlayer reader) {
+                com.voidreclaimer.ship.identity.VesselBlock.open(reader, pos);
+            } else {
+                helm.seat(player);
+            }
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

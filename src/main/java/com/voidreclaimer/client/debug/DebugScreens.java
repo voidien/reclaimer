@@ -24,6 +24,7 @@ import com.voidreclaimer.client.screen.RepairBayScreen;
 import com.voidreclaimer.client.screen.StationAnchorScreen;
 import com.voidreclaimer.client.screen.StationCoreScreen;
 import com.voidreclaimer.client.screen.TargetLabelScreen;
+import com.voidreclaimer.client.screen.VesselLogScreen;
 import com.voidreclaimer.core.BackupCoreBlockEntity;
 import com.voidreclaimer.helper.RepairWork;
 import com.voidreclaimer.core.CoreCharging;
@@ -148,6 +149,9 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
             new Entry("jump_list_spooling", "that list while the vessel spools for Home: every row waits, and a Cancel button", mc -> jumpList(mc, true)),
             new Entry("target_label", "the strip a target contact's label is typed in, with a label of the most letters", mc -> new TargetLabelScreen(
                     "W".repeat(ContactTarget.LONGEST_LABEL), ContactTarget.LONGEST_LABEL, typed -> {})),
+            new Entry("vessel_log", "a vessel's log with a name of the most letters and full numbers, its transponder off", mc -> new VesselLogScreen(
+                    new com.voidreclaimer.network.VesselLogPayload(BlockPos.ZERO, "W".repeat(com.voidreclaimer.ship.identity.VesselRegister.NAME_LENGTH), false,
+                            new com.voidreclaimer.network.VesselLogPayload.Log(98_765, 1_234, 123_456_789, 1_234, 567)))),
             new Entry("carve_wheel", "the Plate Carver's wheel: every brush, as the pieces it cuts, open until Esc with no key held", mc -> new CarveWheelScreen(false)),
             new Entry("shape_wheel", "the shape wheel with a Hull Plate: every shape a plate can go in as, open until Esc with no key held",
                     mc -> new ShapeWheelScreen(com.voidreclaimer.hull.PlateFamily.of(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name())), false)),

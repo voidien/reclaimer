@@ -489,6 +489,8 @@ public final class ShipPortalTravel {
         } else {
             if (name != null && !name.isBlank()) {
                 arrived.setName(name);
+            } else {
+                com.voidreclaimer.ship.identity.ShipRegistry.cameBackUnnamed(to.getServer(), was, arrived.getUniqueId());
             }
             CompoundTag data = userData == null ? new CompoundTag() : userData;
             data.putLong(COOLDOWN_TAG, to.getGameTime() + COOLDOWN_TICKS);

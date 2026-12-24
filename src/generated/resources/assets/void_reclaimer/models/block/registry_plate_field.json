@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#field"
+        },
+        "east": {
+          "texture": "#field"
+        },
+        "north": {
+          "texture": "#field"
+        },
+        "south": {
+          "texture": "#field"
+        },
+        "up": {
+          "texture": "#field"
+        },
+        "west": {
+          "texture": "#field"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        1
+      ]
+    }
+  ],
+  "textures": {
+    "field": "void_reclaimer:block/registry_plate_field",
+    "particle": "void_reclaimer:block/registry_plate_field"
+  }
+}
