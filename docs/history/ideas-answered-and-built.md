@@ -6,6 +6,18 @@ that are on `docs/approved-ideas.md` already, moved here word for word by `pytho
 answer under it. Ideas answered Build it or Later went to `docs/approved-ideas.md` instead. Older prunes:
 `ideas-answered-2026-11-15.md` and `ideas-pruned-2026-11-16.md`. Grep for an idea's id or words.
 
+## Moved 2026-12-23: 2 idea(s)
+
+### Built
+
+- (n1223d-idea-fault-group) **`tools/fault.py --group` keeps two faults of one source file out of the same run.** In `pin-set-down` one fault broke the test of another, which then counted as caught for the wrong reason, and running it again alone cost about 10 minutes. (section: tooling)
+  - *Moved 2026-12-23 from "Ideas for the owner":* the owner's answer on the Running page (`n1223d-idea-fault-group`): Test faults that share a file run apart: **Build it** Built in fault-group-files (4ad858517).
+
+### Answered otherwise (Keep, Leave it and the like)
+
+- (n1223d-idea-body-fitted) **A read-only `body fitted <player>` command**, printing each mount with its socket, index and module: a look must read back what it fitted, and today that is parsed from `/data get`. This look's first run guessed socket names and indexes wrong for 7 of 8 modules.
+  - *Moved 2026-12-23 from "Ideas for the owner":* the owner's answer on the Running page (`n1223d-idea-body-fitted`): A command lists what is on a body: **Keep** Kept as built.
+
 ## Moved 2026-12-21: 1 idea(s)
 
 ### Built

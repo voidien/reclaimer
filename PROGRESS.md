@@ -161,8 +161,6 @@ From the agents' reads; none built.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
 - (n1220d-idea-held-look-turn) **Let `debug look` turn a body held by a rock face:** the hold's own turn wins every frame, so on rough asteroid rock (where a playthrough stands most of the time) the look turns nothing; letting the look's frames set the held body's turn (or say at once "held: use `debug use <pos> <face>`" instead of spending 60 frames) would make aim-and-click checks work where they are needed most. (section: debug)
 - (n1222r-rd-one-job-a-block) **Let one block job fill all of a block's rows** (its side, top and back): today each face row buys the whole block again, 102 jobs at $0.20, and the faces of two jobs do not match. One prompt a block would save about half that money and make the faces belong together.
-- (n1223d-idea-body-fitted) **A read-only `body fitted <player>` command**, printing each mount with its socket, index and module: a look must read back what it fitted, and today that is parsed from `/data get`. This look's first run guessed socket names and indexes wrong for 7 of 8 modules.
-- (n1223d-idea-fault-group) **`tools/fault.py --group` keeps two faults of one source file out of the same run.** In `pin-set-down` one fault broke the test of another, which then counted as caught for the wrong reason, and running it again alone cost about 10 minutes. (section: tooling)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -315,9 +313,7 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1222z-q-label-codex) the Codex "Machines" page tells the sorting rule in a last paragraph.
 - (n1222z-q-rejoin-range) The config option `link.rejoinRange` is gone, and a shell told to come back stops at `link.followDistance`, the same 24 blocks. The other way is an option of its own for coming back.
 - (n1222z-da-fault-groups) `tools/fault.py --group` runs up to eight GameTest faults in one server run. Without the flag a fault runs as before; either way each named test that passed with the fault in is listed (`n1222z-idea-fault-each-test`, in part: it does not yet tell a test's own message from an error).
-- (n1223e-da-carver-shift) With the Plate Carver or a Helper Drone in hand, Shift pressed while aiming at a block no longer thrusts down. To sink along a hull with the carver out, press Shift while aiming past it.
 - Client look: seen, 2026-12-23 (play run 4). A Drone in survival held Shift and filled a cut: it stayed at the same place to the last decimal, with the blue fill outline showing. Shift with the aim off the hull still flew it down.
-- (n1223e-da-helm-no-push) The six lines read "No thruster pushes this vessel forward / back / right / left / up / down", in yellow, once as the key goes down.
 - Client look: seen, 2026-12-23 (play run 4). At the scene ship's Helm, S showed "No thruster pushes this vessel back" in yellow over the hotbar.
 
 ## Archived entries
@@ -344,962 +340,7 @@ Entries older than two weeks leave this file at each fold, word for word, for `d
 - Entries dated 2026-12-06 to 2026-12-06 (31 sections) moved word for word to `docs/history/progress-2026-12-06.md` on 2026-12-21.
 - Entries dated 2026-12-07 to 2026-12-07 (7 sections) moved word for word to `docs/history/progress-2026-12-07.md` on 2026-12-22.
 - Entries dated 2026-12-08 to 2026-12-08 (55 sections) moved word for word to `docs/history/progress-2026-12-08.md` on 2026-12-23.
-
-## CC: getGravity() on the Cortex (2026-12-09, cc-gravity-cortex)
-IDEA-004 (row `n1207a-gravity-readout`; the owner's answer in chat: a CC readout on both the Cortex and the Helm).
-- The Cortex's `getGravity()` (`compat/cc/CortexPocketUpgrade`): the pull on the body that holds it, read by `space/GravityAt.on` (gravity-sources): `{ x, y, z, value, sources }` in shares of normal gravity, `sources` a list of `{ kind, from, x, y, z, value }` (`kind` one of `field`, `asteroid`, `spin`, `black_hole`, `boots`; `from` the id of the vessel it comes from, `""` for none). Read only.
-- The table is `CortexReadings.gravity` (pure), which the Helm's `getGravity()` will share (cc-gravity-helm).
-- Tests: `CortexReadingsTest` (nothing pulling reads 0 and no sources; the total and each source in shares of normal gravity, kinds and ids kept in order); `CCGravityGameTests.theCortexReadsAFieldsPullAndASpinningShips` (a body over a running plane Gravity Generator at half strength reads 0.5 straight down from one `field` source; on a walled deck spun at 2.5 rad/s, two blocks off its axis, one `spin` source from that deck, at `w^2 r` within 5%, pointing outward).
-- Seen to fail (`tools/fault.py`): unit 2 of 2 (the value left in blocks a tick squared; the source's vessel id dropped). The GameTest's two faults (the spin source left out of `GravityAt`; a generator's field said to be an asteroid's) run in the landing's own heavy job just before `tools/ship.sh`, which runs only once both are caught (the heavy queue ran 30 to 70 minutes a job that night); their log is in the lane's report.
-- Docs: `docs/CC_PERIPHERALS.md` (the Cortex's table), `docs/design/ships-and-stations.md` (CC track item 9), `docs/design/world-and-dust.md` ("Seeing gravity").
-- Not seen in a client: no player text; a CC function's table.
-- Known issues: none.
-
-## CC: getGravity() on the Helm (2026-12-09, cc-gravity-helm)
-IDEA-004 (row `n1207a-gravity-readout`; the owner's answer in chat: a CC readout on both the Cortex and the Helm).
-- The Helm's `getGravity()` (`compat/cc/HelmPeripheral`): the gravity at the Helm where its vessel has carried it (`HelmBlockEntity.worldSpot`), read by `space/GravityAt.at` with no body (so no Mag Boots), in the Cortex's table (`CortexReadings.gravity`, cc-gravity-cortex). Nil where the Helm has no place in the world, as `getPosition()`. Read only.
-- Tests: `CCGravityGameTests.theHelmReadsItsSpinningShipsPull` (a Helm two blocks off the axis of a walled deck reads nothing while it is still, and once it spins at 2.5 rad/s one `spin` source from its own vessel, at `w^2 r` within 5%, pointing outward).
-- Seen to fail (`tools/fault.py`): the GameTest's two faults (the spin source left out of `GravityAt`; the Helm read at the world's origin, not its spot) run in the landing's own heavy job just before `tools/ship.sh`, which runs only once both are caught (the heavy queue ran 30 to 70 minutes a job that night); their log is in the lane's report.
-- Docs: `docs/CC_PERIPHERALS.md` (the Helm's table), `docs/design/ships-and-stations.md`, `docs/design/world-and-dust.md` ("Seeing gravity").
-- Not seen in a client: no player text; a CC function's table.
-- Known issues: none.
-
-## Tooling: red main at 511f11961, the mission tests and the restart jobs' hidden errors (2026-12-09, ci-red-511f119)
-- Local full CI on 511f11961 failed only its tools step: `test_mission_server.py` `ReadOnly.test_serving_changes_no_file_in_the_tree` ran past the client's 10 s limit. Its `collect.snapshot(...)` left `repo=` at the real repo, so each snapshot ran git over 70+ worktrees (14.8 s here). It and `test_the_real_collector_answers_with_its_keys` now pass `repo=tmp` (0.02 s, nothing written).
-- GitHub run 48245145247 (the mirror, same commit) failed `test_a_bad_request_line_gets_its_400_and_logs_no_traceback_or_token`: the runner's older Python 3.14 patch leaves `request_version` at `HTTP/0.9` on a bad version, so the 400 went out with no status line. `tools/mission/server.py`'s `Handler` now sets `default_request_version = "HTTP/1.0"`, which holds on every patch (pinning Python in the workflow was the other way, not taken).
-- The same run's three restart jobs (`aCaughtCrateOutlivesACrash`, `aCaughtCrateIsNotDoubledByACrash`, `aMagClampHoldsOverARestart`) failed in about a minute and showed only Gradle's "What went wrong" header. `tools/restart-test.sh` now prints the lines after it and the first exception or failed test when a half fails, and the workflow's failed restart job uploads `build/gametest-main.log` beside `run/logs/`. They passed on the next GitHub run (48248104742, on 71a28f82a), so they are flaky on GitHub's runners: `docs/known-issues/github-restart-flaky.md`.
-- Tests: `tools/test_mission_server.py` 221 OK (55 s); `tools/test_restart_batch.sh` passes; a fake GameTest script (`VR_GAMETEST`) that fails shows Gradle's reason and the exception.
-- Not seen in a client: tools only.
-- Known issues: `docs/known-issues/github-restart-flaky.md` (the three restart jobs, flaky on GitHub, cause unknown).
-
-## Tooling: the fold moves a pending bullet that says it was answered (2026-12-09, fold-self-answered)
-- `tools/progress_fold.py`: `move_answered` (run by `--move-answered` and after every fold) also moves a "Decisions pending" bullet that starts by saying it was answered, "- Answered ..." or "- (ROW) Answered ...", with or without a row id (`SELF_ANSWERED`). Notes wrote answers given in chat that way, and with no answered row id in the archive those bullets stayed: nine of them (2026-12-03 and 2026-12-06), about 2,400 characters of the list's 45,000 cap, which the night stretch's fold needs. A bold title such as "**Answered too.**" or "Answered" later in the line still stays.
-- Tests: `tools/test_progress_fold.py` (`MoveAnswered`): three such bullets go, with and without a row id; a bold "**Answered too.**" and a bullet naming Answered mid-line stay. 120 tests pass.
-- Seen to fail: the new check taken out ("3 != 0").
-- Not seen in a client: a tool change.
-- Known issues: none.
-
-## Relics: the ore freighter sends an industrial signal (2026-12-09, freighter-signal)
-- The follow-up named in relic-stories-ships (row n1208k-freighter-signal): once both relic-signal-kinds and relic-stories-ships have landed, the ore freighter sends **industrial**, as the cargo section does, rather than a ship's distress (`BuiltinRelics.signalOf`; the generated `ore_freighter.json` regenerated). The other story ships still send distress.
-- Tests: `RelicGameTests` (the signal-per-design test now also wants the ore freighter industrial and the survey ship distress).
-- Seen to fail (`tools/fault.py`, 1 of 1 caught, in the generated design JSON): the ore freighter's signal set back to distress ("the ore_freighter sends void_reclaimer:distress, not void_reclaimer:industrial").
-- Docs: none changed (`docs/design/relics.md` already says freighters send industrial).
-- Not seen in a client: a data change, seen as the arc's and mark's colour in the batch client check.
-- Known issues: none.
-
-## Tooling: the gravity overlay, /vrclient gravity (2026-12-09, gravity-overlay)
-IDEA-004 (row `n1207a-gravity-readout`): the debug overlay of the owner's answer, "a debug overlay with a graph over time".
-- `/vrclient gravity [on|off]` (`client/debug/GravityOverlay`): a panel at the top right of the HUD with the pull on the local body as this client knows it (`space/GravityAt.on`, landed in gravity-sources): an arrow on a dial as the camera sees it (a small ring round its tip when it points away from the camera), the total in shares of normal gravity and its world x, y and z, each source by kind with its value and the first 8 characters of the vessel it comes from, and the total over the last 10 seconds as a graph (its top the highest value kept, or 1 g). Off until asked; no word turns it the other way. Read only: it sends nothing.
-- `client/debug/GravityGraph`: the graph's ring of 200 values (allocates nothing a tick) and `onScreen`, where a direction points as the camera sees it; pure, unit tested.
-- Timed for `/vrclient framecost` (`debug/GravityOverlay tick`, and its HUD layer through `FrameCostClient.timed`); its graph clears with the client's other state (`ClientResets`).
-- Tests: `GravityGraphTest` (kept oldest first; only the last 200 once full; the top is the highest kept and never under the floor; clear forgets all; ten seconds by default; the dial: down the screen, east as left for a camera facing south, along the view as away).
-- Seen to fail (`tools/fault.py`, 5 of 5): the oldest read from slot 0 once full; the top taken from the last value only; clear leaving the count; the dial's right and its down each flipped.
-- Docs: `docs/debug-commands.md` (the row), `docs/design/world-and-dust.md` ("Seeing gravity"), its line gone from `docs/debug-tools-backlog.md`.
-- Client look (2026-12-09, `build/client-shots/gravity-overlay-{mech,slowed,drone}-crop.png`): on the boots scene's ring at 1.5 rad/s, 5.5 blocks out, a Mech read `GRAVITY 0.38 g`, `x 0.30 y 0.24 z 0.00` and one source, `spin 0.38 g` with the ring's id, its graph a flat bar at 0.38 of the 1 g top; cut to 1.0 rad/s the body was let go and drifted out of the ring (`no source`, 0.00 g) and the graph showed the step down; a Drone back on the rim read `spin 0.43 g`, its graph stepping up. The arrow, a pull mostly toward the camera, showed as the dial's tip near its middle. The Mech showed no `boots` source (its Mag Boots did not hold it in that look); the boots source is covered by `GravityAtTest`.
-- Known issues: none.
-
-## Tooling: tools/heavy.sh can run two jobs at once within a memory budget (2026-12-09, heavy-two-slots)
-- The owner's ask (2026-12-09): "When we move the full ci off the machine, let's open the heavy queue up potentially to two at a time, as long as it's within the memory budget". `tools/heavy.sh` now has a slot count, read from `~/.config/void-reclaimer/heavy-slots` (one number; absent means 1, over 2 means 2; `VR_HEAVY_SLOTS` overrides it). With 1, nothing changes. The file is not made yet. Flip it with `echo 2 > ~/.config/void-reclaimer/heavy-slots` once the full CI runs on GitHub (`docs/machine.md`).
-- With 2 slots, slot 2 is a second lock, `/tmp/void-reclaimer-heavy.lock.2`. The job at the head of the queue takes slot 1 if it is free, otherwise slot 2. A job that would run beside another job goes only when `MemAvailable` is at least the budget (`~/.config/void-reclaimer/heavy-mem-gb`, default 12; `VR_HEAVY_MEM_GB` overrides it). The gate applies whichever slot is free, so a job that takes slot 1 while slot 2 runs is gated too. Memory is read again every 2 s while the job waits. The job keeps its ticket the whole time, so no job behind it passes it (FIFO holds).
-- Each hold writes a `memory-hold` line to the job log (time, MB available, MB of the budget, folder, command) and says so on stderr. `--log` counts the holds and gives the lowest `MemAvailable`, so the budget can be tuned later.
-- Whole-machine jobs take both slots and wait for both to be free, keeping FIFO. They are `tools/ci-local.sh`, `tools/restart-test.sh`, `tools/restart-batch.sh`, `tools/client-test/quick.sh`, `tools/client-test/look.sh` and a Gradle `runClient`, matched by name in the command; `VR_HEAVY_WHOLE=1` makes any job one. `tools/showcase.sh`, which takes the lock itself, now also takes slot 2. `quick.sh idle` counts a job in either slot.
-- `--queue` adds a `slot 2:` line when there are two slots or slot 2 is held. It shows slot 2 as free (with the budget and the memory available now), held by a job, or held by the same job as slot 1 for a whole-machine job. `--wait` finds a job in either slot (`[slot 2]` after its running line). The done record is now keyed by heavy.sh's own pid (`VR_HEAVY__PID`), so `--wait PID` reads it for a whole-machine job too, where flock nests.
-- Guard 0.8.0 (`reclaimer-guard`, rule 'one heavy job'): either lock file held counts as the lock held. A wrapped job is then no longer wrongly refused when a slot-2 job runs while slot 1 is free. An unwrapped heavy job is now also refused while only slot 2 is held. Every refusal stays (`python3 tools/mods_refusals.py`: 77 refusals held).
-- Tests: `bash tools/test_heavy.sh` (147 ok), with 20 new checks. They cover: one slot by default (a second job waits, no slot-2 line); a machine file of 2 gives two slots; two short jobs overlap and `--queue` and `--wait` name slot 2; the memory gate holds a second job (fake meminfo under a 2 GB budget), logs the hold once and says why, then lets the job go once memory is there; a whole-machine job found by its name (`restart-test.sh`) waits for both slots, a job behind it does not pass it, and it holds both; FIFO with both slots held; no ticket left. The existing checks run unchanged, with the machine's file folder moved to the test's own (`VR_HEAVY_CONF_DIR`). Guard: `claude plugin test tools/claude-mods/reclaimer-guard/` 38 pass, with the new test 'heavy.sh is let through while its second slot is held, and a job outside it is refused'.
-- Seen to fail: I broke the memory gate by hand (`if true; then` in place of the `MemAvailable` comparison). Five checks failed, starting with "the memory gate holds a second job while slot 2 is free (expected no, got yes)". Then I restored it with `git checkout`.
-- Not seen in a client: tools only.
-- Known issues: `--queue`'s start-time guesses still add the jobs ahead one after another, so with two slots they run late, never early. Two jobs that end at the same moment, in two slots, can both trim the job log past its 2,000 lines, and one line may be lost. A `memory-hold` line written during a trim can be lost the same way. A caller that takes the lock by hand, outside the queue (only `tools/showcase.sh`), can still take slot 1 just ahead of the queue's head, as before.
-Mods row: n1209b-da-heavy-two-slots
-
-## World: a launch rumbles through the pad (2026-12-09, launch-rumble)
-- The ambience plan's fourth loop (the owner's answer n1208k-ambience-launch-later, "A later PR"): a body that touches a launch pad block or the Launch Controller of a complex that winds up, or has just fired, hears the pad rumble. From 0.3 as a wind-up starts to full as it fires (the square of the wind-up), then a full shake that fades over 2 s; a still pad, or a wind-up left part-way by a stopped shaft, is silent. The pure strength is `client/sound/LaunchRumble`; `AmbienceContact` gains the rumble (the strongest touched block's), and `AmbienceLoop` now fades towards a strength, not just on or off.
-- The launch state on the client: the Launch Controller's block entity update (Create's `sendData`, as the wind-up and the last launch already were) now carries `winding`, sent as it starts or stops: a stopped shaft or a last payload fired sent nothing before, so the client could not tell a paused wind-up from a running one. Client packet only, never saved (a server works it out on its first tick). No new payload. The client finds the pad's controller with `LaunchComplex.controllerOf`, once a tick and only while a pad block is touched.
-- A new sound event, `ambience_launch_rumble`, subtitled "Launch pad rumbles", on a vanilla stand-in (the basalt deltas loop at pitch 0.6, volume 0.8) until real audio; `sound.ambienceVolume`'s comment names it.
-- Tests: `LaunchRumbleTest` (unit, 3): a still pad is silent, a wind-up rumbles harder as it builds, a launch shakes the pad and fades. `AmbienceContactTest` (unit, now 5): a pad rumbles only underfoot, and the four loops layer. `LaunchComplexGameTests.aClientIsToldWhetherThePadWindsUp` (GameTest): a client copy reading the controller's update (`onDataPacket`) is told the pad winds up when loaded and spun, that it stopped when the shaft stops, and a set-down complex does not wind.
-- Seen to fail: 10/10 (`tools/fault.py`). Unit 5/5: the wind-up's rise dropped ("0.3 < 0.3 < 0.3"), the launch shake dropped ("the shot itself"), a still pad rumbling ("expected 0.0 but was 0.3"), the touched pad's rumble ignored ("standing on a winding pad"), the rumble left out of `heard()`. GameTest 5/5, its baseline green: `winding` left out of the update ("a client is not told the pad winds up"), the client not reading it (the same), winding never set ("a loaded complex spun fast should wind up"), a stopped shaft not clearing it ("a stopped shaft should stop the wind-up"), a set-down complex not clearing it ("a complex set down still winds up"). `runData` before the faults changed nothing.
-- Docs: `docs/design/ui.md` ("Ambience"), `docs/design/machines-and-materials.md` (the Launch Controller's sync).
-- Not seen in a client: a sound cannot be heard headless.
-- Known issues: no test sees the update go out at the moment winding changes (`setWinding`'s `sendData`): the GameTest reads the update the server would send, not that one was sent. The ring (any frame block) does not carry the rumble, only the pad's own blocks and the controller.
-
-## Data: TFMG plastic and Carbon Thread make Carbon Composite Plate, a second route (2026-12-09, plastic-composite-plate)
-- The create plan's `plastic-composite-plate` (the owner's answer n1207b-big-swaps, IDEA-006: "a plastic composite: TFMG plastic and Carbon Thread make Carbon Composite Plate"). A Create recipe, `create/carbon/carbon_composite_plate_from_plastic` (`ModCreateRecipeProvider.carbon`): one plastic sheet (`#c:ingots/plastic`, TFMG's tag for its Plastic Sheet) and one Carbon Thread, compacted in a Basin under a Press with no heat, make one Carbon Composite Plate, under the `carbonChain` toggle. The paste route (Carbon Paste in a Press) stays; neither is required over the other.
-- Tests: `MaterialsGameTests.plasticAndCarbonThreadCompactIntoACompositePlate` (the recipe unheated, no fluid, a TFMG plastic sheet and a Carbon Thread in, one plate out; the paste route still presses Carbon Paste); the recipe joins `everyChainRecipeLoadsAsItsCreateType` and `itemResultsAreTheDocsItems`, and `BasinRigGameTests.everyCompactingRecipeRuns` runs it on a real Basin and Press.
-- Seen to fail (`tools/fault.py`, 3 of 3 caught, in the generated recipe JSON): the plastic input swapped out ("the first input takes no TFMG plastic sheet"), the thread swapped out ("the second input takes no Carbon Thread"), compacting swapped for mixing ("made by create:mixing, not compacted"; caught once the test asserted the recipe type, 8b76ec11e)
-- Docs: `docs/design/machines-and-materials.md` (the carbon chain), `docs/recipes.md` (regenerated).
-- Not seen in a client: a recipe, shown in JEI's compacting category like the others.
-- Known issues: none.
-
-## Data: Nebulite Propellant in c:fuel, after checking what TFMG does with it (2026-12-09, propellant-c-fuel)
-- The create plan's `propellant-c-fuel` (the owner's answer n1207b-propellant-fuel: "c:fuel, after checking what it does in TFMG"). The check, first (TFMG's jar, read only, `javap` and its data): `c:fuel` is TFMG's `TFMGFluidTags.FUEL` (common namespace), read only by the tanks of the Gas Lamp and the Flarestack, which take nothing else. TFMG's engines never read it: an engine fuel is a `FuelType` (a fluid tag, speed, efficiency, stress), built in `BaseFuelTypes` and loaded from the data folder `tfmg_engine_fuels`; the Firebox reads `tfmg:firebox_fuel`, the Blast Stove `tfmg:blast_stove_fuel`, the flamethrower its own registry.
-- So `ModFluidTagsProvider` puts Nebulite Propellant's source fluid in `c:fuel`: a Gas Lamp burns it and a Flarestack can flare it off, as any other mod that reads `c:fuel` may. No burn numbers go with the tag. An engine fuel entry would need the owner's numbers: a row (below), not built.
-- Tests: `MaterialsGameTests.aGasLampBurnsNebulitePropellant` (the propellant is in `c:fuel`; a placed TFMG Gas Lamp refuses water and takes propellant into its tank).
-- Seen to fail: 1/1 GameTest fault: Nebulite Propellant taken out of the generated `c:fuel` tag (lava in its place), caught as "Nebulite Propellant is not in c:fuel".
-- Docs: `docs/design/ships-and-stations.md` (after the TFMG fuels in the thruster data map).
-- Not seen in a client: a Gas Lamp lit by propellant (a pipe into a placed lamp).
-- Known issues: none.
-
-## Relics: the graveyard, a lost fleet's hulls round its flagship as one find (2026-12-09, relic-graveyard)
-- The ambience plan's `relic-graveyard` (the owner's answers n1207d-graveyard-whose, "the fleet of those who fled", and n1207d-graveyard-rarity, "about one region in 40, beyond 20,000 blocks, config numbers"). `relic/Graveyard`, a new built `relic_shape` `void_reclaimer:graveyard` (config-free): a flagship hull (`ShipHull`, 34 long) at the middle and 5 to 9 more of 14 to 33 round it, each in its own slot round the ring, out from a third of the spread to all of it (the design's length, at least 40), up to 10 above or below, turned its own way and kept a hull's length from the others where it can. Only the flagship keeps its data core (the others' core spots are hull), so the region holds one find and its beacon goes dark as any wreck's does; every hull keeps its lockers.
-- The design `void_reclaimer:graveyard` (ship kind, large loot and the large ship's prize, length 50 to 80, weight 1, from 0): it sends distress, as every ship does once relic-signal-kinds lands.
-- `relic/Graveyards.holds(seed, distance, share, from)` (config-free; a SplitMix finish on the spot's seed): whether a region holds a graveyard. `Relics.designOf` now asks it first: a region that holds one picks among the designs built from the graveyard shape that lie at its distance, and every other region among the rest (`Relics.isGraveyard`). So a graveyard is still one relic in its region, a pack's own graveyard design shares the graveyard regions, and no region without one changes its pick but those whose lot the graveyard design would have won.
-- New config `relics.graveyardShare` (0.025) and `relics.graveyardMinDistance` (20,000) (`config_defaults.txt`).
-- Tests: `GraveyardTest` (unit: the same random the same graveyard; one core and at least six lockers over 30 seeds; the hulls spread past the flagship and no further than the spread and a hull's half length, rising at most 10 and a hull's height; about one in 40 of 40,000 far seeds holds one, none nearer than the distance, none at share 0, all at share 1); GameTests `GraveyardGameTests.theGraveyardIsOneRelicOfManyHulls` (the registered design builds the same twice, one core, six or more lockers, across more than nine chunks) and `aGraveyardLiesOnlyWhereTheConfigSays` (over 4,000 seeds: none at 19,000 blocks, every one at share 1, none at share 0, about one in 40 at 30,000).
-- Seen to fail: unit 5/5 (the distance gate dropped, the share doubled, every hull keeping its core, no hulls round the flagship, the spread doubled); unit 5/5 (`GraveyardTest`), and 4/4 GameTest faults: the generated graveyard design given the ship hull's shape ("no graveyard design built from the graveyard shape"), `Relics.designOf` never picking a fleet ("share 1 gave void_reclaimer:skiff"), other regions free to pick a graveyard ("a graveyard nearer than its distance"), and each hull keeping its core ("9 cores in one graveyard").
-- Docs: `docs/design/relics.md` (the graveyard line), `docs/design/extension-points.md` (`relic_shape`).
-- Not seen in a client: the graveyard's look (`/void_reclaimer relic build` of the graveyard design, or a far region with the share at 1), for the stretch's batch client check.
-- Known issues: picks change only for regions whose lot the graveyard design takes, as for any new design, so ungenerated regions far out may now hold another wreck than before. A graveyard reaches up to about 100 blocks from its spot, inside the 190 a region's wreck is written to.
-
-## Docs: the debug-tools backlog names every tool built on 2026-12-09 (2026-12-09, backlog-built-1209)
-- `docs/debug-tools-backlog.md`, "Built on 2026-12-09": adds the eight tools built from "The rest" during the day stretch under the standing yes (debug unreadable hand on a Blueprint, debug rockdust, debug sunlight's quick-check line, assertUntracked, debug anchor's load grace, debug blackhole's inner band, core list's respawn spot, link shells' relay line); their lines had already left the list as each landed.
-- Not seen in a client: docs only.
-- Known issues: none.
-
-## Batch client look, 2026-12-09 (`batch-look-1209`)
-The stretch's PRs that added player text, looked at in the test client in two batches at the stretch's end (the owner's rule of 2026-11-16: a PR that adds or changes text a player reads is looked at before the stretch ends, in one batch if need be). Scripts: `batch-look-1.sh` and `batch-look-2.sh` in the stretch's audit folder; shots under `build/client-shots/batch1-*` and `batch2-*` in the look's worktree (not committed).
-- Client look: `relay-unlock`: the "Dyson Sphere: Two worlds" toast and its log words read whole and wrap cleanly.
-- Client look: `swarm-shield-power`: the goggles line "Swarm carries 25% of its stress (256 FE a tick)" reads whole.
-- Client look: `relic-story-logs`: "Log: Crossed Out" reads whole in the Codex Journal.
-- Not seen in a client: `relic-story-logs`'s own toast. Two toasts at once stack and the second was hidden under the first; a look for a single toast needs a gap or a shot of its own.
-- Client look: `railgun-cross-dimension`: its two Sensor Card lines were seen in `relay-wear`'s look.
-- Client look: `cave-cache-place`: `/void_reclaimer debug locate hollow` named an ice cave (cache cell 12834 1717 13803 of a giant at 12808 1768 13791); seen from about 13 blocks the locker sits set into the cave wall with its face toward the cavern, and from the cavern's middle it is a small dark block among the ice. Not looked at: whether it shows from outside the cave (the far wall).
-- Tests: none new; this note records looks only. Ref: the stretch's merges `relay-unlock`, `swarm-shield-power`, `relic-story-logs`, `railgun-cross-dimension`, `cave-cache-place`.
-- Known issues: none.
-
-## Tests: a seeded test that a turned box's bounds hold all its corners (2026-12-09, bounds-encloses-test)
-Built under the owner's standing yes for test helpers (2026-11-16), from the debug-tools backlog, when the stretch's approved work was used up.
-- `src/test/java/com/voidreclaimer/body/BoxBoundsTest.java`: 2,000 seeded random boxes (any place, any size from 0.1 to 16, one in eight unturned, the rest under a uniform random turn) per test. `boundsHoldEveryCornerOfATurnedBox` checks every corner lies inside `Box.bounds()`; `boundsAreNoBiggerThanTheCornersNeed` checks each face of the bounds sits on a corner, so the bounds are the smallest box. `Holds.meets` skips a pair whose bounds do not meet, so bounds that left a corner out would let a held body pass through what it should hit.
-- `BodyBoxes.Box`: the javadoc "The smallest box along the world's axes that holds this one" stood over `moved`, above that method's own javadoc; it now stands over `bounds()`. No code changed.
-- Closes: n1201d-bounds-encloses-test
-- Tests: the two new unit tests pass in `fastTest`. Seen to fail: `tools/fault.py` dropped the `Math.abs` on the first axis in `Box.reach` (which `bounds()` uses): both tests failed, 1 of 1 caught.
-- Not seen in a client: a unit test.
-- Known issues: none.
-
-Also in this branch: `docs/debug-tools-backlog.md`'s "Next" list named three picks that `docs/approved-ideas.md` already strikes as built, so they leave it: `n1201c-debug-commit` (built 2026-12-03 as `crash-report-commit`), `n1116z-ideas-built-dates` (2026-12-03, `ideas-built-dates`) and the line of `n1201d-docking-tests-leave-players` and `n1201d-portal-frames-left-lit` (2026-12-03, `docking-tests-remove-players` and `portal-frames-down`). Left: the readout line naming `n1201g-randomtick-in-wear` (built 2026-12-03 as `blockwear-random-tick`) belongs to lane G2's work this stretch, so it stays for that lane's PR.
-
-## Tests: the cache loot tests roll on spread seeds (2026-12-09, cache-loot-seeds)
-- `CacheLootGameTests.aCrawlspaceCacheHoldsThreeOrFourStacksAndASchematicTwoInFive` failed in a verify of another branch with "the crawlspace caches never gave 3 stacks": it rolled the table on seeds 0 to 399, and vanilla's legacy random gives nearly the same first draws for neighbouring seeds, so the pool's roll count (its first draw) could come out the same for all 400. The rolls now take each seed through a mixing hash (`CacheLootGameTests.spread`), never 0 (which rolls from the world's own random sequence). No game code changes.
-- Tests: both `CacheLootGameTests` pass on the spread seeds.
-- Seen to fail: the change is to the test's seeds; the earlier fault checks of both tests (cave-cache-loot 3/3, crawlspace-cache-richer 3/3) broke the tables, which the spread seeds see the same way.
-- Not seen in a client: a test only.
-- Known issues: none.
-
-## Machines: the Cargo Relay, its Launch Complex launch and the relays in orbit (2026-12-09, cargo-relay-payload)
-- The first of five changes for cargo between deep space and Earth (IDEA-006, the owner's answers of 2026-12-07, rows `n1207b-relay-*`; `docs/design/ships-and-stations.md`, "Cargo between deep space and Earth"). A new item, the **Cargo Relay** (`railgun/CargoRelayItem`, one a stack): used on a Cargo Railgun it notes the railgun, used on a Railgun Catcher it notes the Catcher, each as a `GlobalPos` in a new data component `void_reclaimer:cargo_relay_link` (`railgun/CargoRelayLink`), and says what is left to do. Its tooltip names both ends and their worlds.
-- A Launch Complex takes a relay, by hand, a click on the pad or a funnel, only once both ends are noted and in two worlds (`LaunchComplex.isPayload`, which the controller, its pad and its block now ask; the old Kinetic Mass Driver's chamber still takes only the swarm's payloads). Any item with such a link is a relay payload, so an addon's own relay item works by setting the component (rule 3).
-- Its launch winds up and fires as any payload, posts `MassDriverLaunchEvent` with both counts 0 (cancelled, no relay goes up), and adds a row to the relays in orbit, never to the Dyson swarm: no tier, count, dish or mapping change.
-- The relays in orbit (`railgun/CargoRelays`, row `railgun/CargoRelay`): id, railgun, Catcher, launch time and life left, saved with deep space as the swarm is, in a new level attachment `void_reclaimer:cargo_relays` read with `ModCodecs.keepingUnread`, so a row that can't be read is kept as saved and written back (rule 9). The row goes to the disk at once (`Links.saveLevelDataNow`), as a railgun's flight does: the controller's chunk can be written long before an autosave.
-- Life: a new config `railgun.relayLifeTicks`, 1,440,000 ticks (20 hours, twice a swarm satellite's life, the owner's answer `n1207b-relay-wear`); 0 is a relay that never wears (`CargoRelay.NEVER_WEARS`). Nothing counts it down yet.
-- A Replicator recipe `replicator/cargo_relay` (Blocks) at Dyson tier 2, with a placeholder price; having been to Ruined Earth joins the gate in `relay-unlock`. Placeholder art: the swarm satellite payload's texture.
-- Seams left for the next changes: `CargoRelays.of`, `find` and `CargoRelay.links(railgun, catcher)` for `railgun-cross-dimension`; `launchedAt` and `lifeLeft` for `relay-wear-warning` (which should count `lifeLeft` down rather than compare `launchedAt` with the clock: a crash takes the game time back to `level.dat`'s last save, while the row was written at once, so the restart test found a relay launched at tick 30 of a clock that came back earlier); the row's id for `relay-cc`; the recipe's milestone for `relay-unlock`.
-- No CC peripheral: the relay is an item with no block; computers will reach the relays through the railgun (`relay-cc`).
-- Docs: `docs/design/ships-and-stations.md`, `docs/design/plans.md` ("Launch complex"), `docs/design/machines-and-materials.md`, `docs/design/extension-points.md` (the component, attachment and config, and the event's relay case), `docs/progression.md` (the Cargo Relay row).
-- Tests: `CargoRelayTest` (unit: only a railgun and a Catcher in two worlds are ready, a second Catcher takes the first's place; a life of 0 never wears; the saved list keeps a row it can't read and writes both back); `LaunchComplexGameTests.aCargoRelayLaunchesOnlyWithARailgunAndACatcherInTwoWorlds` (the relay's own use on a real railgun and Catcher, its messages, and the controller refusing an unlinked and a one-world relay); `LaunchComplexGameTests.aLaunchedCargoRelayIsListedAndLeavesTheSwarmAlone` (one row with its link, launch time and life; the swarm's satellites, trusses, launched count and tier stay 0); the restart test `aCargoRelayOutlivesACrash` (a real complex launches a relay, its chunk is written and the server crashes: the controller is empty and the row is there; in CI's restart list, not in the batch, since it crashes).
-- Seen to fail (`tools/fault.py`, 8 of 8 caught, each for its own reason): in the unit test, a link ready without the two-worlds check ("both in one world") and a life of 0 kept as 0 ("expected -1 but was 0"); in the refusal test, the controller taking any linked relay ("a relay whose two ends are in one world was taken") and the one-world message left out (the Catcher's note said ".catcher"); in the launch test, the relay counted as a satellite ("the swarm counted the relay"), the row never added ("the relay's rows: []") and the row given no life ("life left 0"); in the restart test, the row not written at once ("the relay came back as []" after the crash).
-- Client look: (2026-12-09, `solo-1208b/cargo-relay-payload/look.sh`, GUI scale 2) the relay in the hotbar shows its placeholder icon (the satellite payload's); its tooltip reads "Railgun: none yet", "Catcher: none yet", "Use it on a Cargo Railgun and on a Railgun Catcher in the other world", then after a use on a railgun in deep space "Railgun: 31003, 199, 31000 in Deep Space" with the aqua action bar line "Railgun noted: now use the relay on a Railgun Catcher in the other world", and after a use on a Catcher on Ruined Earth "Catcher: 31003, 199, 31000 in Ruined Earth", "Ready: a Launch Complex puts it in orbit" and an action bar line ending "...a Launch Complex to put it in orbit". The one-world refusal line was not looked at.
-- Old wording: none. (`MassDriverLaunchEvent` and its extension-points row only gained the Launch Complex and the relay; no rule an addon relies on changed.)
-- Known issues: a crash in the seconds after a launch, before the controller's chunk is next written, brings the relay back in the controller while its row stays in orbit (a spare, never a loss; `docs/known-issues/cargo-relay-payload.md`).
-
-- Review (one reviewer, saved data; no must-fix). Left, each a line here:
-  - `vr_launch` sends 0, 0 both for a relay launch and for a cancelled one; the CC doc now says so. How a script tells them apart (a 4th value?) is a CC-surface question, added to row n1209f-relay-event.
-  - Two extension promises lack a GameTest of their own (rule 7): any item with a ready link is a payload, and a cancelled relay launch adds no row. Worth one GameTest each in relay-cc or railgun-cross-dimension.
-  - An item with a ready link that a pack also tags as a satellite or truss payload counts in the swarm too (`LaunchControllerBlockEntity` :274-277); fix: work out the relay first and count a swarm payload only when it is none.
-  - The pad and controller click paths are not tested with a relay (`LaunchPadBlock` :36, `LaunchControllerBlock` :64).
-  - The plan named `cargoRelay.lifeHours`; this PR set `railgun.relayLifeTicks` (row n1209f-relay-ids now offers the plan's id); relay-wear-warning should use the same section and unit.
-
-## Asteroids: an ice cave's cache sometimes holds Void Alloy or a schematic (2026-12-09, cave-cache-loot)
-- From n1209c-cache-loot (the owner, 2026-12-09): "A medium wreck's stores" and "Add a chance of Void Alloy or a schematic". The loot table `void_reclaimer:asteroid/ice_cave_cache` keeps its medium wreck's stores and gains a second pool: one time in four (`ModRelicLootProvider.RARE_IN_ICE_CACHE`, 0.25) it gives Void Alloy (1 to 2) or a schematic (a medium ship's, as a crawlspace cache's), even odds between the two. A datapack changes it by overriding the table.
-- Tests: `CacheLootGameTests.anIceCacheSometimesHoldsVoidAlloyOrASchematic` (new class, default batch): 400 seeded rolls of the table each give at least 3 stacks of stores, Void Alloy and a schematic each show, and the rolls with either number between 17% and 33%.
-- Seen to fail: 3/3 in the generated `ice_cave_cache.json` (the chance at 0.6, caught as "240 of 400 ice caches gave Void Alloy or a schematic, not about a quarter"; the schematic entry made Void Alloy, caught as "no ice cache in 400 gave a schematic"; the stores' fewest rolls at 1, caught as "an ice cache gave only 1 stacks of stores").
-- Docs: `docs/design/machines-and-materials.md` ("Hollow asteroids and crystals").
-- Not seen in a client: loot only; no text a player reads changed.
-- Known issues: none.
-
-## Asteroids: an ice cave's cache sits at a random spot on the cave wall (2026-12-09, cave-cache-place)
-- From n1209c-cache-place (the owner, 2026-12-09): "At a random spot on the cave wall". `AsteroidHollows.Hollow.cacheAt` now walks from the cavern's middle along a direction drawn from the giant's seed (a salt of its own, so the hollow and the cache share are unchanged) to the first rock cell; the locker's face is its side whose neighbour is carved that looks most back along the walk, so it still opens onto the cavern (a cluster there is still cleared, `IceCaches`). A draw that leaves the giant (out through the crack) or finds rock with no open side is drawn again, up to `CACHE_DRAWS` (16), then the old far wall (`Hollow.farWall`, kept) is taken. Same seed, same spot, at every load; caves already generated keep theirs.
-- No locate or debug readout reads the cache yet; `IceCaches.cacheOf` is the one place that says where it is, and the GameTest and placement read it, so anything that later points at it follows.
-- Tests: `AsteroidHollowsTest` (unit, 8 now): `anIceCavesCacheLiesInItsWallFacingTheCavern` (the cache and the far wall each in the giant's rock with an open face, the same cell every time, the far wall on the far side from the crack) and the new `anIceCavesCacheIsAtARandomSpotOnItsWall` (of 200 caves 50 to 150 on the crack's side of the cavern's middle, fewer than 20 in the far wall's cell, every face looking back into the cavern). `AsteroidGameTests.anIceCaveHoldsAFrozenCacheOnce` reads the spot through `cacheOf`, unchanged.
-- Seen to fail: 2/3 unit faults. Caught: the far wall always taken ("0 of 200 caches on the crack's side of the cavern"), the open side not checked for a carved neighbour ("its face is open to the cavern"). Not caught: the face's preference turned to look along the walk instead of back: a wall cell's only carved neighbours face the cavern, so it picks the same side in practice (an equivalent fault, left).
-- Docs: `docs/design/machines-and-materials.md` ("Hollow asteroids and crystals").
-- Not seen in a client: an ice cave's locker in its wall, for the stretch's batch client check (find a hollow ice giant far out in new chunks).
-- Known issues: none.
-
-## Tooling: GitHub CI retries a dependency download (2026-12-09, ci-download-retries)
-Four restart jobs on GitHub failed today before any test ran: "Could not download gson-2.10.1.jar", about 18 s in (runs 48365978204, 48372594664, 48381613750 and 48387039644). The Gradle cache had restored, and the one buildscript jar it lacked failed to download in a runner's network blip. Gradle retries a timeout, a dropped connection, a 5xx or a 429 only a few times within about a second by default.
-- `.github/workflows/build.yml`: each job (build, restart, aeronautics) adds a step after `setup-gradle` that writes `org.gradle.internal.repository.max.retries=6` and `initial.backoff=1000` (ms, doubling) as system properties into the runner's own Gradle home. Nothing local changes.
-- Tests: none can make a runner's network fail. The YAML parses (js-yaml), and the next runs on `main` show the step. `tools/test_known_issues.py` reads only the "Tool tests" step, which is unchanged.
-- Not seen in a client: a CI change.
-
-## Tooling: an overdue full CI says to record GitHub's run (2026-12-09, ci-due-overdue-github)
-Since 2026-12-09 the full set runs on the GitHub mirror on every push to `main` (workflow rule 8), but `tools/ci_due.py`'s "overdue" line still told the shipping session to "stop shipping and run it on this machine now, unless the other machine has said it is running it". The stretch of 2026-12-09 saw it on every ship and had to ignore it.
-- `tools/ci_due.py`: the overdue line now says to finish the ship in hand, then record the green GitHub run that holds the merges (`python3 tools/ci_gh.py --record`), with a red run on `main` getting its fix PR first. The module's and `decide`'s docstrings say the same. The "due now" line already said to record; the counts, the ceiling and the "due soon" line are unchanged.
-- Tests: `tools/test_ci_due.py`'s overdue test now asserts the new words (43 tests pass). The reclaimer-guard mod's test feeds its own fixed line, so it is untouched.
-- Not seen in a client: a tool's wording.
-- Known issues: none.
-
-## Tooling: GitHub CI waits out a 429 before any test (2026-12-09, ci-fetch-backoff)
-`ci-download-retries` was the wrong cure: the next run (48397700515, on da3c34686) failed a fifth restart job the same way, 18 s in. Its uploaded log gives the cause: `Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar'. Received status code 429 from server: Too Many Requests` (through the plugin portal's redirect). Maven Central rate-limits the runners' burst of downloads, and Gradle does not retry a 429.
-- `.github/workflows/build.yml`: each job (build, restart, aeronautics) now runs `./gradlew help -q` after `setup-gradle`, which resolves the build script's classpath, and tries again after 20, 40, 60 and 80 s; the test's own run then finds the jars cached. Only the fetch is tried again, never a test. The retry properties of `ci-download-retries` are gone.
-- Tests: none can make Maven Central answer 429. The YAML parses (js-yaml); `tools/test_known_issues.py` reads only the "Tool tests" step, which is unchanged. The next runs on `main` show the step.
-- Not seen in a client: a CI change.
-
-## Docs: the full CI runs on the GitHub mirror (2026-12-09, ci-on-github)
-- The owner, 2026-12-09: "I want to move the full ci to GitHub, as I think that will allow faster development." Workflow rule 8 now says the full set runs on the GitHub mirror's Actions on every code push to `main`, read with `python3 tools/ci_gh.py` (gh-ci-record), and that its green run is recorded (`--record`) when `tools/ci_due.py` says a run is due; the count, the ceiling and the record are unchanged. CLAUDE.md is 258 characters shorter (the Small PRs, Before every merge, T14 and stretch-status lines follow).
-- `docs/testing.md`, "CI": a new first bullet on how it runs now: read it, record a due one, start one when none holds the due merges (`--start`), a red one and its seed run again here; `tools/ci-local.sh` kept for a red seed, a check without the network or GitHub down; the bench stays here. The bullets below it are marked as from before 2026-12-09.
-- `HANDOFF.md`: the T14 line now says the full CI runs on GitHub.
-- The due line (`tools/ci_due.py`) and the guard's full-CI timer say to record the green GitHub run (`tools/ci_gh.py --record`), or start one, rather than run it on the T14 or the Omen. The away-work skill says the same; `tools/land.sh`'s comment and `ci_due.py`'s docstring no longer say the forge has no CI.
-- Tests: `tools/test_ci_due.py` (43) and the guard's 39 pass with the new words. The guard is 0.9.1.
-Mods row: n1209l-da-guard-ci-timer-github
-- Not seen in a client: docs and tool messages.
-
-## Tooling: GitHub's restart jobs read the build job's Gradle cache (2026-12-09, ci-restart-cache-read)
-Run 48409461681 (on 122c002ab) went red: two restart jobs, `aShellTheEdgeTookStaysGoneAfterACrash` and `aGuestOnlineAtTheStopIsWrittenDown`, failed in "Fetch the build's dependencies" after all five tries over 200 s, each a 429 from Maven Central on `gson-2.10.1.jar`. `ci-fetch-backoff` waits a 429 out, but the cause was upstream of it: setup-gradle's log in those jobs says "Did not restore dependencies with key gradle-dependencies-v2-...". The repo's Actions caches stood at 44 GB in 62 entries, nearly all 967 MB `gradle-home-v2|Linux-X64|restart[...]` entries: each of the 69 restart jobs wrote its own Gradle home, about 67 GB a run, so GitHub kept evicting the shared extracted entries (dependencies, transforms, wrapper), and every job then downloaded the build's jars at the same moment.
-- `.github/workflows/build.yml`: the restart job's `setup-gradle` step now has `cache-read-only: true` and the env `GRADLE_BUILD_ACTION_CACHE_KEY_JOB: build` (setup-gradle's own integration tests share a cache between jobs this way), so the 69 jobs restore the build job's Gradle home, which holds every dependency of the GameTest server since that job runs it, and write nothing. The build and Aeronautics jobs still write one entry each. The fetch-backoff step stays as the second line of defence.
-- Tests: the workflow parses (js-yaml) and the restart job's step reads as meant; none can make GitHub evict or Maven Central answer 429. What to check on the next run on `main`: a restart job's "Restore Gradle state from cache" restores a `gradle-home-v2|Linux-X64|build[` entry and the extracted entries, its fetch step finds them cached, and the cache list stops growing by a restart entry a job. If the restore misses the build entry, the restart jobs still run (downloading, with the backoff) and the note's follow-up is `GRADLE_BUILD_ACTION_CACHE_KEY_JOB_INSTANCE`.
-- Not seen in a client: a CI change.
-- Known issues: none new. The old restart entries leave as GitHub evicts them by age.
-- Ref: run 48409461681; `ci-fetch-backoff` (cff627890); lane T's idea n1209m-idea-ci-dep-cache, which this covers.
-
-## Relics: a crawlspace's cache is richer (2026-12-09, crawlspace-cache-richer)
-- From n1208j-cache-loot (the owner, 2026-12-09: "Richer", the numbers approved that day): the loot table `void_reclaimer:relic/cache` now gives 3 to 4 stacks (was 2 to 3) of plates, circuits, a motor or a power cell, and a medium ship schematic 40% of the time (was 25%). The amounts are no longer placeholders.
-- Tests: `CacheLootGameTests.aCrawlspaceCacheHoldsThreeOrFourStacksAndASchematicTwoInFive` (default batch): 400 seeded rolls each give 3 or 4 stacks of those components, both counts seen, and 30% to 50% a schematic. `CrawlspaceGameTests` still opens a real cache.
-- Seen to fail: 3/3 in the generated `relic/cache.json` (the chance back at 0.25, caught as "99 of 400 crawlspace caches gave a schematic, not about two in five"; the old 2 to 3 stacks, caught as "a crawlspace cache gave 2 stacks of components"; always 4, caught as "the crawlspace caches never gave 3 stacks").
-- Docs: `docs/design/relics.md` (the crawlspace line).
-- Not seen in a client: loot only; no text a player reads changed.
-- Known issues: none.
-
-## Tooling: debug far held and debug spires claims (2026-12-09, debug-claims-held)
-- Two small read-only readouts from `docs/debug-tools-backlog.md`, "Next", built under the owner's standing yes for read-only debug tools (both ideas answered Later on 2026-11-28). The third named there, n1201g-randomtick-in-wear, was built already (`debug blockwear`'s random tick line, 2026-12-03); the backlog now says so.
-- `debug far held` (t1128a-far-held-debug, `debug/FarHeldReadout`): the chunks of the level a far screen holds now, read from the chunk tickets of `FarMenus`' ticket type (`FarMenus.screenTicket()`), each with its corner block and whether it is a machine's own (ticking, 2 chunks round) or a cable run's (loaded, not ticking), by the strongest such ticket.
-- `debug spires claims` (t1128a-spire-claims-debug, `SpiresReadout.claimLines`): each sector held by a Spire's pulse, by sector, where its Spire stands and whether that tower is at work, idle or not in loaded chunks. Read with `getExistingDataOrNull`, so a level with no claims stores none.
-- Tests: `FarHeldReadoutTest` (3) and `SpiresReadoutTest` (3 more) read the lines; `FarHeldReadoutGameTests.debugFarHeldListsTheChunksAFarScreenHolds` puts a far screen's tickets on the test's chunk and reads it listed, first as a run's chunk, then as a machine's, and not before.
-- Seen to fail (`tools/fault.py`, 6 of 6 caught): any ticket taken as a far screen's; a weaker ticket's level read; the radius label off by two; the full level off by one; the claims left unsorted; an unloaded tower called idle.
-- Docs: `docs/debug-commands.md` (two rows), `docs/debug-tools-backlog.md` ("Built on 2026-12-09").
-- Not seen in a client: debug commands' chat output; no player text changed.
-- Known issues: none.
-- Closes: t1128a-far-held-debug, t1128a-spire-claims-debug
-
-## Tooling: debug rockdust says how a block is mined and what dust it gives (2026-12-09, debug-rockdust)
-Built under the owner's standing yes for read-only debug commands (2026-11-16), from the debug-tools backlog, when the stretch's approved work was used up.
-- `debug/RockDustReadout`: `debug rockdust <pos>` and `debug rockdust id <block>` print a block's tags (needs a drill, ore, rich rock, asteroid rock), its `rock_dust` data map entry (kind and yield, "none", or a kind no pack registers, which is ground for no dust), the dust one grind gives with the config's `drillDustYield` and `richRockDust` ("One grind gives 3 void_reclaimer:metallic (drillDustYield 0.5 x yield 2 x richRockDust 3)"), and what the running player's active tool does to it: ground to dust, comes out whole, or refused (no digging tool, no energy). A block outside `#void_reclaimer:needs_drill` says it breaks as any block does. Read-only.
-- `asteroid/Drilling`: the grind rule of `onBreak` (ore unless the tool takes it whole, rich rock by any tool, plain asteroid rock by a tool that grinds) and its dust sum moved, unchanged, into `Drilling.ground` and `Drilling.dustYield`, so the readout and the break use the same rule.
-- `docs/debug-commands.md`: a row for it; `docs/debug-tools-backlog.md`: its line goes.
-- Closes: n1201d-debug-rockdust
-- Tests: `RockDustReadoutTest` (unit, 6): the grind rule case by case, the rich multiplier, and the readout's lines. Seen to fail: `tools/fault.py` let a grinding tool grind drill rock outside the asteroid tags: the test failed, 1 of 1 caught.
-- Decided alone: the `id <block>` form reads a block's default state, so a pack maker can check a block with none placed (row n1209m-da-debug-rockdust).
-- Not seen in a client: a debug command's chat lines, which no player reads in play; the unit test checks them word for word.
-- Known issues: none.
-
-## Tooling: debug signalwords, a signal's broken words at any closeness (2026-12-09, debug-signal-words)
-- Lane G's idea n1209m-idea-signal-words-preview, built under the owner's standing yes for read-only debug commands. `/void_reclaimer debug signalwords <kind> [closeness]` prints a signal kind's fragment as the Signal Map shows it at that closeness (0 at the Relic Scanner's range, 1 on the wreck), or at 0, 0.25, 0.5, 0.75 and 1 with none given, so the words of `hud.void_reclaimer.signal_words.*` can be tuned without flying to a wreck. A bare kind is ours; a kind with no lang line says so. Read only.
-- It calls the game's own fill-in: `SignalWords` moved from `client/hud` to `relic/` (pure, no client code), so the server command and the HUD share it; its new `key(signal)` gives the lang key to both. `SignalWordsTest` moved with it.
-- Tests: `SignalWordsReadoutGameTests.debugSignalWordsSaysTheWordsAsHeard` (the far words at 0, the whole line at 1, the map's own words at 0.5, five steps with none, and a kind with no words).
-- Seen to fail (`tools/fault.py`, 4 of 4 caught): the closeness turned round; a kind with no lang line not refused; three steps instead of five; a bare kind not taken as ours.
-- Docs: `docs/debug-commands.md` (Readouts), `docs/design/ui.md` (the class's new path).
-- Not seen in a client: a debug command's chat output, and `SignalMapperLayer` only takes the moved class and its key function (no change on the HUD); no player text changed.
-- Known issues: none.
-
-## Debug: debug experiment runs a named hypothesis from a snapshot (2026-12-09, experiment)
-- The last of the physics tools from the owner's ideas file (plan n1207a-physics-tools, `experiment`): `debug experiment <name>` reads `void_reclaimer/experiments/<name>.json` in the world's folder (`debug/Experiment`, pure): the snapshot to start from, ticks to watch, a sample interval, pushes (a vessel by name, a speed and a spin) and expectations (a vessel's or player's distance moved, end speed or top speed within a range). `debug/ExperimentRun` restores the snapshot, pushes 3 ticks later, watches every vessel in the cube and every saved player tick by tick, and `debug/ExperimentRecord` (pure) reports each one's numbers and samples and each expectation's verdict, to chat and to `<name>.result.txt`. Dev runs only, as snapshots.
-- Tests: `ExperimentTest` (3 unit: a file read with its defaults, a wrong file's words, a known run's numbers and verdicts); `WorldSnapshotGameTests.aKnownExperimentGivesItsKnownNumbers`: a vessel pushed at 2 b/s up for 40 ticks moves 3 to 5 blocks ("holds"), a top of 50 to 60 "fails", the result file holds the report.
-- Docs: `docs/debug-commands.md` (a task row and the command row); the physics-tools line leaves `docs/debug-tools-backlog.md`, all of it built.
-- Not seen in a client: a debug command's lines.
-- Seen to fail (`tools/fault.py`): 9 of 10 faults caught (no push, a one-tick watch, the result file short, moved read as speed, a range's top bound, a range given backwards, no samples; two more in a second run). The one not caught: pushes given at once instead of 3 ticks after the restore still took, since a restore already gives a kept vessel its speeds 2 ticks after its teleport; the 3 ticks stay as a margin for a vessel put back new.
-- Known issues: none.
-
-## Decisions pending
-- n1209m-da-experiment-file: experiments are JSON files the developer writes in the world's folder (no command writes one), measured as distance moved, end speed and top speed; a player's speed is the server's, from its last two places.
-
-## Tests: an entity-ticking test area loads its chunks on the spot (2026-12-09, gametest-area-sync-load)
-The fix for red `main` on GitHub, twice: run 48352892620 (on e11f8b343, seed 3776940852), where `aHeldPigStandsStillOnTheWorldsFloorBesideItsShip` did not succeed or fail within its 400 ticks (363 ms), and run 48356696702 (on d440ee392), where `aParkedShuttlePointsWhereItsDeckCarriesIt` (x 337,800) did the same (400 ticks in 600 ms). Both wait in `inEntityTickingArea` at a far-off spot.
-- Cause: `TestAreas.inEntityTickingArea` forces the 3 x 3 and waits, in ticks, for the chunk to tick entities, which needs the 5 x 5 at full status. The outer ring loads off-thread in wall time, while the GameTest server runs ticks back to back: the batch's 400 ticks took 363 ms, so a far-off spot's ring (x 324,400) was not ready before the timeout. The deck was built late (`VR_LEFT_SHIPS` found it still loaded) and the pig's checks never ran.
-- Fix: it now also loads the 5 x 5 on the server thread before the wait (`ServerLevel.getChunk`, which blocks for generation); the forced neighbours' tickets keep the ring, and the chunk ticks entities a tick or two later. Every test using it (163 files) starts sooner, never later.
-- Tests: the failed test alone on the fix: 110 ticks (its own delays are 105, so the area wait is now about 5 ticks; on the runner it was over 290). Then the whole main and aero suites by hand (the branch is test-only, so `tools/verify.sh` skips the GameTests): all 2296 main and 291 aero passed.
-- Not seen in a client: test harness only.
-
-## Tooling: read, start and record the full CI on the GitHub mirror (2026-12-09, gh-ci-record)
-- The owner moved the full CI off the Omen to the GitHub mirror's Actions (2026-12-09). `tools/ci_gh.py` reads and starts it through `gh`:
-  - `--status` (the default) prints main's last finished Build run, green or RED with its commit, seconds, seed, how long ago and its link, and what is running now. It passes over a cancelled or skipped run (a newer push took its place) and exits 3 when the run is red, 0 when green, 2 when gh cannot be read.
-  - `--record [--run ID]` writes the newest green run on main (or run ID) into the record through `tools/ci_reset.py`, as "GitHub Actions" with its seed and run number, as a local run was written. `tools/ci_due.py`, the guard's full-CI timer and HANDOFF.md's "Full CI" line keep working as they did: when the full CI is due, the record is written from GitHub's green run rather than from a local run.
-  - `--start [--seed N]` runs `gh workflow run build.yml --ref main [-f seed=N]` (the guard's one GitHub write, guard-gh-workflow-run).
-- A red main is seen at once: `tools/ship.sh` prints the `--status` line after every landing, and `tools/stretch-status.sh` prints it under its CI line.
-- A run's seed is the one it was started with (its title, `Build on main, seed N`, gh-ci-seed), else the first 8 hex digits of its commit as a number, as the workflow's GameTests step takes it.
-- Tests: `tools/test_ci_gh.py`, 14, offline from a file of runs (`VR_GH_RUNS`). `tools/verify.sh` runs it when the tool or `ci_reset.py` changes, and the workflow's tool tests run it. Faults caught: a cancelled run counted (2 tests), a started run's seed ignored (1 test). `tools/test_stretch_status.py` still passes with the new line; the ship test's sandbox has no `ci_gh.py`, so it calls no gh. Run on the real mirror: `GitHub: RED (failure) on 26a19d494, 784 s, seed 648125769 ...; running: 6c3936f64 (queued)`.
-- Docs: `docs/debug-commands.md` (a task row and the tool's row).
-- Not seen in a client: a tool change.
-
-## Tooling: the GitHub mirror's main GameTest suite runs in a shuffled order, with a seed (2026-12-09, gh-ci-seed)
-- The owner moved the full CI to the GitHub mirror's Actions (2026-12-09). `tools/ci-local.sh` runs the main GameTest suite in a new shuffled batch order each run (the owner, 2026-11-27); the workflow ran it in a fixed order. Now its GameTests step shuffles too (`-PgametestShuffle`): with the seed a run started by hand was given (`gh workflow run build.yml -f seed=N`, the new `seed` input), else the first 8 hex digits of its commit read as a number, so a push run's seed is known from its hash without its log. The step prints `batch order: ... seed N (this order again: VR_CI_SEED=N tools/ci-local.sh HASH)`, the same line as `tools/ci-local.sh`.
-- A run started by hand with a seed is named `Build on main, seed N` (`run-name`), so the seed is read from the run's title; other runs keep their usual names.
-- The input reaches the shell only through an environment variable, and anything but digits fails the step.
-- Checked: the step's shell with no input (seed from the hash), a seed (kept) and `1;id` (refused); the file's indentation. A run on GitHub shows it working; no runner here.
-- Not seen in a client: a CI change.
-
-## Tooling: the sections test expects the merges git has, so the GitHub mirror's tool tests run again (2026-12-09, gh-shallow-merge-count)
-- Red on the GitHub mirror: every Actions run on `main` since 511f11961 (2026-12-09) failed its "Tool tests" step. Since about 11:30 the step failed on `test_mission_sections.py`'s `test_moves_from_prints_what_another_map_places_elsewhere`: "Regex didn't match: '^0 of (50|0) merges move$' not found in '0 of 1 merges move'". The step stops at its first failure, so the 23 tool tests after it had not run there since. The build, the GameTests' jobs and all restart jobs passed (69 of 70 jobs in run 48325025532).
-- Root cause: `actions/checkout` fetches `main` at depth 1 and names it `origin/main`, so `sections.git_merges(50)` finds one commit. The test allowed 50 (a full clone) or 0 (no `origin/main`), never the depth-1 case.
-- A second test was waiting behind it: run in a depth-1 clone, `test_stretch_status.py`'s `test_it_names_main_the_count_and_this_worktree` fails too, because the commit HANDOFF.md names as the last full CI is not in the clone, so `tools/ci_due.py --status` counts nothing (its message then says HANDOFF.md "names no last run", which is not quite true: the run is named, but its commit is missing). Every other tool test the workflow runs passed in the depth-1 clone.
-- Fix: the build job's `actions/checkout` takes the whole history (`fetch-depth: 0`), so the tool tests read git as a full clone has it; the restart and Aeronautics jobs keep depth 1 (they read no history). The sections test also reads the count from git (`main_history`: `rev-list --count --first-parent -n 50 origin/main`, 0 when there is none) and expects exactly that line, so it holds in any clone. No tool changes.
-- Checked: in a depth-1 clone (`origin/main` set to its one commit, as the mirror's checkout has it) the sections test passes; in a full clone both it and the stretch-status test pass.
-- Fault (the count forced to 50, in the depth-1 clone) caught: "'0 of 1 merges move' != '0 of 50 merges move'".
-- Idea (one line): `ci_due.py --status` could say "the last run's commit is not in this clone" when HANDOFF.md names a commit git does not have, rather than "names no last run".
-- Not seen in a client: a test and CI change.
-
-## Tooling: the guard lets gh read GitHub, the forge's mirror (2026-12-09, guard-gh-reads)
-- The owner set a Forgejo push mirror of the forge to `github.com/voidien/reclaimer` on 2026-12-09 (GitHub's pull-request rule on `main` taken off for it), so GitHub Actions runs `.github/workflows/build.yml` on every push, and logged `gh` in. On the owner's Keep in the session ("yes narrow it", row n1209a-github-guard), `reclaimer-guard`'s rule `github` now lets through only the `gh` reads: `gh run list|view|watch|download`, `gh workflow list|view`, `gh auth status`, and `gh api` with GET (a field or `--input` without `-X GET` is a POST, so it stays refused). Every other `gh` call (`gh pr list` included), and every git push, fetch, pull, clone or remote change naming GitHub, is still refused; the refusal's reason says GitHub is a mirror now.
-- Tests: `guard.test.ts` gains "gh may read GitHub ..." (8 reads pass, 9 other calls refused); `refusals.ts` gains five entries that must stay refused (`gh api -X POST`, `gh api -f`, `gh run rerun`, `gh pr create`, `git fetch` from GitHub). `claude plugin test tools/claude-mods/reclaimer-guard/`: 38 pass. `python3 tools/mods_refusals.py`: ok, 82 refusals held, none taken out or changed.
-- Docs: `docs/machine.md` (the mirror, `gh`, the narrowed rule). The guard is 0.8.0.
-Mods row: n1209b-da-guard-gh-reads (the owner's Keep of n1209a-github-guard: narrow it)
-- Known issues: the guard's hidden-forms test runs close to its 5 s limit under load (timed out once of four runs here); a file in `docs/known-issues/`.
-- Not seen in a client: a tool change.
-- After landing: `tools/install-mods.sh` so the running guard takes it.
-
-## Tooling: the guard lets a session start the full CI on the GitHub mirror (2026-12-09, guard-gh-workflow-run)
-- The owner moved the full CI to the GitHub mirror's Actions in the session of 2026-12-09 ("I want to move the full ci to GitHub ... Narrow the guard down so you can use gh run workflow"). `reclaimer-guard`'s rule `github` now lets one write through besides the reads: `gh workflow run build.yml` (or `Build`) with, at most, `-R`/`--repo voidien/reclaimer`, `-r`/`--ref main` and one or more `-f`/`-F`/`--field`/`--raw-field seed=DIGITS`. Any other workflow, ref, field, flag or extra word is refused, as are `gh run rerun`, `gh run cancel` and `gh workflow enable`.
-- Tests: "gh may read GitHub ..." in `guard.test.ts` moves `gh workflow run build.yml` from the refused calls to the allowed ones, with 3 more allowed shapes, and gains 10 refused ones (another branch, another workflow, another field, a `$(...)` seed, `--json`, two workflows, another repo, no workflow, `gh workflow enable`). `refusals.ts` gains three entries that must stay refused: another branch, another workflow, another field. `claude plugin test tools/claude-mods/reclaimer-guard/`: 39 pass. `python3 tools/mods_refusals.py`: ok, 85 refusals held, none taken out or changed. Fault (any ref allowed) caught by both tests.
-- `tools/claude-mods/approved-weakenings.md` names the owner's yes (n1209l-da-guard-gh-workflow-run), though no listed refusal was removed.
-- Docs: `docs/machine.md` (the one write). The guard is 0.9.0.
-Mods row: n1209l-da-guard-gh-workflow-run (the owner's ask of 2026-12-09)
-- Not seen in a client: a tool change.
-- After landing: `tools/install-mods.sh` so the running guard takes it.
-
-## Tooling: tools/heavy.sh --batch runs a lane's steps in one hold (2026-12-09, heavy-batch)
-From n1209e-idea-heavy-batch (the owner, 2026-12-09: Build it).
-
-- `tools/heavy.sh --batch FILE` runs FILE's steps, one shell command a line, one after another in one heavy hold, stopping at the first that fails (its exit status, and a line naming the steps not run). A lane's look, fault checks and landings then queue once instead of once each; a branch's landing is a step like `git checkout -q B && tools/ship.sh ...`, still gated on ship's own checks, and a refusal stops the branches after it. The new runner `tools/heavy-batch.sh` reads the file once at the start (`#` comments, blank lines skipped) and `--check FILE` reads it without running anything; heavy.sh checks the file before taking a ticket, refusing one with no steps or a step naming `tools/heavy.sh` (which would wait on its own hold). With two slots the batch is a whole-machine job when any step's text names one (a client look, a restart test). Without `--batch` nothing changes.
-- Tests: `tools/test_heavy.sh`: steps run in order inside the hold and a job asking meanwhile waits for the whole batch; one job-log line; a failing step stops it with its status and names the steps not run; a nested heavy.sh step, an empty file and a missing file are refused with no ticket; with two slots a whole-machine step makes the batch whole and a plain one does not.
-- Seen to fail: `tools/fault.py`, 3 of 3 caught (no stop at a failed step; no whole-machine export; the nested-step refusal dropped). The first try of the last fault hung, as an un-refused nested heavy.sh waits on its own hold; the test now uses a step that only names it.
-- Docs: `docs/debug-commands.md` (a new row), the headers of both scripts.
-- Left: `tools/spots-first.sh` is not run for a GameTest step inside a batch (it reads heavy.sh's own command line, here the runner's). The go-file wait between a look and its landing is the next PR (heavy-ship-gate).
-- Not seen in a client: a tool change.
-
-## Relics: ship wrecks hold heavy parts (2026-12-09, heavy-parts-in-wrecks)
-- `api/relic/RelicDesign` gains an optional `heavy_parts`, a list of block states (data first, none by default): a built shape stands them inside the wreck on its floor, one block each, in order (`relic/HeavyParts.spots`, pure): an empty spot over a hull or trim block with a block above it within 12, picked by the wreck's own random after everything else drew from it, so a design without heavy parts is built exactly as before. A template design places none (its blocks are its own).
-- The built-in ship designs name theirs (row n1207c-heavy-what): a transport an engine assembly; an ark an engine assembly and a reactor housing; a great ark two engine assemblies, a reactor housing and a cargo crane. A skiff is too small, and the earlier minds' wrecks (probe, node, overseer, great mind, hulk) and the Earth crash sites hold none; the lattice, a ship of the minds' shape, none either.
-- Tests: `HeavyPartsTest` (the same seed gives the same spots; another random, other spots; a spot is empty, on the floor, under the roof; none asked none given, never more than room); `HeavyPartsInWrecksGameTests.aShipWreckHoldsItsHeavyPartsTheSameEveryTime` (five seeds: an ark holds its engine and reactor in order, in the same places each build, never in a hull block; a transport one; a skiff and every mind design none).
-- Old designs load as they were: the field is optional, and a block no mod registers costs that entry alone, with a logged line (`ModCodecs.eachOnItsOwn`), never the whole design. Unit test `RelicHeavyPartsCodecTest` (boots the game, so it is on fastTest's exclude list); `HeavyPartsTest.noPartsDrawNothingFromTheWrecksRandom` shows a design without heavy parts draws nothing more from the wreck's random.
-- Seen to fail (tools/fault.py): 8 of 8 caught: `HeavyPartsTest` by a spot inside a hull block, by a spot with no roof, by the first open spot taken in place of a random one (`anotherRandomPicksOtherSpots`, added for it) and by a draw from the wreck's random with no parts; `RelicHeavyPartsCodecTest` by a plain list codec (one unknown block failed the design); `aShipWreckHoldsItsHeavyPartsTheSameEveryTime` by the ark's reactor written as an engine in its generated JSON, by a fresh random for the spots, and by the parts placed in reverse order.
-- Docs: `docs/design/relics.md`, `docs/design/extension-points.md` (the relic design's new field).
-- Not seen in a client: owed to the stretch's batch client look (a wreck with its parts).
-- Old wording: none.
-- Known issues: none.
-
-## Decisions pending
-- n1208j-heavy-parts-per-wreck (open): how many heavy parts each ship wreck holds. Default taken: transport 1 engine; ark engine and reactor; great ark 2 engines, a reactor and a crane; skiff none. Options: keep; one more each; only the large ones.
-- n1208j-da-heavy-spots (decided alone): heavy parts stand on a wreck's floor inside it, anywhere a free spot under a roof is, picked by the wreck's random; why: generic for any built shape a pack adds, and the same in every chunk.
-- n1209k-da-heavy-unknown (decided alone): a heavy part naming a block no mod registers is dropped alone with a logged line, not the whole design; why: a design is pack data read at each load, nothing saved; this keeps the rest of a pack's design loading (rule 9).
-
-## Tooling: heavy.sh --queue guesses start times for two slots (2026-12-09, heavy-queue-two-slots)
-From n1209e-idea-queue-two-slot-guess (the owner, 2026-12-09: Build it).
-
-- With two slots, `tools/heavy.sh --queue` models both: slot 1 is free at its holder's guessed end, slot 2 at its own holder's (or now when free; a whole-machine job's is slot 1's), and each waiting job starts when the first slot is free and keeps it for its kind's median. A whole-machine job (the full CI, a restart test, the client) starts when both are free and its guess line says `, in both slots`. The guesses assume the memory gate lets a job go beside another, so they can be early when memory is short (said in the header). With one slot nothing changes.
-- Tests: `tools/test_heavy.sh`, four new checks (slot 2's shorter holder frees first: the next jobs start at about 30 s and 90 s, not 100 and 160; a whole-machine job at about 150 s; its line says both slots).
-- Seen to fail: `tools/fault.py`, 2 of 2 caught (slots never swapped: all three checks fail with 99 159 219; the whole-machine test dropped: the last two fail).
-- Docs: `docs/debug-commands.md` (the job-log row's guesses), the script's header.
-- Not seen in a client: a tool change.
-
-## Tooling: a heavy batch holds the lock across a look, its faults and the ship, behind a go file (2026-12-09, heavy-ship-gate)
-From n1209i-hud-ship-gate (the owner, 2026-12-09: Build it). Builds on `heavy-batch` (0c7674f65), which covered the one hold; this adds the wait between the look and the landing.
-
-- A batch step `go GOFILE [MINUTES]` (in `tools/heavy.sh --batch FILE`) holds the batch until GOFILE exists: the agent reads the look the step before took, then touches GOFILE to go on to the faults and the ship, or writes `stop` in it to end the batch there (status 1, naming the steps not run). GOFILE is read from heavy.sh's folder, polled every 2 s and removed once read, so the next gate starts shut. The wait is capped: MINUTES defaults to 10 and may be 1 to 10; with no go by then the batch stops with status 4 and says to queue the rest again, so an idle lock never blocks the other lanes long. A malformed go step is refused before a ticket, as other bad files are. A step starting with the word `go` is always the gate.
-- Tests: `tools/test_heavy.sh`: the gate holds the batch until the file is there, says what it waits for, then goes on and uses the file up; `stop` ends the batch; no go in time stops it with status 4; five malformed go steps are refused.
-- Seen to fail: `tools/fault.py`, 4 of 4 caught (the go file kept; no stop at the time limit; `stop` ignored; an 11-minute wait let through). The last one first hung the check for its 11 minutes; the malformed-step checks now wait one second, so a fault fails them at once.
-- Docs: `docs/debug-commands.md` (the `--batch` row), the runner's header.
-- Not seen in a client: a tool change.
-
-## Held bodies: a held body that saves keeps no saved hold (2026-12-09, held-save-leaves-live)
-Red `main` on GitHub, run 48383051357 (on 73fe817b3): `aBodyHeldInTheWorldIsHeldAgainWhenItLoads` failed with "the pig kept its saved hold once held", at game tick 48002. The server autosaves every 6000 ticks: the save at 48000 fell inside the test's 5-tick wait, and saving a held body (`HeldEntityMixin` on `saveWithoutId`, `Holds.beforeSave`) left the `saved_hold` attachment on the live body, still held.
-- `Holds.afterSave`, from a new `RETURN` inject on `saveWithoutId`: once the tag is written, a body still held drops its saved hold. The saved tag keeps it, so loading is unchanged. A live hold no longer sits beside a saved one (`debug held` read it as waiting).
-- GameTest `HeldWorldGameTests.aHeldBodyThatSavesKeepsNoSavedHold`: saves a held pig on demand and checks the tag has the hold and the body none. Seen to fail: `tools/fault.py`, 1 of 1 caught (the `afterSave` call dropped: "the pig, still held, kept a saved hold after it saved").
-- `HeldRuleGameTests.aPointFieldKeepsItsUpExactly` read the saved hold off the live pig after a save, the leftover this removes: it now reads it from the saved tag.
-- Not seen in a client: server only.
-
-## Asteroids: a region's wreck hides in a hollow giant's cavern (2026-12-09, hollow-hidden-wreck)
-- The first half of the ambience plan's `hollow-wreck-and-dig` (the owner's answer n1207d-hollow, its "hidden wreck"). Stacked on hollow-giants. The dig (old tunnels, a dead drill rig and a log) is a later PR: its log needs approved words.
-- `RelicField.Hideaway` (new; set with `hidingIn`): given a region's open spot and the box it must stay in (the region less its margin, the field's floor and ceiling), a place in that box or null. `RelicField.in` asks it after the spot is drawn and the clearance checked, and keeps the spot's seed and heading, so the region's design is the same and everything that reads `in` (the generator, beacons, the scanner, the cleared regions) agrees on where the wreck lies.
-- `AsteroidChunkGenerator.relics` sets the hideaway: the cavern middle (`AsteroidHollows.Hollow.cavern`) of the nearest hollow giant among the bodies of the asteroid cell of the open spot and the 26 round it whose cavern middle is in the box (`AsteroidHollows.hideaway`, config-free). The wreck is written there as any wreck is; one longer than the cavern runs on into the giant's rock.
-- Tests: `AsteroidHollowsTest.aWreckHidesInTheNearestCavernInsideItsBox` (unit: the nearer of two hollow giants, a carved place, none outside the box on any side or below its floor, none at share 0, none in a large body); `RelicFieldTest.aHiddenWreckKeepsItsSeedAndStaysInItsRegion` (unit: the same seed and heading, the box inside the region with its margin, a null hideaway changes nothing); GameTest `HiddenWreckGameTests.aWreckHidesInAHollowGiantAndItsBeaconFollows` (with every giant hollow, some of 121 regions' wrecks hide, each in its region, carved out of a hollow giant, with its open seed, and the first's beacon blinks there; with none hollow every wreck is in the open).
-- Seen to fail (`tools/fault.py`): unit 8 of 8 caught; GameTest 2 of 2 caught: the hideaway not set (`.hidingIn(null)`, "no wreck hid in 121 regions with every giant hollow"), and the hollow share read as 1 ("region -59's wreck hid with no hollow giant").
-- Docs: `docs/design/machines-and-materials.md` ("Hollow asteroids and crystals"), `docs/design/relics.md` (the rare finds).
-- Not seen in a client: a wreck in a cavern, for the stretch's batch client check.
-- Known issues: a wreck in a region whose chunks were partly generated before this change may finish in its new place and leave its first chunks' share where it was (as with any change that moves wrecks not yet generated). Every `RelicField.in` call in deep space now asks the asteroid field for 27 cells (each cached), which beacons and the scanner do every few seconds; not measured.
-
-## Asteroids: a frozen-in cache in a hollow giant's ice cave (2026-12-09, ice-cave-cache)
-- The owner's "A later PR" on row n1208k-ice-cave-cache, built. Stacked on hollow-giants. A share `asteroids.iceCacheShare` (new config, 1.0: every one) of new ice caves hold an Old Locker (the wrecks' Relic Locker; no new block, so no new CC peripheral) set into the cave's far wall, its loot from the new loot table `void_reclaimer:asteroid/ice_cave_cache` (a medium wreck's locker stores), rolled when it is first opened, so a datapack can change it.
-- Where: `AsteroidHollows.Hollow.cacheAt` (config-free) walks from the cavern's middle block straight along the axis most against the crack to the first rock cell, so the locker faces whoever comes in, with the face toward the cavern open; `AsteroidHollows.holdsCache` draws the share from the giant's seed apart from its hollow. `asteroid/IceCaches.place` sets the locker and its loot table and clears a cluster grown in front of it.
-- When: as its chunk is decorated (`AsteroidChunkGenerator.applyBiomeDecoration`, after the wrecks), not when the chunk first loads. The row said a chunk being generated can't fill a locker's loot; it can: wrecks' lockers get theirs in the same step (`Relics.write`). The cache's cell lies in one chunk and a chunk is decorated once and saved with its status, so the cache is placed once, a restart between generation and the first load neither loses nor doubles it, and nothing new is saved. A pass that finds a block entity in the cell (the cache itself, or a wreck's) leaves it, so it is never filled twice. Caves already generated keep what they have.
-- No event: a wreck's lockers fire none when placed either.
-- Tests: `AsteroidHollowsTest` (unit, 2 new, 6 in all): the cache's cell is the same every time, in the giant's rock and not carved, its open face's neighbour carved, on the far side of the cavern from the crack, for 49 ice giants; every cave at a share of 1, none at 0, half of 4,000 at 0.5. `AsteroidGameTests.anIceCaveHoldsAFrozenCacheOnce` (default batch, default shares): the world generates a hollow ice giant's chunk far out (cell 300, -300) with the locker in the cache's cell and the cache's loot table, which fills it when opened; a second pass after the loot is taken leaves it empty with no loot table; a pass over the cell as rock again, with a cluster in front, sets the locker with its loot and clears the cluster. No restart test: GameTest runs save no chunks, and the once-only rests on vanilla decorating a chunk once, which a short restart test would not add to.
-- Seen to fail: 7/7. Unit 3/3 in `AsteroidHollows` (the walk turned toward the crack, caught as "on the far side of the cavern's middle from the crack"; the share ignored, caught as "expected 2000 but was 4000"; the cache one cell back into the cavern, caught as "set into rock, not open space"). GameTest 4/4 in `AsteroidChunkGenerator` and `IceCaches` (the call from decoration removed, caught as "no locker in the ice cave's cache cell"; the block-entity guard removed, caught as "a second pass filled the taken cache again"; the loot table not set, caught as "the cache's loot table is null"; the cluster not cleared, caught as "the cluster in front of the cache stayed").
-- Docs: `docs/design/machines-and-materials.md` ("Hollow asteroids and crystals"), `docs/design/extension-points.md` (the loot table), the config comment.
-- Not seen in a client: an ice cave's locker in its wall, for the stretch's batch client check with the geode and the ice cave (find a hollow ice giant far out in new chunks).
-- Known issues: none.
-
-## World: asteroid locate finds hollow giants (2026-12-09, locate-hollow)
-- From n1209e-idea-locate-hollow (the owner, "Build it", 2026-12-09).
-- `asteroid/HollowLocator`: the hollow giant nearest a point (any, only ice caves, or only geodes), searched over 48 columns of cells each way at the heights the world builds, by its cavern's middle; the crack's mouth (the first point outside the giant going out from the cavern along the crack's line); the cache cell through `IceCaches.cacheOf`, so it follows wherever the cache is placed. Pure and read-only.
-- `ModCommands`: `asteroid locate hollow`, `asteroid locate ice_cave`, `asteroid locate geode`: kind, dust kind, the giant's middle, the cavern's middle (green, click to paste a `/tp`), the crack's mouth, the cache cell and its open face or "no cache", and the distance. Listed in `docs/debug-commands.md`; noted in `docs/design/machines-and-materials.md`.
-- Tests: `HollowLocatorTest` (2 unit): the mouth is just outside the giant with the crack open a block back; the nearest of each kind, any kind the nearer of the two, nothing nearer missed, a geode has no cache, none at a share of 0. `HollowLocateGameTests.theLocateCommandFindsAHollowGiantsCavernAndCrack`: the command's line names the cavern and mouth the locator finds for each word, and the generator leaves both open.
-- Seen to fail (`tools/fault.py`, 7 of 8 caught, baselines green): the mouth returned as the cavern, the kind filter turned round, the nearest taken as the farthest (`HollowLocatorTest`); the line's mouth taken from the cavern ("the line's mouth is -307363 -200 270684, not ..."), the crack carved 0 wide ("the crack a block in from its mouth ... is not open"), `geode` and `hollow` wired to the wrong kind ("the line names ...ice_cave" / "...geode") (the GameTest). Not caught: `ice_cave` wired to any kind, as the nearest hollow giant in the test's world was an ice cave; the `hollow` and `geode` faults cover the same wiring.
-- Not seen in a client: a debug command's chat lines (no rule stated to a player); the GameTest reads each line's parts.
-- Known issues: none.
-
-## Decisions pending
-- n1209m-da-locate-hollow-words: the three words `hollow`, `ice_cave`, `geode` are literals beside the `<size>` word, searching 48 cells each way, and the line's cavern is a click-to-paste `/tp`, as vanilla's `/locate` does: one teleport instead of a search.
-
-## Tooling: link shells says whether each parked shell relays (2026-12-09, n1116z-range-mark-shells)
-Closes: n1116z-range-mark-shells
-
-- `link shells` adds a line under each shell: whether it passes the signal on as a node of the network (Range Module) and its reach, or
-  why not (left without one or its power; left wearing one but in use, gone, wrecked or missing). `debug/ShellRelays`;
-  `RangeModule.relaysNow` is now the one rule `RangeModule.nodes` reads too (same conditions). Read-only.
-- Tests: `ShellRelaysTest` (unit): a shell left relaying with its reach, one left without, and each reason one left wearing it does not.
-- Seen to fail (tools/fault.py, 3 of 3 caught): a shell left without one read as relaying; "gone" dropped; "in use" dropped.
-- Listed in `docs/debug-commands.md` (`link shells`); its backlog line deleted.
-- Not seen in a client: a chat line of a debug command, read by the unit test.
-- Known issues: none.
-
-## Tooling: core list says the spot a respawn would take (2026-12-09, n1130y-core-list-spot)
-Closes: n1130y-core-list-spot
-
-- `core list` adds a line under each row whose core is loaded: the spot a respawn there would take (`Tether.freeSpotNear`) and why each
-  side tried before it was refused, feet or head (a block's id, fire, or a fluid other than water), or "NONE free"
-  (`Tether.spotLine`, `CoreRows.spot`). `Tether.free` now reads the same `refusal` the line names, so the two cannot drift (same three
-  conditions, same result). Read-only.
-- Tests: `BackupCoreGameTests.coreListSaysWhatIsReallyAtARowsPlace` reads the line through the real command (a fresh core: above, nothing refused; a gone core: no line). `TetherGameTests.aFreeSpotIsNeverInFireOrLava` reads the line with lava at the head of the spot above and fire at the feet of
-  the spot north (south taken, both refusals named), and with lava in every spot (none free).
-- Seen to fail (tools/fault.py, 3 of 3 caught): the head never read (above taken in lava); fire named as a block; no refusals listed.
-- Listed in `docs/debug-commands.md` (`core list`); its backlog line deleted.
-- Not seen in a client: a chat line of a debug command, read by the GameTest.
-- Known issues: none.
-
-## Tooling: debug anchor shows the load grace left (2026-12-09, n1201d-anchor-grace-debug)
-Closes: n1201d-anchor-grace-debug
-
-- `debug anchor` adds "Waiting for its station: N ticks left" while a just-loaded Station Anchor waits for the station it was saved
-  holding (`StationAnchorBlockEntity.graceLine`, the L100 load grace). Read-only: no save, network or gameplay change.
-- Tests: `AnchorHoldGameTests.anAnchorLoadedBeforeItsStationWaitsForIt` now reads the line 20 ticks after load (between 1 and 90 left:
-  it read 81, as 19 game ticks went by) and checks it is gone after the grace.
-- Seen to fail (tools/fault.py, 2 of 2 caught): the line left out of `debugLines` (the 20-tick read fails); the line shown without the
-  `waitsForShip` check (it still shows after the grace).
-- Listed in `docs/debug-commands.md` (`debug anchor`); its backlog line deleted.
-- Not seen in a client: a chat line of a debug command, read by the GameTest.
-- Known issues: none.
-
-## Tooling: debug blackhole shows the inner band (2026-12-09, n1201d-debug-blackhole-band)
-Closes: n1201d-debug-blackhole-band
-
-- `debug blackhole` adds a line on the nearest black hole's inner band, where bodies wear: its outer side (from the centre and past the
-  edge), how far out the body's middle is and how deep in the band, the wear a second there, and whether the body is spared and why
-  (creative, spectating, dying, carried; "no body" from a command block). `BlackHoleBodyTides.bandLine`, pure; `sparedBy` is now the one
-  check the wear itself reads too, so the readout cannot drift from it (same four conditions, same result). Read-only.
-- Tests: `BlackHoleBodyTidesTest` (unit): the line at the edge, halfway in and spared, outside the band, with the wear off, and each of
-  the four reasons to be spared.
-- Seen to fail (tools/fault.py, 3 of 3 caught): the depth measured from the centre, not the edge; "dying" dropped from `sparedBy` (the wear's own check too); the outer side's distance past the edge written as from the centre.
-- Listed in `docs/debug-commands.md` (`debug blackhole`); its backlog line deleted.
-- Not seen in a client: a chat line of a debug command, read by the unit test.
-- Known issues: none.
-
-## Docs: the owner's answers of 2026-12-09 leave the Running page, and the stretch's fold (2026-12-09, page-answers-1209b)
-- Replaces the unmerged branch page-answers-1209 (row `n1209m-page-answers-progress-edit`, the owner's "Ship it with the flag"): its 112 archived answers come across as they were, and the answered "Decisions pending" bullets leave through this fold's own move (`SHIP_FOLD=1` with the page's answers), so no hand-flagged PROGRESS.md edit is needed.
-- The owner answered all 55 open rows of the evening (page 1796858879-94bb). 49 as recommended; 6 not:
-  - `n1209m-cave-cache-rare-chance`: one in two, 50% (built next, cave-cache-half).
-  - Build it: `n1209m-idea-fault-same-test`, `n1209m-idea-restart-chunk-unload`, `n1209m-idea-readout-run-helper`, `n1209m-idea-experiment-template`, `n1209m-idea-backlog-merge-union`.
-  - Recommended and queued: `n1209m-swarm-dish-ponder-ship` (a client look, then ship), `n1209m-guard-precheck` (the guard lets `tools/ship.sh --precheck` pass).
-- `docs/history/running-decisions-answered.md`: the 112 earlier lines and the 55 new ones (`build.py trim ... all`).
-- Tests: none needed for docs; `tools/verify.sh` runs the doc checks.
-- Not seen in a client: docs only.
-
-## Railguns: a Cargo Railgun fires through its Cargo Relay to a Catcher in the other world, both ways (2026-12-09, railgun-cross-dimension)
-From the Create plan (`create-plan.json`), after `cargo-relay-payload`; the owner's answers of 2026-12-07 (rows n1207b-relay-*).
-
-- **Linking:** a Sensor Card links a railgun to a Catcher in the other world only while a live relay launched for that pair is in orbit (`CargoRelays.linking`, `CargoRelay.live`: life left, or one that never wears). Without one it says "That Catcher is in another world: launch a Cargo Relay for this railgun and Catcher first" (was "That Catcher is in another world"); with one, "Linked through the Cargo Relay in orbit".
-- **Firing:** through a live relay the railgun fires whatever the distance (no relay: `out_of_range`, as before; no new state word for CC). A shot costs what any shot does and flies as long as one to the gun's full reach (open question below). `CargoRailgunBlockEntity.relay()` names the relay.
-- **The flight** carries the relay's id (`RailgunFlight.relay`, an optional field, so a flight saved before reads back with none) and is kept with the **Catcher's** level from launch, written to that level's disk at once. So it arrives, settles, is caught only once and survives a crash there by the rules of `railgun/CLAUDE.md` with no change to them. No storm knocks it and `RailgunFlights.knock` leaves it alone: its line lies in two worlds (where a failed relay's crate drifts is `relay-wear-warning`'s).
-- Tests: `RailgunRelayGameTests` (each way, space to Earth and Earth to space: refused with no relay, with a relay for another Catcher and with a worn-out one for this pair; linked and fired with one; the flight in the Catcher's world with the relay's id and the full-reach time; not knocked; caught; and the relay id survives a save while a plain flight saves none). Restart pair `aCrateThroughARelayOutlivesACrash` (CI's restart list): the gun's chunk saved empty and the crash leave the flight in Earth's list with its relay. `CargoRelayTest.aRelayWorksWhileItHasLifeOrNeverWears`.
-- Seen to fail: 7 of 7 faults caught (`tools/fault.py`): the relay check in `blocked()`, the flight kept in the gun's world, a relay flight knocked, the relay dropped from the codec, the card linking with no relay, a worn-out relay counted live (GameTests), and `live()` taking a life of 0 (unit).
-- Docs: `docs/design/ships-and-stations.md` (Cargo between deep space and Earth).
-- Not seen in a client: two Sensor Card messages (one reworded, one new); owed to the stretch's batch client look.
-- Not done: the agreed independent review of a save-order change; this lane has no way to spawn one, so the session that spawned it should run it before or after the merge (it was in the plan's tests line).
-
-## CC: a Railgun lists the Catchers it can reach; an arrival names its relay (2026-12-09, relay-cc)
-From the Create plan (`create-plan.json`), after `railgun-cross-dimension`; the owner's answer of 2026-12-07 (row n1207b-relay-cc: "Railgun lists reachable relays; arrival names the relay").
-
-- **`getReachable()`** on a Cargo Railgun (`RailgunPeripheral`; not on a Catcher): a list of tables, its own Catcher when it is in this world and in reach, then the Catcher of each live Cargo Relay launched for this gun. Each has `dimension`, `x`, `y`, `z`, `linked` (the Catcher it is linked to now) and, through a relay, `relay` (the relay's id). A relay for another gun, or one worn out, is left off.
-- **`vr_railgun_arrived`** gains a second value after `caught`: the id of the relay the crate came down through, or nil for a shot in one world. It comes from `RailgunArrivedEvent.relay()`, new (the old constructor stays, with no relay), set from the flight's relay in `RailgunFlights`.
-- Tests: `CCRailgunRelayGameTests.aRailgunListsWhatItReachesAndAnArrivalNamesItsRelay` (the function offered on the gun, not the Catcher; nothing listed unlinked; its own Catcher and the relay's listed with the right fields while a relay for another gun and a worn-out one are not; linked through the relay; a shot through it tells the Earth Catcher's computer the relay's id). The two arrival tests of `CCPeripheralGameTests` now read four values, the last nil.
-- Seen to fail: 7 of 7 faults caught (`tools/fault.py`): a worn-out relay listed, a relay for another gun listed, `linked` always false, the own Catcher left off, the flight's relay dropped from the event, the `relay` field left off, and an empty word for no relay in the event.
-- Docs: `docs/CC_PERIPHERALS.md`, `docs/design/ships-and-stations.md` (CC events table, Cargo Relay "CC"), `docs/design/extension-points.md` (`RailgunArrivedEvent`).
-- Not seen in a client: no text a player reads.
-
-## Railguns: a Cargo Relay that fails is written to the disk at once (2026-12-09, relay-fail-saved-now)
-A must-fix from the review of `relay-wear` (4a78951bd). `CargoRelays.wear` only set the relays' list when a relay wore to 0, so the failure reached the disk at the next save, up to five minutes on. Meanwhile the crate that failure sends adrift (`RailgunFlights.lost`) can reach the disk with its chunk's unload: a gun in deep space firing to an Earth Catcher, the player on Earth, the gun's chunk let go once the 40-tick ticket ends. A crash then brought the relay back with life left and Earth's list back with the flight on its way, so the flight went on to `arrive()` and the Catcher took the cargo (or a crate came down on Earth) while the same items sat in the drifting crate in deep space: a duplicate.
-
-- **Fix:** `wear` writes deep space's level data at once (`Links.saveLevelDataNow`) when a relay goes from live to failed (`CargoRelays.failed`). It runs in deep space's level tick, before flights step in the server's tick, so the failure is on the disk before the crate is made. Wear that fails nothing is still not written at once.
-- **Tests:** the restart pair `aCrateLostWithItsRelayIsNotDoubledByACrash` now wears the relay out through `CargoRelays.wear` (it took it away with `forget` and wrote deep space whole, so the failed state always reached the disk with the crate) and lets the crate's 3 x 3 chunks go, so only their unload writes the crate before the crash; the After half reads the relay back as failed and finds one crate, by the flight's id. `CargoRelayTest.onlyARelayGoingFromLiveToFailedCountsAsAFailure` (unit).
-- Seen to fail: 2 of 2 faults caught (`tools/fault.py`): the new save call taken out (the restart pair: "the relay came back as [... life left]", read back live after the crash), and `failed` counting any relay that was live (unit).
-- Docs: `docs/design/ships-and-stations.md` (Wear).
-- Known issue added (`docs/known-issues/relay-fail-saved-now.md`, Ships and stations): an emptied crate is not remembered, as `RailgunFlights.onLevelSave` drops a settled flight after that save wrote the list (the review's should-fix; its own PR).
-- Left: wear is counted twice after a crash: every `saveLevelDataNow(space)` (a launch, a relay failing, a flight) writes the relays' wear while level.dat's game time rolls back to the last autosave, so the once-a-minute wear runs again over the same minutes (the old javadoc's "a minute back" had it the wrong way round).
-- Left: under `/tick freeze`, time standing on a multiple of 1,200 wears relays every tick (`CargoRelays.onLevelTick`; a `tickRateManager().runsNormally()` guard would stop it).
-- Left: `CargoRailgunBlockEntity.fire()` posts `RailgunFiredEvent` before its `catcherLevel == null` check, so an addon hears a shot that then answers `out_of_range`.
-- Not seen in a client: no text a player reads changed.
-- Ref: the review of relay-wear (4a78951bd).
-
-## Progression: the Cargo Relay opens at Dyson tier 2 once a player has been to Ruined Earth (2026-12-09, relay-unlock)
-From the ideas-file plan (`create-plan.json`, `relay-unlock`; the owner's row `n1207b-relay-unlock`).
-- New milestone `void_reclaimer:cargo_relay` (`Milestones.CARGO_RELAY`, order 63): `all_of` `milestone_reached` `dyson_tier_2` and `earthfall`. A recipe names one milestone, so the two-part gate is a milestone of its own; 63 is the first free order after both parts, so one check reaches it in the same pass as the later of the two.
-- `replicator/cargo_relay` now waits on it (it waited on `dyson_tier_2` alone since `cargo-relay-payload`). Its advancement follows Earthfall, with the Cargo Relay as its icon.
-- Its words: title "Two Worlds", hint "Reach Dense Swarm, and set foot on ruined Earth", and a short log ("Dyson Sphere: Two worlds"). A milestone must have a log (`MilestoneTextTest`), so these are drafts: row `n1209m-relay-unlock-words`.
-- `docs/progression.md`, the Cargo Relay row.
-- Tests: GameTest `DysonGameTests.theCargoRelayOpensAtTierTwoOnceEarthIsVisited` (the recipe names the milestone; tier 2 alone does not reach it; Earth then does). Seen to fail (`tools/fault.py`, 2 of 2 caught, in the generated JSON): the milestone's Earth part swapped for `dyson_tier_1` ("the Cargo Relay opened at tier 2 before Earth"), and the recipe back on `dyson_tier_2` ("the Cargo Relay's recipe waits on void_reclaimer:dyson_tier_2").
-- Not seen in a client: the milestone's words show in the Replicator's log and the advancement screen, checked by `MilestoneTextTest` only.
-
-## Railguns: a Cargo Relay warns an hour before it fails, in chat and to computers at both ends (2026-12-09, relay-wear-warning)
-The second half of `relay-wear-warning` (the Create plan; the owner's answers of 2026-12-07: a warning an hour before, on the HUD and as a CC event), after `relay-wear`.
-
-- **When:** as a relay's life left falls to `railgun.relayWarnTicks` or below while it wears (new config, 72,000 ticks, an hour; 0 warns never), once (`CargoRelay.warnsAt`). A relay that never wears, has failed, or was launched with no more life than the warning never warns.
-- **Players:** every player online reads "The Cargo Relay from the railgun at X Y Z to the Catcher at X Y Z fails in about N minutes." in chat (yellow; the minutes rounded up).
-- **Addons:** a new `CargoRelayFailingEvent` (`api.event`, told only): the relay's id, its railgun and Catcher (`GlobalPos`) and the ticks left; in `docs/design/extension-points.md`.
-- **Computers:** `vr_relay_failing` (relay id as a string, ticks left) to computers listening at the railgun and at the Catcher, each in its own world (`CCEventBridge`); in `docs/CC_PERIPHERALS.md` and the events table in `docs/design/ships-and-stations.md`.
-- Tests: `CCRelayWarningGameTests.aRelayAboutToFailWarnsTheComputersAtBothEndsOnce` (both ends hear it with the right values, a computer at the Catcher's coordinates in the wrong world doesn't, and a minute's more wear tells nothing again); `CargoRelayTest.itWarnsOnceAsItsLifeFallsToTheWarning`.
-- Seen to fail: 5 of 5 faults caught (`tools/fault.py`): no warning, the Catcher's end left out, the Catcher's end looked up in the railgun's world, and a warning every minute after (the GameTest and the unit test).
-- Client look: the warning line shown in the test client by `/tellraw` with its key (`~/Projects/reclaimer-audit/solo-1209/relay-wear-warning-look.sh`, `build/client-shots/relay-wear-warning-chat-crop.png`): it reads whole in yellow on two chat lines at GUI scale 2.
-- Not built: a HUD line of its own; the warning is the chat line (open question below).
-- Docs: `docs/design/ships-and-stations.md` (Wear), `docs/CC_PERIPHERALS.md`, `docs/design/extension-points.md`.
-
-## Railguns: Cargo Relays wear out, and a crate on its way through a failed one drifts in deep space (2026-12-09, relay-wear)
-The first half of `relay-wear-warning` (the Create plan; the owner's answers of 2026-12-07, about 20 hours of play): the wear and the failure. The warning an hour before, on the HUD and as a CC event, is the second half (`relay-wear-warning`).
-
-- **Wear:** a relay's life left counts down once a minute of deep space's game time (`CargoRelays.wear`, `WEAR_CHECK_TICKS` 1,200; `CargoRelay.worn`), never below 0; one launched while `railgun.relayLifeTicks` was 0 never wears. The list is not written at once for wear: a crash gives a relay up to a minute back.
-- **Failure:** at 0 a relay has failed and stays in the list (a computer can list it later, `relay-cc`); the card won't link through it and the railgun won't fire through it (`out_of_range`; both from `railgun-cross-dimension`).
-- **A crate on its way** through a relay that has failed or gone comes out adrift in deep space a little above the link's end there (the railgun it left, or the Catcher it was going to), drifting slowly as a knocked crate does; its owner reads "A Cargo Relay failed with your crate on its way. It is adrift in deep space near X Y Z.", and addons get a `RailgunArrivedEvent`, not caught, in the Catcher's world (so a computer listening on that Catcher hears `vr_railgun_arrived` with false), its place the crate's in deep space. The crate is made once by the flight's id, and the flight ends and settles in its own list (Earth's for one going down), so a crash before that list is saved finds the crate already there.
-- Tests: `RailgunRelayGameTests.aRelayWearsOutAndThenRefusesAShot`, `aCrateGoingDownToEarthWhenItsRelayFailsDriftsInDeepSpace`, `aCrateComingUpFromEarthWhenItsRelayFailsDriftsInDeepSpace`; restart pair `aCrateLostWithItsRelayIsNotDoubledByACrash` (CI's restart list); `CargoRelayTest.wearTakesLifeDownToNothingAndLeavesANeverWearingOneAlone`.
-- Seen to fail: 5 of 6 faults caught (`tools/fault.py`): no loss on a failed relay, the deep space end taken from the wrong side, a never-wearing relay worn (GameTests), wear below 0 (unit), and the lost crate made under a new id (the restart pair: two crates after the crash). Not caught: dropping the wait for deep space's entities to load before the crate is made; the restart pair passed with it out twice, as entities loaded with the chunk's ticking in these runs. The wait stays, as `railgun/CLAUDE.md` asks of every crate made.
-- Not tested: the once-a-minute tick that calls `wear` (the GameTests call `wear` directly; the hook is the swarm's own pattern).
-- Docs: `docs/design/ships-and-stations.md` (Wear).
-- Client look: the new chat line (and railgun-cross-dimension's two Sensor Card lines, owed from that PR) shown in the test client by `/tellraw` with their keys (`~/Projects/reclaimer-audit/solo-1209/relay-wear-look.sh`, shot `build/client-shots/relay-wear-chat-crop.png`): each reads whole in its colour, the longest two wrapping onto a second chat line at GUI scale 2, nothing cut off.
-- Not done: the independent review the plan asks for on a save-order change; this lane can't spawn one.
-
-## Tooling: debug railguns says which Cargo Relays have failed or are past their warning, and the crates on their way through each (2026-12-09, relays-readout-wear)
-Built under the standing yes for read-only debug commands (owner, 2026-11-16), when every item of the stretch's queue was merged or claimed.
-
-- `debug railguns`' relay lines now say "failed: it refuses shots, and a crate on its way through it drifts in deep space" for a relay at 0 life, add ", past its warning" once its life is at or under `railgun.relayWarnTicks`, and end with how many crates are on their way through it, counted from every world's flight list (a relay's flight is kept with its Catcher's world). Read-only.
-- Tests: `RelayReadoutTest.aFailedRelayARelayPastItsWarningAndCratesOnTheWay`.
-- Seen to fail: 3 of 3 faults caught, on the failed words, the warning's bound and the crate count (`tools/fault.py`, unit).
-- Not seen in a client: a debug command's chat lines, read by the unit test word for word.
-- Docs: `docs/debug-commands.md`, the `debug railguns` row.
-
-## Railguns: debug railguns lists the Cargo Relays in orbit (2026-12-09, relays-readout)
-- From n1209f-idea-relays-readout (the owner, "Build it", 2026-12-09).
-- `debug/RelayReadout`: after the crates in flight, `debug railguns` now lists the Cargo Relays in orbit, read from deep space's list whichever level it runs in: how many, how many rows can't be read (kept as saved), and for each its full id, its railgun's and catcher's dimension and place, its life left in ticks ("never wears" for one launched with a life of 0) and how long ago it was launched. Read-only. Listed in `docs/debug-commands.md`.
-- Tests: `RelayReadoutTest` (2 unit): each relay's line, the count with rows that can't be read, one and many. `RelaysReadoutGameTests.debugRailgunsListsTheRelaysInOrbit`: a relay launched for a railgun and a catcher no other test uses is listed with its id, ends and life, and is gone once taken out of orbit.
-- Seen to fail (`tools/fault.py`, 4 of 4 caught, baselines green): the relays left out of the command ("debug railguns did not list relay ..."), every relay read as never wearing ("the relay's life, 1440000 ticks of life left, not in: ...") (the GameTest); the age taken as the launch time, the unread count shown only past one (`RelayReadoutTest`).
-- Not seen in a client: a debug command's chat lines (no rule stated to a player); the GameTest reads them.
-- Known issues: none.
-
-## Decisions pending
-- n1209m-da-relays-readout-lines: the relays go under the crates in `debug railguns` (no new command), with the full id so a computer or a later relay PR can use it as it is.
-
-## Relics: a signal's broken words fill in as you close in (2026-12-09, relic-signal-words)
-- The ambience plan's `relic-signal-words`, with the owner's Keep on row n1208k-lore-signal-fragments (the words of `docs/design/lore-drafts.md`, "Signal fragments", word for word, without the quotes). Three lang lines, `hud.void_reclaimer.signal_words.void_reclaimer.distress`, `.industrial` and `.anomaly`, mark with `*` the words heard from any distance. `client/hud/SignalWords` (pure): closeness from the distance (0 at the Relic Scanner's range, 1 on the wreck), and the fragment as heard: marked words always, every other letter once the closeness passes its own seeded threshold, `-` before; spaces and punctuation always.
-- Shown under the Signal Map's label while the scanner's marks show, for the nearest marked wreck, in its signal colour, right-aligned to the map and wrapped at 150 GUI pixels (`SignalMapperLayer.drawWords`); the map's keep-out and `bottom()` grow with it, so the Swarm Uplink's lines go under it. A datapack's signal kind with no lang line shows no words.
-- Tests: `SignalWordsTest` (unit, 5): from far only the marked words; on the wreck the whole line; closer always keeps what farther heard, the same each time, the shape kept, and about half the letters at half the closeness; closeness from range to wreck; each built-in kind has its line in `en_us.json`, its marks paired, part heard and part hidden from far.
-- Seen to fail (`tools/fault.py`, 4 of 4 caught): the far-heard marks ignored; every letter at the first letter's threshold; closeness turned round; punctuation hidden like letters.
-- Docs: `docs/design/ui.md` (the signal's words), `docs/design/relics.md` ("Signals").
-- Client look: `~/Projects/reclaimer-audit/solo-1209/relic-signal-words-look.sh` (a Mech with a Relic Scanner and a Signal Mapper, scanned among wrecks): the Anomaly fragment under the map's label in the signal's purple, right-aligned to the map and wrapped to four lines, nearly whole when the nearest mark was close ("If you can hear this, you are the next one. I -ave b-en w-iting to tell you wha- I s-w.") and with most unmarked letters dashed when it was farther ("If you can hear -hi-, --u --e the next one. ..."); nothing overlaps.
-- Known issues: none.
-
-## Relics: the five wreck stories' logs, each decoded from its own story's core (2026-12-09, relic-story-logs)
-The owner kept all five drafts word for word (rows n1208k-lore-survey-ship, -ore-freighter, -lots-ship, -watch-post, -unfinished-order, 2026-12-09). From the ambience plan (IDEA-007), after `relic-stories-ships` and `relic-stories-minds`.
-
-- Five new logs: **Crossed Out** (the survey ship), **Half a Hold** (the ore freighter), **Forty Seats** (the lots ship), **Bearing Held** (the watch post) and **Standing Order** (the unfinished order), their words as kept in `docs/design/lore-drafts.md` (`relic_log_crossed_out` and the rest, milestone orders 138 to 142, after the Watch and before "Still Calling").
-- A story's core decodes its story's log, whatever else is decoded: each story design's core now holds a kind of its own (`void_reclaimer:survey_ship`, `ore_freighter`, `lots_ship`, `watch_post`, `unfinished_order`; constants in `Relics`) with one log, so the archive's count per kind needs no change and the ship's and the mind's counts are left alone. No new extension point: a relic kind was already an open id.
-- No label: a story core's tooltip says what its ship or mind kind says ("A crew's records", "An earlier mind's memory"). The watch post and the unfinished order still send an anomaly (their signal named in `BuiltinRelics.signalOf`, as the kind no longer says mind).
-- "Still Calling" needs the five too, as it needs every log (the rule as it stands; open question below).
-- Tests: `StoryLogsTest` (unit: each is the one log of its kind, ordered between the Watch and the last log; its words are the kept drafts; its tooltip words are its parent kind's). GameTest `ArchiveGameTests.eachStoryCoreDecodesItsOwnLog` (each story's design gives its core the story's kind, that kind has exactly its log, the core decodes it with ship and mind counts untouched, and a second core has nothing new); `RelicGameTests.eachMindStoryCarriesItsProps` now checks the story kind and the anomaly signal, and the signal test covers all five stories.
-- Seen to fail: 5 of 5 faults caught (`tools/fault.py`): the survey ship's core kind set back to ship and the lots ship's log kind set to ship (eachStoryCoreDecodesItsOwnLog), the watch post's signal set to distress (eachMindStoryCarriesItsProps, the signal test), a word of Crossed Out changed and the watch post's tooltip set to a crew's (StoryLogsTest).
-- Docs: `docs/design/relics.md` ("Logs"), `docs/design/lore-drafts.md` (now in the game), `docs/progression.md` (a row).
-- Not seen in a client: five log titles and texts, a milestone toast each, and five tooltip lines that repeat existing words; owed to the stretch's batch client look (read one in the Codex's Journal).
-- Known issues: a world that saved a story wreck's core before this has it as a ship or mind core (its kind was saved in the block), so it decodes the next ship or mind log as before; only wrecks built from now on hold story cores. Not checked: the showcase's relic room (the story wrecks are not in it yet).
-
-## Tests: the Launch Complex's and the Spire's render boxes are tied to their models (2026-12-09, render-box-from-model)
-Built under the owner's standing yes for test helpers (2026-11-16), from the debug-tools backlog, when the stretch's approved work was used up.
-- `src/test/java/com/voidreclaimer/client/render/RenderBoxFitTest.java`: reads `mass_driver.geo.json` and `spire_tower.geo.json`, places every cube as GeckoLib draws it (X flipped, a cube's turn about its pivot, as `BodyBoxFitTest` does), and checks each model stays inside its renderer's render box: not below the floor, no taller than `MODEL_HEIGHT`, and no wider than the box's grow across (`LaunchPad.HALF + 1` and `SpireTower.HALF`, on both axes, since the facing turns the model). Today the mass driver stands 13.63 blocks tall (its box: 14) and reaches 7.75 across; the Spire's placeholder stands 24.0 (its box: 24) and reaches 1.5. A model that gains a turned bone or an animation that moves a bone (both idle animations move none) fails the test with a message to teach it those first, rather than passing wrongly.
-- `LaunchComplexRenderer.MODEL_HEIGHT` and `SpireTowerRenderer.MODEL_HEIGHT` are package-private (were private) so the test reads them; as compile-time constants the test does not load the renderer classes.
-- Closes: n1201c-render-box-from-model
-- Tests: the two new unit tests pass (`fastTest` had no other failure). Seen to fail: `tools/fault.py` set `SpireTowerRenderer.MODEL_HEIGHT` to 23: "spire_tower stands 24.0 blocks tall, above its render box's MODEL_HEIGHT 23", 1 of 1 caught. A first run failed on both models' idle animation files, which move no bone; the test now fails only on an animation that moves one.
-- Not seen in a client: a unit test; no rendering changed.
-- Known issues: none.
-
-## World: the launch pad's ring carries its rumble too (2026-12-09, rumble-ring)
-- From n1209d-rumble-contact (the owner, 2026-12-09: "Pad and controller only" and "The ring too"): a body touching a frame block of an assembled complex's ring now hears the launch rumble, as on the pad or the controller. `LaunchComplex.carriesRumble` (a Launch Pad block, the controller, or a `#void_reclaimer:launch_frame` block) and `LaunchComplex.rumbleController` (that cell's assembled controller, through `controllerOf`, which already knew ring cells) decide it on the common side; `AmbienceSounds` looks a pad or controller cell up first and a frame cell only when none is touched, so the controller is still looked up once a tick, and only while one of these blocks is touched. A frame block that is no ring of an assembled complex (a Scaffold on a ship) finds no controller and stays silent.
-- Tests: `LaunchComplexGameTests.theRingCarriesTheLaunchRumble` (GameTest): every ring cell, a pad block and the controller of an assembled complex lead to its controller; a Scaffold just off the pad leads to none; a set-down complex's ring leads to none. The strength itself is unchanged (`LaunchRumbleTest`, `AmbienceContactTest`).
-- Seen to fail: 3/3 in `LaunchComplex`: the frame tag left out of `carriesRumble` ("the ring's Block{void_reclaimer:scaffold} ... carries no rumble"), the controller's own cell sent to `controllerOf` as before ("the controller carries no rumble": the bug this PR fixes), the controller's assembled check dropped ("a set-down controller carries the rumble", after its assertion was added: the first run missed it). The client's `AmbienceSounds` change is not under a test (a sound cannot be heard headless).
-- Docs: `docs/design/ui.md` ("Ambience").
-- Not seen in a client: a sound cannot be heard headless.
-- A fix on the way: the controller never carried its rumble, though the launch-rumble note says it did: `controllerOf` does not count the controller's own cell as on its pad, so touching only the controller found nothing. `rumbleController` takes the controller block's own block entity (when assembled); the new GameTest caught it.
-- Known issues: the launch-rumble note's "The ring (any frame block) does not carry the rumble" is fixed by this. A body touching only frame blocks looks up the first one touched; one that touches a stray frame block beside a ring (and no pad block) may miss the ring's rumble for as long as it does.
-- Not a player-read text change.
-
-## Tests: crew tests fail at once when Sable tracks a body they take as untracked (2026-12-09, sable-tracks-helper)
-Built under the owner's standing yes for test helpers that touch no saves, networking or gameplay (2026-11-16), from the debug-tools backlog.
-- `gametest/ships/AeronauticsGameTests.assertUntracked(helper, entity, what)`: fails with "<what> is tracked by Sable on <ship>, so this test of a body Sable does not track proves nothing" unless `Sable.HELPER.getTrackingOrVehicleSubLevel` finds no ship for the entity. Our crew counts (`ShipPortalTravel.crewOf`, `BlackHoleShips.crewOf`) add by hand the held bodies Sable does not track; a test of that half proved nothing when Sable tracked its body anyway, and only a fault run showed it.
-- Used in `ShipPortalGameTests.aBodyHeldOnAShipIsItsCrewAndThePaneLeavesItToTheShipPassingThrough` (the body and the Frigate-sized body held on the deck) and `BlackHoleShipGameTests.theCrewGoWithTheVesselTheEdgeTakes` (the body and the cow held in the vessel's frame), before their crew counts.
-- The `gametest` skill says when to call it; `docs/debug-tools-backlog.md`: its line goes.
-- Closes: n1130t-sable-tracks-helper
-- Tests: both GameTests pass with the check. Seen to fail: `tools/fault.py` pointed the black hole test's check at the cow on a Create seat, which Sable tracks through its seat: the test failed with the helper's message, 1 of 1 caught.
-- Not seen in a client: test code only.
-- Known issues: none.
-
-## Tests: a scene's arrival grace is no longer cut short by its longest wait (2026-12-09, scene-grace-not-cut)
-- Red main: the full CI of 669b8e978 (lane 1) failed `RingSceneGameTests.theSceneCommandMovesThePlayerFirstAndBuildsOnceTheChunksAreLoaded`: "the ring was built 25 server ticks after its chunks loaded, not 80 (201 server ticks ... since the command)".
-- Root cause: `SceneArrival` gives up waiting after `MOST_TICKS` (200) and builds anyway, and it counted the grace's ticks (`GRACE_TICKS`, 80, for the old ships to come back) as waiting. Under the CI's load the chunks took about 176 ticks to load, so the wait ran out 25 ticks into the grace: the scene was built before the ships already there could come back, the bug the grace is there for (two rings and eight clamps). The test's own clock (12-08, ring-arrival-clock) said so exactly: 201 ticks.
-- Fix: `afterGrace` returns a `Grace` that says whether the tick just asked saw the chunks loaded; such a tick is a tick of the grace and does not count toward the longest wait. A tick with the chunks gone counts again, so a scene whose chunks flicker away still gives up in the end.
-- Test: `SceneArrivalTest.chunksThatLoadLateStillGetTheirWholeGraceBeforeTheLongestWaitRunsOut` (chunks loaded 180 ticks after the command; built at the end of the grace, nothing gave up). Fault (the grace counted again) caught: "expected: <259> but was: <201>", the CI's own 201.
-- Not seen in a client: nothing a player sees changes (a debug scene's timing).
-
-## Tooling: tools/ship.sh --faults FILE runs the fault checks in the ship's own hold (2026-12-09, ship-faults-in-hold)
-From n1209e-idea-ship-faults-in-hold (the owner, 2026-12-09: Build it).
-
-- `tools/heavy.sh tools/ship.sh --faults FILE "subject" "title" body.md` runs `tools/fault.py` on the faults FILE lists, after `fastTest` and before the verify, inside the one heavy hold, so a lane PR queues once instead of twice (faults, then ship). FILE holds fault.py's arguments quoted as in a shell, over any number of lines, faults joined with `--`, `#` starting a comment. A fault not caught or that proves nothing stops the ship with fault.py's last lines (whole log in `build/ship-faults.log`); a file that cannot be read, has a quote left open or lists nothing stops it before the commit. Main's newer `ship.sh` taking over keeps the option. Without `--faults` nothing changes.
-- Tests: `tools/test_ship.sh`, with a stand-in `fault.py`: the words reach it as a shell splits them (comment dropped, an empty `''` kept) and before the verify; a fault not caught stops the ship before the verify; a quote left open, an empty list and a missing file each stop it uncommitted; a ship with no `--faults` runs no fault.
-- Seen to fail: `tools/fault.py`, 3 of 3 caught (a failed fault ignored; the empty-list check dropped; comments kept as words).
-- Docs: `docs/debug-commands.md` (the `ship.sh` row), the script's header.
-- Not seen in a client: a tool change.
-
-## Tooling: tools/ship.sh --precheck checks a branch on the light lock before it queues (2026-12-09, ship-light-precheck)
-From n1209e-idea-lane-precheck-light (the owner, 2026-12-09: Build it).
-
-- `tools/ship.sh --precheck "subject" "title" body.md`, run on its own (not through `tools/heavy.sh`), does every step of a ship that needs no heavy lock, then stops with `precheck passed` and pushes nothing: the commit, the branch and note checks, main merged in, `python3 tools/progression.py --check` (a stale `docs/recipes.md`), and `fastTest` through `tools/light.sh` (bare inside a heavy hold, where light.sh would wait on itself). A merge conflict or a stale list then costs a minute, not a place in the heavy queue. A conflict in `en_us.json` needs `runData`, a heavy job: the precheck undoes that merge, says so and checks the branch alone; the ship settles it as before. A ship without `--precheck` is unchanged. Main's newer `ship.sh` taking over keeps the option.
-- Tests: `tools/test_ship.sh`: a passing precheck merges main, runs fastTest through light.sh, runs no verify, lands and pushes nothing; inside a heavy hold it runs fastTest bare; a stale recipe list stops it (a plain ship leaves that to verify); an `en_us.json` conflict is undone and the branch still checked.
-- Seen to fail: `tools/fault.py`, 4 of 4 caught (the stop after the precheck dropped; fastTest bare; the lang conflict not undone; the recipe check skipped).
-- Docs: `docs/debug-commands.md` (the `ship.sh` row), the script's header.
-- Not seen in a client: a tool change.
-
-## Tests: a showcase GameTest loads its site's chunks on the spot (2026-12-09, showcase-test-loads-chunks)
-Red `main` on GitHub, run 48378847356 (on 4e4744ed1): `showcase_blocks_machines` and `showcase_shell_titan` "never finished building", each 400 ticks in 147 to 333 ms. The cause is the one `gametest-area-sync-load` fixed for `TestAreas`: the builder's "wait for chunks" step waits in ticks for chunks that load off-thread in wall time, while the GameTest server ticks back to back.
-- `ShowcaseChecks.build` loads the site's chunks (and a 2-chunk ring when the exhibit needs entities) on the server thread before it queues the build. The builder itself is unchanged: in a game it still waits for its tickets.
-- Tests: the whole main (2309) and aero (291) suites pass on the branch. No fault check: the old wait fails only by timing (a runner ticking faster than chunks load), which a local run does not reproduce.
-- Not seen in a client: test harness only.
-
-## Debug: a snapshot restore keeps an unchanged vessel's id (2026-12-09, snapshot-keep-ids)
-- From n1209h-idea-snapshot-keep-ids (the owner, "Build it", 2026-12-09).
-- `debug/WorldSnapshot`: a snapshot now keeps each vessel's id (file version 2; a version 1 file still reads, its vessels with no id). A restore keeps each saved vessel still in the level, anywhere in it, whose blocks (block entities whole) are as saved: it is not taken away but stopped, moved back and turned as it was, and given its saved speeds two ticks later (Sable's teleport keeps a vessel's speed, and a speed given in a teleport's tick is lost), so its id and what is kept by it (a clamp's hold, a link, a held body's frame, `debug sweep` history) stay. Any other vessel in the cube is taken away and the rest come back new, as before; with none taken away the restore runs at once. `Restored` counts the kept ones, and the command says how many kept their ids.
-- Fixed on the way: two restores of different spots at once in one dimension took each other's place in `SceneArrival` (one key per dimension), so the first never finished; the key now names the spot too. Seen when the new test ran beside the old one.
-- Tests: `WorldSnapshotTest.aVesselsIdIsSavedAndAnOldFileHasNone` (unit); `WorldSnapshotGameTests.aVesselUnchangedSinceTheSnapshotKeepsItsId`: of two saved vessels, one drifts out of the cube (seen moving first) and comes back to its corner with its id, stopped, and one with a block changed is taken away and comes back new; nothing else kept or taken.
-- Docs: `docs/debug-commands.md` (the snapshot row).
-- Not seen in a client: one more count in a debug command's line.
-- Seen to fail (`tools/fault.py`): 7 of 8 faults caught (the per-spot key, the unchanged check off and always on, the kept vessel not moved back, not stopped first, the id not saved, the id not kept); one, the speeds always set, proved nothing on its own and became the stop-first fault.
-- Known issues: none.
-
-## Decisions pending
-- n1209m-da-snapshot-keep-ids-match: a vessel is kept only when its blocks, with their block entities, match the saved ones exactly (a Create block whose data changes as it runs makes it come back new, as before); a kept vessel stays still for two ticks before its saved speeds; and it is looked for anywhere in the level, not only in the cube.
-- The snapshot file format went to version 2 (an id per vessel); version 1 files still read. A debug file, no save.
-
-## Tooling: debug sunlight says when the quick ship-bounds check alone answers (2026-12-09, sunlight-says-quick)
-Built under the owner's standing yes for read-only debug commands (2026-11-16), from the debug-tools backlog.
-- `ship/Ships.hullOverhead`: with a trace (only `debug sunlight` passes one), the look's first line now says whether any ship's bounds cross the column: "No ship's bounds cross the column: open sky (the game's quick check answers; the look below is walked for this readout)", or "A ship's bounds cross the column: the game walks the look". The game's own look (no trace) is unchanged: it still stops at the quick check. The readout still walks the whole column, so its other lines stay as they were.
-- `docs/debug-commands.md`: the `debug sunlight` row says so; `docs/debug-tools-backlog.md`: its line goes.
-- Closes: n1201d-debug-sunlight-says-quick
-- Tests: `StationGameTests.debugSunlightSaysEachStepOfTheLook` reads the new line under a ship. `ShipShadeLookGameTests.theQuickLookForAHullAnswersAsTheWholeLookDoes` (GameTest) now also checks the first line over 169 columns round a floating deck: it never says the quick check answers where a hull shades, it says a ship's bounds cross under the deck's middle, and it says the quick check answers at the square's far corners.
-- Not seen in a client: a debug command's chat lines, which no player reads in play; the GameTest checks them.
-- Known issues: none.
-
-## Machines: mirrored light speeds Spires and Greenhouses on Earth (2026-12-09, swarm-earth-light)
-- The owner's answers of 2026-12-06 (rows n1206d-swarm-earth, n1206f-swarm-earth-speed): the swarm's light satellites brighten Ruined Earth's sun, up to +50% at 500 light satellites, rising evenly from none. `dyson/MirroredLight.factor(light, bonus)` is 1 + bonus x (light / 500), capped at 500; `MirroredLight.at(level)` is that on Ruined Earth (the light count from deep space's attachment, `DysonSphereData.lightSatellites`, so the mapping share beams none) and 1 anywhere else. Config `dyson.earthLightBonus` (0.5).
-- A Terraforming Spire's charge gains the factor each tick (a pulse costs the same). A Greenhouse's oxygen a second and the water it drinks both scale by it (rounded), on top of its sun and Earth's sky-era share.
-- CC: `getMirroredLight()` on both the Spire and the Greenhouse, the factor (1 off Earth); `docs/CC_PERIPHERALS.md`. Design: `docs/design/earth.md`, "Mirrored light"; `docs/design/machines-and-materials.md`, "Earth".
-- Tests: `MirroredLightTest` (unit: none, half, full, past full, a negative count, a negative bonus); `SpireCostGameTests.aFullSwarmsMirroredLightChargesATowerFaster` (the steepest charge step at 64 RPM with 0, 500 light, and 500 all mapping satellites: 1.5 times, then 1 time; the peripheral says 1.5); `GreenhouseGameTests.aFullSwarmsMirroredLightSpeedsAGreenhouseOnEarth` (restored sky, 500 light satellites: 1.5 times the oxygen from 1.5 times the water; the peripheral agrees); `CCPeripheralGameTests` lists the new function and reads 1 in deep space for both blocks.
-- Seen to fail (`tools/fault.py`): unit, 3 of 3 (the cap at 500 dropped; a negative bonus let through; a negative count let through); GameTest, 5 of 5 (the Spire's charge without the factor; the Greenhouse's oxygen, then its water, without it; the light read as every live satellite; both peripherals saying 1).
-- Not seen in a client: no new text a player reads but a config tooltip and the CC docs.
-- Old wording: none.
-- A fix for the parent branch's test (swarm-mapping-split): `SwarmDishGameTests.halfTheSwarmMappingHalvesADish` shared the batch `swarm_dish` with the two-dish test, and the two set the world-wide swarm over each other (this branch's verify: "took 153, not 26 satellites' 78" and "take 0/0"); it has a batch of its own now, `swarm_dish_split`.
-- Known issues: the goggles do not show the factor yet.
-
-## Dyson: the Swarm Uplink, a body module showing the swarm and the next flare (2026-12-09, swarm-hud-module)
-- The Dyson plan's `swarm-hud-module` (rows n1206f-swarm-names and n1206f-swarm-prices, the owner's answers of 2026-12-06): a new sensor module, the **Swarm Uplink** (`swarm_uplink`, tag `#void_reclaimer:modules/swarm_uplink`, a new extension point), in the Replicator's modules from Dyson tier 1 at a placeholder price in the house style (60 Metallic, 80 Silicate, 30 Ice, 50 Carbon, 2 Circuits and a Power Cell, 120 s; `docs/recipes.md`, where `tools/progression.py` now lists tier 1 in its order).
-- `dyson/SwarmUplink`: once a second, a player with an Uplink fitted and power is sent `network/SwarmStatusPayload` when it changes: the live satellites, the tier (never below the tier reached) and the next flare: the seconds to a weather tagged `#void_reclaimer:swarm_watched` while its warning runs, or the seconds one that has started has left, in the wearer's own level. A body that takes the module out is sent none once; one that never wore it is sent nothing. It drains nothing.
-- `client/hud/SwarmStatusLayer` (layer `void_reclaimer:swarm_status`): two right-aligned lines in the top right corner, on a plate, under the map and its label, else under the signal bars, else at the margin: "SWARM 64, TIER 2", then "FLARE IN 75 s" (amber), "FLARE: 30 s LEFT" (red) or "NO FLARE SEEN" (dim). Drawn at the corner's size and under our toasts (`HudCorners.topRight`), claiming its box (`HudKeepOut`); the top centre's stack keeps left of it as of the bars and map. An ion storm blinds it. `docs/design/ui.md`, "The Swarm Uplink's lines".
-- The full body preset fits it last among the sensors; a new HUD sweep state `swarm` (`tools/client-test/hud_setup.txt`, `docs/debug-commands.md`).
-- Tests: `SwarmStatusLayerTest` (the lines from a snapshot, their colours, where they start), `SwarmUplinkTest` (the flare from the weather, the status from the sphere), `SwarmUplinkGameTests.aWearerIsToldTheSwarmAndABodyWithoutOneIsNot` (a wearer is sent the live count and tier once, a body without one nothing, and none once the module is out), a sample in `EveryPayloadRoundTripsTest`.
-- Seen to fail (`tools/fault.py`, 10 of 10 caught): unit, the warning's seconds as what is left, every weather taken as watched, the tier the counts alone give in place of the tier reached, a started flare read as none, the countdown's colour, and the lines on the map's edge; GameTest, none sent to a body that never wore one ("a body without an Uplink was sent [SwarmStatusPayload[status=Optional.empty]]"), the module check dropped ("a body without an Uplink was sent ... live=0"), a wrong live count ("the wearer read Status[live=1 ...] of 0 live"), and the same reading sent every second ("the same reading was sent twice").
-- Client look: in the arena (`look.sh` and `crowd.sh` in the audit folder `solo-1208b/swarm-hud-module`), a Mech with the Uplink at 64 satellites and tier 2 and a solar flare coming: "SWARM 64, TIER 2" and amber "FLARE IN 73 s" under where the corner's toasts had been; the crowded sweep (`quick.sh hud swarm-crowded2 swarm`: the Signal Mapper's map, the pinned objective, the flare's line at the top centre, the body's cluster) shows the two lines whole under the map and its range label at all eight GUI sizes, 320 x 240 included, clear of the top centre's line.
-- Known issues: the Uplink's countdown is sent once a second, so it can read a second behind the weather line at the top centre (seen: 55 s beside 54 s). A Mech's bare `body fit` takes the first sensor mount and replaces what is there, so the sweep state fits the Uplink and the Signal Mapper in the head's two mounts by name.
-
-## Machines: the swarm's mapping satellites mark wrecks and black holes on the Signal Map (2026-12-09, swarm-mapping-marks)
-- The Dyson swarm plan's `swarm-mapping-marks`, with the owner's row n1206f-swarm-mapping-reach (400 blocks per mapping satellite). New config `dyson.mappingBlocksPerSatellite` (400.0). `dyson/SwarmMapping`: the reach (mapping satellites x 400, never past the map's widest, 16,000,000), and the marks within it round a point: the 16 nearest wrecks with something left to give (not cleared, a design that lies there; with their beacon's signal kind) and the 8 nearest black holes. Each field is walked in rings of regions outward from the body's and stops once a ring lies past the reach or past the last of the nearest found, so a wide swarm costs no more than the nearest few need (`RelicField.region()` and `BlackHoleField.region()` added for it).
-- Sent every five seconds to a body with a Signal Mapper (`network/SwarmMarksPayload`, a new server-to-client payload; empty while no satellite maps), from `link/SignalMapper`'s tick. The map's radius widens to the reach when that is wider than the relays need, so the marks lie on it. `client/hud/SignalMapperLayer` draws each wreck as a relic's diamond in its signal's colour (`SignalArc.colour`) and each black hole as a found one is, where it lies or on the rim toward it (`MapMarks`), under the found black holes and the scanner's arcs. Dust clouds stay the Dust Sensor's. Nothing saved.
-- Tests: `SwarmMappingTest` (unit, 2): the reach (none at 0, 400 a satellite, 0 at 0 blocks, capped); the ring walk matches a look at every region for 200 random points, reaches and counts. `SwarmMappingGameTests` (GameTest, 2): far out in the real deep space field, a wreck (with its signal) and a black hole found with a wide reach are marked with a reach one block past them and not one block short, nothing at no reach; in a batch of its own (`swarm_mapping_marks`, the swarm is world-wide), 20 live satellites at a quarter mapping reach 5 x 400 blocks, and none at no mapping share. `EveryPayloadRoundTripsTest` has a sample.
-- Seen to fail: 5/5 in `SwarmMapping`: the reach check dropped ("... is marked short of 807.4"), no wreck found ("no wreck with a signal within 200,000 blocks"), the ring walk stopping a ring early (the unit test's full-scan comparison), the reach uncapped ("never past the map's widest"), the reach from all live satellites not the mapping ones ("20 satellites a quarter mapping reach 8000").
-- Docs: `docs/design/ui.md` (the Signal Mapper's marks), `docs/design/plans.md` (Signal Mapper), `docs/design/machines-and-materials.md` ("Dyson Swarm expansion", mapping), the config comment.
-- Client look: in the test client far out (412000, -387000) with a Signal Mapper fitted, 40 satellites at a mapping share of 0.5 (20 mapping): the map read ±8000 b with 16 wreck diamonds in their signal colours (anomaly violet, distress red, industrial amber) round the body and a black hole's mark on the rim to the west; at a share of 0 it went back to ±256 b with no marks. Look script: `~/Projects/reclaimer-audit/solo-1209/swarm-mapping-marks/look.sh`.
-- Debug: `/void_reclaimer dyson set mapping <share>` (new, `docs/debug-commands.md`) sets the swarm's mapping share as a Swarm Dish's computer does and says the reach, for the look.
-- Known issues: none.
-
-## Earth: the swarm's Forge Energy carries part of a pylon's stress (2026-12-09, swarm-shield-power)
-- From the Dyson swarm plan (`swarm-shield-power`), with the owner's answer n1206f-swarm-shield-share ("up to a quarter").
-- A Shield Pylon takes Forge Energy on any side (`PylonBlockEntity.swarmInput`, registered in `MachineSetup`), spent as it comes, never stored, at most a second's worth of `earth.pylonSwarmFe` between looks. Once a second the FE taken that second sets the share of `earth.pylonStress` the swarm carries (`shield/PylonSwarm`, pure): up to `earth.pylonSwarmShare` (0.25) at 256 FE a tick, a like part below. `calculateStressApplied` asks the rest, and a change updates the rotation network at once. The share is saved (`swarm_carried`).
-- Goggles: "Swarm carries 25% of its stress (256 FE a tick)" while it carries any. CC: `getSwarmShare()`, `getSwarmEnergy()` (`docs/CC_PERIPHERALS.md`).
-- Tests: `PylonSwarmTest` (3 unit tests); `ClimateShieldGameTests.theSwarmsEnergyCarriesAQuarterOfAPylonsStress`: through the capability a cable finds, a second's worth goes in and no more, the pylon then asks 384 of 512 SU per RPM, and 512 again once the energy stops.
-- Docs: `docs/design/earth.md` (Climate Shield).
-- Not seen in a client: one goggles line.
-- Seen to fail (`tools/fault.py`): 7 of 7 faults caught (no look, the stress not lowered, the FE never cleared, four seconds taken, the capability not registered, the share past its most, a full need of 0).
-- Known issues: none. The rotation network's update on a change (`updateStressFor`) is not reached by the GameTest, whose pylon has no network.
-
-## Decisions pending
-- n1209m-swarm-shield-fe: 256 FE a tick carries the whole quarter (config `earth.pylonSwarmFe`).
-- n1209m-swarm-shield-any-fe: any Forge Energy counts, not only a Swarm Dish's.
-- n1209m-swarm-shield-names: config `earth.pylonSwarmShare`, `earth.pylonSwarmFe`; CC `getSwarmShare()`, `getSwarmEnergy()`.
-
-## Tests: a GameTest sees the block-entity updates a test player is sent (2026-12-09, test-sent-updates)
-- From n1209e-idea-sent-updates (the owner, "Build it", 2026-12-09).
-- `TestPlayers.blockEntityUpdates(player, pos)`: keeps the tag of every block-entity update (`ClientboundBlockEntityDataPacket`) the server sends a test player for one block, until `stopRecording`, beside `record` and `recordPackets`. So a test sees that an update really goes out when a block changes, not only what `getUpdateTag` would hold (a `setChanged()` alone sends nothing). It refuses a player out of view of the block or a chunk not loaded, and takes the chunk off the player's waiting list: a test player acknowledges no chunk batch, so a chunk loaded after its first batch would never count as sent, and the server sends a chunk's changes only to those it has sent the chunk (seen: the fault below).
-- The `gametest` skill names it (beside "A menu opened with `player.openMenu`").
-- Tests: `SentUpdatesGameTests.aTestPlayerIsSentABlocksUpdateWhenItChanges`: a sign's placing and its text change each send one update holding the text, a sign only marked changed sends none, nothing more while left alone, a sign in a chunk loaded after the player came is sent too, and a player 25 chunks off is refused.
-- Seen to fail (`tools/fault.py`, 3 of 3 caught on the final test, baseline green): the waiting-list step dropped ("a sign placed in a chunk loaded after the player came was sent []"; not caught by the first version of the test, whose chunk loaded before the player came, so that case was added), the block's place not matched ("the sign's placing sent []"), the view check dropped ("a player 25 chunks off was not refused").
-- Known issues: none.
-
-## Decisions pending
-- n1209m-da-sent-updates-chunk: the helper takes the block's chunk off the test player's waiting list (as if sent) rather than having test players acknowledge chunk batches, so no other test's player starts being sent chunks.
-
-## Tooling: debug unreadable hand lists a held Body Blueprint's gone parts (2026-12-09, unreadable-blueprint)
-Built under the owner's standing yes for read-only debug commands (2026-11-16), from the debug-tools backlog, when the stretch's approved work was used up.
-- `debug/DebugUnreadable`: `debug unreadable hand` on a held Body Blueprint now also lists each part no loaded mod registers (its mod has gone), one line each, by socket for a section and by kind, index and socket for a module, in the design's order: "  Its Body Blueprint keeps 2 part(s) no loaded mod registers; building passes over them:", then "    socket left_arm: gone_mod:claw_arm: item unknown" and "    sensor 1 on torso: gone_mod:lidar: item unknown". A Blueprint whose parts all read adds no line. Before, gone parts showed only in a core's tooltip, as a count by id. Read-only: it reads the `void_reclaimer:blueprint` component and the item registry.
-- `docs/debug-commands.md`: the row of `debug unreadable` says so.
-- Closes: n1201c-unreadable-blueprint
-- Tests: `DebugUnreadableTest.aBlueprintNamesEachGonePartBySocketOrMountAndNothingWhenAllRead` (unit). Seen to fail: `tools/fault.py` dropped the line a gone section adds: the test failed, 1 of 1 caught.
-- Not seen in a client: a debug command's chat lines, which no player reads in play; the unit test checks them word for word.
-- Known issues: none.
-
-## Tooling: /void_reclaimer debug snapshot saves and restores a test spot (2026-12-09, worldsnapshot)
-Plan n1207a-physics-tools (the owner's ideas file, "/worldsnapshot"): a test spot saved and put back, for physics runs that start the same every time.
-- `debug snapshot save <name> [radius]` and `debug snapshot restore <name>` (`debug/WorldSnapshot`, `command/ModCommands`): the cube of half-size `radius` (12 by default, at most 24) round where the command runs, with every block (air included, block entities whole), each vessel whose middle is in it (its blocks in its own frame, name, the world place of its lowest corner, turn, speed and spin) and each player in it (place, look, speed), to `void_reclaimer/snapshots/<name>.nbt` in the world's folder. A restore takes away the vessels in the cube now, waits `TestScenes.SETTLE_TICKS` when it took any, sets each saved vessel down where it stood, assembles, turns and moves it, then sets the cube's blocks and puts the saved players back.
-- A callable API for the experiment runner to come: `WorldSnapshot.capture`, `restore` (a callback hears what it did), `write`, `read`, `names`.
-- Refused outside a dev run (`FMLEnvironment.production`), for a name that is not 1 to 40 of a-z, 0-9, _ and -, and past radius 24.
-- Tests: `WorldSnapshotTest` (a released game refuses; the name rule, `..` and capitals refused; the radius cap; the cube's edges); `WorldSnapshotGameTests.aSavedSpotChangedAndRestoredIsAsItWas` (stone, a chest of diamonds, a two-block vessel and a moving player saved through the file; the stone broken, glass set, the chest emptied, the vessel removed, a stray vessel made in the cube and the player sent off; the restore takes the stray away and puts each back, the vessel's corner within 0.05 of where it stood).
-- Seen to fail (`tools/fault.py`, 8 of 8, each for its own reason): the cube's blocks not set ("the stone was not put back"); the vessel's place half a block off ("came back at ... 83.5, not 84.0"); the vessels in the cube not taken away ("the stray vessel was not taken away"); the player's speed not put back; air left out of the save ("the glass set since was not cleared"); a released game let through; the cube's far face cut off; capitals, dots and slashes let into a name.
-- Not tested: a vessel's speed and spin coming back (the test's vessel is still); the code is `ShipSpeed.set` and `ShipSpeed.spin`, as `debug shipspeed` and `debug shipspin` use.
-- Docs: `docs/debug-commands.md` (a row in the task index and in "Ready-made setups"), `docs/debug-tools-backlog.md` (the plan's line says it is built).
-- Not seen in a client: the command's chat replies only; the GameTest drives the same code.
-- Known issues: none filed. Known limits, said in the command's row: a vessel comes back with a new id, so what is kept by the old id (a clamp's hold, a link, a held body's frame, sweep history) is not; a vessel whose blocks would be set down outside the cube on a block is left out, and named; entities other than players are not saved; a body's held state and the server's flight state are not saved.
-
-## Relics: crawlspaces only a Drone fits, to a small cache (2026-12-09, wreck-crawlspaces)
-- `api/relic/RelicDesign` gains an optional `crawlspace`, a loot table (data first; none by default): a built wreck then has a crawlspace cut under its floor (`relic/Crawlspace`, pure): a one-block hole in the floor, a one-block shaft down, and a tunnel one block high and wide, 5 long, with solid wreck all round it, to a Relic Locker holding that loot at its end. A Mech, two blocks tall, can't go along it; a Drone can (row n1207c-crawlspaces). Cut after the damage and before the heavy parts, which keep out of it. A wreck with no room for one has none.
-- The cache's loot, `relic/cache` (placeholder amounts): 2 to 3 stacks of plates, circuits, a motor or a power cell, and a schematic one time in four, rolled as a medium ship wreck's. It is never the wreck's prize locker.
-- The ship designs from the transport up have one: transport, ark, great ark.
-- `Relics.Placed` gains the loot it holds in place of its design's (null for the rest).
-- Tests: `CrawlspaceTest` (every hull 38, 50 and 62 long has room, over 40 seeds; the tunnel is open, one block high, the cache at its end, nothing else taken; the same seed cuts the same; a wreck with no solid ground has none); `CrawlspaceGameTests.aDroneCrawlsToTheCacheAndAMechDoesNot` (an ark written to the world round its cache: a Drone's box fits the tunnel's last step, a Mech's does not; the cache is a locker with the cache's loot, and it rolls something) and `CrawlspaceGameTests.aCrawlspaceLeavesTheRestOfTheWreckAsItWas`.
-- The cut draws from a random of its own (the wreck's seed plus `Crawlspace.SEED`), so it takes nothing from the wreck's: `CrawlspaceGameTests.aCrawlspaceLeavesTheRestOfTheWreckAsItWas` builds the ark with and without its crawlspace over five seeds, and every other block (lights and heavy parts aside, which follow the blocks) is the same, less the hole, shaft, tunnel and cache spot. A design with no `crawlspace` builds exactly as before; old designs load as they were (the field is optional).
-- Seen to fail (tools/fault.py, 6 of 6 caught): `CrawlspaceTest` by a tunnel one step short, by the cut blocks left in, and by a tunnel two blocks high; `aDroneCrawlsToTheCacheAndAMechDoesNot` by the cache given the wreck's loot and by the ark's generated JSON naming another loot table; both GameTests by the cut cells not used.
-- The showcase's great ark now has a crawlspace at its seed, so its label counts 13 lockers, its cache among them (`RelicExhibit`).
-- Docs: `docs/design/relics.md`, `docs/design/extension-points.md` (the relic design's new field).
-- Not seen in a client: owed to the stretch's batch client look (crawling into a wreck's crawlspace as a Drone).
-- Old wording: none.
-- Known issues: a wreck's damage often breaks the solid wreck a crawlspace needs, so about 4 wrecked arks in 10 have none (25 of 40 seeds had one, 40 of 40 undamaged; the GameTest takes the first of 20 seeds whose ark has one); cutting it before the damage would give every one a crawlspace, but the damage could then open its walls to a Mech. Also, a small transport (under about 30 blocks long) often has no room under its floor for a crawlspace, so it has none; the hole in the floor is a plain gap.
-
-## Decisions pending
-- n1208j-cache-loot (open): what a crawlspace's cache holds. Default taken (placeholders): 2-3 stacks of plates (1-3), circuits (1-2), a motor or a power cell, and a 25% schematic of a medium ship wreck. Options: keep; richer (an artifact chance too); poorer (one stack).
-- n1208j-crawlspace-which (open): which wrecks have a crawlspace. Default taken: the ship designs from the transport up. Options: keep; the minds' wrecks too; only the large ones.
-- n1208j-da-crawl-shape (decided alone): a 1-block hole, a 1-block shaft and a 5-long tunnel; why: 5 keeps the cache out of a Mech's reach from the shaft, and the shape works under any built wreck's floor.
-- n1209k-crawl-room (open): about 4 wrecked arks in 10 have no room for a crawlspace, since the damage breaks the solid wreck round it. Default taken: keep (a wreck with no room has none). Options: keep; cut it before the damage and keep its walls whole; look for room with a shorter tunnel when the long one doesn't fit.
-
-## Tooling: the debug-tools backlog merges by lines (2026-12-09, `backlog-merge-lines`)
-- Closes: n1209m-idea-backlog-merge-union
-- Lanes that each delete their own line of `docs/debug-tools-backlog.md` (and add one to a "Built on ..." list) conflicted when the lines sat next to each other, and `tools/ship.sh` stopped for a hand merge. New `tools/merge_lines.py BASE OURS THEIRS`, a git merge driver: a line-set three-way merge, so a line either side deleted stays deleted and a line either side added is kept after the line it follows on that side (both sides' adds at one spot, ours first; a line both added, once). It writes OURS and exits 0. Plain `merge=union` was not used: two neighbouring deletions share one hunk, and union keeps both sides of it, bringing both lines back.
-- `.gitattributes` marks `docs/debug-tools-backlog.md merge=lines`; `tools/ship.sh` sets `git config merge.lines.driver "python3 tools/merge_lines.py %O %A %B"` right after its fetch, before it merges main (the config is shared by every worktree). Without the config git merges the file as it always did.
-- `tools/verify.sh` (and the "Tool tests" step of `.github/workflows/build.yml`) runs `tools/test_merge_lines.py` when the script, its test or `.gitattributes` changes; `docs/debug-commands.md` lists the script.
-- Tests: `tools/test_merge_lines.py` (7): neighbouring deletions with a "Built" line added on each side, both sides adding at one spot, a line both add kept once, deletions by one or both sides, a last line with no newline, a real `git merge` in a scratch repo running the driver through `.gitattributes`, and the backlog's attribute in this repo.
-- Faults (`tools/fault.py --same-test "tool python3 tools/test_merge_lines.py"`): 3 of 3 caught: a line deleted only by theirs kept (3 tests failed), a line both sides add kept twice (1), theirs' adds at a shared spot dropped (3).
-- Not seen in a client: tool only.
-
-## Control Panel: a stable block id, found again after a ship is assembled or taken apart (2026-12-09, block-identity)
-Control Panel plan PR 46 of 64 (`cp-plan-final.json`, `block-identity`; the owner's answers `cp-pin-identity` and `cp-identity-scope`). Unblocks `hud-marks-store`, `far-rows-follow` and `control-rows-ids`. Saved data: the full CI comes forward (`tools/ci_due.py`).
-- `registry/ModAttachments.BLOCK_ID` (`void_reclaimer:block_id`): a UUID attachment on block entities, saved, not synced, ours and not api.
-- `control/BlockIdentity`: `idOf(be)` gives an id at the first reference and the same one after; it saves the block entity once to check its save holds the id, and if not (a block entity whose `saveAdditional` skips `super`) takes it back, remembers the class, logs once, and the reference stays place-based. `existing(be)` reads without giving one (for `control-rows-ids`), `holds(be, id)`.
-- `control/BlockFinder.find(level, id, lastPlace, lastWorldPoint)`: the block entity at the last place if it holds the id (a removed ship's lingering plot skipped); else the one holding it nearest the last world point within `REACH` (16 blocks), in the world or in any loaded ship whose plot holds that point under its pose; loaded chunks only (`getChunkNow`). It gives back the block entity, its place and its world point, for a reference to keep. A copy holding the same id gets a fresh id when found, the one at the last place or nearest the last world point keeping it (`choose`, pure, ties by place).
-- Old saves: no block has an id, nothing is migrated. Breaking a block does not carry its id to the item.
-- Docs: `docs/design/ships-and-stations.md` ("Our blocks on a Sable ship": block identity), `docs/design/extension-points.md` (the `block_id` row, ours and not api).
-- Tests: `BlockIdentityGameTests` (main: a chest, a Gravity Generator and a Create depot keep their ids through a save and load; a block nothing referred to has none and saves none; a copy gets a fresh id, the nearer keeping it; a search for a block in unloaded chunks finds nothing and loads nothing), `BlockIdentityShipGameTests` (aero: a chest with an id is found aboard a station from its old place and world point and again once the station is set down; one aboard a deck is found at its plot place and not once the deck is removed), `BlockFinderTest` (the last place wins, the nearest wins, out of reach is neither, the order seen never changes the choice). The Create depot keeps an id: Create's `SmartBlockEntity` saves NeoForge's attachments.
-- Restart pairs: `aBlockIdOutlivesARestart` (main) and `aBlockIdOutlivesAssemblyAndARestart` (aero), both ending normally, in the `restart:` matrix or an aero step and in `tools/restart-batch.txt`. Both pass with `tools/restart-test.sh`.
-- Faults (`tools/fault.py`, 11 of 12 caught): the attachment's codec dropped (the round trip, and both restart pairs' first halves); `existing` giving the default id (no-id test); the copy's renewal dropped and the nearest swapped for the farthest (copy test); the last place's chunk loaded with `getChunk` (no-load test); the ship search dropped (aboard and set down); the found place moved by one (the removed-ship test); the last-place rule and the tie by place in `choose` (`BlockFinderTest`). Not caught: the lingering-plot guard in `BlockFinder.loadedAt` dropped, run twice. With Sable 2.0.6 a station set down leaves no block entity in its old plot, and a removed deck's plot chunk no longer lists its chest at once, so no test here can reach a lingering block entity; the guard stays, as `control/CLAUDE.md` says a removed ship's plot can keep its block entities a while.
-- Not seen in a client: nothing a player sees changes here; the pins and far rows that use the id come in `hud-marks-store` and `far-rows-follow`.
-- Left: the reviewer agent on the diff (saved data on any block entity), run by the main session before it lands; not shipped here.
-- Review (xhigh): no must-fix; left:
-  - (should) `BlockIdentity.keepsAttachments` checks only that a save writes the id, not that it loads back: another mod's block entity whose loadAdditional skips super would hand out an id lost at the next restart, and `BlockFinder.find` then misses a block that never moved. Fix: a real round trip (create + loadWithComponents, then existing).
-  - (should) the refusal path (keepsAttachments false, removeData, the UNSAVED cache, the log) has no test; a ~15-line GameTest with an anonymous ChestBlockEntity whose saveAdditional skips super would cover it.
-  - (should) `BlockFinder.find` searches on when the last place's chunk is not loaded, so a copy holding the same id (creative ctrl+pick of a block whose update tag carries it, /clone, a Create schematic print of a safe_nbt block) within 16 blocks can take the reference; it should answer "not found for now" then.
-  - (should) a block last seen in a ship's plot is looked for only near the last world point: pin a chest aboard a station, fly 200 blocks without the pin resolving, set the station down: not found. Map through the removed ship's last pose, or have far-rows-follow and hud-marks-store re-resolve when a ship is set down.
-  - (nit) "not synced" is not true in practice: block entities whose update tag is their whole save (our Fabricator, Dust Tank, Holo Projector, Backup Core, Blueprint Printer; Create's SyncedBlockEntity) send the id to the client, and a creative ctrl+pick copies it.
-  - (nit) the attachment's default is NONE, so any getData(BLOCK_ID) would store NONE and every such block would share it; treat NONE as absent.
-  - (nit) the main restart pair places its chests in the same run, so it cannot show that giving an id dirties an already-saved chunk; save first, then give the id a tick later.
-  - (nit) some tests leave a Gravity Generator, a depot and chests standing.
-  - The lingering-plot guard in BlockFinder.loadedAt is kept: the reviewer agrees (without it a stale plot block would save a world point millions of blocks out).
-
-## Balance: an ice cave's cache holds Void Alloy or a schematic one time in two (2026-12-09, cave-cache-half)
-- The owner's answer on row `n1209m-cave-cache-rare-chance`: "One in two, 50%" (it was built at one in four, cave-cache-loot). `ModRelicLootProvider.RARE_IN_ICE_CACHE` is 0.5, and the generated loot table `void_reclaimer:asteroid/ice_cave_cache` with it; Void Alloy (1 to 2) or a medium ship schematic, even odds, as before. `docs/design/machines-and-materials.md` says one in two.
-- Tests: `CacheLootGameTests.anIceCacheSometimesHoldsVoidAlloyOrASchematic` now wants 42% to 58% of 400 rolls. Fault 1/1: the loot table's chance put back to 0.25 failed it (107 of 400).
-- Not seen in a client: loot odds only, no text.
-
-## Tooling: ci_due.py -h prints its usage (2026-12-09, `ci-due-help`)
-- `python3 tools/ci_due.py -h` (or `--help`) printed a Python traceback: the `-h` went to `git rev-list` as a commit. It now prints the three usage lines of the docstring, and any other unknown flag is refused with a one-line usage and exit 2.
-- Tests: `test_help_prints_the_usage_and_an_unknown_flag_is_refused` in `tools/test_ci_due.py`.
-- Not seen in a client: tool only.
-
-## Control settings: a checked write payload and its answer (2026-12-09, control-setting-write)
-Control Panel plan PR 41 of 64 (`cp-plan-final.json`, `control-setting-write`; the owner's answers `cp-setting-writes`, `cp-who-writes`, `cp-protocol`, `cp-trial-rows`).
-- `network/ControlSettingPayload` (client to server, a new payload type, so `PROTOCOL_VERSION` stays, as `cp-protocol` says): the row's place, its block id, the setting's id and a `Value`: a `Step` (-1 or +1, `big` for the Shift-step) taken from what the block holds now (a number by its step, a choice to the next or previous option round the list), or `On`, `Option`, `Number` as sent. The server checks, in order: the player's write budget (`AskLimit.Budget`, 4 a tick; a write past it is dropped unanswered), every `ControlReach` gate (loading nothing), then `Controls.apply` (exists, for this block, shown, active, of its kind, finite, offered, snapped and kept in the range read now). No owner check (`cp-who-writes`).
-- `network/ControlSettingAnswerPayload` (server to client): the place, the setting, applied or not, and a Component: what the row shows now (the setting's own `display`), or the refusal. Its `clientHandler` is a no-op until control-tab-settings (PR 43).
-- `AskLimit.Budget`: a per-player, per-tick write count, pure, forgotten at logout and cleared at a server's stop; `ControlSettingPayload` joins `WarmRuns.SESSION_STATE`.
-- Lang: `message.void_reclaimer.control.setting_inactive` "That setting does nothing now" (unknown, another block's, hidden, greyed, or cancelled by a `ControlSettingEvent.Pre` listener) and `message.void_reclaimer.control.bad_value` "That value does not fit this setting" (wrong kind, NaN or infinite, no range, an option not offered, a step that is not -1 or +1, a step of a toggle); a block swapped or broken says the reach gate's "That block is gone".
-- `docs/design/ui.md`: the write from afar, on the Control Panel bullet.
-- Tests: `ControlSettingWriteGameTests` (batch `control_setting_write`): `aReachedWriteSetsThroughTheSetterAndEveryRefusalChangesNothing` (steps, a Shift-step, a snapped number, a switch, a mode step, each answered with the row's display; refused and unchanged: an unknown id, another block's setting as a number and as a step, the shape in point mode, the wrong kind, NaN, an option not offered, a step of 2, a step of the switch, out of reach, an unloaded chunk with `hasChunk` false before and after, a generator swapped for an Artificial Mass since), `aBurstOfWritesInOneTickIsCutAtTheBudget`, `aWriteToARemovedShipsLingeringPlotIsRefused`. Unit: `AskLimitTest` (the budget), `EveryPayloadRoundTripsTest` (both payloads, and every value kind with an unknown kind refused).
-- Faults (`tools/fault.py`, 12 of 12 caught): the reach refusal ignored, the budget skipped, a step of 2 taken, a step of a switch flipping it, the setting's block not checked, NaN said as "does nothing now", the answer's display dropped, a choice step that stays, the Shift-step ignored (`ControlSettingWriteGameTests`); the budget's new tick not reset when the tick count goes back (caught after the test spent the budget first), the budget one over (`AskLimitTest`); a number read back as a float (`EveryPayloadRoundTripsTest`).
-- Not seen in a client: no screen uses it until control-tab-settings (PR 43).
-- Reviewer: the main session runs the reviewer agent on this diff (networking, a write from afar) before it lands.
-- Review (xhigh): the must-fix (a step on a choice with no current option threw) is fixed; left:
-  - (should) one long server tick (an autosave, ~400 ms) lets a burst of clicks arrive in one tick count, so a 5th and later write in it is dropped with no answer; a time-refilled token bucket, or an answered refusal so the screen resyncs, would fix it (for control-tab-settings, PR 43, to weigh).
-  - (should) the wire caps an option id at 64 characters but `ControlSetting.Choice` accepts any length, so an addon option of 65+ characters cannot be sent as a Value.Option and encoding it disconnects the sender; PR 43 should send only Steps for choices, or the API caps the length (an owner question; known issue `control-setting-write`).
-  - (nit) a step reads the setting before `shown`/`active` are checked, so a step on a hidden toggle answers "does not fit" instead of "does nothing now".
-  - (nit) the payload-only checks (unknown id, step direction) run after the reach census; cheap to move first.
-  - (pre-existing) ControlReach answers not_loaded / gone / not_listed apart, so a LAN guest's crafted client can probe whether a far chunk is loaded.
-- The fix: a choice's step goes through `ControlSettingPayload.nextOption` (null or an unknown current goes to the first option forward, the last back), tested by `ControlSettingPayloadTest`; faults (`tools/fault.py`, 3 of 3 caught): the null check dropped (the NPE), the wrap done with `%`, a step back from no option going to the first.
-
-## Control Panel: the Gravity Generator settings from afar (2026-12-09, control-settings-gravity)
-Control Panel plan PR 39 of 64 (`cp-plan-final.json`, `control-settings-gravity`).
-- `control/ControlSettings`: the Gravity Generator's built-in settings, in row order: `gravity_generator/on` (a Toggle through `setOn`, first, as `cp-generator-onoff` and `cp-settings-shown` set), `mode` (Choice point/plane), `shape` (Choice sphere/box, greyed in point mode), `radius`, `strength` (-1 to 1 in tenths, Shift 0.5) and `width`/`height`/`depth` (shown only while the field is a box). Sizes run 1 to `gravityMaxRadius`, read at each call; steps are the screen's (1, Shift 8). Each write is the setter its screen button calls.
-- Lang: `control_setting.void_reclaimer.gravity_generator.*` (On, Mode with Point/Plane, Shape with Sphere/Box, Radius, Strength, Width, Height, Depth). The rows' values reuse the screen's own words (`screen.void_reclaimer.gravity_generator.blocks`, `.percent`, `.switch_on`/`_off`, `.shape.*`).
-- `docs/design/ships-and-stations.md`: the generator's settings from afar.
-- Tests (each fault-checked with `tools/fault.py`, 9 of 9 caught: the mode write, the shape greying, the box sides shown on boxShape, a fixed radius range, the strength Shift step, the switch write, `GravityFields.changed` dropped, redstone ignored, a lang key removed): `ControlSettingGameTests.theGeneratorsSettingsSetWhatItsScreensButtonsSet` (each button against its write on a twin, the steps, shape inactive in point mode, the box sides hidden unless a box), `aGeneratorWriteChangesItsFieldInTheSameTick` (`GravityFields.changed`: the field's new radius and the switch's dark in the same tick), `theOnSettingNeverOverridesRedstone`, `theGeneratorsSizesFollowTheConfiguredLargestRadius` (batch `control_setting_config`), and the lingering-plot test now carries a generator too. `ControlSettingLangTest` covers the new keys.
-- Not seen in a client: the settings show in the Control tab only once control-setting-rows (PR 42) lands; looked at then.
-
-## Helper drones: a drone does not take a new ship in its gone ship's plot for its own (2026-12-09, `drone-ship-gone-flaky`)
-- Red `main`: GitHub run 48452334719 on ef83f393a (main suite, seed 4018402195) failed `HelperShipGameTests.aDroneHoldsStillForAShipThatHasGone` with "the mark after ten ticks: WORKING": the mark reached `SHIP_GONE` and then went back to `WORKING`. The cause was real game logic, not the test's spot: Sable gives a removed ship's plot to the next ship, and the five other tests of the `helper_ship` batch each assemble a deck of the same shape, so one assembled in those ten ticks took the gone deck's plot and had its chest at the very plot place the drone was linked to. `HelperDrone.reachOf` asked only whether some ship was in the plot, so the drone took the new ship for its own and set off for it. In play the same happens when a linked ship is removed and another is assembled (the seat had this bug and its fix, `aSeatDoesNotFollowANewShipIntoItsOldPlot`).
-- Fix: a drone remembers the id of the ship it first finds at each link in a ship's plot (server side, in memory, cleared when its links change); a plot that holds another ship now reads as `ShipLink.Reach.GONE`, so the drone holds still with the mark `SHIP_GONE` and takes nothing from the new ship (`ShipLink.sameShip`, `ShipLink.reach` with `sameShip`). Not saved: a drone loaded again takes the ship it finds there as its own.
-- Tests: GameTest `HelperShipGameTests.aDroneDoesNotTakeANewShipInItsGoneShipsPlotForItsOwn` (batch `helper_reused_plot` of its own, so the next free plot is its own: removes the deck and assembles an identical one in the same tick, checks the new chest has the old plot place, then that the mark is `SHIP_GONE`, the drone has not moved and the new chest still holds its 8 stones); unit test `ShipLinkTest.aNewShipGivenTheOldOnesPlotIsNotTheDronesShip`. Seen to fail with `tools/fault.py`, 2 of 2 caught: the drone taking any ship in the plot again failed the GameTest with "the mark of a drone whose ship's plot holds a new ship: WORKING", the CI's own symptom; `reach` ignoring `sameShip` failed the unit test. `tools/gametest.sh main HelperShip`: all 7 passed.
-- Not reproduced with the seed: the CI failure needs a neighbour's deck to be assembled inside a ten-tick window, so a whole-suite rerun of seed 4018402195 proves little either way; the new GameTest makes that reuse happen on purpose instead.
-- Known issues: the unsaved case below, also in `docs/known-issues.md`.
-- Not seen in a client: no player text changes (the mark's word is the old `SHIP_GONE`).
-
-## Debug tools: `debug experiment new NAME SNAPSHOT` writes a starter experiment (2026-12-09, experiment-template)
-- Closes: n1209m-idea-experiment-template
-- `debug experiment new <name> <snapshot>` (`debug/ExperimentTemplate`, `ModCommands.experimentNew`) writes `void_reclaimer/experiments/<name>.json` in the world's folder, where `debug experiment` reads: the snapshot's name, `ticks` 100 and `every` 20, a zero push for each saved vessel and an open expectation (`"moved": [0, 1000000]`) for each vessel and saved player, pretty-printed. It refuses, with a chat line and nothing written, when the experiment exists already (also when a file appears between the check and the write: `CREATE_NEW`) or the snapshot is not found. Read-only for the game: it writes one new file the debug tools read; no saves, networking or gameplay. Listed in `docs/debug-commands.md`.
-- Tests: `ExperimentTemplateTest` (unit: the starter reads back through `Experiment.parse` with zero pushes and open expectations); `WorldSnapshotGameTests.aStarterExperimentNamesTheSnapshotsVesselsAndPlayers` (a snapshot of a named vessel, an unnamed one and an online test player: the file names each, a zero push for each vessel; an existing name and a missing snapshot are refused and nothing is written).
-- Seen to fail (`tools/fault.py --same-test`, 4 of 4 caught, each on its own message): the existing-name check taken out ("an existing name was not refused"); players not written ("not an expectation for each vessel and player"); a push of 1 on x ("not a zero push for each vessel"); an unnamed vessel not named by its id (the same, one push short). `tools/verify.sh` passed (main 2,319 and aero GameTests, data, unit).
-- Not seen in a client: a debug command, read in a GameTest.
-
-## Control Panel: the Far Screens key opens the Control tab (2026-12-09, `far-screens-retire`)
-- Control Panel plan PR 64 of 64, the owner's `cp-far-key`: the Far Screens key (`ModKeyMappings.FAR_SCREENS`, still unbound until the owner picks one, `n1117b-far-key`) opens the terminal on the Control tab over the game (`ClientLinkController`), and closes it there, or over a machine's screen opened from a row, as K and Control's own key do (`ControlScreen.keyPressed`, `ControlReturnEvents`). Its label reads "Far Screens (opens the control tab)".
-- The old list screen, `client/screen/FarScreensScreen`, is removed; its words live on in `FarRowText` under Control's REMOTE. The far list's answer (`FarScreenListPayload`) now goes to an open Control tab only and is dropped otherwise (`VoidReclaimerClient`), so `ControlLayout.answer`, its `Answer` enum (out of "Fixed sets" in `docs/design/extension-points.md`), `ControlScreen.owed`/`settle` and their unit test went with it.
-- `/vrphoto screen far_screens` is an alias of `control` (`DebugScreens`); `FrameCost.FAR_SCREENS_SCREEN` is out of `COVERED`; the unused lang key `screen.void_reclaimer.far_screens.title` is dropped, every key `FarRowText` reads kept (`src/generated` updated).
-- `AskFarScreensPayload` and `FarScreenListPayload` stay, as the Control tab asks for both every 2 s; no payload is removed, so `ModPayloads.PROTOCOL_VERSION` is unchanged (the plan's bump was for a removal).
-- Docs: `docs/design/ui.md` (the far list entry retired, Control's answer routing), `docs/design/plans.md` (3c retired), `docs/debug-commands.md` (the `far_screens` screen row).
-- Tests: `KeyLabelCaseTest`, `FrameCostCoveredTest`, `DebugCommandsListedTest`, `ControlLayoutTest`, `FarRowTextTest` (fastTest green).
-- Seen to fail (`tools/fault.py`, 2 of 2 caught): the label as "Far screens (opens the control tab)" (`KeyLabelCaseTest`: "has [screens]"); the old screen's probe name put back in `FrameCost.COVERED` (`FrameCostCoveredTest`: "names in FrameCost.COVERED that no probe uses").
-- Client look: (2026-12-09, the test client, the key bound to `;` in the worktree's `run/options.txt`) over the game the key opened the terminal on the Control tab (Control lit, "Not aboard a vessel or at a station", REMOTE 0/256 and the far list's empty line) at GUI scale 2 and 3; pressed again it closed it at both scales; `/vrphoto screen far_screens` showed the Control tab's picture (Test Deck, Deck Gravity picked). JEI on and off not compared: the Control tab shows no JEI either way. A real far open from a row was not tried (no machine on the test world's list).
-- Left: none; this is the plan's last PR. The far list payloads can go only once the Control tab reads its REMOTE rows from `ControlRowsPayload` alone.
-- Old wording: none. (`ControlLayout.Answer` was a client view in "Fixed sets", no rule addons rely on.)
-
-## 2026-12-09: Tooling, `tools/fault.py --same-test` names the test once (`fault-same-test`)
-- `tools/fault.py --same-test "main X" F old new -- G old new ...`: after the flags, `--same-test TARGET` names the test once and each fault after it gives only its FILE OLD NEW triples. The form with a test before each fault works as before, and `--lane` (so `tools/light.sh`) reads the new form too. Its `-h` text and the row in `docs/debug-commands.md` say so.
-- Closes: n1209m-idea-fault-same-test
-- Tests: `tools/test_fault.py` checks that the same test reaches every fault, that a fault naming its own test runs that one, that the old form is unchanged, that `--lane` reads the new form, and that `--same-test` with no test, a blank one, a short fault or an empty last fault exits 2. Seen to fail: `tools/fault.py --same-test "tool python3 tools/test_fault.py"` (the new form checking itself), with the test not added to the faults and with `--same-test` not read, both caught.
-- Not seen in a client: tool only.
-
-## Control Panel: a station grid takes in what its cables and belts reach (2026-12-09, grid-carriers)
-From the Control Panel plan (`cp-plan-final.json`, PR 55 of 64, `grid-carriers`, Grid part 2a), the owner's answer `n1203g-cp2-joins-scope`.
-- `control/CarrierWalk` (pure): from a world station's cells, the carriers that touch them on a face, the carriers those touch, at most `CarrierWalk.LIMIT` (4,096), each place asked about once, with `truncated` when the cap stopped it; and the places off the walk that a carrier touches on a face.
-- New block tag `#void_reclaimer:grid_carriers` (`ModBlocks.GRID_CARRIERS`, datagen): our Wired Hull Plate, Wired Conduit, Hull Battery and Storage Link Cable, and, optional, Create's belt, chute, smart chute, the four funnels and the depot (`ModBlockTagsProvider.CREATE_ITEM_CARRIERS`; Create has no tags of its own for them). The GameTest pack adds the vanilla chain. Listed in `docs/design/extension-points.md`.
-- `GridCensus`: a world station whose fill from its heart met the heart's limit goes on along its carriers through loaded chunks only (`getChunkNow`), and the block entities of the carriers and of what they touch join the grid's rows. A fill under its limit already took every block touching the station, carriers included, so the walk would find nothing new and is not taken. `GridCensus.Look` gains `carriers` and `carriersCut`. A ship's grid is unchanged: its plot holds everything touching it.
-- `Grids.GridRef`'s doc says what a world station's grid takes in.
-- `debug grid`: the walk line of a world station says how many carriers the walk followed past the fill (", cut at 4096" when the cap stopped it); `docs/debug-commands.md` updated, and `GridGameTests.aWorldStandingAnchorsMachinesAreListed` reads the new line.
-- `docs/design/ui.md`, the Control Panel bullet: why carriers matter only past a world station's limit, and why a ship shows no change.
-- Tests: `CarrierWalkTest` (9: a line and what its end touches, faces only, nothing beside, the cap and its truncation, exactly at the cap, a loop walked once with every place asked once, a place two carriers touch asked once, the station's own carrier). `GridCarrierGameTests` (aero, batch `grid_carriers`, which sets `station.anchorMaxBlocks` to 1 before and back after): a Storage Link Cable line to a chest past the fill lists the chest and not a chest touching only that chest; the vanilla chain the test pack tags does the same; a cable line to the loaded area's edge is walked whole and the chunk past it stays unloaded; a ship's grid walks no carriers and lists no world chest at a cable line's end.
-- Faults caught (`tools/fault.py`, 8 of 8): no walk at all (3 GameTests failed); the walk reading blocks through `level.getBlockState`, which loads (the unloaded-chunk test); the test pack's chain swapped for the jukebox (the extension-point test); a ship's look counting a carrier (the ship test); the debug walk line's words (`aWorldStandingAnchorsMachinesAreListed`); the ask cache dropped (missed at first by the loop test, so `aPlaceTwoCarriersTouchIsAskedOnceAndReachedOnce` was added and caught it); the cap off by one; the station's own carriers reaching nothing. The ship-test fault is synthetic: no natural change routes carriers into a ship's look.
-- Not seen in a client: no text a player reads changes (the walk line is a debug command's).
-- Left: gap joins (Create chain conveyors, Crafts & Additions wires) are `grid-gaps`, plan PR 56; Mechanical Arms and TFMG later.
-
-## 2026-12-09: Tooling, the guard lets `tools/ship.sh --precheck` run beside a heavy job (`guard-precheck`)
-- The reclaimer-guard mod (0.9.2) no longer counts `tools/ship.sh --precheck` as a heavy job for its "one heavy job" rule (the owner's Keep on `n1209m-guard-precheck`). It reads the command's words as ship.sh's own loop does: `--precheck` and `--faults FILE` from the front while more than three words are left, then exactly three; up to two redirections at the end (`2>&1`, `> log`) are allowed. A word it cannot count (an unquoted `$`, a glob, a brace, a substitution, quoted or not) makes it the heavy ship it may be. The primary checkout still refuses the precheck, as it commits and merges main.
-- A running precheck, and the fastTest it starts through `tools/light.sh`, no longer make another session's `tools/heavy.sh` start look like a clash: each running process is read from `/proc/PID/cmdline` and up to four parents (`/proc/PID/stat`), and one under `bash tools/ship.sh --precheck` with its three arguments is passed over. A process whose line cannot be read counts as heavy. A git command that changes a worktree where a precheck runs is still refused.
-- `tests/refusals.ts` gains four entries holding what stays refused: `--precheck` after a chain (`true && tools/ship.sh x --precheck`), inside a quoted title, as the subject of a three-argument ship, and in the primary checkout. `tools/mods_refusals.py` named no listed refusal, so `approved-weakenings.md` carries a note for the row and no approval line.
-- Tests: two new guard tests (`claude plugin test tools/claude-mods/reclaimer-guard`, 41 pass): the precheck in six forms passes with the heavy lock held, and a plain ship, the flag after the arguments, as a subject, in a quoted title or a later chain, and with a variable, glob or substitution is refused; a running precheck's ship.sh and its fastTest's Gradle (four levels deep) are no clash for `tools/heavy.sh tools/verify.sh`, while a three-argument ship's process, an unreadable one, and a git checkout under the precheck are refused. Seen to fail (by hand, each put back): the precheck not passed over in the rule, the running processes not filtered, ship.sh's count of three not checked (caught once a test of four words past the flags was added), and the plain-word check dropped.
-- Not seen in a client: tool only.
-- Left: the installed copy updates with `tools/install-mods.sh` after the merge; a running session keeps its loaded guard until Claude Code restarts.
-
-Mods row: n1209n-da-guard-precheck
-
-## Docs: HANDOFF.md names what the owner's answers of 2026-12-09 evening left to build (2026-12-09, handoff-answers-1209e)
-- One line in HANDOFF.md's Next list: four Build-it ideas, the Swarm Dish's Ponder after a client look, and `tools/ship.sh --precheck` past the guard (the owner's Keep on `n1209m-guard-precheck`).
-- Tests: none needed for docs; `ContextSizeTest` holds HANDOFF.md under its cap (7,949 characters).
-- Not seen in a client: docs only.
-
-## 2026-12-09: Control Panel, a block's own name in Create's goggles (`names-goggles`)
-- The Control Panel plan's PR 25 (the owner's answer `cp-names-row-label`). New `compat/create/GoggleNames`: `add(tooltip, blockEntity)` puts "Name: ..." (`goggles.void_reclaimer.name`, set in under the goggle icon as the machine lines are, the label gray and the name white) at the top of a goggle tooltip when the block has a name of its own, and nothing when it has none. It reads the client's cache from `names-look-sync` (`client/ClientBlockNames.name`, which asks the server while goggles are worn) through a hook, `GoggleNames.names`, that `VoidReclaimerClient` sets, as the payload handlers are set, so common code never loads a client class; it acts only on the client's level, so a GameTest server, or the integrated server's own call to a tooltip, adds nothing and asks nothing.
-- All 37 of our `IHaveGoggleInformation` block entities (every class with `addToGoggleTooltip` on main 18ca7795c, the plan's list exactly) call it first, one line each. Create 6.0.10 has no shared hook for every goggle tooltip, so other mods' goggle blocks show no name line (their names show in the Control tab). Each of the 37 already returned true, so a name line always shows.
-- `docs/design/ui.md`'s Control Panel paragraph says so, and that a goggle block of ours added later calls `GoggleNames.add` first too.
-- Tests: `GoggleNamesTest` (unit): a named block gets one line, set in, of the key, carrying the name; no name and a blank name get none. `GogglesGameTests` pass unchanged (the server's level adds no line).
-- Seen to fail: `tools/fault.py`, 3 of 3 faults caught, each by its own message: a blank name let through (the blank name got a line), the name left out of the line ("expected North Pump but was empty"), and the line not set in under the icon.
-- Not left for here: the known limit of `names-look-sync` (a second ask in the same tick as an answer, for a different place, is dropped by `AskLimit`, so that name comes about 0.5 s late) stays: its fix is a server change to the shared limit's same-tick rule, with its GameTests, not a small part of a client PR. The note of `names-look-sync` keeps it.
-- Not seen in a client: this lane runs no client checks; the plan's look (goggles over a renamed Gravity Generator, Fabricator and Relay at GUI scale 2 and 3) waits for the stretch's batch client look.
-
-## 2026-12-09: Control Panel, a block's own name for goggle tooltips, asked and answered (`names-look-sync`)
-- The Control Panel plan's PR 24 (the owner's answers `cp-names-row-label` and `cp-protocol`). New `network/AskBlockNamePayload` (client to server: a place) is answered with a new `network/BlockNamePayload` (that place and `BlockNames.name`, cut at 32 characters, or none). The server checks reach first (`canInteractWithBlock` with vanilla's slack of 1, which Sable makes work for a block aboard a ship), then that the chunk is loaded now (`getChunkNow`, never one still loading), and only then reads the block entity, never creating one (`EntityCreationType.CHECK`); a place out of reach, not loaded or with no block entity is answered nothing, and nothing is loaded. At most one answer per player in 5 ticks (`AskLimit`): an ask inside the window waits, the last place asked answered as it ends, with reach and loading checked again; asks in the very tick an answer went out share that answer. It forgets a player at logout and everyone at the server's stop, and joins `WarmRuns.SESSION_STATE`.
-- New `client/ClientBlockNames`: `name(pos)` gives the name last answered and asks only while goggles are worn (`GogglesItem.isWearingGoggles`) and the block there shows goggle information (`IHaveGoggleInformation`), at most once a place in 0.5 s, keeping an answer 3 s (shown up to 6 s while asking again, so the line does not flicker), at most 64 places; an answer it did not ask for is dropped; cleared on a level change and on leaving the world (`ClientResets`, "block names looked at"). `VoidReclaimerClient` installs its handler. Nothing calls it yet: the tooltip line is `names-goggles`.
-- New payload types, so `PROTOCOL_VERSION` stays at 1 (`cp-protocol`: it bumps only when an existing codec changes). `docs/design/ui.md`'s Control Panel paragraph says all this.
-- Tests: `BlockNameAskGameTests` (main): a renamed chest in reach answers its name, an unnamed one none, one out of reach and a place with no block entity nothing; a place in reach whose chunk is not loaded answers nothing and stays unloaded; two asks in one tick get one answer, four more inside the window none at once and one for the last as it ends, and logging out lets the player go. `ClientBlockNamesTest` (unit): the resend and keep times, a stray answer dropped, the cap of 64 letting the oldest go. `EveryPayloadRoundTripsTest` has both payloads in `samples()` (the name is a plain string, so no game is needed).
-- Seen to fail: `tools/fault.py`, 7 of 7 faults caught, each by its own message: the reach check gone (the chest out of reach was answered), the loaded check gone (the ask loaded the chunk), the limit gone (two asks in one tick answered twice), the first waiting place kept instead of the last (the window's end answered the wrong place), the name never sent (both named tests), and in the unit test the keep time cut to the resend time and an answer not asked for taken.
-- `network/PlayerCache` gains `remove(player)`, as the waiting places need to let one go when answered.
-- Not seen in a client: nothing shows yet; the goggle line that reads the cache comes with `names-goggles`, which gets its client look.
-- Review: the reviewer's must-fix is fixed: the read used `Level.isLoaded`, which counts a chunk still loading (and `getBlockEntity` would then finish it on the server thread); it now takes the chunk by `getChunkNow` and reads the block entity with `EntityCreationType.CHECK`, at ask time and at the window's end, as `control/CLAUDE.md` asks. Two shoulds are left for later:
-  - A second ask in the same tick as an answer, for a different place, is dropped by `AskLimit`, so that name comes about 0.5 s late (the client's resend); fix later with a per-place defer, likely in `names-goggles`.
-  - No test proves the window-end answer checks reach and loading again (a player teleported away before the window ends).
-
-## 2026-12-09: Test harness, one shared helper runs a command and hears its chat (`readout-run-helper`)
-- New harness class `gametest/TestCommands`: `hearing(line -> ...)` is a command source that hands on every line it is sent, success and failure, and tells no admins; `run(server, command)` runs a command in the overworld as a game master and gives back its lines as text; `run(stack, command)` and `heard(stack, command)` run it from a stack the test built (level, place, permission) and give back text or the lines as sent. It joins `GameTestPlacementTest.HARNESS`, and the gametest skill names it.
-- Ten GameTest classes had each copied the same anonymous `CommandSource`; they use it now: `RelaysReadoutGameTests`, `SignalWordsReadoutGameTests`, `LookupTrapGameTests`, `SectionWatchGameTests` (debug), `AnchorLookGameTests`, `JumpCheckGameTests`, `SweepWhyGameTests`, `HollowLocateGameTests`, `DimensionLockGameTests` and `AeronauticsGameTests.command`. A pure refactor: every assertion, command text, permission level and source position is as it was; the ones that call the dispatcher straight (to read its result or a syntax error) keep doing so, with the shared source.
-- Closes: n1209m-idea-readout-run-helper
-- Tests: `tools/verify.sh` passed on 9b4176245 (build and unit tests, `GameTestPlacementTest` with the new harness class; both GameTest suites in full, main 2318 and aero 291 passed, which runs every touched class). No fault check: a pure refactor with no new behaviour to break, and the touched tests were run as they stand.
-- Not seen in a client: tests only.
-
-## 2026-12-09: Tests, a restart helper that writes one chunk as an unload does (`restart-chunk-unload`)
-- `RestartTests.unloadOnly(helper, steps, level, chunk)` (`gametest/RestartTests`) adds to a GameTest sequence the window a real chunk unload opens, then `RestartTests.crash()`: it lets go of every forced chunk within `ChunkLevel.MAX_LEVEL - 31` (12) chunks of the chunk, waits until the server's own unload has written the chunk (its holder gone from the chunk map and from its pending unloads) and its entities (no longer loaded), waits for both writes to reach the region files, and crashes, so the level's saved data stays as it was at the last save. Before it every restart pair crashed after a full `level.save` or a clean stop, which write the level's data too, so a chunk saved ahead of its level's data was not tested on purpose. Another ticket on the chunk times the test out, naming the chunk's tickets.
-- Two accessors for it: `ChunkMapAccessor.void_reclaimer$pendingUnloads` and `EntitySectionManagerAccessor.void_reclaimer$permanentStorage`.
-- `anUnloadWritesItsChunkAndNotTheLevelData` (a new restart pair, in the CI matrix) keeps it honest: a diamond block and an armor stand in the chunk come back after the crash, and a level saved data marked dirty in the same tick does not.
-- `aCrateLostWithItsRelayIsNotDoubledByACrash` now goes through the helper: it let its chunks go and crashed as soon as the entities were unloaded, which could beat the storage thread's write and did not wait for the chunk itself.
-- `RestartListedTest` counts a first half that calls `RestartTests.unloadOnly` as one that crashes, so it is never batched. The `gametest` skill names the helper.
-- Closes: n1209m-idea-restart-chunk-unload
-- Tests: both pairs pass (`tools/restart-test.sh main anUnloadWritesItsChunkAndNotTheLevelData` and `aCrateLostWithItsRelayIsNotDoubledByACrash`), so the window the crate pair stands for is real and handled: the crate comes back once and its relay comes back failed. `tools/restart-batch.sh main` passes (the harness changed); `RestartListedTest.theCrashReaderFindsACrashOnTheWay` gains an `unloadOnly` case.
-- Seen to fail (`tools/fault.py`), all caught: the helper also saving the level's data and waiting for NeoForge's save thread (the After half finds the mark); crashing without waiting for the unload (the block is gone); letting no forced chunk go (the first half times out, naming the chunk's forced tickets); `RestartListedTest`'s pattern without `unloadOnly`. A first try of the first fault saved the level's data without waiting for that thread and was not caught: `SavedData.save` hands the write to NeoForge's IO thread (`IOUtilities.withIOWorker`), which a crash at once beats.
-- Not seen in a client: tests only.
-
-## 2026-12-09: Tests, restart pairs wait for the level data to reach the disk before a crash (`restart-save-waits`)
-- `RestartTests.saveLevelData(level)` (`gametest/RestartTests`) writes a level's saved data, waits for NeoForge's save thread (`IOUtilities.waitUntilIOWorkerComplete`, checked in the 21.1.265 sources: `SavedData.save` hands each write to `IOUtilities.withIOWorker`), then reads back every file the save wrote and checks it holds what its data says now, failing the test otherwise. A new accessor, `DimensionDataStorageAccessor` (the storage's cache and `getDataFile`), lets it find them.
-- Switched to it: the first halves of `aCrateInFlightOutlivesACrash`, `aShotOutlivesACrash`, `aCargoRelayOutlivesACrash`, `aCrateThroughARelayOutlivesACrash` (each called `getDataStorage().save()` and crashed later in the same tick), `aFoundBlackHoleOutlivesARestart` (batched, ends normally) and `anOldDysonSaveLoadsAtItsCountsTierOverACrash` (which waited by hand).
-- What the audit found: the four crash pairs were not red by this race in practice, since each fires a launch whose own `Links.saveLevelDataNow` joins NeoForge's one shared save queue before the crash, the earlier write included. The helper makes each first half's own save sure whatever the launch does. Every other save before a crash already waits: `level.save(null, true, false)` and `saveEverything(..., true, ...)` join the save thread, `getChunkSource().save(true)` flushes the chunk writer, `getPlayerList().saveAll()` writes at once; `level.save(null, false, false)` does not wait, and only tests with no crash use it. `RestartTests.crash()` is unchanged: it must still lose what was never written, and a write still queued at a crash is a real crash's race too.
-- The `gametest` skill names the helper with the restart tests.
-- Tests: `tools/restart-batch.sh main` passes (20 tests; the harness changed), and `tools/restart-test.sh main` passes for each of the five crash pairs above.
-- Seen to fail (`tools/fault.py`, restart main `aShotOutlivesACrash`), both caught by the helper's own check ("the level's saved data chunks isn't on the disk after the save", a NoSuchFileException): the helper skipping the wait (a race, which went the failing way here but need not every run); the helper skipping the save (deterministic).
-- Not seen in a client: tests only.
-- Known issues: none. No file in `docs/known-issues/` names this race (`github-restart-flaky` is Maven's 429s).
-
-## Tests: the GameTest servers start mods on one thread too (2026-12-09, `start-race-gametests`)
-- GitHub's run on `86ee0f894` (48450535931) went red: the Aeronautics restart test `aShipSavedUnderAScriptIsHeld` passed its first half, and its second half's server died at start-up with `IllegalStateException: Found unused register callbacks`, then `neoforge:swim_speed` unbound while NeoForge rolled back. That is the start-up race of 2026-11-02 (`docs/machine.md`): mods are constructed in parallel, and an addon's Registrate callback landing between two steps of Create's is orphaned; dev runs throw on it. The fix then set `maxThreads = 1` in `run/config/fml.toml` before `runData` and `runClient` only, so the GameTest servers, and every run in `run-aero/`, still raced.
-- `oneStartThread` in `build.gradle` now writes the line into `run/config/fml.toml` and `run-aero/config/fml.toml`, before `runData`, `runClient`, `runServer`, `runGameTestServer` and `runGameTestAeronautics`. `docs/machine.md` says so.
-- No test of its own: the race is rare (one start in many hundreds on CI) and is not ours to trigger; every GameTest run now goes through the task, and `tools/verify.sh`'s GameTests ran with it.
-- Not seen in a client: build setting only.
-
-## Machines: a Ponder scene for the Swarm Dish (2026-12-09, swarm-dish-ponder)
-From the Dyson plan (`swarm-plan.json`, `swarm-dish-ponder`).
-- Scene `swarm_dish`, "Taking Power from the Dyson Swarm" (`MachineScenes.swarmDish`, on the Swarm Dish in `VoidReclaimerPonderPlugin`): the dish takes the light satellites' power while it sees the sun; it feeds a touching Charging Pad and cables can pull; a block shown over it puts it in the dark; loaded dishes in the sun share evenly, more with more light satellites and a higher tier; a computer at any dish sets the swarm's mapping split; a right-click reads it.
-- Structure `ponder/swarm_dish.nbt` from `tools/ponder_structures.py`: the dish, a Charging Pad to its east, a smooth stone two above it.
-- `docs/ponder-catalog.md`: its row; it leaves "A scene to come".
-- The words state only what the code does (`SwarmDishBlockEntity`, `SwarmDishes`, `SwarmDishPeripheral.setMappingShare`); amounts are config, so none is named. Wording decided alone, as the house rule allows (no row: a scene's words follow the block's own tooltip).
-- Tests: `PonderCatalogTest` (the scene and structure are listed).
-- Client look: 2026-12-09 in the test client (`quick.sh ponder swarm_dish 4 12`): all six lines show in full beside the dish, the block above it comes for the dark line and goes, the Charging Pad touches it to the east; nothing clipped or overlapping (row `n1209m-swarm-dish-ponder-ship`, the owner's "Ship it after a client look").
-
-## Docs: the Control Panel paragraph of ui.md in sub-bullets (2026-12-09, `ui-cp-line-split`)
-- `docs/design/ui.md`'s Control Panel paragraph was one line of about 18,000 characters: every Control Panel lane conflicted on it, `tools/verify.sh` warned on it, and a range read pulled in all of it. It is now the paragraph's first part plus 14 sub-bullets, one before each bold-labelled PR entry and before "The owner's answers", word for word (only a space became a line break and an indent). The longest is the owner's answers, at 4,664 characters, still over the 3,000 warning.
-- Not seen in a client: docs only.
+- Entries dated 2026-12-09 to 2026-12-09 (127 sections) moved word for word to `docs/history/progress-2026-12-09.md` on 2026-12-24.
 
 ## Tests: every registry alias points at a registered id (2026-12-10, `alias-targets-check`)
 - `registry/AliasTargetsTest` reads every `.addAlias(old, new)` in our sources and fails when the target is not a registered id of that register, or the old id is still registered (the alias then never applies). An alias to a renamed or removed item used to fail quietly: old worlds' items read as air. A source check; it needs no game.
@@ -1492,41 +533,6 @@ Not seen in a client: NeoForge's config screen draws and wraps the tooltip from 
 - Five config comments over 400 characters shortened, their rules kept: `gLimit`, `bodyDustRange`, `catchUpOrbits`, `rockTearChance` and the client's `hiddenLayers` (1,235 characters, now the bare list of layer ids; what each layer is stays in `docs/design/ui.md`). No option, default or range changed. `en_us.json` generated again.
 - `ConfigNamesTest.everyTooltipFitsTheConfigScreen`: a tooltip's own text (its comment, the default line aside) is at most 400 characters; `hiddenLayers`, a list of one-word ids, keeps a cap of 560 of its own.
 
-## Control Panel: CC getSettings and setSetting on blocks with registered settings (2026-12-09, `control-cc-settings`, plan PR 45)
-- `compat/cc/ControlSettingsPeripheral`: a computer reads a block's Control Panel settings with `getSettings()` and writes one with `setSetting(id, value)`, on every block with a registered setting (`void_reclaimer:control_setting`), an addon's and other mods' blocks included (the owner's answer `n1203g-cp2-cc-settings`). Both run on the server thread. A write goes through `Controls.apply` with no player, so it has the row's checks (kind, finite, range snapped, option offered, hidden, greyed, wrong block, gone) and fires `ControlSettingEvent`; it does not depend on the network write of control-setting-write (PR 41, merged as 32fc280a6 after this was built).
-- Bound only to block entities that have a setting: a block capability of our own (`void_reclaimer:control_settings`, given only when `Controls.settingsOf` is not empty) registered with CC as a generic capability (`ForgeComputerCraftAPI.registerGenericCapability`). A setting names a class, not a block entity type, so the capability's provider is put on every block entity type and asked when CC looks (cached per class); a chest gets nothing.
-- Its peripheral type is an additional one (`PeripheralType.ofAdditional`): CC names a generic peripheral by the alphabetically first primary type, so a plain `control_settings` type would have renamed the Gravity Generator's and the Station Anchor's peripherals.
-- Where the plan differed: the tests are a class of their own, `gametest/cc/CCControlSettingsGameTests`, not more of the 2,700-line `CCPeripheralGameTests`; the plan's `Lookup` is reused from it.
-- A Station Anchor's types now include `void_reclaimer:control_settings` (its Hold setting): `CCRealComputerGameTests.aRealComputerReadsTheStationAnchorsChestWithItsOwnMethodsAndCCsInventoryMethods` reads its own type first and CC's additional ones as a set, and the Anchor's line in `docs/CC_PERIPHERALS.md` says so.
-- Docs: `docs/CC_PERIPHERALS.md` ("Block settings"), `docs/design/extension-points.md` (the `control_setting` row).
-- Tests: `CCControlSettingsGameTests.aComputerListsTheSettingsOfABlockThatHasThem` (CC offers the functions on the generator and the test pack's barrel, not on a chest; the generator keeps its type; the list, its order, kinds, values and range; a sphere's box sides left out, the shape greyed in point mode), `aComputerWritesASettingWithTheChecksOfARow` (snapping and range, a bare id, and each refusal with nothing written), `anAddonsSettingIsScriptable` (the barrel's stand-in settings listed and written, and Post fired). `CCPeripheralsListedTest`, `ShipReadsOnServerThreadTest` and `EveryBlockEntityHasAPeripheralOrAReasonTest` pass.
-- Fault checks (`tools/fault.py`, 6 of 6 caught): the capability given to every block entity (a chest offered the functions), a primary type (the generator typed `control_settings`), hidden settings listed, the list's order reversed, the refusal reasons in upper case, and the generic capability left unregistered with CC.
-- Not seen in a client: CC functions only; `display` is the row's server-built words.
-
-- Review (xhigh, `reclaimer-audit/solo-1209/review-control-cc-settings.md`): no must-fix; the branch merges cleanly onto 32fc280a6. Left: SHOULD 1 (a computer could write in a removed ship's lingering plot) is fixed: the owner chose refusing it with "gone" (`n1209n-q-cc-settings-lingering`), tested by `aComputersWriteIsRefusedInARemovedShipsLingeringPlot` (a removed ship's block entity is already refused by `Controls.apply`'s removed check, so the lingering check is a second gate: the fault turns both off); SHOULD 2, the Lua refusal strings are enum names, 7 of 10 pinned (an exhaustive switch or a test over `values()`); SHOULD 3, a block with its own peripheral (Create's Speed Controller, our sensors) never gets the functions: CC prefers it, so the docs' "other mods' blocks included" overstates; SHOULD 4, no test pins `mainThread`; NIT 2, `CAPABILITY` could be package-private; NIT 3, `gone` not exercised through CC; NIT 4, a null `display` fails the whole `getSettings`.
-
-## The Control tab keeps its pick and view on the same blocks (control-live-rows)
-Control Panel plan PR 63, 2026-12-10. Client only.
-
-Not seen in a client: no text, drawing or layout changes; what moves is which row a refresh keeps in view and picked, which the unit tests pin, and the 2 s refresh itself was looked at in `control-tab-live`.
-
-## What was built
-- `client/screen/ControlLayout.Item` carries the row's block id (`Optional<UUID> id`, from `ControlRowsPayload.Row.id`, control-rows-ids); a five-field constructor gives none.
-- `ControlLayout.Anchor` (id and place) and `ControlLayout.findBlock`: a row is found by its id and place together, else by its id alone when exactly one row carries it (a block that went aboard a ship keeps the pick), else by place when the row there carries no other id. Two rows with one id (a `/clone` copies it) are matched only at the place, as `docs/design/ui.md` asks since PR 62's review.
-- `ControlLayout.keepScroll`: on a new answer the row nearest the view's top that is still listed (the top line, then one line further each way, below first) stays on the same line of the view; when none is listed the scroll is only held in the list.
-- `ControlScreen` keeps its pick as an `Anchor` (taking a row's id once the row gains one, as a rename gives) and its scroll with `keepScroll` on every answer. A picked block no longer listed still drops the pick, as before.
-- `docs/design/ui.md`, the Control tab's bullet, says so.
-
-## Tests
-- `ControlLayoutTest.aPickFollowsItsBlocksIdElseItsPlace`: by id at a new place, not another block at the old place; another id at the place is no match; no id goes by place; a cloned id is matched at its place only.
-- `ControlLayoutTest.theViewStaysOnTheSameBlocksAcrossAnswers`: the same answer keeps the scroll; a row gone or new above the view moves the scroll with it; the top row gone hands its line to the nearest kept row; nothing kept holds the scroll in the list.
-- `tools/fault.py` (four faults, `/home/void/Projects/reclaimer-audit/solo-1210/faults-control-live-rows.txt`, run by `tools/ship.sh --faults`): the id-alone match off; the place match ignoring another id; the scroll not following its row; the rows not carrying their id.
-
-## Where the plan differed
-- The 2 s re-ask was already on main (`control-tab-live`, 2026-12-06), so this PR is only the keep-by-block part.
-- `docs/known-issues/control-tab-2.md` does not exist on main (no file says rows stay lit after a machine leaves reach; the re-ask fixed that), so none is deleted.
-- The plan's "a row gone from the answer moves to the nearest kept row" is applied to the view, not the pick (below).
-
 ## Control Panel: `ControlRowsPayload.Row.of` and its `with` methods (2026-12-10, control-row-of)
 The owner's "Build it" on `n1210n-idea-row-of-factory`. A pure refactor: no change to the wire format, saved data or what a player sees.
 - `ControlRowsPayload.Row.of(place, block, distance, status, strength)` and `Row.of(FarScreenRow)` give a block row (`GridRow.BLOCK`) with no name, lines, id or settings; `withKind`, `withName`, `withLines`, `withId` and `withSettings` set one field each. A new field now needs a default in `of` and one `with` method, and only the callers that set it change, so two lanes adding fields no longer meet in the same call sites.
@@ -1558,28 +564,6 @@ Not seen in a client: no player text and no screen change; the id is not shown.
 - The plan says "a pinned block's row"; no pins exist on main yet, so the test gives the id as a pin would (`BlockIdentity.idOf`).
 
 - Review (xhigh, `reclaimer-audit/solo-1210/review-control-rows-ids.md`): no must-fix. SHOULD 1, two rows can carry the same id after a `/clone` or a schematic print: `ui.md` now says a reader matches by id and place (for PR 63, control-live-rows); SHOULD 2, control-setting-rows also bumps PROTOCOL_VERSION to "2": whichever lands second sets "3"; NIT, ui.md's "no screen asks for it yet" is fixed.
-
-## Control Panel: Control rows carry their settings (`control-setting-rows`, 2026-12-09)
-Control Panel plan PR 42, on `control-setting-write` and `control-rows-state`. Server side and the payload only; no screen shows the settings yet (`control-tab-settings`).
-
-- `network/ControlRowsPayload`: each `Row` gains `settings`, a list of `Setting` (its id in `void_reclaimer:control_setting`, a `Kind`, a value text `Component` built on the server, and `active`). `Kind` is a sealed set matching `ControlSetting`'s fixed kinds: `Toggle(on)`, `Choice(options, chosen)` (the index of the option now, -1 for none) and `Slider(min, max, step, bigStep, value)`, its range read when the row is sent. Caps: 16 settings a row, 256 an answer (`MOST_ROW_SETTINGS`, `MOST_SETTINGS`, held by the constructor), 8 options of at most 32 characters a choice, and a value text of at most 128 bytes on the wire (`fit`: a longer one is sent as its plain text cut to 32 characters). The row's nine-argument constructor (`control-rows-ids`'s, ending with the id) stays, with no settings, so its callers (the debug screens, `ControlLayoutTest`) are unchanged. The codecs now take a `RegistryFriendlyByteBuf` (text needs one).
-- `network/ModPayloads`: `PROTOCOL_VERSION` 2 to 3, as an existing codec changed again after `control-rows-ids` (PR 62, 24eadb4a6) made it 2 (`cp-protocol`).
-- `control/ControlRows`: a block row read in a loaded chunk carries its block entity's settings (`Controls.settingsOf`, in row order), only those shown now; a choice the payload cannot carry is left off; once the answer holds 256 settings the rows after carry none, the grid's rows first.
-- `docs/design/ui.md`: a sub-bullet under the rows' payloads.
-- The plan differed from the code in one place: the generator's switch (`gravity_generator/on`, order 0) now stands first, so a point generator's row is on, mode, shape, radius, strength.
-- Merged with `control-rows-ids` (PR 62): `Row` is now place, block, kind, distance, status, strength, name, lines, id, settings, and its codec writes the settings last, after the id; the new types `Setting` and `Kind`, the constants after `STATUS_CHARS`, `fit`, and the settings count in the payload's constructor. Files: `ControlRowsPayload.java`, `ControlRows.java` (its `row` method takes the answer's settings budget), `ModPayloads.java`, `EveryPayloadRoundTripsTest.java`, `ControlRowsGameTests.java`, `docs/design/ui.md`.
-
-Tests:
-- `ControlRowsGameTests.aGeneratorsRowCarriesItsSettingsInOrderAndTheSidesOnlyForABox`: a point generator's row carries on, mode, shape, radius and strength in that order, each kind and value as the block has them, the shape inactive; as a box in plane mode the width, height and depth follow and the shape is active; a chest's row carries none.
-- `ControlRowsGameTests.aRowsRangeFollowsTheConfig` (batch `control_rows_setting_range`, config put back after it): the radius's range runs to 20, then 40, as `gravityMaxRadius` is set.
-- `EveryPayloadRoundTripsTest`: the Control rows sample moves to `gameSamples()` (it holds text) and carries every kind, settings at their caps; the size test (now in the full unit run only) checks the answer at its caps still fits one packet and that `fit` cuts a value text over its cap.
-- Both new GameTests and the 9 older `ControlRowsGameTests` pass (aero, 11 of 11); `EveryPayloadRoundTripsTest` 6 of 6 with the game started, none skipped.
-- Seen to fail (`tools/fault.py`, 7 of 7 caught): the shown check dropped (the row listed the box sides for a point generator), every setting active (the shape active in point mode), the settings reversed (strength first), a choice always its first option (the box sent as sphere), the range fixed at 32 (the config test at 20), the value text cap doubled (the cut text test) and the settings left out of the row's encoding (the round trip).
-
-Not seen in a client: no screen shows the settings yet (`control-tab-settings` does); the change has no text a player reads.
-Known issues: none.
-
-- Review (xhigh, `reclaimer-audit/solo-1210/review-control-setting-rows.md`): no must-fix; merges cleanly onto 99c3e0a5f. Left: SHOULD 1, the 256 cap can cut a row's settings part-way with nothing on the wire saying so (take a row's settings all or none, which needs no codec change); SHOULD 2, no test holds the caps (`settingsLeft[0]--` and the 8-option check can be deleted with every test green, and a payload over the caps throws, on the deferred path in the server tick); SHOULD 3, `extension-points.md` and the `Choice` javadoc do not say a choice over 8 options or 32 characters, or a block's 17th setting, never reaches the Control tab; NIT 1, `fit` catches no encode failure or null display from an addon's setting; NIT 2, the size test's sample text is 118 of 128 bytes, and the 1 MB guard no longer runs in fastTest.
 
 ## Control Panel PR 60: the Control tab's helper drones (2026-12-10, `control-tab-drones`)
 The drones CP 59 sends (`network/GridDronesPayload`, after each rows answer) now show in the Control tab: a HELPER DRONES header after the grid's sections and before REMOTE, counted against the payload's cap (256), one row a drone in the server's order (loaded ones first), and the usual cut line ("N more not shown") when the cap cut some. Each row is the Helper Drone icon and one line: who, route and mark, "Helper Drone, Ore In to Barrel: Working". Who: "Helper Drone" for the player's own (or an unowned one), "Alex's drone" for a LAN guest's. Route: its start (source, else mine point, collect point, repair or watch pad) "to" its destination, or the one end it has, each named as the grid's row there names it (the player's name for it, else the block's), else the block the client sees there, else its coordinates. Mark: the word its mark says over it (`hud.void_reclaimer.helper.mark.*`), the far list's "not loaded" for one not loaded (dim), an unknown word spaced out. Under the mouse: the words whole when cut, and its place ("At x, y, z in Deep Space", for one not loaded its last). Drone rows are shown, not picked: a click does nothing, and the pick and the scroll keep following block rows only. Off a grid, or on one with no drone linked, there is no section. The client handler (`VoidReclaimerClient`) hands the payload to an open tab only, as the rows' does; `ControlScreen.drones`. `/vrphoto screen control drones` shows a made-up deck with three drones and one cut.
@@ -1657,53 +641,6 @@ Client look: `perf_parked` frozen (`/tick freeze`) in the GPU client, shot with 
 - Test: `ControlSettingGameTests.theControlReadoutReadsAGeneratorsNameReadoutSettingsAndGate` (a Gravity Generator: name, readout entry, 8 settings, the radius's range and value, the switch's value, no id given, the listed gate for a player with no grid; a far block's chunk is not loaded before or after).
 - Not seen in a client: a debug command's chat lines, read whole by its GameTest.
 
-## Debug: debug drones prints the drone index (2026-12-09, `debug-drones`)
-- `/void_reclaimer debug drones [player]` (`debug/DronesReadout`, the owner's "Build it" on `n1209n-idea-debug-drones`): the saved drone index (`helper/DroneIndex`, Control Panel plan PR 58), or only the drones `player` owns, one line a drone (at most 24, then how many more): its id's first eight characters, its owner (online name, then the profile cache, then the id), loaded now or not, its last place and dimension, its links by name and its link number; then the count of rows that can't be read. Read-only: it writes nothing and loads no chunk. Listed in `docs/debug-commands.md`.
-- Tests: `DronesReadoutTest` (a drone's whole line, an unowned unloaded drone with no links and unread rows, a long index cut at 24 with the rest counted).
-- Fault checks (`tools/fault.py`): see the PR body.
-- Not seen in a client: chat lines from a debug command.
-
-## debug pins: each HUD pin as the server holds it, and what the resolve would make of it (debug-pins)
-Control Panel plan PR 50, 2026-12-10. Debug aid, server, read-only; under the standing yes for read-only debug commands. Built on `pin-positions-sync` (PR 49).
-
-Not seen in a client: a debug command's chat lines only.
-
-## What was built
-- `/void_reclaimer debug pins [player]` (`debug/PinsReadout`, you without a name): a header with the count (and the pins that can't be read, kept and never sent), then two lines a pin: in the world or a ship's plot (the ship loaded, not loaded or removed), its dimension and place, stable id, kind, last world point, the point last sent to the client (`PinPlaces.sentAt`) and whether it is past the 16 that show; then "now:", what the once-a-second resolve would make of it: "found at" (its world point and id, and "moved from" when a ship took it), "would drop" and why (its ship was removed; no holder of its id on loaded ground at its place or last world point; no block entity, or another block, at its place) or "not read now" and why (its dimension is not here; its chunk, or its id's search ground, not loaded).
-- `marks/HudPins.readNow`: the resolve without giving a block an id (`BlockIdentity.existing` in place of `idOf`), so the readout marks nothing; `resolved` is now `resolved(player, pin, true)`, the same as before. The readout saves, sends and loads nothing.
-- `docs/debug-commands.md` lists it.
-
-## Tests
-- `HudMarksGameTests.debugPinsSaysWhatEachPinWouldDo`: three pins (a chest, an empty place, a gone mod's dimension) read "found at", "would drop: no block entity at its place" and "not read now: its dimension is not here"; the pins are unchanged and the chest has no id after it. `DebugCommandsListedTest` passes.
-- Fault-checked (tools/fault.py, 3 faults): the readout calling the id-giving resolve; a drop read as "not read now"; the gone dimension not told apart.
-
-## Debug: debug plot entities lists what stands in a vessel's plot (debug-plot-entities)
-2026-12-10, a read-only debug command under the owner's standing yes (idea answered "Later" on the Running page; in `docs/debug-tools-backlog.md`, "The rest").
-
-- Closes: n1128o-debug-plot-entities
-
-Not seen in a client: chat lines of a debug command only, read in full by the GameTest.
-
-## What was built
-- `/void_reclaimer debug plot entities [ship]` (`debug/PlotEntitiesReadout`): every entity in the loaded chunks of a vessel's plot (the nearest vessel, or one named as `debug sweep` names them, with the same suggestions), with its type and entity id, its place in the plot and in the world (the ship's logical pose), what it rides and what rides it; at most 40 rows, the rest counted. A plot's entity sections are not counted as accessible, so it reads them chunk by chunk through the accessors the black hole's edge already uses (`mixin/ServerLevelEntitiesAccessor`, `EntitySectionManagerAccessor`): no new mixin. Nothing is loaded and nothing written.
-- Row in `docs/debug-commands.md`; the backlog line is gone.
-
-## Tests
-- `PlotEntitiesReadoutGameTests.debugPlotEntitiesListsTheSeatInTheDecksPlotAndWhatRidesIt` (main suite): a cow sat on a Create seat aboard a deck; the command's head line names the deck, the seat's row is there with its world place and ends "carries minecraft:cow #id".
-- Faults (`tools/fault.py`), 3 of 3 caught: the plot's sections not read (the seat not listed), the riders left out (the seat's row names no cow), the world place given as the plot's (the row lacks the world place).
-
-## debug control write says which of the network gate's two reads stopped a write (debug-write-relay-gate)
-2026-12-10, debug aid, read-only. The idea of both `grid-relays` reviews (the post-merge review and its fix's builder): a write stopped at the network gate printed "stopped at gate 7" whether the block was out of reach or reached but listed on no far grid, and telling them apart took a test.
-
-Not seen in a client: a debug command's chat lines.
-
-## What was built
-- `debug control write`, stopped at the network gate, adds two lines (`ControlWriteDebug.networkLines`): the network's reading from the body at the block (reached or not, strength, hops), and, for a block let past the listed gate only as a far grid's row (`RelayGrids.mayList`), whether a far grid the answer sends lists it (`RelayGrids.lists`), else "not asked". Both read as the gate reads them; nothing is loaded or written beyond what the command already did.
-- `docs/debug-commands.md`'s row says so.
-
-## Tests
-- `GridRelayGameTests.aLitRelayInReachListsItsShipsGridAndOneOutOfReachDoesNot` reads the lines for the chest a listener dropped (reached, listed on a far grid: no) and for it out of reach (not reached). Fault-checked: the far-grid line always "yes"; the reading always "reached".
-
 ## Tests: no new `deserializeNBT` call unless listed (2026-12-10, `deserialize-scan`)
 - `DeserializeNbtScanTest` counts the `deserializeNBT(` calls (not declarations or comments) in each file under `src/main/java/com/voidreclaimer` and fails unless its allow list names the file with that count. An item handler's `deserializeNBT` skips a stack it can't read (an item of a mod gone) and the next save loses it; block entities load through `SavedStacks.loadHandler`, which keeps it (CLAUDE.md "Extensibility" rule 9). A listed file whose calls went fails too, so the list only shrinks. A source check, in `fastTest`.
 - Today's two: `registry/SavedStacks.java` (the safe reader itself, which hands the handler a cleaned tag) and `fabricator/FabricatorBlockEntity.java` (its output reads whole, then `unreadableInOutput` keeps from the same tag what was skipped).
@@ -1727,27 +664,6 @@ The owner's answer to row `n1210n-q-dev-sodium` ("Load it: unpack the nested mod
 - The framecost hint for a missing Sodium now points at `unpackSodium` (`FrameCost.drawnBy`, its test with it).
 - `docs/toolchain.md`: the performance-mod section says how Sodium is loaded, and what to check on a new Sodium version. The known issue `dev-runs-no-sodium` is gone (`docs/known-issues.md` built again).
 - Client look: `quick.sh start` in vrtest: the log's mod list names Sodium 0.8.13 and the four Forgified Fabric API mods, no JarSelector line, Sable says "Using Sodium renderer mixins"; `/vrclient framecost 60` reads "Performance mods loaded: sodium, modernfix, ferritecore, immediatelyfast". The world, the HUD (objective, minimap, swarm and flare readouts, dust meters, hotbar, the framecost report) and the creative inventory with JEI drew with nothing missing or broken (`build/client-shots/sodium-hud.png`, `sodium-inv.png` in the worktree). The log's 224 blockstate and 34 model load warnings are other mods' assets, not Sodium's (none names it). Not looked at: the Body screen, ships under Sable's Sodium path, the HUD with a flight body.
-
-## Control Panel PR 58: one saved index of every helper drone (2026-12-09, `drone-index`)
-- New `helper/DroneIndex`, a `SavedData` in the overworld's storage (`void_reclaimer_drone_index`): for each helper drone in the world its owner (none for no one's), its dimension, its links (`HelperLinks`), its last place and its link number. It is there because a drone's links live on the entity and an offline LAN guest's drone list is in the guest's player file: only a world-level index can name an unloaded drone or a guest's, as the Control Panel's drone lists will (the owner's answer `n1203g-cp2-drones`). Reads: `DroneIndex.of(server)`, `row(id)`, `rows()`, `ownedBy(owner)`, `unread()`.
-- Written when a drone arrives in a level (`EntityJoinLevelEvent`, last in line: set down, put back from a link or an outbox, its chunk loaded, a change of dimension), when its links change (`HelperDrone.assign`), when it leaves the row's chunk (its once-a-second look, beside `DroneRows.moved`, so a save never holds a working drone more than a chunk behind) and, with its exact place, when its chunk unloads (`EntityLeaveLevelEvent` with no removal reason, as a real unload sends it, or `UNLOADED_TO_CHUNK`). Removed when it is picked up or knocked down to its item (in `HelperDrone`, before `discard()`) or killed (`KILLED`), and when a drone flown in a link has its body lost or gone (the wake in `link/Links`, `DroneIndex.forget(server, id, epoch)`: its wreck holds it as an item, and no entity with its id comes back). Any other removal keeps the row: a takeover discards the drone while the link carries it, and an old copy going leaves the newer one's row.
-- An old copy a crash left (a lower link number) never writes over a newer row nor takes it off. A row that can't be read is kept as saved and written back untouched (`ModCodecs.keepingUnread`, extensibility rule 9); a row whose dimension is gone reads and stays.
-- Where the plan differed from the code: the plan put the restart pair in `RestartGameTests` and in `tools/restart-batch.txt`; the drone restart pairs live beside their area's tests now (`DroneRowsGameTests`), so it is in `DroneIndexGameTests`, and its first half crashes after `RestartTests.saveLevelData`, which keeps it out of the batch file (`RestartListedTest`). The once-a-second chunk look is beyond the plan's hooks: without it a working drone's row would stay where it was set down until its chunk unloaded, and a stop (which unloads nothing) would save it there.
-- `helper/CLAUDE.md` gains the invariant: a new change to a drone's links, owner or level calls `DroneIndex.note`, a new end for good calls `DroneIndex.forget`. `docs/design/plans.md` ("Helper drones") describes the index. Known issue `docs/known-issues/drone-index.md`: a drone not loaded since the update has no row until it loads once.
-- Tests: `DroneIndexTest` (5: a round trip, an unreadable row kept and written back, a gone dimension kept, the link-number rules, the chunk rule); `DroneIndexGameTests` (4: a drone set down is indexed with owner, dimension, place and links, and `assign` writes its new links; a LAN guest's drone is under the guest and stays once the guest leaves; pick-up, knock-down and kill take the row off, a discard keeps it, an unload writes the exact place; a drone taken over keeps its row while flown, and its body lost takes the row off); the restart pair `aDroneIndexRowOutlivesACrash` (a real chunk unload, `saveLevelData`, a crash; after it the owner's row has its dimension, links and the place where it unloaded), in the `restart:` matrix of `.github/workflows/build.yml`.
-- Faults (`tools/fault.py`): 7 of 7 GameTest faults caught (`assign` not writing, pick-up and knock-down not removing, a kill not removing, an unload not writing its place, the arrival not writing, the owner dropped), each by the assertion that names it; 5 of 5 unit faults caught (an old copy writing over or removing a newer row, unreadable rows dropped, a change of dimension not counted, the links not saved). The restart pair's first run caught a real gap: a real chunk unload makes the drone leave its level with no removal reason (the chunk stops being visible first; the `UNLOADED_TO_CHUNK` removal comes after, when the entity no longer counts as in the level), so the index now writes on both. `link/DroneRows.onEntityLeave` gates its unload branch on a removal reason the same way, so its exact-place write at an unload never runs in a real one (its once-a-second look still moves the row from chunk to chunk); left as it is, out of this PR's scope.
-- Review (xhigh): the must-fix (a flown drone that dies kept its row) is fixed; left:
-  - The fix's fault (`tools/fault.py`): the wake not taking the row off is caught by `aFlownDroneWhoseBodyIsLostLeavesTheIndex`, by its assertion. A second fault, the overload removing at one link number lower, was not caught, as expected: the link's number is above the row's, so the row still goes; it proves nothing about the test.
-  - SHOULD 2: a crash after a pick-up or kill, its chunk saved without the drone before the next autosave, leaves a ghost row nothing corrects (known issue `docs/known-issues/drone-index-2.md`; a fix would be a reconcile).
-  - SHOULD 3: two writes have no test: a drone loaded from disk with no row gets one, and a change of dimension keeps the row and rewrites its dimension.
-  - SHOULD 4: `link/DroneRows.onEntityLeave` never does its unload write in a real unload (known issue `docs/known-issues/drone-index-3.md`).
-  - NIT 5: the restart pair's second half does not assert the drone's chunk is still unloaded before reading the row.
-  - NIT 6: `save` uses `.result().ifPresent`, so one row failing to encode drops the whole list; `resultOrPartial` with a log would be safer.
-  - NIT 7: unread rows are written after the read ones, so after a downgrade and upgrade an older row with the same epoch can win on load.
-  - NIT 8: the "stays once the guest leaves" assertion guards nothing in the code yet and was not fault-checked.
-  - NIT 9: the flown drone's row at the takeover place shapes saved data, so it is now a question below, not decided alone.
-- Saved data: the full CI comes forward (`tools/ci_due.py`).
-- Not seen in a client: no player text and nothing drawn.
 
 ## Helper drones: a drone saves the ship each link is on (2026-12-10, `drone-link-ship`)
 - The owner's answer `n1209n-q-drone-ship-id-saved` ("Save the ship's id on the link"): a helper drone keeps the id of the ship at each link in a ship's plot from the moment the link is made (`HelperDrone.assign`), else from the first time it finds one there, and saves it with the drone (`link_ships`: a list of `{pos, ship}`). A drone loaded again after its ship was removed and a new ship took the plot no longer takes the new ship for its own: it shows Ship gone and takes nothing. Closes known issue `drone-ship-gone-flaky` (file deleted) for a drone loaded again; the item and wreck paths stay open as `drone-ship-item-reused-plot` (list rebuilt).
@@ -2102,22 +1018,6 @@ Client look: `debug held`'s rest line changed only in its numbers (its own limit
 Known issues: none.
 Client look: frozen-tick shots of `perf_holo` on the GPU, old and new hot-swapped at the same frame: close up, 5 of the holograms' 31,200 pixels differ, none by more than 32 of 255, the mean colour the same to a tenth (`~/Projects/reclaimer-audit/solo-1210b/holo/cold.png`, `cnew.png`, `close-old-over-new.png`); two shots of the old path differ by as much (the flicker runs on its own clock). Not seen in a client: a projector aboard a moving ship (reasoned from Sable's draw order above).
 
-## Control Panel: the "show on HUD" pins, saved, synced and kept (2026-12-09, hud-marks-store)
-Control Panel plan PR 47 of 64 (`cp-plan-final.json`, `hud-marks-store`; the owner's answers `cp-pin-17` and `cp-pin-identity`, rows `n1203g-cp2-pin-17` and `n1203g-cp2-pin-identity`). Needs `block-identity` (on `main`). Saved data: the full CI comes forward (`tools/ci_due.py`).
-- `marks/HudMarks` (a new package, `docs/design/structure.md`): a record of `pins` and `unread`. Each `Pin` keeps its place (a `GlobalPos`: a ship's block at its plot position), the block's stable id when it has one (`control/BlockIdentity`), its last world point (for a far pin, the owner's `n1203g-cp2-pin-far`) and its block id as last seen (a gone mod's kept as it is). `MOST_PINS` = 16. `with(pin)` replaces a pin of the same block in its spot (the same id when both have one, else the same place), adds a new one last, and refuses a new one (empty) once 16 show; `without(place)`; `has(place)`; `full()`.
-- Saved as a compound whose `pins` is one named field (`ModCodecs.keepingUnread`), so Info/GPS's points can join later as a field of their own with no migration; a save with no `pins` reads as none, a pin with no id or last point reads, a malformed id or point reads as empty, and a pin that can't be read is kept as saved and written back after the rest. A pin in a gone mod's dimension reads as any other (a dimension is a bare key) and stays.
-- `registry/ModAttachments.HUD_MARKS` (`void_reclaimer:hud_marks`): serialized, `copyOnDeath`, synced to its owner alone. The client is sent the pins that can be read, the first 16 (`STREAM_CODEC`, a list bounded at 16 both ways), never the unread ones.
-- No way to set a pin yet: the payload and the HUD layer follow in their own PRs.
-- Docs: `docs/design/ui.md` (the Control Panel's "show on HUD" bullet: the store built), `docs/design/structure.md` (`marks/`).
-- Tests: `HudMarksTest` (fastTest: the cap of 16 and a pinned block still changing at the cap; with and without; a block found at a new place by its id is the same pin, another id at one place another; a full round trip of every field; a pin that can't be read kept, written back as saved and taking no room; a bare pin in a gone mod's dimension with a malformed id; a save with no `pins`, and one with an extra `points` field; the stream codec sending the pins that show and the first 16 of a longer list). `HudMarksGameTests` (main: `pinsAreSentAndSurviveADeathAndARejoin`: the owner is sent the pins as set, a respawn after a death and a rejoin through the player file give them back whole; `aPinInAGoneModsDimensionAndAnUnreadPinAreKept`: both kept through a rejoin, the unread one never sent).
-- Restart pair: `aPinListOutlivesARestart` (main, in `RestartGameTests`, ending normally), in the `restart:` matrix and `tools/restart-batch.txt`.
-- Results: fastTest green (`HudMarksTest` 5 of 5); both `HudMarksGameTests` and the restart pair green as the fault check's baseline; `tools/verify.sh` passed at f1fd30b75.
-- Faults (`tools/fault.py`, 7 of 7 caught): `copyOnDeath` dropped (death test); the sync sent to others, not the owner (the "sent" check); the unread pins dropped on read (gone-mod test); the codec writing no pins (the restart pair; a first try dropping `.serialize` proved nothing, as NeoForge refuses `copyOnDeath` without a serializer at load); the cap check off, the stream codec's 16 cut off, and the same-id rule made place-only (`HudMarksTest`).
-- Not seen in a client: no text, screen or HUD change; the pins are drawn by the HUD layer of a later PR.
-- Left: the reviewer agent on the diff (saved data), run by the main session before it lands; not shipped here.
-
-- Review (xhigh, `reclaimer-audit/solo-1210/review-hud-marks-store.md`): no must-fix; merges cleanly onto 069020c9b. Left: SHOULD, `has` and `without` match a pin by place only while `with` matches by id first (fix before the payload PR, PR 48, uses them: take a `Pin`, match with `sameBlock`); NIT 1, unreadable `id`/`last_world`/`kind` values are dropped (lenient fields), not kept; NIT 2, no `ship` field on a pin (a pin with no block id would mark the next ship's block at a reused plot place); NIT 3, `with` replaces a pin whole, so a re-pin from a place alone wipes its id; NIT 4, no test that `without` keeps unread pins; NIT 5, a non-list `pins` or a later version's top-level field is lost on the next save.
-
 ## Control Panel: pin a block to the HUD from a row, and keep the pin on its block (2026-12-10, hud-pins-payload)
 Control Panel plan PR 48 of 64 (`cp-plan-final.json`, `hud-pins-payload`; the owner's answers `cp-pin-17`, `cp-pin-identity`, `cp-who-writes`, `cp-trial-rows`). Needs `hud-marks-store`, `control-reach` and `block-identity` (all on `main`). Networking and saved player data: an independent review before it lands.
 - The review's SHOULD on `hud-marks-store` first: `HudMarks.has` and `without` take a `Pin` and match with `Pin.sameBlock`, as `with` does (by id when both have one, else by place), so a pin whose block moved with a ship still reads as pinned and is unpinned from the block's new place, and a copy sharing its place stays.
@@ -2368,37 +1268,6 @@ Control Panel plan PR 52 of 64 (`cp-plan-final.json`, `pinned-blocks-layer`; the
 - Fault check (`tools/fault.py`, run in the ship's hold with `--faults`), 4 of 4 caught: the `_one` look dropped, totals no longer skipped, verbs no longer skipped, a listed key taken off the list.
 - Closes: t1121a-plural-lint
 - Not seen in a client: a unit test over the lang file; it changes no text.
-
-## Tools: the precheck stops on a note slip before the heavy queue (2026-12-09, `precheck-note-lines`)
-- The owner's "Build it" on `n1209n-idea-precheck-note-lines`: `tools/ship.sh --precheck` already runs every note check (the Client look line, the known-issues line, old wording, `progress_fold.py --check`) before it stops, since they sit before its exit; this branch adds the test that pins it, with no change to `tools/ship.sh`.
-- Tests: `tools/test_ship.sh`, a screen change whose note says only "Not seen in a client:" stops `--precheck` with the reason, before fastTest. Passes.
-- Fault check (`tools/fault.py "tool bash tools/test_ship.sh"`): the client-look check skipped under `--precheck` was caught ("a precheck passed a screen change with no client look"). An earlier hand-made fault (a throwaway commit and a hard reset) was blocked by the auto-mode classifier and not retried; `tools/fault.py` is the sanctioned way.
-- Closes: n1209n-idea-precheck-note-lines
-- Not seen in a client: a tool test only.
-
-## Docs: 12-10 row ids take their batch letter (progress-ids-n1210n)
-2026-12-10, docs. The decisions page's builder (`tools/decision-page/build.py`) refuses a row id with no batch letter after its month and day, so the 12-10 rows go on the Running page as `n1210n-*`. Eleven notes and two known-issue files cited them as `n1210-q-*` and `n1210-da-*`; an answered row's bullets leave "Decisions pending" only when the ids match, so they now read `n1210n-*` (`docs/known-issues.md` built again). The idea slug `n1210-cc-test-whole-files` is not a row and is left alone.
-
-Not seen in a client: a docs change.
-
-## What was built
-- The ids renamed in 12 files; no other text changed.
-
-## Tools: tools/region_stats.py counts a save's chunks from its region files (region-stats-tool)
-2026-12-10, a read-only tool under the owner's standing yes (idea answered "Later" on the Running page; in `docs/debug-tools-backlog.md`, "The rest").
-
-- Closes: n1202b-region-stats-tool
-
-Not seen in a client: a command-line tool.
-
-## What was built
-- `python3 tools/region_stats.py SAVE [DIMENSION]`: for one dimension or every one the save has region files for, the chunks by saved status, each status with its sections (the length of each chunk's sections list), bytes stored and 4 KiB sectors held (with the share of them used), then the region files' size and sectors. Pure Python with a small NBT walker that reads only `Status` and the length of `sections`; gzip, zlib and uncompressed chunks and `.mcc` overflow files; anything else counts as `unreadable`. Nothing written.
-- On `run/saves/vrtest` (2.9 s): deep space keeps 254 sections a chunk and uses 26 to 28% of its sectors for every status (a whole 4 KiB sector for about 1 KiB of chunk), the Overworld 79% for its full chunks.
-- `tools/verify.sh` runs its test when the tool changes; row in `docs/debug-commands.md`; the backlog line is gone.
-
-## Tests
-- `tools/test_region_stats.py` (4 tests): a region file written by the test with two full chunks (one padded past a sector), a features chunk stored uncompressed and one of an unknown compression, plus an Overworld file: statuses, sections, stored bytes and whole sectors counted; one dimension by id, every dimension with the Overworld first; a dimension with no region folder fails.
-- Faults (`tools/fault.py`, run by `tools/ship.sh --faults` in its hold, which stops the ship on one not caught), 4 of 4 caught: one sector a chunk, the sections list not read, the Overworld's folder looked for in the wrong place, the status tag missed.
 
 ## Tests: the relay map aboard a turned deck keeps other tests' Relays off its map (2026-12-10, relay-map-aboard-isolated)
 - Main's full CI went red on 51cd8cb77 (GitHub run 48670811810, seed 1372425399): `theRelayMapAboardATurnedDeckIsInTheDecksAxes` found the projector's own mark (34) where its relay should be, at a map radius of 406,861. The test emptied the level's relay list, then waited 20 ticks for the deck before it noted its relay and drew the map; a Relay block another test had left loaded notes itself again every second (`RelayBlockEntity.serverTick`, `NOTE_TICKS`), and one far away, noted in that wait, zoomed the map out until the test's relay 4,000 blocks off fell in the middle pixel. The list is now emptied in the tick the relay is noted and the map drawn, as the plain relay map's test already did. A test fix only; the map's rule (zoom out to every relay in the list) is unchanged.
@@ -12487,6 +11356,160 @@ Each line replaces the "Not seen in a client:" line of the entry it names. The f
 - Closes: n1222k-idea-wrench-sneak-in-flight
 - Client look: 2026-12-23, a Drone in survival with thrust-down held by the real key: a shaft picked up hovering, none picked up after sinking for over a second.
 - Not seen in a client: the line on the action bar, which the test's own chat covered.
+
+## Debug: carried-trace-seat, the tick trace starts when you get up from a seat (2026-12-23)
+- The owner's Build it on `n1223e-idea-carried-trace`: with `/vrclient carriedtrace on` (or `-Dvoid_reclaimer.record=true`, on both sides) the `[carried-trace]` lines also start as a body gets up from a Helm or another seat aboard, not only after a carry near a black hole. A line says so. Read only.
+- Test: `CarriedTraceLoginTest.whoGetsUpFromASeatAboardIsTracedWhileSwitchedOn`.
+- Known issues: none. Not seen in a client: log lines only.
+
+## 2026-12-23: a crash test hears its own checks (`crash-checks-heard`)
+- **A check that failed just before a restart test's deliberate crash was never reported.** The game's test sequence notes a failed check and goes on to the next step; when that step ends the server, nothing says so, and the pair passed with a first half that had shown nothing. Found by two faults that were not caught.
+- `RestartTests.crash()` now refuses once a check has failed, so the first half fails and names the check. It holds for all 81 tests that crash, without a change to them; the first half of each was run with it and crashed as meant.
+- The bearing test (`whatTurnsOnAShip`) had shown nothing: with no motor the bearing set its block down again a tick later, before the write. It is driven now, checks that the block still turns at the crash and after it, and fails with the entities left out of the write.
+- Not seen in a client: nothing to see; tests only.
+
+## 2026-12-24: a passenger hovering in a ship's frame keeps it over a crash (`crew-frame-kept`)
+- **Found in the two-player survival run:** the server was killed with both players aboard a flying ship. The passenger, who hovered 0.2 blocks over the deck in the ship's frame, came back in the right place but in no ship's frame, and the next flight left them behind (40 blocks in 8 seconds).
+- The crew ledger's line, with the passenger's place on the ship, was written only at a logout or a clean stop. It is written each time a player's own file is saved too (`CrewAway.remember`), before the levels, so it is on the disk in the same save.
+- A passenger who is back before their ship has loaded waited for it and was then let go with no frame, after a clean restart too. They are put back at their place on it once it has loaded (`CrewAway.putsBack`, by `RejoinPlace`).
+- A line of a player who is here is never marked lost with a ship a black hole takes: only those aboard then are (`CrewAway.keptForACrash`).
+- A line that no longer holds is taken off the disk as the player's own file is written alone (just before it at a logout, just after it at a Bay's or a Lifter's save): a crash up to five minutes later would have put one who had left the ship back on it (`CrewAway.endOnDisk`, found in review).
+- The ledger is written with every write of the ships too (30 seconds at most, `link/ShipWrites`), not only at the five-minute autosave (found in review).
+- One whose client drops while it still loads, just back or just through a portal, is written down at the place they were about to be put back at (found in review).
+- Saved data: no new field. The lines have the form they had, so an older world loads as before, and an older build reads a newer world's.
+- Tests: the restart pair `aHoveringPassengerIsBackInTheShipsFrameAfterACrash` (Aeronautics suite, on CI's list; one who had left the ship before the save, and one who left it and logged out after the save, are not put back), and two in `CrewAwayTest`.
+- Client look (two-client session of 2026-12-24): the server killed 6 seconds after a save, the ship under way and the passenger hovering 0.8 blocks off its blocks: back in the ship's frame at the rejoin, and still at their place as the pilot flew on to 12 b/s (before: left 40 blocks behind in 8 seconds).
+
+## 2026-12-24: a passenger resting on a steered ship keeps their place (`deck-rest-place`)
+- **Found in the two-player survival run:** on a long flight, with the pilot correcting the course about once a second, a passenger resting on the deck crept outward by about 0.2 blocks a second and in the end off the stern (3.2 to 17 blocks from the chair in 72 seconds). Flying straight, or one steady turn, moved them 0.3 blocks at most.
+- Why: the speed a passenger is carried at is the ship's over the last second. On a ship that turns, a speed read a little late points a little outward, every time, and nothing gave the place back.
+- `flight/DeckRest` moves a resting body back to its place on the hull, by at most half a block a second. It costs no energy, and a thrust key ends it at once. A hard spin throws a passenger off as before.
+- Tests: `DeckRestTest` (the pure rules; the measured creep stays under half a block) and `DeckRestGameTests.aRestingPassengerKeepsTheirPlaceOnASteeredShip`.
+- Client look: 1,500 blocks at 30 b/s with a course correction every second (two-client session of 2026-12-24): the passenger kept their place on the deck within 0.3 blocks (before: 14 blocks in 72 seconds), and in eight frames of their view the hull stands still.
+- The place is the middle of the first second's readings, as a client's copy of a ship can be a tick behind on any one of them (0.8 blocks at 16 b/s; found in review).
+
+## Tools: drop-installer-log, the NeoForge installer's log leaves the repo (2026-12-23)
+- `neoforge-21.1.265-installer.jar.log` came in by accident with d51ec0271 (`rejoin-holdack`) and stopped a checkout in the pack's worktree, where the installer had written its own. It is removed and ignored.
+- Tests: none needed; `git check-ignore` names the new line for it. Known issues: none. Not seen in a client: no game code.
+
+## 2026-12-23: a hologram shows the model's own paint (`holo-wash`)
+- The owner's Build it (`n1223e-idea-holo-wash`): the blue wash of a model, a body or a part on a Holo Projector now lies under its paint, and only on the faces turned to the viewer (`HoloRenderTypes.WASH`). Before, it was drawn last; with ImmediatelyFast, which draws one render type in one go, it covered the first hologram in sight and lay under all the others.
+- It writes no depth, so a hologram still never hides glass or particles behind it.
+- Tests: none, a look only. Known issues: `old-structures` fixed and deleted. Client look: a body, the Mining probe, the Mass Driver and a drone, each alone and four in a row, all show their paint.
+
+## 2026-12-24: a passenger hovering over the deck crosses the portal with the ship (`hover-crew-crosses`)
+- **Found in the two-player survival run:** a ship with its pilot at the Helm and a passenger over the deck flew into an Atmospheric Portal. The ship and the pilot came out on Earth; the passenger was left in deep space. Through the pane alone they would have come out about 500 blocks from the ship.
+- Only the seated, the held and those Sable tracks by touch crossed. A Drone has no legs, so a passenger mostly floats a hand over the deck, where Sable tracks them to nothing. One flying in the ship's frame within 2 blocks of its blocks crosses with it now (`ShipPortalTravel.crossersOf`), and the pane leaves them to the ship as it does the crew.
+- Beyond, once the ship has its speed again, they are given its speed and frame as a returning passenger is (`RejoinPlace`), so it does not fly off without them.
+- A client enters another world at rest, so the ship's whole speed is sent (`RejoinPlace.afterCrossing`). The way the server saw the passenger go is not taken off it: the places seen in the other world would have been a kick of thousands of blocks a second (found in review), and the push of about a block out of the hull they are set down against one of 20 (seen in the client).
+- One standing on the ground beside the ship does not cross with it.
+- One flying further off, or by the ship in no frame of its, crosses alone as before. Who a black hole takes with a ship is not changed.
+- `debug portal why` names the new way: "hovering in its frame".
+- Tests: `ShipPortalGameTests.aPassengerHoveringOverTheDeckCrossesWithTheShip`.
+- Client look (two-client sessions of 2026-12-24): the First Ship to Earth and back out with the passenger hovering over the deck: both cross both ways, the passenger at the same place on the ship and given its speed (2.8 and 7.1 b/s; 20.8 the wrong way before the last fix).
+
+## 2026-12-23: every screen of ours draws its frame in one go (`kit-frame-one-draw`)
+- **Found in the two-player survival run:** with the Replicator open a frame took 27 ms (37 fps), 8.4 ms (119 fps) without. Timed in parts, 26.6 of the screen's 30 ms were `Kit.panel`: the thin frame's sprite is 12 x 12 with 4 px borders, and vanilla lays a nine-slice's middle as tiles, each a draw of its own, so about 6,000 draws of a see-through 4 x 4 a frame. Every kit 3 screen did it, vanilla's containers in our look too.
+- `Kit.frame` draws the nine pieces in one draw, the edges and the middle stretched (`NineCells`); the frame's edges are the same all along, so it looks the same.
+- Tests: `NineCellsTest` (the pieces cover the area once, nine at most; the panel is drawn by them).
+- Client look: the Replicator in the survival session before and after: every pixel of the frame's colours in the same place (29,744 of 29,744); the screen's render 30.0 ms to 2.5 ms, the game back at its frame limit (60) with the screen open. Known still: vanilla's own pause screen blurs the world, about 15 ms a frame in the test client.
+
+## 2026-12-24: the last four screens lose the blur (`no-blur-left`)
+- The owner's answer of 2026-12-02 was no blur behind our screens (`n1202k-ui-backdrop`). The Backup Core, the HUD settings, the Jump List and the shell picker still had vanilla's, found in the survival run at a Backup Core. They draw Kit's light tint now, as the Replicator does.
+- Tests: `BackdropTest.noScreenOfOursBlursTheWorld` scans every plain screen of ours that calls vanilla's background.
+- Client look: the Backup Core's screen, opened on a ship under way (two-client session of 2026-12-24): the world behind it is sharp.
+
+## Docs: pack-1223, the multiplayer pack rebuilt and the clips up (2026-12-23)
+- The multiplayer play-test pack is rebuilt from 520ad29c1 (protocol 24, before it 20); `HANDOFF.md` names it, and links the clips page of the 12-23 stretch.
+- Tests: docs only. The mod jar in both zips and in `server/mods/` is the same file, and its `ModPayloads` reads protocol 24.
+- Left: the pack was not started in a client or on a server. Clips `8-match` and `9-dock` don't show the match holding or the dock; their captions say so.
+
+## Tools: pack-cc-default, CC: Tweaked rides in the play-test pack by default (2026-12-23)
+- `tools/pack/cf_pack.py build` and `server` carry CC: Tweaked's Modrinth jar unless `--no-cc` is given (the owner, 2026-12-23: "I want with cc tweaked to be the default"). The plain zip name is now the one with CC; the one without ends in `-no-cc`. `--with-cc` still works and changes nothing.
+- Tests: `test_cc_rides_along_unless_left_out` in `tools/test_cf_pack.py`, for both commands. Seen to fail with the default turned back to off.
+- Known issues: none. Not seen in a client: a pack tool, no game code.
+
+## 2026-12-23: a photo command that holds a body mid-stride (`photo-pose`)
+- The owner's Build it (`n1223e-idea-photo-pose`): `/vrphoto pose walk|run|swing [percent]` holds every body at one moment of that animation, a quarter of the way through unless told, and `pose off` lets them go. Every other pose of the rigs works too.
+- It holds by GeckoLib's own clock (`BodyAnimatable.Controller.adjustTick`), so layers, fallbacks and the easing in are the ones play uses.
+- Tests: `HeldPoseTest`. Known issues: none. Client look: a Mech and a Diver held at five moments each, every one the same picture a second later; `pose off` lets them go.
+
+## 2026-12-24: a ship the portal turns back keeps its crew (`portal-crew-stays`)
+- **Seen in the test client:** a ship a portal turns back keeps its way and drifts on through the pane, and the pane sent whoever stood on deck to the far side alone, about 500 blocks from the gate, with the ship left behind.
+- The pane now leaves the crew, the Helper Drones and the loose things aboard to a ship that was just turned back, for the 5 seconds it cools down (`ShipPortalTravel.keepsItsCrew`, a mark of its own beside the cooldown, as a ship that has come out cools down too). Someone aboard no ship goes through as ever, and so does the crew of a ship parked in the portal.
+- The same holds for any ship that moves through the opening or within 2 blocks of it (0.05 blocks a second or more): a long or slow one is still in the pane when the 5 seconds are over, and a body at its very stern a little longer (found in review).
+- `debug portal why` says "yes, just turned back".
+- A save keeps the mark for those 5 seconds in the ship's own data; nothing older changes.
+- Test: `ShipPortalGameTests.theCrewOfAShipTurnedBackIsNotSentOnAlone`.
+- Client look (2026-12-24, two clients on the pack's server): a ship turned back drifted on with its player standing on deck in the pane, and the player stayed with it for as long as the ship moved. Once the ship lies still in the pane and has cooled down, the pane takes whoever stands in it, as before.
+
+## 2026-12-24: a ship that has crossed a portal once can cross it again, whichever way round (`portal-lands-clear`)
+- **Found in the two-player survival run:** a ship backing out of deep space into the portal was turned back with "The far side of the portal is not clear for the vessel.", though nothing at all stood in front of Earth's gate. Its passenger went through the pane alone and came out 526 blocks from the gate.
+- A crossing set the plot's centre block down in the middle of the landing spot, not the hull. Sable makes the first block it is given the new plot's centre, so after one crossing the whole hull lies on one side of it. A crossing that turned the ship half round then put the hull into the gate itself, and any other set it down some blocks to the side.
+- The hull's own box is centred now: two free blocks between the pane and the hull whichever way it arrives (north and west had one) and in the middle of the gate, whichever block is the plot's centre (`ShipGate.landing`).
+- Whoever crosses with a ship is on the portal's cooldown beyond: one flying a block behind the hull could be set down in the pane there, which sent them back alone (found in review).
+- Nothing saved changes.
+- Tests: `ShipGateTest.aHullIsSetDownByItsOwnMiddleAndNotItsCentreBlock`, `ShipPortalGameTests.aShipWithItsCentreBlockAtOneEndLandsClearOfTheGate`.
+- Client look (two-client session of 2026-12-24): the First Ship through the portal to Earth and, backing in, out again: set down clear of the gate both ways, no "not clear".
+
+## 2026-12-24: a second ship is no longer put together inside the first at the portal (`portal-ship-in-the-way`)
+- **Found in review, then in a test:** the look at the portal's far side read the world's blocks only, and a ship is none. While one player's ship still lay where it came out, the next one through was put together inside it. A First Ship cannot lift its own weight on Earth, so there it lies until it is taken apart.
+- The ships beyond are asked too, block by block (`ShipPortalTravel.shipInTheWay`), and the second ship is turned back: "The vessel NAME is in the way on the far side.", or for one with no name "The far side of the portal is not clear for the vessel.", as for any block in the way. A ship lying beside the landing spot is not in the way of one that enters straight.
+- **A ship put away with its chunks** (nobody near the exit, the commonest case; found in the second review) is on no list of ships and would have come back inside the newcomer. `ship/StoredShips` reads the ones Sable has put away, in its memory and on the disk, by the box they had. The far side is then kept loaded for half a minute round both ships (`ShipPortalTravel.FAR_SIDE`), longer than the 5 seconds a turned-back ship cools down, so the next try asks the ship's blocks and names it (found in the third review: it was let go first, and one ship whose box alone was in the way turned the other back for ever).
+- **Two ships crossing in the same look** no longer land in one place: an arrived ship's box is worked out at once, not in its first tick.
+- Nothing saved changes.
+- Tests: `ShipPortalGameTests.aShipIsTurnedBackWhileAnotherLiesWhereItWouldLand`, `aShipIsTurnedBackWhileAnotherPutAwayLiesWhereItWouldLand`, `aShipPutAwayBesideTheLandingTurnsANewcomerBackOnce`, `ofTwoShipsAbreastOneCrossesAndOneIsTurnedBack`. Each portal test that lands a ship has a batch of its own now: all land before the one gate on Earth.
+- Known issue: `portal-tilted-ship-swings-into-another`.
+- Client look (2026-12-24, before the second review's fixes): with the First Ship lying at Earth's gate the scene ship was turned back with the red line over the hotbar; with it moved off, the same ship crossed. The line naming the vessel, on the finished code: "The vessel Mizar Anchor is in the way on the far side.", in red over the hotbar, and the ship stayed in space.
+
+## 2026-12-23: the Replicator sorts its list once a tick (`replicator-list-once`)
+- The open tab's designs were copied, filtered and sorted anew at each of several calls a frame, and by each row a tick. `ReplicatorScreen.recipesForTab` keeps the list until the next tick, or until the tab, the typed text or the Replicator's state changes. What the list shows is the same.
+- Tests: none new, the list's order is `DesignSearchTest`'s.
+- Client look: the survival session, the Replicator's list, search and queue as before.
+
+## Tools: server-home, a server that stays up, with backups that read back (2026-12-23)
+- `tools/pack/server_home.py` (the owner, 2026-12-23: "make an actual server that stays up"): `setup`, `update`, `backup`, `list`, `check`, `restore`, `console`. A home comes back after a crash or a reboot, has its whitelist and online mode on, listens over IPv4 only, and keeps its console on the machine. It never accepts the EULA and never starts the server.
+- A backup holds the server's saves only while the folder is copied (0.3 s for the whole backup of a 12 MB world on btrfs), then reads every chunk back; one that does not read back is named `-BAD` and never restored. A restore moves the present world aside.
+- Tests: `tools/test_server_home.py`, 10 tests. Seen to fail with seven faults, one at a time: the restart rule, the whitelist, the world deleted instead of moved, a chunk not unpacked, the running server not seen, saves not turned on again, the port open on IPv6.
+- Tried on the play-test pack's own server in Docker with two clients in: a backup, a block changed after it, `docker kill`, the restore and a start: the block was as the backup had it, and the log had no error.
+- Known issues: none. Left: the backups are on the same disk as the world. Not seen in a client: a server tool.
+
+## Tools: server-wireguard, a private connection per player to the server (2026-12-23)
+- `tools/pack/wg_home.py` (the owner, 2026-12-23: plain WireGuard, one connection per player): `setup`, `add`, `remove`, `endpoint`, `list`. A player reaches the game's port and can ping; the server's other ports, its home network and the other players are closed to them, whatever routes they set. The steps that need the owner: `docs/PLAYTEST.md`, section 9g.
+- The firewall is one nftables table ahead of Docker's port forwarding, so it holds for the game in its container and does not depend on which of the two starts first. If it cannot be set, the link does not come up.
+- Tests: `tools/test_wg_home.py`, 10 tests. Seen to fail with five faults, one at a time: the last `drop` gone, a player routing the whole network, files readable by all, a removed player's file kept, the checkout not refused.
+- Tried with the real WireGuard in a throwaway container, two players and a forwarded port as Docker makes it: both reached the game; the console port, SSH, the other player and the container's own network did not answer; with the table deleted, the console port, SSH and the container's network did. A removed player was shut out by a reload and the other stayed in.
+- Known issues: none. Not tried through the owner's router. Not seen in a client: a server tool.
+
+## 2026-12-23: cargo moved onto a ship outlives a crash (`ship-cargo-writes`)
+- **A server crash lost up to 5 minutes of what pipes, funnels and drones had loaded onto a ship**, and doubled what they had unloaded. Shown by a test on the code before: 8 diamonds put aboard after the last save came back as 0 aboard and 0 in the world.
+- Now every ship is written each 30 seconds too (`ShipWrites.ROLL`), also one whose last player just left, with the players' files, every entity of those levels (dropped items, drones, carts) and the level's data (ships' speeds, ghosts). A write took 91 to 107 ms with 22 ships (7,036 blocks) and 130 drones loaded, so about two ticks each 30 seconds; an earlier build of it, without the entities, took about 40 ms with 4 ships.
+- Existing worlds load as they are: only when things are written changed, not what.
+- Tests: `ShipCrashSaveGameTests.cargoPutAboardOutlivesACrash` and `cargoOnAShipLeftBehindOutlivesACrash`, restart pairs that crash the server. No test covers a disk that refuses, or a chunk that is just being unloaded. Known issues: `ship-cargo-writes`, what is still at stake.
+- Not seen in a client: nothing to see; no screen or text changed.
+
+## 2026-12-23: a ship simulator in the unit tests (`ship-simulator`)
+- The owner's Build it (`n1223e-idea-ship-simulator`): `DamagedShipsTest` takes four random jets off 2,000 ships of the ship scene's shape, leaves each spinning with the RCS lock and the dampener on, and counts after 30 s how many still spin and how many the stopping sent away. It fails when a steering change leaves more than today's: 502 spinning and 482 drifting. Under a second to run.
+- It can tell steering apart: with the correction reckoned by the weaker way round, as before `one-way-turn`, 665 spin and 524 drift.
+- Tests: itself. Known issues: none. Not seen in a client: no game code.
+
+## 2026-12-23: a ship just built, taken apart or through the portal outlives a crash (`ship-writes`)
+- **A server crash within 5 minutes of putting a ship together lost the ship with everything in it.** Shown by a test on the code before: a ship with 8 diamonds in a chest, crashed after its chunk was written, came back as 0 aboard and 0 in the world. A crash after a portal crossing put the ship back where it came from while its crew was on Earth.
+- Now it is written at once (within a second), whichever side has the blocks now first (`link/ShipWrites`), at most once in 5 seconds for the whole server.
+- What stands on a ship is written with it: glue, item frames, chest carts and running contraptions. Loose rock is left out, as it comes and goes with every flight.
+- Existing worlds load as they are: only when things are written changed, not what.
+- Known issues: `portal-crossing-crash-ship-back` fixed and deleted.
+- Tests: `ShipCrashSaveGameTests` (`aShipJustPutTogether`, `aShipJustTakenApart`, `whatTurnsOnAShip`, `aShipsPlot`), `PortalRiderGameTests.theShipThroughThePortalOutlivesACrash`, each a restart pair that crashes the server; `ShipWritesTest`.
+- Not seen in a client: nothing to see; no screen or text changed.
+
+## 2026-12-24: a pilot is told when the vessel can't fly on Earth (`too-heavy-for-earth`)
+- **Seen in play:** the First Ship goes through the Atmospheric Portal and then lies at the gate on Earth: its thrusters can't lift it there, and nothing said so. The owner said yes to a line at the Helm.
+- Within 32 blocks of a lit portal in deep space the pilot of a moving vessel reads, over the hotbar and in yellow, "Too heavy to fly on Earth: its thrusters can't lift this vessel there" (`earth/EarthWeight`, a look every 2 seconds). Crossing stays allowed. One lying still (under 0.2 blocks a second) says nothing, as the line would hide every other one there.
+- The sum is made for Earth as it is now: an Ion Thruster counts with what the air at the gate leaves it (`ThrusterLike.maxForceAt`), so the line can appear for a vessel later, once restored land has made the air thicker. An empty battery does not count against a vessel, nor does a Chemical Thruster's shaft that turns slowly now.
+- It speaks only when it is sure: not for a vessel with a propeller, lifting gas, wings or floating blocks, nor with a thruster whose force is not known (a Chemical Thruster with no fuel, a Create Propulsion one no Helm has flown yet).
+- Nothing saved or sent changes.
+- Tests: `EarthWeightGameTests.aPilotNearAPortalIsToldTheVesselCantLiftOnEarth`, `theFirstShipIsTooHeavyForEarth`, `ThrusterGameTests.aThrusterThatIsAskedAboutElsewhereCountsAFullShaft`.
+- Client look (2026-12-24): at the First Ship's Helm 13 blocks from a lit portal the line stood in yellow over the hotbar, on two lines, nothing over it; 53 blocks off it was gone.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

@@ -12,3 +12,7 @@ Moved 2026-12-20 (handoff-room-1220):
 ## Moved from HANDOFF.md, 2026-12-20
 - **Ship cameras (12-16):** all built (`docs/history/handoff-built-2026-12-12.md`).
 - **A guest back aboard an orbiting vessel (2026-12-12):** built through `rejoin-dampener-frame`, `rejoin-holdack` and `rejoin-disarm` (2026-12-19); its three known issues closed by `rejoin-quiet-frame`, `rejoin-standing-report` and `trace-from-login` (12-20) (state: `docs/history/handoff-built-2026-12-12.md`).
+
+## Moved from HANDOFF.md on 2026-12-24, both in main
+- **Flying and ship building, polished (12-23):** in main; every changed number and choice is on the Running page. Clips: https://claude.ai/artifact/Xa4SAg7MGDL69JnTnJXc5e.
+- **New bodies (the owner, 12-21/22):** a gyroscope Drone, a Diver (1.2 blocks), a knight Mech (1.8); Ship, Shuttle and Titan gone, the Colossus stays (`n1222a-q-colossus` open). In main.
