@@ -576,6 +576,7 @@ public final class ShipPortalGameTests {
         String[] facts = new String[1];
         // The passenger from its ship's middle, on the last tick before it crossed: a test player floats where it is while its ship flies on.
         Vec3[] offMiddle = new Vec3[1];
+        String[] told = new String[1];
         boolean[] ok = new boolean[3];
         helper.startSequence().thenIdle(5).thenExecute(() -> {
             clearArea(server, space, origin);
@@ -607,6 +608,10 @@ public final class ShipPortalGameTests {
             ServerSubLevel first = StationGameTests.shipNamed(earth, names[0]), second = StationGameTests.shipNamed(earth, names[1]);
             ok[0] = first != null;
             facts[0] = "the first ship at " + lies.at;
+            List<String> landings = com.voidreclaimer.gametest.TestCommands.run(server, "void_reclaimer debug portal landings");
+            String second0 = landings.stream().filter(line -> line.contains(names[1] + ": ")).findFirst().orElse("none in " + landings);
+            told[0] = second0.matches("\\d+\\.\\d s ago, " + names[1] + ": set down in void_reclaimer:ruined_earth at .*, \\d+ further out of the spot before the gate: the ship \"" + names[0]
+                    + "\" is in the way") ? "" : second0;
             if (second != null) {
                 var middle = second.logicalPose().position();
                 double across = middle.x() - lies.at.x, out = middle.z() - lies.at.z;
@@ -627,6 +632,7 @@ public final class ShipPortalGameTests {
             helper.assertTrue(ok[0], "the first ship is not where it came out, so this shows nothing: " + facts[0]);
             helper.assertTrue(ok[1], "the second ship is not set down whole at the nearest clear spot, straight out from the first: " + facts[0]);
             helper.assertTrue(ok[2], "the second ship's passenger is not where it was aboard: " + facts[0]);
+            helper.assertTrue(told[0].isEmpty(), "debug portal landings does not say where the second ship was put and why: " + told[0]);
         }).thenSucceed();
     }
 
@@ -669,6 +675,7 @@ public final class ShipPortalGameTests {
         }).thenExecute(() -> {
             boolean stayed = StationGameTests.shipNamed(space, name[0]) != null && StationGameTests.shipNamed(earth, name[0]) == null;
             List<String> words = saidKeys(told.get(0));
+            List<String> landings = com.voidreclaimer.gametest.TestCommands.run(server, "void_reclaimer debug portal landings");
             TestPlayers.stopRecording(aboard[0]);
             TestPlayers.remove(aboard[0]);
             removeEverywhere(server, space, earth, at, name[0], wide);
@@ -676,6 +683,8 @@ public final class ShipPortalGameTests {
             forceGate(earth, false);
             helper.assertTrue(stayed, "the newcomer crossed, with no clear spot before the gate");
             helper.assertTrue(words.contains("bar message.void_reclaimer.ship_portal.ship_there"), "its passenger is not told which vessel is in the way: " + words);
+            helper.assertTrue(landings.stream().anyMatch(line -> line.contains(name[0] + ": turned back in void_reclaimer:deep_space, told \"") && line.endsWith("the ship \"" + wide + "\" is in the way")),
+                    "debug portal landings does not say what turned it back: " + landings);
             BlockPos top = new BlockPos(0, earth.getMaxBuildHeight() - 1, 0);
             helper.assertTrue(!com.voidreclaimer.earth.ShipPortalTravel.blocked(earth, top) && com.voidreclaimer.earth.ShipPortalTravel.blocked(earth, top.above()),
                     "a hull may be set down over the world's top, or not up to it");
