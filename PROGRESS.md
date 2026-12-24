@@ -315,9 +315,6 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1222z-da-fault-groups) `tools/fault.py --group` runs up to eight GameTest faults in one server run. Without the flag a fault runs as before; either way each named test that passed with the fault in is listed (`n1222z-idea-fault-each-test`, in part: it does not yet tell a test's own message from an error).
 - Client look: seen, 2026-12-23 (play run 4). A Drone in survival held Shift and filled a cut: it stayed at the same place to the last decimal, with the blue fill outline showing. Shift with the aim off the hull still flew it down.
 - Client look: seen, 2026-12-23 (play run 4). At the scene ship's Helm, S showed "No thruster pushes this vessel back" in yellow over the hotbar.
-- (n1224e-da-crew-give) The name `giveControls(name)` on the Helm, and that it works while someone else flies.
-- (n1224e-q-agent-board) Whether to try the agent board for new decision rows for a week. Default: nothing changes, the Running Decisions page stays.
-- (n1224f-q-server-pack) Whether to put the pack of 4568fdedc in the server folder with the passenger fault `portal-deck-relief` known. Default: not updated, `~/void-reclaimer-server` keeps the pack of 44d13c6f0.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.

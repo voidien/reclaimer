@@ -2,6 +2,16 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-24: 7 answers
+
+- `n1224e-da-hangar-events` The hangar pad's two events are vr_hangar_parked and vr_hangar_left: **Keep (recommended)** Kept as built.
+- `n1224e-da-crew-give` A computer hands over the controls with giveControls(name): **Keep (recommended)** Kept as built.
+- `n1224e-da-ridden-crash` A minecart or contraption you ride aboard a ship is no longer saved with you, also in a crash: **Keep (recommended)** Kept as built.
+- `n1224e-da-stand-earth` A passenger who stands on the deck keeps standing on it on Earth: **Keep (recommended)** Kept as built.
+- `n1224e-da-late-stops` A ship stays there for those who came through the portal on it: **Keep (recommended)** Kept as built.
+- `n1224e-q-agent-board` Try the agent board for new decision rows, for a week?: **Try it for a week, new rows only (recommended)** The owner's note: "It should be updated to better support your needs". Approved; the trial starts with the next new row.
+- `n1224f-q-server-pack` Put the new pack in the server folder, with one passenger fault known?: **Update it to the new pack (recommended)** Done 2026-12-24: `~/void-reclaimer-server` holds the pack of 4568fdedc, not started.
+
 ## Moved 2026-12-24: 38 answers
 
 - `n1224a-da-register-prune` The ship register forgets unnamed ships that are gone: **Keep (recommended)** Kept as built.
