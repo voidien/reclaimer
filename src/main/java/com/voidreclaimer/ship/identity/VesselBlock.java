@@ -18,6 +18,9 @@ public interface VesselBlock {
     @Nullable
     VesselRegister.Entry vesselEntry();
 
+    /** The number it carries, as saved with it: its vessel's as it last looked, 0 before it has one. For the readout and tests. */
+    int carriedNumber();
+
     /** Names its vessel, docked or not; "" takes the name away. False when it is on no vessel in the register. */
     boolean renameVessel(String name);
 

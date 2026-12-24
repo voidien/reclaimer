@@ -1465,6 +1465,11 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
         dockedTo = "";
     }
 
+    @Override
+    public int carriedNumber() {
+        return vesselNumber;
+    }
+
     /**
      * Writes down the number of the vessel it stands on. A Helm whose own number is another vessel's that is still about has changed ships
      * (a piece broken off), and one with none is new. A Helm of a vessel docked to this one is not asked ({@link #names}).

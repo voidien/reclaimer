@@ -105,6 +105,42 @@ public final class ShipRegistryGameTests {
         });
     }
 
+    /**
+     * {@code debug vessels} lists a plate that carries another number than its ship's, by both, until the plate has looked; a new one that
+     * carries none is listed so too, and the ship's Helm, which is right, never.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theVesselListNamesAPlateWithAnotherShipsNumber(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_867_500, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            ServerLevel space = TestPlayers.deepSpace(helper);
+            ServerSubLevel ship = ship(helper, space, pos, true);
+            String id = ship.getUniqueId().toString().substring(0, 8);
+            helper.startSequence().thenExecuteAfter(LOOK, () -> {
+                String own = entry(helper, space, ship).registry();
+                BlockPos at = helmOf(space, ship).getBlockPos().above(2);
+                space.setBlockAndUpdate(at, ModBlocks.REGISTRY_PLATE.get().defaultBlockState());
+                List<String> none = about(space, id);
+                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                tag.putInt("vessel_number", 987_654);
+                space.getBlockEntity(at).loadWithComponents(tag, space.registryAccess());
+                List<String> other = about(space, id);
+                helper.assertTrue(none.size() == 1 && none.getFirst().contains("registry_plate at ") && none.getFirst().endsWith("carries no number, but its ship " + id + " is " + own),
+                        "a new plate reads " + none);
+                helper.assertTrue(other.size() == 1 && other.getFirst().contains("carries " + VesselRegister.registry(987_654) + ", but its ship " + id + " is " + own),
+                        "a plate with another's number reads " + other);
+            }).thenExecuteAfter(LOOK, () -> {
+                List<String> after = about(space, id);
+                remove(space, ship);
+                helper.assertTrue(after.isEmpty(), "once it has looked it still reads " + after);
+            }).thenSucceed();
+        });
+    }
+
+    private static List<String> about(ServerLevel level, String ship) {
+        return com.voidreclaimer.debug.VesselsReadout.lines(level.getServer()).stream().filter(line -> line.contains("but its ship " + ship)).toList();
+    }
+
     /** A loose rock or a wreck is known to the game by the id it has for a name: with a Helm on it, it keeps that and gets no number. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aLooseRockWithAHelmKeepsItsOwnName(GameTestHelper helper) {
