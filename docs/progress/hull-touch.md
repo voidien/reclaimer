@@ -6,5 +6,5 @@
 - A third review of this version found three more, all fixed: a stop told as two crashes or none on a client, a body under a sinking ship's ceiling never stopped, and the rule off with any ship within 7 blocks. Left: a cobweb in space no longer slows a body that flies with a ship.
 - Two earlier versions, which gave speed back along the touch's own direction, were turned down in review: they failed on tilted floors and in corners.
 - No numbers, saves or networking changed. Row `n1223e-da-hull-touch`.
-- Tests: `HullContactGameTests` (wall, corner, pitched floor, leaning wall, a dead stop, a sinking ship's underside, a ship beside, another ship and a world block in the way; a stub player, since Sable lets a server's player through a ship's blocks), `HullContactTest`, `HullStopTest`. Seen to fail: FAULTS_LINE.
-- Client look: CLIENT_LINE
+- Tests: `HullContactGameTests` (wall, corner, pitched floor, leaning wall, a dead stop, a hard braking, a sinking ship's underside, a ship beside, another ship and a world block in the way; a stub player, since Sable lets a server's player through a ship's blocks), `HullContactTest`, `HullStopTest`. Seen to fail: 8 of 8 faults in the GameTests, 2 of 2 and 3 of 3 in the unit tests.
+- Client look: with this in, a pilot who got up at 8, 5 and 8 b/s and pushed into the windscreen with W stopped at it going exactly the ship's speed, traced tick by tick (play run 51).
