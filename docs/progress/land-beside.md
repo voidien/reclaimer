@@ -8,4 +8,4 @@
 - From the review: `twoShipsAskewAbreastSwingClearOfEachOther`, room below a pitched hull on the way back to space, and the new known issue `portal-side-spot-tight-for-others`.
 - Seen to fail (`tools/fault.py`, 15 faults, and 4 after the review): the order, the sides, the reads' bound, the block that rules out spots, the area, the room and the box a hull swings into; in the game, the ships loaded and put away, whoever stands there, blocks, the world's top, a ship just put together, the move itself and what keeps the far side loaded.
 - Known issues: `portal-tilted-ship-swings-into-another` and `portal-roped-ship-stays-put-away` are narrower.
-- Not seen in a client: the landing beside a parked ship (the main session looks).
+- Client look: a small ship with a Mech aboard, sent through with a block of gold on the spot before Earth's gate, came out whole beside the gold (`beside2-above`). Not seen in a client: two ships, one parked; the GameTests hold that.
