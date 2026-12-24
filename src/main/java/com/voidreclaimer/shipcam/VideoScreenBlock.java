@@ -1,6 +1,7 @@
 package com.voidreclaimer.shipcam;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.control.ReadoutClick;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.hold.FrameLook;
 import com.voidreclaimer.space.hold.Hold;
@@ -202,6 +203,9 @@ public class VideoScreenBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (ReadoutClick.standsAside(player)) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof VideoScreenBlockEntity screen) {
             player.displayClientMessage(screen.readout(), true);
         }

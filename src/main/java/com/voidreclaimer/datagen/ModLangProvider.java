@@ -1245,12 +1245,16 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.leave_seat", "Leave Seat (at the Helm)");
         add("message.void_reclaimer.helm.onboard", "Press %s to leave the seat");
         // A key at the Helm for a way none of the vessel's thrusters push (client/input/NoPushThatWay).
+        add("message.void_reclaimer.helm.anchor_holds", "The Station Anchor holds this vessel still. Switch off its Hold to fly.");
         add("message.void_reclaimer.helm.no_push.forward", "No thruster pushes this vessel forward");
         add("message.void_reclaimer.helm.no_push.back", "No thruster pushes this vessel back");
         add("message.void_reclaimer.helm.no_push.right", "No thruster pushes this vessel right");
         add("message.void_reclaimer.helm.no_push.left", "No thruster pushes this vessel left");
         add("message.void_reclaimer.helm.no_push.up", "No thruster pushes this vessel up");
         add("message.void_reclaimer.helm.no_push.down", "No thruster pushes this vessel down");
+        add("message.void_reclaimer.helm.dry.energy", "The thrusters are out of power");
+        add("message.void_reclaimer.helm.dry.fuel", "The thrusters are out of fuel");
+        add("message.void_reclaimer.helm.dry.both", "The thrusters are out of power and fuel");
         add("hud.void_reclaimer.pilot.leave", "%s: LEAVE SEAT");
         add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
         // L88: with the parking hold on, the leave row says the vessel holds still once the pilot is up.

@@ -424,6 +424,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
     }
 
+    /** Whether the pilot's push runs on empty, and was told of ({@link #sayDry}). */
+    private OutOfPower outOfPower = OutOfPower.IDLE;
+
     public HelmBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.HELM.get(), pos, state);
     }
@@ -521,6 +524,23 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
     @Nullable
     public Script script() {
         return state.script();
+    }
+
+    /** Whether the pilot held a key last tick, for {@link #sayAnchorHolds}. Not saved. */
+    private boolean keyHeld;
+
+    /**
+     * Tells {@code pilot} on the action bar, as a key goes down, that the vessel's own Station Anchor holds it still: it takes every push
+     * off again, and a pilot whose first vessel is joined by one took the dead keys for a fault. Nothing for a docked vessel, which the
+     * pilot's lines say.
+     */
+    private void sayAnchorHolds(net.minecraft.server.level.ServerLevel server, dev.ryanhcode.sable.sublevel.ServerSubLevel ship, @Nullable Player pilot) {
+        boolean before = keyHeld;
+        keyHeld = pilot != null && pilot.getData(ModAttachments.PILOT_INPUT).isActive();
+        if (keyHeld && !before && !docked && com.voidreclaimer.station.AnchorHold.holdsNow(server, ship)) {
+            pilot.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.helm.anchor_holds")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+        }
     }
 
     /**
@@ -1094,6 +1114,9 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
             // below, as they always did; this is for a Helm its script flies.
             helm.lastMouse = PilotMouse.NONE;
         }
+        if (pilot == null) {
+            helm.outOfPower = OutOfPower.IDLE;
+        }
         if ((pilot == null && !parking && script == null) || ship == null) {
             helm.givePropulsionBack(server);
             if (pilot != null) {
@@ -1133,6 +1156,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
         // The six axes the steering works from: the pilot's keys, each -1, 0 or 1, or the script's, anywhere between.
         PilotAxes input = script != null ? script.axes() : PilotAxes.of(pilot instanceof ServerPlayer p ? p.getData(ModAttachments.PILOT_INPUT) : PilotInput.NONE);
+        helm.sayAnchorHolds(server, ship, pilot);
         List<ThrustAllocator.Thruster> model = new ArrayList<>(thrusters.size());
         for (ThrusterLike t : thrusters) {
             model.add(modelOf(t));
@@ -1296,6 +1320,7 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         for (int i = 0; i < thrusters.size(); i++) {
             thrusters.get(i).setCommandedThrottle(throttles[i]);
         }
+        helm.sayDry(pilot, thrusters, frame, input);
         helm.readout = helm.look(server, ship, thrusters, velocity, spin);
         helm.tell(pilot);
     }
@@ -1462,26 +1487,44 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         return new ThrustAllocator.Thruster(new Vector3d(at.x, at.y, at.z), Ships.unit(t.pushDirection()), t.maxForce());
     }
 
+    /** The fuel and energy {@code t} holds, ours or Create Propulsion's, which the Helm flies too (i100). */
+    static PropulsionThrusters.Held held(ThrusterLike t) {
+        if (t instanceof ChemicalThrusterBlockEntity chemical) {
+            return new PropulsionThrusters.Held(chemical.tank().getFluidAmount(), chemical.tank().getCapacity(), 0, 0);
+        }
+        if (t instanceof ElectricThrusterBlockEntity electric) {
+            return new PropulsionThrusters.Held(0, 0, electric.storedEnergy(), electric.energy().getMaxEnergyStored());
+        }
+        return PropulsionThrusters.held(t);
+    }
+
+    /** Tells {@code pilot}, once a press, that the thrusters their push asks for have run dry ({@link OutOfPower}). */
+    private void sayDry(@Nullable Player pilot, List<ThrusterLike> thrusters, ThrustAllocator.Frame frame, PilotAxes input) {
+        String dry = pilot == null || docked ? null : OutOfPower.dry(thrusters, ThrustAllocator.keyForce(frame, input));
+        OutOfPower before = outOfPower;
+        outOfPower = before.next(pilot != null && input.moves(), dry != null);
+        if (dry != null && outOfPower.told() && !before.told()) {
+            pilot.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.void_reclaimer.helm.dry." + dry)
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+        }
+    }
+
+    /** Whether the pilot was told in this press that its thrusters ran dry, for tests. */
+    public boolean toldDry() {
+        return outOfPower.told();
+    }
+
     private Readout look(ServerLevel server, ServerSubLevel ship, List<ThrusterLike> thrusters, Vector3d velocityShipFrame, Vector3d spinShipFrame) {
         List<ThrustAllocator.Thruster> model = new ArrayList<>();
         double fuel = 0, fuelCapacity = 0;
         int energy = 0, energyCapacity = 0;
         for (ThrusterLike t : thrusters) {
             model.add(modelOf(t));
-            if (t instanceof ChemicalThrusterBlockEntity chemical) {
-                fuel += chemical.tank().getFluidAmount();
-                fuelCapacity += chemical.tank().getCapacity();
-            } else if (t instanceof ElectricThrusterBlockEntity electric) {
-                energy += electric.storedEnergy();
-                energyCapacity += electric.energy().getMaxEnergyStored();
-            } else {
-                // Create Propulsion's, which the Helm flies too (i100): a liquid one's fuel, an ion one's energy.
-                PropulsionThrusters.Held held = PropulsionThrusters.held(t);
-                fuel += held.fuel();
-                fuelCapacity += held.fuelCapacity();
-                energy += held.energy();
-                energyCapacity += held.energyCapacity();
-            }
+            PropulsionThrusters.Held held = held(t);
+            fuel += held.fuel();
+            fuelCapacity += held.fuelCapacity();
+            energy += held.energy();
+            energyCapacity += held.energyCapacity();
         }
         ThrustAllocator.Frame frame = frame(ship);
         double[] velocity = {velocityShipFrame.dot(frame.forward()), velocityShipFrame.dot(frame.right()), velocityShipFrame.dot(frame.up())};

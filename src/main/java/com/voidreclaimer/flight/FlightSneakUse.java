@@ -104,6 +104,15 @@ public final class FlightSneakUse {
         return player.isShiftKeyDown() || player.getData(ModAttachments.FLIGHT_INPUT).down();
     }
 
+    /**
+     * Whether a sneaking click on {@code aimed} is one of its own, so Shift pressed there is the sneak and not thrust down
+     * ({@code client/input/ShiftThrust}): an item in hand in {@code #void_reclaimer:sneak_use}, or an empty main hand on a block in the tag of
+     * that name. A Station Anchor is joined by two such clicks, and each Shift flew the body off it (play run 27, 2026-12-23).
+     */
+    public static boolean sneakClicks(Player player, BlockState aimed) {
+        return player.isHolding(stack -> stack.is(ModTags.SNEAK_USE_ITEMS)) || player.getMainHandItem().isEmpty() && aimed.is(ModBlocks.SNEAK_USE);
+    }
+
     /** Whether this click is a flying body's empty-hand sneaking use of a block that is made for one. */
     static boolean emptyHandSneak(Player player, InteractionHand hand, boolean handEmpty, BlockState state) {
         return hand == InteractionHand.MAIN_HAND && handEmpty && !player.isShiftKeyDown() && state.is(ModBlocks.SNEAK_USE)
