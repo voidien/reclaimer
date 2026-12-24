@@ -12,6 +12,7 @@
     "AttachmentSyncCountMixin",
     "TeleportCommandLockMixin",
     "PlayerListSaveMixin",
+    "PlayerListSeatBackMixin",
     "PointedDripstoneMixin",
     "RecordedAtUseStartMixin",
     "HorseFallMixin",
