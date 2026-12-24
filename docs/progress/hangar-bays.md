@@ -5,9 +5,11 @@
 - **Doors:** a comparator reads 0 for nothing, 7 for a ship coming or going, 15 for one parked. A redstone signal or a sneak-use switches the pad off.
 - **For computers:** `HangarCradlePeripheral` (state, ship, size, release, on and off) and the clamp's events `vr_docked` and `vr_undocked`.
 - **One way of docking:** the Docking Clamp's docking and release moved into `station/DockedShip`, which both blocks use; `station/DockHolder` is what both are.
-- The CC help pages `helm` and `registry-plate`, not written again since the identity branches, came along with this one's (`tools/cc_wiki.py --rom`).
+- A vessel whose clamp or pad is broken keeps its number, name and log: the merged clamp fix moved into `DockedShip` (`isLeaving`, `holdsCloser`), so it holds for both.
 - Art made in code (`tools/art/plates/make_plates.py`).
-- Tests: `HangarRulesTest`, `HangarBayGameTests` (with a restart and a crash pair), `CCPeripheralGameTests.theHangarCradleIsAPeripheral`.
+- Tests: `HangarRulesTest`, `HangarBayGameTests` (13, with a restart and a crash pair), `CCPeripheralGameTests.theHangarCradleIsAPeripheral`; seen to fail with `tools/fault.py` (36 faults).
+- Client look: a hangar of 9 by 7 cradles aboard a ship, with sliding hatches wired to the pad by one comparator: shut and open, the pad empty, a shuttle coming in and parked, the goggles' lines (`~/Projects/reclaimer-audit/solo-1224/hangar/`).
+- Known limits: a comparator's wire run along the pad's own edge switches the pad off, as any signal does; no Ponder scene yet.
 
 **Decisions pending (for the owner; the drafts stand until answered):**
 - The name "Hangar Cradle".
