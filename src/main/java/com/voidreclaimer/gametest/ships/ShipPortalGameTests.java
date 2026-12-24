@@ -431,6 +431,7 @@ public final class ShipPortalGameTests {
                 RigidBodyHandle.of(body).teleport(new Vector3d(body.logicalPose().position()).add(0, 0, 1.5), new org.joml.Quaterniond(body.logicalPose().orientation()));
                 hovering.setPos(hovering.position().add(0, 0, 1.5));
                 boolean[] sent = new boolean[2];
+                int[] beyond = new int[1];
                 helper.runAfterDelay(3, () -> {
                     RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1.0), new Vector3d());
                     // The pane, asked of each: the passenger is left to the ship, the one in no frame is sent on alone.
@@ -446,8 +447,16 @@ public final class ShipPortalGameTests {
                 });
                 helper.startSequence().thenWaitUntil(() -> {
                     // Seen each tick, as a player's own connection does, so the places on both sides are read.
+                    // A real client confirms its place beyond some ticks late, and in that tick has been pushed clear of the hull it was set down
+                    // against: a block in one tick, which is no speed of its own.
+                    boolean late = hovering.level() == earth && ++beyond[0] <= 6;
+                    if (!late) {
+                        TestPlayers.acceptTeleports(hovering);
+                        if (beyond[0] == 7) {
+                            hovering.setPos(hovering.position().add(0, 0.9, 0));
+                        }
+                    }
                     hovering.doTick();
-                    TestPlayers.acceptTeleports(hovering);
                     ServerSubLevel out = StationGameTests.shipNamed(earth, name);
                     helper.assertTrue(out != null, "the ship has not crossed");
                     helper.assertTrue(hovering.level() == earth, "the ship crossed and left its hovering passenger behind");

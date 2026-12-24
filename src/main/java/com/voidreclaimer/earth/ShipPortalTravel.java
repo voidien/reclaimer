@@ -533,9 +533,7 @@ public final class ShipPortalTravel {
                 for (int i = 0; i < crew.size(); i++) {
                     ServerPlayer now2 = server.getPlayerList().getPlayer(crew.get(i).getUUID());
                     if (now2 != null && now2.level() == to && hovering.contains(now2.getUUID())) {
-                        // The places seen in the other world are no speed: read with the ones here, they were a kick of the whole way between.
-                        now2.getData(ModAttachments.FLIGHT_TRACKER).forgetSeen();
-                        com.voidreclaimer.ship.motion.RejoinPlace.later(now2, arrived.getUniqueId(), new com.voidreclaimer.ship.motion.RejoinPlace.Place(
+                        com.voidreclaimer.ship.motion.RejoinPlace.afterCrossing(now2, arrived.getUniqueId(), new com.voidreclaimer.ship.motion.RejoinPlace.Place(
                                 plot.point(crewLocal.get(i)), com.voidreclaimer.ship.motion.ShipKinematics.lookInHull(now2.getLookAngle(), exact)));
                     }
                 }

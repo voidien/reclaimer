@@ -6,3 +6,4 @@
 - A line that no longer holds is taken off the disk before the player's own file is written alone (a logout, a Bay's or a Lifter's save): a crash up to five minutes later would have put one who had left the ship back on it (`CrewAway.endOnDisk`, found in review).
 - Saved data: no new field. The lines have the form they had, so an older world loads as before, and an older build reads a newer world's.
 - Tests: the restart pair `aHoveringPassengerIsBackInTheShipsFrameAfterACrash` (Aeronautics suite, on CI's list; one who had left the ship before the save, and one who left it and logged out after the save, are not put back), and two in `CrewAwayTest`.
+- Client look (two-client session of 2026-12-24): the server killed 6 seconds after a save, the ship under way and the passenger hovering 0.8 blocks off its blocks: back in the ship's frame at the rejoin, and still at their place as the pilot flew on to 12 b/s (before: left 40 blocks behind in 8 seconds).

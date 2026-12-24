@@ -4,3 +4,4 @@
 - The hull's own box is centred now: two blocks clear of the gate and in the middle of it, whichever block is the plot's centre (`ShipGate.landing`).
 - Nothing saved changes.
 - Tests: `ShipGateTest.aHullIsSetDownByItsOwnMiddleAndNotItsCentreBlock`, `ShipPortalGameTests.aShipWithItsCentreBlockAtOneEndLandsClearOfTheGate`.
+- Client look (two-client session of 2026-12-24): the First Ship through the portal to Earth and, backing in, out again: set down clear of the gate both ways, no "not clear".
