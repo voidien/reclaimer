@@ -41,6 +41,13 @@ public class HelmSeat extends Entity {
     /** The chunk of its vessel's last place, held loaded while it waits ({@code space/hold/LoginLoad}), or null. Not saved. */
     @Nullable
     private net.minecraft.world.level.ChunkPos loading;
+    /** Whether its chair is a Crew Station's, not a Helm's: read from the block while it stands, and saved, so a seat whose chair is gone still knows. */
+    private boolean station;
+    /** At a Crew Station: the Helm its sitter flies, or null while they do not ({@link CrewControls}). Not saved: after a restart the Helm's sitter flies. */
+    @Nullable
+    private BlockPos flies;
+    /** At a Helm: its sitter let go of the controls. Not saved. */
+    private boolean letGo;
 
     public HelmSeat(EntityType<?> type, Level level) {
         super(type, level);
@@ -71,8 +78,52 @@ public class HelmSeat extends Entity {
         dev.ryanhcode.sable.sublevel.SubLevel ship = Ships.shipAt(level, helm);
         seat.ship = ship == null ? null : ship.getUniqueId();
         seat.setPos(where.x, where.y + SEAT_HEIGHT, where.z);
+        seat.station = level.getBlockEntity(helm) instanceof CrewStationBlockEntity;
         HelmSeats.track(seat);
         return seat;
+    }
+
+    /** Puts {@code player} on a new seat at the chair at {@code chair}, or null where the chair is nowhere in the world or they cannot ride. */
+    @Nullable
+    static HelmSeat sit(net.minecraft.server.level.ServerLevel server, BlockPos chair, net.minecraft.world.entity.player.Player player) {
+        // On a ship the chair's block position is in the ship's plot; the seat floats where the chair is in the world and
+        // follows it from there (see tick).
+        Vec3 where = worldSpot(server, chair);
+        if (where == null) {
+            return null;
+        }
+        HelmSeat seat = at(server, chair, where);
+        if (!server.addFreshEntity(seat) || !player.startRiding(seat, true)) {
+            seat.discard();
+            return null;
+        }
+        return seat;
+    }
+
+    /** Whether this is a Crew Station's seat, not a Helm's. */
+    public boolean atStation() {
+        return station;
+    }
+
+    /** The Helm whoever sits here, at a Crew Station, flies, or null. Server only. */
+    @Nullable
+    public BlockPos flies() {
+        return flies;
+    }
+
+    /** At a Crew Station: its sitter flies by the Helm at {@code helm} from now on, or, with null, does not. {@link CrewControls} decides. */
+    public void fly(@Nullable BlockPos helm) {
+        flies = station && helm != null ? helm.immutable() : null;
+    }
+
+    /** At a Helm: whether its sitter let go of the controls. Server only. */
+    public boolean letGo() {
+        return letGo;
+    }
+
+    /** At a Helm: its sitter lets go of the controls, or has them again. */
+    public void setLetGo(boolean letGo) {
+        this.letGo = !station && letGo;
     }
 
     /**
@@ -161,10 +212,10 @@ public class HelmSeat extends Entity {
     /**
      * A Helm that was broken or taken away under its pilot cannot say that the pilot left ({@code HelmPilotEvent.Left} comes from the
      * Helm's tick), so the seat says it. Only where the Helm's place is loaded and holds no Helm: one whose chunk went away tells of
-     * its pilot itself when it is loaded again.
+     * its pilot itself when it is loaded again. Not for one who sat there and did not fly: they were not its pilot ({@link #flownHelmGone}).
      */
     private void tellOfLostHelm() {
-        if (level() instanceof net.minecraft.server.level.ServerLevel server && server.isLoaded(helmPos()) && !(server.getBlockEntity(helmPos()) instanceof HelmBlockEntity)
+        if (!station && !letGo && level() instanceof net.minecraft.server.level.ServerLevel server && server.isLoaded(helmPos()) && !(server.getBlockEntity(helmPos()) instanceof HelmBlockEntity)
                 && getFirstPassenger() instanceof net.minecraft.world.entity.player.Player pilot) {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmPilotEvent.Left(server, helmPos(), ship, pilot.getUUID(),
                     pilot.getGameProfile().getName()));
@@ -210,11 +261,39 @@ public class HelmSeat extends Entity {
         loading = null;
     }
 
+    /**
+     * At a Crew Station whose sitter flies: the Helm they fly by may be broken under them, or have left with another vessel. Then they fly
+     * no more, and the seat tells of it, as {@link #tellOfLostHelm} does for one in the Helm's own chair, whose sitter was not the pilot.
+     */
+    void flownHelmGone() {
+        if (flies == null || !(level() instanceof net.minecraft.server.level.ServerLevel server) || !server.isLoaded(flies)) {
+            return;
+        }
+        boolean stands = server.getBlockEntity(flies) instanceof HelmBlockEntity;
+        if (stands && (ship == null || Ships.sameShipAt(server, flies, ship))) {
+            return;
+        }
+        BlockPos gone = flies;
+        flies = null;
+        if (stands) {
+            // It stands on another vessel now, and tells of its pilot itself.
+            return;
+        }
+        HelmSeat inIt = HelmSeats.of(server, gone);
+        if (inIt != null) {
+            inIt.letGo = true;
+        }
+        if (getFirstPassenger() instanceof net.minecraft.world.entity.player.Player pilot) {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmPilotEvent.Left(server, gone, ship, pilot.getUUID(),
+                    pilot.getGameProfile().getName()));
+        }
+    }
+
     public void follow() {
         if (isRemoved()) {
             return;
         }
-        if (getPassengers().isEmpty() || !(level().getBlockEntity(helmPos()) instanceof HelmBlockEntity)) {
+        if (getPassengers().isEmpty() || !(level().getBlockEntity(helmPos()) instanceof ShipChair)) {
             if (waitsForVessel()) {
                 return;
             }
@@ -227,6 +306,7 @@ public class HelmSeat extends Entity {
         boolean back = restored;
         restored = false;
         loading = null;
+        station = level().getBlockEntity(helmPos()) instanceof CrewStationBlockEntity;
         if (!onItsVessel()) {
             discard();
             return;
@@ -316,11 +396,12 @@ public class HelmSeat extends Entity {
      * a floor under the spot and sizes the pilot as an unscaled player.
      */
     public static Vec3 dismountSpot(Level level, BlockPos helm, LivingEntity passenger) {
-        Vec3 top = new Vec3(helm.getX() + 0.5, helm.getY() + HelmBlock.BASE_TOP, helm.getZ() + 0.5);
+        var state = level.getBlockState(helm);
+        double base = state.getBlock() instanceof CrewStationBlock ? CrewStationBlock.BASE_TOP : HelmBlock.BASE_TOP;
+        Vec3 top = new Vec3(helm.getX() + 0.5, helm.getY() + base, helm.getZ() + 0.5);
         if (fits(level, passenger, top)) {
             return top;
         }
-        var state = level.getBlockState(helm);
         net.minecraft.core.Direction facing = state.hasProperty(HelmBlock.FACING) ? state.getValue(HelmBlock.FACING) : net.minecraft.core.Direction.NORTH;
         for (int[] offset : net.minecraft.world.entity.vehicle.DismountHelper.offsetsForDirection(facing)) {
             Vec3 beside = new Vec3(helm.getX() + offset[0] + 0.5, helm.getY(), helm.getZ() + offset[1] + 0.5);
@@ -343,7 +424,7 @@ public class HelmSeat extends Entity {
                 .makeBoundingBox(feet).deflate(1.0e-3);
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
             var state = level.getBlockState(pos);
-            if (state.getBlock() instanceof HelmBlock) {
+            if (state.getBlock() instanceof HelmBlock || state.getBlock() instanceof CrewStationBlock) {
                 for (net.minecraft.world.phys.AABB part : state.getCollisionShape(level, pos).toAabbs()) {
                     if (part.move(pos).intersects(box)) {
                         return dismountSpot(level, pos.immutable(), body);
@@ -374,6 +455,7 @@ public class HelmSeat extends Entity {
     protected void readAdditionalSaveData(CompoundTag tag) {
         NbtUtils.readBlockPos(tag, "helm").ifPresent(pos -> entityData.set(HELM, pos));
         ship = tag.hasUUID("ship") ? tag.getUUID("ship") : null;
+        station = tag.getBoolean("station");
         restored = true;
         HelmSeats.track(this);
     }
@@ -383,6 +465,9 @@ public class HelmSeat extends Entity {
         tag.put("helm", NbtUtils.writeBlockPos(helmPos()));
         if (ship != null) {
             tag.putUUID("ship", ship);
+        }
+        if (station) {
+            tag.putBoolean("station", true);
         }
     }
 }

@@ -414,8 +414,8 @@ public final class ModCommands {
     private static final double SIT_REACH = 64.0;
 
     private static int helm(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
-        if (!(player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat)
-                || !(player.level().getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity helm)) {
+        com.voidreclaimer.ship.HelmBlockEntity helm = com.voidreclaimer.ship.CrewControls.helmOf(player);
+        if (helm == null) {
             source.sendFailure(Component.literal(player.getScoreboardName() + " is not at a Helm"));
             return 0;
         }
@@ -576,10 +576,7 @@ public final class ModCommands {
             helm = source.getLevel().getBlockEntity(at) instanceof com.voidreclaimer.ship.HelmBlockEntity found ? found : null;
         } else {
             net.minecraft.server.level.ServerPlayer player = source.getPlayerOrException();
-            if (player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat
-                    && player.level().getBlockEntity(seat.helmPos()) instanceof com.voidreclaimer.ship.HelmBlockEntity found) {
-                helm = found;
-            }
+            helm = com.voidreclaimer.ship.CrewControls.helmOf(player);
         }
         if (helm == null) {
             source.sendFailure(Component.literal(at == null ? "You are not at a Helm: sit at one, or name it with `at <pos>`" : "No Helm at " + at.toShortString()));

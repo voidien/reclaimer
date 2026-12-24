@@ -478,7 +478,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         ServerSubLevel moving = visitor;
         BlockPos from = touching;
         RecordedChanges.isolated(server, () -> SimAssemblyHelper.disassembleSubLevel(server, moving, from, front, rotation, true));
-        seats.forEach((helm, seat) -> seat.moveTo(transform.apply(helm), station));
+        seats.forEach((helm, seat) -> {
+            BlockPos flies = seat.flies();
+            seat.moveTo(transform.apply(helm), station);
+            seat.fly(flies == null ? null : transform.apply(flies));
+        });
         Relaid laid = new Relaid(touching, front, turns);
         clampsMoved(server, landing, chained, laid);
         FormerShips.docked(station, worldPosition, vessel, dockedData, laid);
@@ -734,8 +738,16 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             return Status.EMPTY;
         }
         Map<BlockPos, HelmSeat> seats = HelmSeats.at(server, blocks);
+        java.util.function.Function<BlockPos, Vec3> inWorld = pos -> station == null ? Vec3.atCenterOf(pos) : station.logicalPose().transformPosition(Vec3.atCenterOf(pos));
         Map<HelmSeat, Vec3> places = new HashMap<>();
-        seats.forEach((helm, seat) -> places.put(seat, station == null ? Vec3.atCenterOf(helm) : station.logicalPose().transformPosition(Vec3.atCenterOf(helm))));
+        // By Crew Station's seat, where the Helm its sitter flies by stood.
+        Map<HelmSeat, Vec3> flown = new HashMap<>();
+        seats.forEach((helm, seat) -> {
+            places.put(seat, inWorld.apply(helm));
+            if (seat.flies() != null) {
+                flown.put(seat, inWorld.apply(seat.flies()));
+            }
+        });
         // Its glue and what stands on it, which Sable's assembly would leave on the station.
         var carried = AboardEntities.pickUpFrom(server, blocks, blocks.get(0));
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(server, blocks.get(0), blocks, new BoundingBox3i(min, max));
@@ -753,9 +765,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
             }
         }
         places.forEach((seat, place) -> {
-            HelmBlockEntity helm = Ships.helmNearest(server, ship, place);
-            if (helm != null) {
-                seat.moveTo(helm.getBlockPos(), ship);
+            BlockPos chair = Ships.chairNearest(server, ship, place, seat.atStation());
+            if (chair != null) {
+                seat.moveTo(chair, ship);
+                Vec3 helm = flown.get(seat);
+                seat.fly(helm == null ? null : Ships.chairNearest(server, ship, helm, false));
             }
         });
         if (!dockedName.isBlank()) {

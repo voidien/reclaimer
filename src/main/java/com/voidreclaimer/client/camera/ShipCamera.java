@@ -2,20 +2,24 @@ package com.voidreclaimer.client.camera;
 
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.client.input.ClientControls;
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.debug.FrameCost;
-import com.voidreclaimer.ship.HelmBlock;
+import com.voidreclaimer.flight.FlightAttitude;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.ShipCameraMath;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.client.Minecraft;
+import javax.annotation.Nullable;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.Direction;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
@@ -28,6 +32,10 @@ import org.joml.Vector3d;
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ShipCamera {
     private static float lastRoll;
+    /** The hull a rider who does not fly was last drawn on, and how it was turned: null for anyone who flies. */
+    @Nullable
+    private static java.util.UUID riddenHull;
+    private static final Quaterniond RIDDEN = new Quaterniond();
 
     private ShipCamera() {}
 
@@ -47,6 +55,32 @@ public final class ShipCamera {
         return drawn.add(0.0, HelmSeat.SEAT_HEIGHT, 0.0).subtract(at).add(HelmSeat.eyeShift(client.renderPose(partial), height));
     }
 
+    /**
+     * Someone in a chair who does not fly looks about freely, and their look turns with the hull, so a turn someone else flies does not swing
+     * the bridge past them. A pilot's never needs it: it follows the nose, or the nose follows it.
+     */
+    private static void turnWithHull(ViewportEvent.ComputeCameraAngles event, LocalPlayer player, ClientSubLevel hull) {
+        if (ClientControls.flies(player)) {
+            riddenHull = null;
+            return;
+        }
+        Quaterniond now = new Quaterniond(hull.renderPose((float) event.getPartialTick()).orientation());
+        if (hull.getUniqueId().equals(riddenHull)) {
+            FlightAttitude look = FlightAttitude.level(player.getYRot(), player.getXRot());
+            FlightAttitude turned = look.levelTurnedBy(now.mul(RIDDEN.conjugate(new Quaterniond()), new Quaterniond()));
+            float yaw = turned.yaw() - look.yaw();
+            float pitch = turned.pitch() - look.pitch();
+            player.setYRot(player.getYRot() + yaw);
+            player.yRotO += yaw;
+            player.setXRot(player.getXRot() + pitch);
+            player.xRotO += pitch;
+            event.setYaw(event.getYaw() + yaw);
+            event.setPitch(event.getPitch() + pitch);
+        }
+        riddenHull = hull.getUniqueId();
+        RIDDEN.set(now);
+    }
+
     @SubscribeEvent
     static void onCameraAngles(ViewportEvent.ComputeCameraAngles event) {
         long started = FrameCost.start();
@@ -60,6 +94,7 @@ public final class ShipCamera {
         HelmSeat seat = player == null ? null : ClientPilotController.seat(player);
         if (seat == null || mc.level == null || PhotoMode.active()) {
             lastRoll = 0f;
+            riddenHull = null;
             return;
         }
         SubLevel ship = Ships.shipAt(mc.level, seat.helmPos());
@@ -67,9 +102,10 @@ public final class ShipCamera {
             lastRoll = 0f;
             return;
         }
-        if (ClientPilotController.steersWithMouse(player) && mc.level.getBlockState(seat.helmPos()).hasProperty(HelmBlock.FACING)) {
-            Vector3d nose = client.renderPose((float) event.getPartialTick()).orientation()
-                    .transform(Ships.unit(mc.level.getBlockState(seat.helmPos()).getValue(HelmBlock.FACING)));
+        turnWithHull(event, player, client);
+        Direction facing = ClientPilotController.steersWithMouse(player) ? ClientControls.nose(player) : null;
+        if (facing != null) {
+            Vector3d nose = client.renderPose((float) event.getPartialTick()).orientation().transform(Ships.unit(facing));
             float yaw = ShipCameraMath.yaw(nose);
             float pitch = ShipCameraMath.pitch(nose);
             player.setYRot(yaw);

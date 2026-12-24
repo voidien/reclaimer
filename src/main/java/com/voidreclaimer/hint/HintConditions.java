@@ -8,7 +8,6 @@ import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyCrash;
 import com.voidreclaimer.dust.DustSensor;
 import com.voidreclaimer.registry.ModAttachments;
-import com.voidreclaimer.ship.HelmSeat;
 import java.util.List;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -61,7 +60,7 @@ public final class HintConditions {
         CONDITIONS.register(TOOL_FITTED, () -> player -> Bodies.data(player).hasInstalled(ModuleKind.TOOL, stack -> !stack.isEmpty()));
         CONDITIONS.register(TETHERED, () -> player -> player.getData(ModAttachments.TETHER).clipped());
         CONDITIONS.register(LOW_POWER, () -> player -> player.getData(ModAttachments.ENERGY).lowPower());
-        CONDITIONS.register(AT_HELM, () -> player -> player.getVehicle() instanceof HelmSeat);
+        CONDITIONS.register(AT_HELM, () -> com.voidreclaimer.ship.CrewControls::fliesNow);
         CONDITIONS.register(CRASHED, () -> BodyCrash::hurtRecently);
         CONDITIONS.register(HANDS_FULL, () -> HintConditions::handsFull);
         // The first machine that has to be fed is in the inventory: the moment before the first item is thrown at it.

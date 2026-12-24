@@ -24,6 +24,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * rider does not try to walk off; changes are sent to the server, where the Helm commands the thrusters. Shift is always
  * heave-down here: the pilot gets up with the Leave Seat key (docs/design/ui.md, "Keys"). Only as the modifier of a Shift+key binding,
  * such as the Ore Prospector's Shift+K, does it not heave, by flight's rule ({@link ShiftThrust}).
+ *
+ * <p>In a chair whose sitter does not fly (a Crew Station, or a Helm whose controls someone else has, {@link ClientControls}) no key and no
+ * mouse reaches the vessel, the view is the player's own and turns with the hull, and Shift gets up ({@link SneakToLeave}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class ClientPilotController {
@@ -43,6 +46,8 @@ public final class ClientPilotController {
     private static boolean wasPiloting;
     /** Whether Shift heaves down or is a Shift+key binding's modifier (the Ore Prospector's Shift+K), stepped each tick at the Helm. */
     private static ShiftThrust shiftHeave = ShiftThrust.IDLE;
+    /** In a chair without the controls: whether Shift gets the player up. */
+    private static SneakToLeave sneak = SneakToLeave.SPENT;
 
     static {
         // i102, 2026-11-12: a new world's server has heard no pilot input and sent no readout. Without this, input equal to the last
@@ -52,6 +57,7 @@ public final class ClientPilotController {
                         + (shiftHeave.equals(ShiftThrust.IDLE) ? 0 : 1), () -> {
                     last = PilotInput.NONE;
                     shiftHeave = ShiftThrust.IDLE;
+                    sneak = SneakToLeave.SPENT;
                     haveMouse = false;
                     readout = com.voidreclaimer.ship.HelmBlockEntity.Readout.EMPTY;
                     leaving = 0;
@@ -61,6 +67,7 @@ public final class ClientPilotController {
 
     private ClientPilotController() {}
 
+    /** Whether the player sits in a vessel's chair, at its Helm or a Crew Station, whether they fly or not ({@link ClientControls#flies}). */
     public static boolean isPiloting(LocalPlayer player) {
         return player.getVehicle() instanceof HelmSeat;
     }
@@ -97,7 +104,7 @@ public final class ClientPilotController {
 
     /** Whether the mouse steers the ship now, so the view belongs to the nose. */
     public static boolean steersWithMouse(LocalPlayer player) {
-        return isPiloting(player) && !player.getData(ModAttachments.FLIGHT_SETTINGS).aimSteering() && !ModKeyMappings.FREE_LOOK.isDown()
+        return isPiloting(player) && ClientControls.flies(player) && !player.getData(ModAttachments.FLIGHT_SETTINGS).aimSteering() && !ModKeyMappings.FREE_LOOK.isDown()
                 && !com.voidreclaimer.client.camera.OrbitCamera.orbiting();
     }
 
@@ -145,6 +152,7 @@ public final class ClientPilotController {
             }
         }
         wasPiloting = piloting;
+        ClientControls.keys(piloting && mc.screen == null);
         if (!piloting || mc.screen != null) {
             return;
         }
@@ -192,6 +200,8 @@ public final class ClientPilotController {
             haveMouse = false;
             leaving = 0;
             shiftHeave = ShiftThrust.IDLE;
+            sneak = SneakToLeave.SPENT;
+            ClientControls.leftTheChair();
             while (ModKeyMappings.LEAVE_SEAT.consumeClick()) {
                 // a press left over from a seat lost some other way (its ship gone) must not get the player up at the next one
             }
@@ -201,8 +211,11 @@ public final class ClientPilotController {
         }
         Input input = event.getInput();
         Minecraft mc = Minecraft.getInstance();
-        shiftHeave = shiftHeave.next(input.shiftKeyDown, input.shiftKeyDown && ClientFlightController.shiftKeyBindingDown());
-        PilotInput now = axes(input, shiftHeave, ModKeyMappings.ROLL_RIGHT.isDown(), ModKeyMappings.ROLL_LEFT.isDown(),
+        boolean flies = ClientControls.flies(player);
+        boolean chord = input.shiftKeyDown && ClientFlightController.shiftKeyBindingDown();
+        shiftHeave = shiftHeave.next(input.shiftKeyDown, chord);
+        sneak = flies ? SneakToLeave.SPENT : sneak.next(input.shiftKeyDown, chord);
+        PilotInput now = !flies ? PilotInput.NONE : axes(input, shiftHeave, ModKeyMappings.ROLL_RIGHT.isDown(), ModKeyMappings.ROLL_LEFT.isDown(),
                 ModKeyMappings.PITCH_UP.isDown(), ModKeyMappings.PITCH_DOWN.isDown(),
                 ModKeyMappings.YAW_LEFT.isDown(), ModKeyMappings.YAW_RIGHT.isDown());
         // Not with no working thruster at all, which the HUD says itself, nor docked, where none is asked.
@@ -219,7 +232,7 @@ public final class ClientPilotController {
         while (ModKeyMappings.LEAVE_SEAT.consumeClick()) {
             leave = true;
         }
-        leaving = leaving(leaving, leave);
+        leaving = leaving(leaving, leave || sneak.leaves());
         // The seat holds the pilot: none of this should walk, jump or dismount.
         input.forwardImpulse = 0f;
         input.leftImpulse = 0f;
@@ -227,7 +240,7 @@ public final class ClientPilotController {
         // Shift is always heave-down at the Helm. Only Leave Seat reaches vanilla's own dismount, as a sneak held until the server lets
         // the pilot go (Player.rideTick), so the seat's dismount spot and any mod's mount event still apply. With Leave Seat unbound,
         // Shift gets up as it used to, when no other axis is held, so no one is kept in the chair.
-        input.shiftKeyDown = leaving > 0 || ModKeyMappings.LEAVE_SEAT.isUnbound() && input.shiftKeyDown && now.surge() == 0
+        input.shiftKeyDown = leaving > 0 || flies && ModKeyMappings.LEAVE_SEAT.isUnbound() && input.shiftKeyDown && now.surge() == 0
                 && now.sway() == 0 && now.roll() == 0 && now.pitch() == 0 && now.yaw() == 0;
         player.setSprinting(false);
         if (mc.options.keySprint.isDown()) {
@@ -243,6 +256,11 @@ public final class ClientPilotController {
                            boolean yawLeft, boolean yawRight) {
         return PilotInput.of(input.up, input.down, input.right, input.left, input.jumping, shift.down(),
                 rollRight, rollLeft, noseUp, noseDown, yawLeft, yawRight);
+    }
+
+    /** The server has let every key of the player's go: whatever they hold is sent to it again. */
+    static void sendAnew() {
+        last = PilotInput.NONE;
     }
 
     private static void send(LocalPlayer player, PilotInput input) {

@@ -7,6 +7,7 @@ import java.util.Iterator;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -43,11 +44,11 @@ public final class HelmSeats {
         return false;
     }
 
-    /** Who is sitting at the Helms among {@code blocks}, by Helm, for moving those blocks to another ship without losing them. */
+    /** Who is sitting at the Helms and Crew Stations among {@code blocks}, by chair, for moving those blocks to another ship without losing them. */
     public static java.util.Map<BlockPos, HelmSeat> at(Level level, java.util.List<BlockPos> blocks) {
         java.util.Map<BlockPos, HelmSeat> seats = new java.util.HashMap<>();
         for (BlockPos block : blocks) {
-            if (level.getBlockEntity(block) instanceof HelmBlockEntity) {
+            if (level.getBlockEntity(block) instanceof ShipChair) {
                 HelmSeat seat = of(level, block);
                 if (seat != null) {
                     seats.put(block, seat);
@@ -77,6 +78,33 @@ public final class HelmSeats {
         return null;
     }
 
+    /** The Crew Station's seat that flies the vessel of the Helm at {@code helm}, or null. The seat goes with its vessel, so it must stand on the Helm's. */
+    @Nullable
+    private static HelmSeat seatFlying(Level level, BlockPos helm) {
+        for (HelmSeat seat : SEATS) {
+            if (helm.equals(seat.flies()) && !seat.isRemoved() && seat.level() == level && seat.getFirstPassenger() instanceof Player rider && rider.isAlive()
+                    && seat.vesselId() != null && Ships.sameShipAt(level, helm, seat.vesselId())) {
+                return seat;
+            }
+        }
+        return null;
+    }
+
+    /** Who flies the vessel of the Helm at {@code helm} from a Crew Station, or null. Server thread only. */
+    @Nullable
+    static Player flying(Level level, BlockPos helm) {
+        return seatFlying(level, helm) instanceof HelmSeat seat && seat.getFirstPassenger() instanceof Player rider ? rider : null;
+    }
+
+    /** Nobody flies by the Helm at {@code helm} from a Crew Station any more. */
+    static void noneFlies(Level level, BlockPos helm) {
+        for (HelmSeat seat : SEATS) {
+            if (seat.level() == level && helm.equals(seat.flies())) {
+                seat.fly(null);
+            }
+        }
+    }
+
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
         for (Iterator<HelmSeat> it = SEATS.iterator(); it.hasNext();) {
@@ -84,6 +112,7 @@ public final class HelmSeats {
             if (seat.isRemoved()) {
                 it.remove();
             } else {
+                seat.flownHelmGone();
                 seat.follow();
             }
         }

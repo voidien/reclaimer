@@ -211,6 +211,10 @@ public final class ModKeyMappings {
     public static final KeyMapping LEAVE_SEAT = new KeyMapping("key.void_reclaimer.leave_seat",
             SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSPACE, CATEGORY);
 
+    /** Hands a vessel's controls about, in one of its chairs: takes them, asks for them, hands them over or lets them go ({@code ship/CrewControls}). */
+    public static final KeyMapping CONTROLS = new KeyMapping("key.void_reclaimer.controls",
+            SeatKeyContext.HELM, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_ENTER, CATEGORY);
+
     /**
      * Roll a flying body about its view, Space Engineers style (held bodies, plan step 2.10). In the body's key context, so the Helm keeps
      * its own Q and E; while thrusters are on, vanilla's drop and inventory keys step aside where they share a key with these
@@ -299,6 +303,7 @@ public final class ModKeyMappings {
         event.register(TOGGLE_SPEED_LIMIT);
         event.register(FREE_LOOK);
         event.register(LEAVE_SEAT);
+        event.register(CONTROLS);
         event.register(JUMP_LIST);
         event.register(HELM_CAMERAS);
         event.register(ROLL_LEFT);

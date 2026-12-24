@@ -503,11 +503,23 @@ public final class HelmPeripheral implements GenericPeripheral {
         helm.clearMatch();
     }
 
-    /** The pilot's name, or nil. */
+    /** The name of whoever flies the vessel, from the Helm or a Crew Station, or nil. */
     @Nullable
     @LuaFunction(mainThread = true)
     public final String getPilot(HelmBlockEntity helm) {
         return helm.pilot() == null ? null : helm.pilot().getGameProfile().getName();
+    }
+
+    /** Everyone in the vessel's chairs, the Helm's sitter first: a list of {name, seat = "helm" or "station", flies}. */
+    @LuaFunction(mainThread = true)
+    public final java.util.List<Map<String, Object>> getCrew(HelmBlockEntity helm) {
+        return helm.controls().crew().stream().map(member -> {
+            Map<String, Object> out = new LinkedHashMap<String, Object>();
+            out.put("name", member.name());
+            out.put("seat", member.station() ? "station" : "helm");
+            out.put("flies", member.flies());
+            return out;
+        }).toList();
     }
 
     /** Thrusters the Helm found on its ship. */
