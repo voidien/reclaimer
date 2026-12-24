@@ -4,3 +4,4 @@
 - `AddSpeedPayload.Frame` says whether the frame coasts at first (a catch-up's does, this one does not).
 - Tests: `ShipPortalGameTests.aPassengerStandingOnTheDeckIsLeftToTheDeckOnEarth` now also asks for the frame and what the client is told; `AddSpeedPayloadTest.aFrameAloneArrivesWithNoCoast`. Seen to fail with 4 faults.
 Client look: PENDING
+- **The network version is 27:** a server and its players need the same new pack; an older one is refused at the login instead of kicked at the first crossing.
