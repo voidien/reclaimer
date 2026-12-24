@@ -202,6 +202,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ENGINE_HOUSING.get());
                 output.accept(ModItems.HULL_VENT.get());
                 output.accept(ModItems.HULL_GRILLE.get());
+                output.accept(ModItems.REGISTRY_PLATE.get());
                 output.accept(ModItems.HULL_PIPE.get());
                 output.accept(ModItems.HULL_DOOR.get());
                 output.accept(ModItems.HULL_HATCH.get());

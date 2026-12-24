@@ -204,7 +204,62 @@ public final class ShipRegistryGameTests {
         });
     }
 
-    private static ServerSubLevel nearest(ServerLevel level, BlockPos pos) {
+    /**
+     * A block carrying the number of a vessel that is put away, as one of two halves of it or a copy in Creative does, does not take it: the vessel
+     * comes back to its own number and log (the review of ship identity).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "vessel_number_away")
+    public static void aVesselPutAwayKeepsItsNumber(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_858_000, 200, 3_000);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            ServerSubLevel ship = ship(helper, level, pos, true);
+            VesselRegister register = ShipRegistry.of(level.getServer());
+            int[] number = new int[2];
+            var steps = helper.startSequence().thenExecuteAfter(LOOK, () -> number[0] = entry(helper, level, ship).number());
+            com.voidreclaimer.gametest.VesselReloads.away(helper, steps, level, () -> ship, () -> {
+                // Another vessel, far enough off to stay loaded, with a block on it that carries that number.
+                BlockPos far = pos.east(400);
+                level.setChunkForced(far.getX() >> 4, far.getZ() >> 4, true);
+                level.getChunk(far);
+                ServerSubLevel other = ship(helper, level, far, false);
+                number[1] = ShipRegistry.claim(level, other, number[0]).number();
+                remove(level, other);
+                level.setChunkForced(far.getX() >> 4, far.getZ() >> 4, false);
+            });
+            steps.thenWaitUntil(() -> helper.assertTrue(com.voidreclaimer.gametest.VesselReloads.loaded(level, ship.getUniqueId()) != null, "the vessel has not come back"))
+                    .thenExecuteAfter(LOOK, () -> {
+                        ServerSubLevel back = com.voidreclaimer.gametest.VesselReloads.loaded(level, ship.getUniqueId());
+                        VesselRegister.Entry mine = register.of(back.getUniqueId());
+                        remove(level, back);
+                        helper.assertTrue(number[1] != number[0], "a vessel put away lost its number " + number[0] + " to another");
+                        helper.assertTrue(mine != null && mine.number() == number[0], "back, it is " + (mine == null ? "in no register" : mine.registry()) + ", not " + number[0]);
+                    }).thenSucceed();
+        });
+    }
+
+    /** The first start with a register notes every ship the world has, and it is the server's start that does it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theFirstStartKeepsWhatIsThereUnnamed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_858_800, 200, 3_000);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            ServerSubLevel ship = ship(helper, level, pos, false);
+            helper.runAfterDelay(LOOK, () -> {
+                VesselRegister fresh = new VesselRegister();
+                ShipRegistry.keepUnnamed(level.getServer(), fresh);
+                boolean noted = fresh.isFromBefore(ship.getUniqueId());
+                remove(level, ship);
+                boolean heard = java.util.Arrays.stream(ShipRegistry.class.getDeclaredMethods())
+                        .anyMatch(method -> method.isAnnotationPresent(net.neoforged.bus.api.SubscribeEvent.class)
+                                && method.getParameterTypes()[0] == net.neoforged.neoforge.event.server.ServerStartedEvent.class);
+                helper.assertTrue(noted && heard, "a ship the world has is noted: " + noted + ", at the server's start: " + heard);
+                helper.succeed();
+            });
+        });
+    }
+
+    static ServerSubLevel nearest(ServerLevel level, BlockPos pos) {
         ServerSubLevel best = null;
         double least = 16;
         for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {

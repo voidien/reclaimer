@@ -193,6 +193,24 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         return dockedName;
     }
 
+    /**
+     * The clamp whose docked vessel has the block at {@code pos}, or null when none does: any clamp of the ship that block is on. Of two, as when
+     * the vessel it docked to has docked in its turn, the one that holds the fewer blocks: the vessel's own, not its host's.
+     */
+    @Nullable
+    public static DockingClampBlockEntity holding(ServerLevel level, BlockPos pos) {
+        ServerSubLevel ship = com.voidreclaimer.ship.Ships.shipAt(level, pos);
+        DockingClampBlockEntity holder = null;
+        if (ship != null) {
+            for (BlockEntity entity : com.voidreclaimer.ship.Ships.entitiesOf(level, ship)) {
+                if (entity instanceof DockingClampBlockEntity clamp && clamp.holdsCloser(pos, holder)) {
+                    holder = clamp;
+                }
+            }
+        }
+        return holder;
+    }
+
     /** The vessel it holds was given another name ({@code ship.HelmBlockEntity#renameVessel}): the one it leaves with. */
     public void renameDocked(String name) {
         dockedName = name;
@@ -202,6 +220,11 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     /** Whether {@code pos}, in the station's plot, is one of the docked vessel's blocks. */
     public boolean holds(BlockPos pos) {
         return docked.contains(pos);
+    }
+
+    /** Whether it holds the vessel with the block at {@code pos}, and more closely than {@code other}, which holds it too, or is null. */
+    public boolean holdsCloser(BlockPos pos, @Nullable DockingClampBlockEntity other) {
+        return holds(pos) && (other == null || docked.size() < other.docked.size());
     }
 
     /** The docked vessel's blocks, in the station's plot; empty when nothing is docked. */

@@ -80,7 +80,11 @@ public final class ShipRegistry {
         if (server.overworld().getDataStorage().get(FACTORY, NAME) != null) {
             return;
         }
-        VesselRegister register = of(server);
+        keepUnnamed(server, of(server));
+    }
+
+    /** Has {@code register} give none of the ships the world has now a name of its own. */
+    public static void keepUnnamed(MinecraftServer server, VesselRegister register) {
         for (ServerLevel level : server.getAllLevels()) {
             ShipResume.known(level).forEach(register::staysUnnamed);
         }
@@ -105,7 +109,8 @@ public final class ShipRegistry {
             // Named by something else, such as another mod or a command: that is its name now.
             register.rename(entry, own);
         }
-        if (!own.equals(entry.name())) {
+        // One longer than we keep, given by a command or another mod, stays whole on the ship.
+        if (!VesselRegister.clean(own).equals(entry.name())) {
             ship.setName(entry.name());
         }
         return entry;
@@ -134,8 +139,17 @@ public final class ShipRegistry {
         }
     }
 
+    /** Whether the ship {@code ship} is somewhere, put away with its chunks or not: its number is no other's, whatever block carries it. */
     private static boolean about(MinecraftServer server, UUID ship) {
-        return loaded(server, ship) != null;
+        if (loaded(server, ship) != null) {
+            return true;
+        }
+        for (ServerLevel level : server.getAllLevels()) {
+            if (ShipResume.about(level, ship)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Nullable
@@ -153,7 +167,8 @@ public final class ShipRegistry {
         return server.registryAccess().registry(VoidReclaimerRegistries.VESSEL_NAME_WORDS)
                 .map(registry -> registry.entrySet().stream()
                         .sorted(Comparator.comparing(entry -> entry.getKey().location()))
-                        .map(java.util.Map.Entry::getValue).map(VesselNameWords::words).flatMap(List::stream).distinct().toList())
+                        .map(java.util.Map.Entry::getValue).map(VesselNameWords::words).flatMap(List::stream)
+                        .map(VesselRegister::clean).filter(word -> !word.isEmpty()).distinct().toList())
                 .orElse(List.of());
     }
 

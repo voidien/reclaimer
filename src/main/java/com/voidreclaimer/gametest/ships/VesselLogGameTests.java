@@ -55,6 +55,8 @@ public final class VesselLogGameTests {
             helper.runAfterDelay(LOOK, () -> {
                 VesselRegister.Entry entry = ShipRegistryGameTests.entry(helper, level, ship);
                 BlockPos helm = ShipRegistryGameTests.helmOf(level, ship).getBlockPos();
+                // In flight the sneak key is thrust down: only a click on a block of this tag still counts as a sneaking one.
+                helper.assertTrue(com.voidreclaimer.flight.FlightSneakUse.sneakClicks(player, level.getBlockState(helm)), "in flight a sneaking click on the Helm is not one");
                 player.setShiftKeyDown(true);
                 use(level, player, helm);
                 VesselLogPayload log = sent.lastSent(VesselLogPayload.class);
