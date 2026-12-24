@@ -159,6 +159,9 @@ fi
 if every_tool || touches '^tools/(pack/|test_server_home)'; then
     side server-home python3 tools/test_server_home.py
 fi
+if every_tool || touches '^tools/(pack/|test_wg_home)'; then
+    side wg-home python3 tools/test_wg_home.py
+fi
 if every_tool || touches '^tools/(client-test/check_held_loop|test_check_held_loop)'; then
     side check-held-loop python3 tools/test_check_held_loop.py
 fi
