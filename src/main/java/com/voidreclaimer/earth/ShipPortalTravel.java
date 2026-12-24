@@ -393,6 +393,10 @@ public final class ShipPortalTravel {
             }
             landing.add(where);
         }
+        if (shipInTheWay(to, landing)) {
+            bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
+            return;
+        }
         if (way != null) {
             to.setData(ModAttachments.PORTAL_LINKS, to.getData(ModAttachments.PORTAL_LINKS).withExit(way));
         }
@@ -918,6 +922,43 @@ public final class ShipPortalTravel {
     /** Whether a block aboard {@code ship} or aboard a hull joined to it says another hull hangs on it (Sable's chain, which holds the ship too). */
     private static boolean joinedToAnother(ServerSubLevel ship) {
         return dev.ryanhcode.sable.api.SubLevelHelper.getConnectedChain(ship).stream().anyMatch(other -> other != ship);
+    }
+
+    /**
+     * Whether a block of a ship in {@code to} lies in one of {@code cells}: a ship is no block of the world, so one still lying where it came
+     * out was not seen, and the next was put together inside it (portal-ship-in-the-way). Its blocks are asked, not its box, which is loose
+     * round a turned ship.
+     */
+    private static boolean shipInTheWay(ServerLevel to, List<BlockPos> cells) {
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(to);
+        if (container == null || cells.isEmpty()) {
+            return false;
+        }
+        for (ServerSubLevel other : container.getAllSubLevels()) {
+            var box = other.isRemoved() ? null : other.boundingBox();
+            if (box == null) {
+                continue;
+            }
+            for (BlockPos cell : cells) {
+                if (cell.getX() + 1 > box.minX() && cell.getX() < box.maxX() && cell.getY() + 1 > box.minY() && cell.getY() < box.maxY()
+                        && cell.getZ() + 1 > box.minZ() && cell.getZ() < box.maxZ() && hasBlockIn(to, other, cell)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether a block of {@code ship} is at the middle of the world's {@code cell}, or near one of its corners, as the ship may be turned. */
+    private static boolean hasBlockIn(ServerLevel level, ServerSubLevel ship, BlockPos cell) {
+        Vec3 middle = Vec3.atCenterOf(cell);
+        for (int i = -1; i < 8; i++) {
+            Vec3 point = i < 0 ? middle : middle.add((i & 1) == 0 ? -0.4 : 0.4, (i & 2) == 0 ? -0.4 : 0.4, (i & 4) == 0 ? -0.4 : 0.4);
+            if (!level.getBlockState(BlockPos.containing(ship.logicalPose().transformPositionInverse(point))).isAir()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message) {
