@@ -55,6 +55,9 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
     private static float explode;
     private static boolean posed;
     private static boolean still;
+    /** The moment of an animation every body is held at for a picture, or null. */
+    @Nullable
+    private static HeldPose heldPose;
     /** While a screen shows the body large enough to see its modules move: only the assembly view sets it, round its own draw. */
     private static boolean modulesMoveOnScreen;
     private static final ModuleClock MODULE_CLOCK = new ModuleClock();
@@ -273,7 +276,7 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
      * power they stop where they are.
      */
     private static double moduleTicks(LivingEntity entity, float partialTick) {
-        if (hologram || still) {
+        if (hologram || still || heldPose != null) {
             return -1.0;
         }
         Minecraft mc = Minecraft.getInstance();
@@ -298,6 +301,16 @@ public final class BodyRenderer extends GeoReplacedEntityRenderer<LivingEntity, 
     /** Holds every body on the first frame of its idle animation until it is let go ({@code /vrphoto still}, for a picture that is the same every time). */
     public static void setStill(boolean on) {
         still = on;
+    }
+
+    /** Holds every body at one moment of an animation ({@code /vrphoto pose}), or with null lets them go. It wins over {@link #setStill}. */
+    public static void setPose(@Nullable HeldPose pose) {
+        heldPose = pose;
+    }
+
+    @Nullable
+    static HeldPose heldPose() {
+        return heldPose;
     }
 
     /** Whether bodies hold still now, on their idle's first frame: for a picture, or spread apart. */

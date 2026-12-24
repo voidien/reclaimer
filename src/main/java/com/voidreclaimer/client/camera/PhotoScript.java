@@ -62,6 +62,9 @@ public final class PhotoScript {
     private static final double FIT = 2.6;
     private static final double MIN_DISTANCE = 0.7;
 
+    /** How far through its animation {@code pose} holds a body when it isn't told: a stride at its widest, an arm on its way. */
+    private static final float POSE_PERCENT = 25f;
+
     private record Shot(@Nullable Vec3 focus, float yaw, float pitch, double distance, String name) {}
 
     private static final Deque<Shot> SHOTS = new ArrayDeque<>();
@@ -106,6 +109,17 @@ public final class PhotoScript {
                     com.voidreclaimer.client.render.body.BodyRenderer.setStill(BoolArgumentType.getBool(c, "on"));
                     return 1;
                 })))
+                // Every body held at one moment of an animation, for a picture of a stride or a swing: "pose walk 25" is a quarter of the way
+                // through it, "pose off" lets them go. It leaves photo mode alone.
+                .then(Commands.literal("pose").then(Commands.literal("off").executes(c -> {
+                    com.voidreclaimer.client.render.body.BodyRenderer.setPose(null);
+                    return 1;
+                })).then(Commands.argument("pose", StringArgumentType.word())
+                        .suggests((c, builder) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
+                                com.voidreclaimer.client.render.body.HeldPose.names(), builder))
+                        .executes(c -> pose(c, POSE_PERCENT))
+                        .then(Commands.argument("percent", FloatArgumentType.floatArg(0f, 100f))
+                                .executes(c -> pose(c, FloatArgumentType.getFloat(c, "percent"))))))
                 // One fake mark of every kind on the HUD, some in view and some at the edge, to see the shapes and labels in one shot.
                 // "markers top": labelled marks crowded at the top edge and just under it, for a look at the labels there (vrphoto-markers-top).
                 .then(Commands.literal("markers").then(Commands.literal("top").executes(c -> {
@@ -280,6 +294,20 @@ public final class PhotoScript {
             });
         }
         return Commands.argument("x", DoubleArgumentType.doubleArg()).then(Commands.argument("y", DoubleArgumentType.doubleArg()).then(z));
+    }
+
+    /** Holds every body at one moment of an animation and says which. */
+    private static int pose(CommandContext<CommandSourceStack> context, float percent) {
+        String word = StringArgumentType.getString(context, "pose");
+        var held = com.voidreclaimer.client.render.body.HeldPose.of(word, percent);
+        String words = held == null ? "No pose " + word + ": " + String.join(", ", com.voidreclaimer.client.render.body.HeldPose.names()) + " or off"
+                : "Every body held: " + held;
+        if (held != null) {
+            com.voidreclaimer.client.render.body.BodyRenderer.setPose(held);
+        }
+        Minecraft.getInstance().gui.getChat().addMessage(Component.literal(words));
+        VoidReclaimer.LOGGER.info("Photo: {}", words);
+        return held == null ? 0 : 1;
     }
 
     /** Runs after the chat screen has closed, inside photo mode. */
