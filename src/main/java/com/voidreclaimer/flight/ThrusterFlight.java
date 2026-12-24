@@ -176,7 +176,7 @@ public final class ThrusterFlight {
         return wanted.subtract(kept).add(byVanilla);
     }
 
-    /** Under this share of the frame's speed, which comes down slowly, the hull itself is stopping ({@link HullStop}). */
+    /** Under this share of its speed over the last second, which comes down slowly ({@link #hullLastSecond}), the hull itself is stopping ({@link HullStop}). */
     private static final double SLOWING = 0.95;
 
     /** What a stopping hull has taken off each body aboard it so far. Side: both, as {@link #ASKED}. */
@@ -188,7 +188,7 @@ public final class ThrusterFlight {
      * of it on the windscreen (play run 52). A ship that really stops is felt as a crash this many ticks on, a third of a second.
      */
     private static final int HULL_TICKS = 6;
-    /** The most the hull's fastest tick counts for over the frame's speed, an average over 20 ticks that a hitch of four brings down by a fifth. */
+    /** The most the hull's own ticks count for over its average of the last 20 ({@code ShipMotion.secondAt}), which a hitch of four brings down by a fifth. */
     private static final double OVER_AVERAGE = 1.25;
 
     /**
@@ -209,10 +209,21 @@ public final class ThrusterFlight {
                 || !player.level().noBlockCollision(player, player.getBoundingBox().expandTowards(wanted)) || com.voidreclaimer.body.BoxCollision.rockAhead(player, wanted)) {
             return Vec3.ZERO;
         }
-        double speed = frame.length();
-        // The frame's speed takes several ticks to come down when a ship stops dead; the hull's own last ticks say so at once.
-        double lately = com.voidreclaimer.body.ShipMotion.fastestLately(player.level(), ship, player.position(), frame.scale(1.0 / speed), HULL_TICKS);
-        return lately <= 0.0 ? Vec3.ZERO : frame.scale(Math.min(OVER_AVERAGE, lately / speed));
+        // The frame's speed is fitted to the last second's poses: right for a ship that speeds up, but a hitch or a stop bends the fit down to nothing
+        // within ticks. The plain average comes down slowly then, so the faster of the two is the measure, and the hull's own last ticks say how it goes.
+        Vec3 average = com.voidreclaimer.body.ShipMotion.secondAt(player.level(), ship, player.position());
+        boolean fitted = frame.lengthSqr() >= average.lengthSqr();
+        Vec3 most = fitted ? frame : average;
+        double speed = most.length();
+        double lately = com.voidreclaimer.body.ShipMotion.fastestLately(player.level(), ship, player.position(), most.scale(1.0 / speed), HULL_TICKS);
+        return lately <= 0.0 ? Vec3.ZERO : most.scale(Math.min(fitted ? 1.0 : OVER_AVERAGE, lately / speed));
+    }
+
+    /** How fast the ship {@code player} flies with went over the last second, by its average or its fitted speed, whichever is more: blocks a tick. */
+    private static double hullLastSecond(Player player) {
+        dev.ryanhcode.sable.sublevel.SubLevel ship = ShipFrame.ship(player);
+        double frame = ShipFrame.speed(player).length();
+        return ship == null ? frame : Math.max(frame, com.voidreclaimer.body.ShipMotion.secondAt(player.level(), ship, player.position()).length());
     }
 
     /**
@@ -354,7 +365,7 @@ public final class ThrusterFlight {
         Vec3 crash = FlightPhysics.broughtIn(carried, hit);
         // On the hull of the ship it flies with, how hard it hit is what the hull took off it, not how fast the two fly.
         Vec3 took = hull == Vec3.ZERO ? crash : FlightPhysics.broughtIn(carried.subtract(hull), lost);
-        boolean slowing = hull != Vec3.ZERO && hull.length() < SLOWING * ShipFrame.speed(player).length();
+        boolean slowing = hull != Vec3.ZERO && hull.length() < SLOWING * hullLastSecond(player);
         Vec3 felt = STOPS.computeIfAbsent(player, body -> new HullStop()).tick(player.tickCount, took, slowing);
         if (felt.length() * FlightStats.TICKS_PER_SECOND > com.voidreclaimer.body.BodyCrash.reportedFrom() && !Tether.isRecalling(player)) {
             // The server takes the hull's speed off what it hears, so what the hull still does goes on top.
