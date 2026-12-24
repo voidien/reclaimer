@@ -1,13 +1,21 @@
 package com.voidreclaimer.ship;
 
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
+import com.simibubi.create.content.contraptions.Contraption;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.contraptions.bearing.ClockworkBearingBlockEntity;
 import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import com.simibubi.create.content.contraptions.piston.LinearActuatorBlockEntity;
+import com.voidreclaimer.mixin.PistonContraptionAccessor;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -75,6 +83,61 @@ public final class MovingParts {
             }
         }
         return false;
+    }
+
+    /** The cell of the world {@code contraption} took its block at {@code local} from. A piston taken up partly out names them as if it were in. */
+    public static BlockPos takenFrom(Contraption contraption, BlockPos local) {
+        BlockPos from = contraption.anchor.offset(local);
+        return contraption instanceof PistonContraptionAccessor piston && piston.void_reclaimer$orientation() != null
+                ? from.relative(piston.void_reclaimer$orientation(), piston.void_reclaimer$initialExtensionProgress()) : from;
+    }
+
+    /** The cells that the contraptions aboard {@code ship} took their blocks from, which stand empty while they move. */
+    public static Set<BlockPos> takenFrom(ServerLevel level, ServerSubLevel ship) {
+        Set<BlockPos> cells = new HashSet<>();
+        for (AbstractContraptionEntity entity : aboard(level, ship)) {
+            Contraption contraption = entity.getContraption();
+            if (contraption != null && contraption.anchor != null) {
+                contraption.getBlocks().keySet().forEach(local -> cells.add(takenFrom(contraption, local)));
+            }
+        }
+        return cells;
+    }
+
+    /**
+     * Sets down, where it has got to, every contraption aboard {@code ship} that took a block from one of {@code cells}: for one that no machine
+     * standing at a cell moves, as a gantry's carriage rides along ({@link #stopAt} stops the others). Answers whether there was one.
+     */
+    public static boolean setDownFrom(ServerLevel level, ServerSubLevel ship, Set<BlockPos> cells) {
+        boolean any = false;
+        for (AbstractContraptionEntity entity : aboard(level, ship)) {
+            Contraption contraption = entity.getContraption();
+            if (contraption != null && contraption.anchor != null
+                    && contraption.getBlocks().keySet().stream().anyMatch(local -> cells.contains(takenFrom(contraption, local)))) {
+                entity.disassemble();
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    /** {@code contraption} has set its blocks down in {@code level}, moved by {@code transform}: whoever names a block by its cell is told. */
+    public static void hasSetDown(ServerLevel level, Contraption contraption, StructureTransform transform) {
+        if (contraption.anchor == null) {
+            return;
+        }
+        Set<BlockPos> from = new HashSet<>();
+        Map<BlockPos, BlockPos> moved = new HashMap<>();
+        contraption.getBlocks().forEach((local, info) -> {
+            BlockPos cell = takenFrom(contraption, local);
+            BlockPos now = transform.apply(local);
+            from.add(cell);
+            // Dropped instead, where an unbreakable block stands: that one is not its.
+            if (level.getBlockState(now).is(transform.apply(info.state()).getBlock())) {
+                moved.put(cell, now);
+            }
+        });
+        DockingClampBlockEntity.setDown(level, from, moved);
     }
 
     /** Stops {@code machine} if it is one of Create's that moves blocks and it does; answers whether it did. */

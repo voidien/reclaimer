@@ -20,6 +20,8 @@
     "DeepSpaceFrostMixin",
     "CreateBlockBreakMixin",
     "CreateContraptionDropsMixin",
+    "CreateContraptionSetDownMixin",
+    "PistonContraptionAccessor",
     "ShipSetDownMixin",
     "CreateOpenPipeDustMixin",
     "CreateHosePulleyDustMixin",

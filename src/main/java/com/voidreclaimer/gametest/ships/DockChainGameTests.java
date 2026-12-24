@@ -146,6 +146,77 @@ public final class DockChainGameTests {
         });
     }
 
+    /**
+     * A docked shuttle's piston runs to its end and stops by itself, as a cargo door opened at a station does, and stands open longer than the
+     * clamp's look at its cells takes; or it is closed again after that. Either way the shuttle leaves with the block it pushed.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDoorOpenedWhileDockedLeavesWithItsShip(GameTestHelper helper) {
+        doorWhileDocked(helper, new BlockPos(1_791_700, 200, 3_000), false);
+    }
+
+    /** The same with the door closed again before the shuttle goes. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aDoorOpenedAndClosedWhileDockedLeavesWithItsShip(GameTestHelper helper) {
+        doorWhileDocked(helper, new BlockPos(1_791_800, 200, 3_000), true);
+    }
+
+    private static void doorWhileDocked(GameTestHelper helper, BlockPos pos, boolean closed) {
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            DockRig rig = new DockRig(helper, pos);
+            helper.startSequence()
+                    .thenExecuteAfter(5, () -> {
+                        rig.pistonOnTheShuttle();
+                        helper.assertTrue(rig.clamp(rig.freighter, false).dock() == Status.DOCKED, "the shuttle did not dock to the freighter");
+                    })
+                    .thenExecuteAfter(5, () -> {
+                        rig.push(rig.freighter);
+                        rig.stopPushing(rig.freighter);
+                    })
+                    // Past the clamp's look at its cells, once a second.
+                    .thenExecuteAfter(25, () -> {
+                        if (closed) {
+                            rig.pullIn(rig.freighter);
+                        }
+                    })
+                    .thenExecuteAfter(25, () -> {
+                        helper.assertTrue(rig.clamp(rig.freighter, false).release() == Status.RELEASED, "the shuttle was not let go");
+                        helper.assertTrue(rig.all(rig.shuttle, Blocks.GOLD_BLOCK).size() == 1 && rig.all(rig.freighter, Blocks.GOLD_BLOCK).isEmpty(),
+                                "the shuttle's gold block stayed with the freighter");
+                    })
+                    .thenExecute(rig::remove)
+                    .thenSucceed();
+        });
+    }
+
+    /** A gantry's carriage is part of what it moves, so no machine at a cell of its own says so: on its way as its ship goes, it leaves too. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aGantryOnItsWayLeavesWithItsShip(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_791_900, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            DockRig rig = new DockRig(helper, pos);
+            var carriage = com.simibubi.create.AllBlocks.GANTRY_CARRIAGE.get();
+            helper.startSequence()
+                    .thenExecuteAfter(5, () -> {
+                        rig.gantryOnTheShuttle();
+                        helper.assertTrue(rig.clamp(rig.freighter, false).dock() == Status.DOCKED, "the shuttle did not dock to the freighter");
+                    })
+                    .thenIdle(5)
+                    .thenWaitUntil(() -> helper.assertTrue(rig.space.getGameTime() % 20 == 0, "not yet the tick the clamp looks at its cells in"))
+                    // In one tick: with no shaft to ride on, the carriage would stop at its next. The clamp's look is that of its own tick.
+                    .thenExecute(() -> {
+                        rig.rideUp(rig.freighter);
+                        var clamp = rig.clamp(rig.freighter, false);
+                        com.voidreclaimer.station.DockingClampBlockEntity.serverTick(rig.space, clamp.getBlockPos(), clamp.getBlockState(), clamp);
+                        helper.assertTrue(clamp.release() == Status.RELEASED, "the shuttle was not let go");
+                        helper.assertTrue(rig.all(rig.shuttle, carriage).size() == 1 && rig.all(rig.freighter, carriage).isEmpty(),
+                                "the shuttle's carriage stayed with the freighter");
+                    })
+                    .thenExecute(rig::remove)
+                    .thenSucceed();
+        });
+    }
+
     /** Let go by the freighter while that is docked, the shuttle's place is the station's again: what is built there stays as the freighter goes. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void whatIsBuiltWhereTheShuttleWasStaysWithTheStation(GameTestHelper helper) {
