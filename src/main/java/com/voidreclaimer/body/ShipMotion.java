@@ -102,8 +102,8 @@ public final class ShipMotion {
     }
 
     /**
-     * The furthest the part of {@code ship} at {@code at} went along {@code way} in one of the last {@code ticks} ticks. A client's copy of a
-     * ship misses a tick now and then, which this looks past; a ship that has really stopped reads nothing that many ticks on, where
+     * The furthest the part of {@code ship} at {@code at} went along {@code way} in one of the last {@code ticks} ticks, but for the very furthest,
+     * which may be a jump. A client's copy of a ship misses a tick now and then and may catch it up in one; this looks past both. A ship that has really stopped reads nothing that many ticks on, where
      * {@link #speedAt} takes about seven to come down.
      */
     public static double fastestLately(Level level, SubLevelAccess ship, Vec3 at, Vec3 way, int ticks) {
@@ -112,18 +112,21 @@ public final class ShipMotion {
         Vec3 before = null;
         long when = 0;
         double fastest = 0.0;
+        double second = 0.0;
         for (Seen seen : of(level).see(ship, tick)) {
             if (seen.tick() < tick - ticks) {
                 continue;
             }
             Vec3 now = seen.pose().transformPosition(point);
             if (before != null) {
-                fastest = Math.max(fastest, now.subtract(before).dot(way) / (seen.tick() - when));
+                double went = now.subtract(before).dot(way) / (seen.tick() - when);
+                second = Math.max(second, Math.min(went, fastest));
+                fastest = Math.max(fastest, went);
             }
             before = now;
             when = seen.tick();
         }
-        return fastest;
+        return second;
     }
 
     /**
