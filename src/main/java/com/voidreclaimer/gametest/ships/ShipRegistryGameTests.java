@@ -238,6 +238,27 @@ public final class ShipRegistryGameTests {
         });
     }
 
+    /** A later start forgets an unnamed ship from before the register once it is gone, and keeps one that is still about. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLaterStartForgetsTheUnnamedThatAreGone(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_859_200, 200, 3_000);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            ServerSubLevel ship = ship(helper, level, pos, false);
+            java.util.UUID gone = java.util.UUID.randomUUID();
+            helper.runAfterDelay(LOOK, () -> {
+                VesselRegister register = new VesselRegister();
+                register.staysUnnamed(ship.getUniqueId());
+                register.staysUnnamed(gone);
+                ShipRegistry.forgetGone(level.getServer(), register);
+                boolean kept = register.isFromBefore(ship.getUniqueId()), left = register.isFromBefore(gone);
+                remove(level, ship);
+                helper.assertTrue(kept && !left, "one still about is kept: " + kept + ", one gone is too: " + left);
+                helper.succeed();
+            });
+        });
+    }
+
     /** The first start with a register notes every ship the world has, and it is the server's start that does it. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theFirstStartKeepsWhatIsThereUnnamed(GameTestHelper helper) {

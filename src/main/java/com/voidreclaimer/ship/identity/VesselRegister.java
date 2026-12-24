@@ -157,6 +157,14 @@ public final class VesselRegister {
     }
 
     /**
+     * Forgets the ships from before the register that are no longer about: Sable gives no id twice, and an automated dock leaves one behind at
+     * each let-go. The entries all stay: a vessel set down as blocks is about nowhere, and its Helm still carries its number.
+     */
+    public void forgetUnnamed(Predicate<UUID> about) {
+        changed |= before.removeIf(ship -> !about.test(ship));
+    }
+
+    /**
      * The entry of {@code ship}, on which a block carrying {@code carried} (0 for none) stands. A ship that has one keeps it, whatever its
      * blocks carry. Else the carried number's entry, unless its ship is another that is still {@code about}; else a new one.
      *
