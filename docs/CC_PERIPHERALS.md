@@ -191,7 +191,7 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | Function | Returns |
 |---|---|
 | `isOnShip()` | whether the Helm is built into a ship |
-| `isParked()` | whether the parking hold is on: the Helm holds its vessel still while nobody sits in it |
+| `isParked()` | whether the parking hold is on: the Helm holds its vessel still while nobody flies it |
 | `setParked(on)` | turns the parking hold on or off; off, it also ends the hold a lost script left (`isHoldingAfterScriptLoss()` then reads false), so a restarted script can let the vessel coast without taking the Helm first |
 | `getMatchedVessel()` | the name of the vessel the Helm matches speed with (`""` for one with no name), or nil |
 | `matchNearestVessel()` | matches speed with the nearest other vessel in range (`ship.helmMatchRange`); true when there was one |
