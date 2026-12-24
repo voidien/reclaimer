@@ -7,3 +7,4 @@
 - One flying further off, or by the ship in no frame of its, crosses alone as before. Who a black hole takes with a ship is not changed.
 - `debug portal why` names the new way: "hovering in its frame".
 - Tests: `ShipPortalGameTests.aPassengerHoveringOverTheDeckCrossesWithTheShip`.
+- Client look (two-client sessions of 2026-12-24): the First Ship to Earth and back out with the passenger hovering over the deck: both cross both ways, the passenger at the same place on the ship and given its speed (2.8 and 7.1 b/s; 20.8 the wrong way before the last fix).
