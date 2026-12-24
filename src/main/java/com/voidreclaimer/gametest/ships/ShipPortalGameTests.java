@@ -862,10 +862,13 @@ public final class ShipPortalGameTests {
         forceGate(earth, true);
         List<BlockPos> at = List.of(origin.east(2).above(2).south(3), origin.east(8).above(2).south(3));
         List<String> names = new ArrayList<>();
+        // A row in the way of a ship landing right before the gate, so wide that both go past it, further out: the first is moved too.
+        List<BlockPos> stones = java.util.stream.IntStream.rangeClosed(-14, 14).mapToObj(x -> new BlockPos(x, com.voidreclaimer.earth.RuinedTerrain.BASE_Y + 2, -5)).toList();
         helper.startSequence().thenIdle(5).thenExecute(() -> {
             clearArea(server, space, origin);
             buildFrame(space, origin);
             helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            stones.forEach(one -> earth.setBlock(one, Blocks.STONE.defaultBlockState(), 2));
             at.forEach(one -> {
                 command(server, space, one, "fill " + one.getX() + " " + one.getY() + " " + one.getZ() + " " + one.getX() + " " + one.getY() + " " + (one.getZ() + 6) + " minecraft:stone");
                 command(server, space, one, "sable assemble connected " + one.getX() + " " + one.getY() + " " + one.getZ());
@@ -887,8 +890,11 @@ public final class ShipPortalGameTests {
             }
             removeEverywhere(server, space, earth, at.get(0), names.toArray(String[]::new));
             takeDownFrame(server, space, origin);
+            stones.forEach(one -> earth.setBlock(one, Blocks.AIR.defaultBlockState(), 2));
             forceGate(earth, false);
             helper.assertTrue(boxes.size() == 2, "of two that came at once, these crossed: " + boxes);
+            helper.assertTrue(stones.stream().noneMatch(one -> boxes.stream().anyMatch(box -> box.minX < one.getX() + 1 && box.maxX > one.getX() && box.minZ < -4 && box.maxZ > -5)),
+                    "a ship came out where the stones lie, so the first was not moved: " + boxes);
             helper.assertTrue(boxes.stream().allMatch(box -> box.getXsize() > 3.5), "the ships did not swing askew, so this shows nothing: " + boxes);
             helper.assertTrue(!boxes.get(0).inflate(1.0).intersects(boxes.get(1)), "one swung to within a block of the other: " + boxes);
         }).thenSucceed();
