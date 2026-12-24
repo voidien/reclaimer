@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 261 | 0 | 0 | 2 | 0 | 0 | 259 |
+| Blocks | 273 | 0 | 0 | 2 | 0 | 0 | 271 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (261)
+### Blocks (273)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -481,12 +481,20 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_core_side | `block/station_core_side.png` | 16x16 | no | made in code | steel station core casing with a glowing cyan band and corner rivets |  |
 | station_core_top | `block/station_core_top.png` | 16x16 | no | made in code | top of the station core: a round cyan-lit hub |  |
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | made in code | bottom of the station core: plain steel with a ring of bolts |  |
+| antenna_dish | `block/antenna_dish.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_dish_particle | `block/antenna_dish_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_dish | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_dish_across | `block/antenna_dish_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_dish_across_particle | `block/antenna_dish_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_dish_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_mast | `block/antenna_mast.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_mast_particle | `block/antenna_mast_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_mast | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_mast_end | `block/antenna_mast_end.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_mast_end_particle | `block/antenna_mast_end_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_mast_end | Change the spec in tools/art/models/specs/block, not the picture. |
 | bridge_console | `block/bridge_console.png` | 64x64 | no | made in code (model kit) | a console desk: keys and lamps on the slope, a screen at the back | Change the spec in tools/art/models/specs/block, not the picture. |
 | bridge_console_particle | `block/bridge_console_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of bridge_console | Change the spec in tools/art/models/specs/block, not the picture. |
+| cable_tray | `block/cable_tray.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| cable_tray_particle | `block/cable_tray_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cable_tray | Change the spec in tools/art/models/specs/block, not the picture. |
+| cable_tray_across | `block/cable_tray_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| cable_tray_across_particle | `block/cable_tray_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cable_tray_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | chemical_thruster | `block/chemical_thruster.png` | 64x64 | no | made in code (model kit) | the heavy ship engine: a square mount with a shaft socket in its back, a banded iron combustion chamber fed by two bent copper pipes, a deep stepped copper bell with an ember throat | Change the spec in tools/art/models/specs/block, not the picture. Nozzle +Y, back y 0; the bell ends at y 17 |
 | chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | cloud_siphon | `block/cloud_siphon.png` | 64x64 | no | made in code (model kit) | a dust vacuum: two wide copper horns on +X and -X, each a deep funnel from a bright lip down to a dark throat with a fan in it, on a ribbed andesite filter drum; a brass cyclone cap on top, a dust drawer below | Change the spec in tools/art/models/specs/block, not the picture. Shaft along Z through a copper bearing at both ends |
@@ -499,6 +507,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | electrolyzer_particle | `block/electrolyzer_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of electrolyzer | Change the spec in tools/art/models/specs/block, not the picture. |
 | fabricator | `block/fabricator.png` | 64x64 | no | made in code (model kit) | an open machine bench: cabinet, iron bed, four posts and a frame, a copper gantry with a print and press head over a half-made plate | Change the spec in tools/art/models/specs/block, not the picture. Whole, for the baked model |
 | fabricator_particle | `block/fabricator_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of fabricator | Change the spec in tools/art/models/specs/block, not the picture. |
+| grab_rail | `block/grab_rail.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| grab_rail_particle | `block/grab_rail_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of grab_rail | Change the spec in tools/art/models/specs/block, not the picture. |
+| grab_rail_across | `block/grab_rail_across.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| grab_rail_across_particle | `block/grab_rail_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of grab_rail_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | greenhouse | `block/greenhouse.png` | 64x64 | no | made in code (model kit) | a greenhouse: an andesite tray on brass feet with a copper water pipe round it, rows of plain green plants in dark soil, a faceted glass dome on brass ribs, a vent cap | Change the spec in tools/art/models/specs/block, not the picture. Static, translucent |
 | greenhouse_particle | `block/greenhouse_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of greenhouse | Change the spec in tools/art/models/specs/block, not the picture. |
 | holo_projector | `block/holo_projector.png` | 64x64 | no | made in code (model kit) | a projector table: an iron plinth with vents and a brass rim, four fins leaning in at the corners, a cyan lens in a copper ring, an andesite control ledge in front | Change the spec in tools/art/models/specs/block, not the picture. Static |
