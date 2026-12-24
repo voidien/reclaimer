@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
@@ -33,13 +34,34 @@ public final class RestartTests {
      */
     public static final int RELEASE_RADIUS = ChunkLevel.MAX_LEVEL - 31;
 
+    /** What the first test to fail in this JVM failed with. */
+    @Nullable
+    private static volatile Throwable failed;
+
+    static {
+        WarmRuns.onBegin(() -> failed = null);
+    }
+
     private RestartTests() {}
+
+    /** A test has failed ({@code GameTestTimeMixin}). */
+    public static void noteFailure(Throwable error) {
+        if (failed == null) {
+            failed = error;
+        }
+    }
 
     /**
      * Ends the JVM on the spot, with nothing saved and no shutdown hook run: what a power cut or a JVM crash does. Unlike
      * {@link TestPlayers#rejoin}, which is a clean logout.
+     *
+     * <p>Not after a check of the first half has failed: vanilla's sequence notes the failure and goes on to its next step, and a JVM ended
+     * there never says so, so the pair passed with a first half that had shown nothing (found 2026-12-23 in {@code ShipCrashSaveGameTests}).
      */
     public static void crash() {
+        if (failed != null) {
+            throw new IllegalStateException("no crash: a check before it failed: " + failed.getMessage());
+        }
         System.out.println(CRASHED);
         System.out.flush();
         Runtime.getRuntime().halt(42);

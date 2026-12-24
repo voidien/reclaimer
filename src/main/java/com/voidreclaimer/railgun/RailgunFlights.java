@@ -126,7 +126,14 @@ public final class RailgunFlights {
      */
     @SubscribeEvent
     static void onLevelSave(LevelEvent.Save event) {
-        if (event.getLevel() instanceof ServerLevel level && level.hasData(ModAttachments.RAILGUN_FLIGHTS)) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            dropSettled(level);
+        }
+    }
+
+    /** Drops the flights that are {@link #settled}. Only right after the level's entities were written and waited for: a crate is one. */
+    public static void dropSettled(ServerLevel level) {
+        if (level.hasData(ModAttachments.RAILGUN_FLIGHTS)) {
             long now = level.getGameTime();
             if (of(level).stream().anyMatch(flight -> settled(flight, now))) {
                 store(level, of(level).stream().filter(flight -> !settled(flight, now)).toList());
