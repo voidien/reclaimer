@@ -427,14 +427,15 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     /**
      * Writes down where {@code player}, here and being saved, is aboard, as a logout now would, or that they are aboard nothing
      * (crew-frame-kept). A server that crashes logs nobody out, so a passenger hovering in their ship's frame came back where they were with
-     * no frame, and the ship flew off without them. The players are saved before the levels, so the line reaches the disk in the same save.
-     * One armed, waiting to be put back or about to be taken keeps the line they came back with.
+     * no frame, and the ship flew off without them. The players are saved before the levels, so the line reaches the disk in the same save,
+     * and with every write of the ships ({@code link/ShipWrites}). One armed or about to be taken keeps the line they came back with; one
+     * waiting to be put back at their place is aboard there ({@link #putBackOn}).
      */
     static void remember(ServerPlayer player) {
         UUID id = player.getUUID();
         MinecraftServer server = player.getServer();
         CrewAway ledger = AwayLedger.crew(server);
-        if (ARMED.containsKey(id) || BACK.containsKey(id) || RejoinPlace.waiting(id) || ledger.of(id).flatMap(Aboard::lost).isPresent()) {
+        if (ARMED.containsKey(id) || BACK.containsKey(id) || ledger.of(id).flatMap(Aboard::lost).isPresent()) {
             return;
         }
         SubLevel vessel = ModDimensions.isDeepSpace(player.level()) ? aboardAtLogout(player) : null;
@@ -533,8 +534,22 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         if (aboard != null) {
             return aboard;
         }
+        SubLevel waited = putBackOn(player);
+        if (waited != null) {
+            return waited;
+        }
         SubLevel frame = frameAtLogout(player);
         return frame != null && hovers(hoverOn(player, frame).offBox(), Holds.of(player) != null) ? frame : null;
+    }
+
+    /**
+     * The vessel {@code player} waits to be put back on once their client confirms where it is ({@link RejoinPlace#later}: just back, or just
+     * through a portal), or null. In no frame yet, one whose connection dropped in that wait was written down aboard nothing.
+     */
+    @javax.annotation.Nullable
+    private static SubLevel putBackOn(ServerPlayer player) {
+        return RejoinPlace.waitingFor(player.getUUID()).map(waiting -> Holds.ship(player.level(), waiting.getKey()))
+                .filter(SubLevel.class::isInstance).map(SubLevel.class::cast).filter(ship -> !ship.isRemoved()).orElse(null);
     }
 
     /**
@@ -571,6 +586,9 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     private static Optional<RejoinPlace.Place> placeAtLogout(ServerPlayer player, SubLevel vessel) {
         Hover hover = hoverOn(player, vessel);
         if (BlackHoleShips.vesselOf(player) != vessel) {
+            if (putBackOn(player) == vessel) {
+                return RejoinPlace.waitingFor(player.getUUID()).map(java.util.Map.Entry::getValue);
+            }
             return hover.place();
         }
         return placeByReport(hover.reported(), player.isPassenger(), Holds.of(player) != null) ? hover.place() : RejoinPlace.at(player, vessel);

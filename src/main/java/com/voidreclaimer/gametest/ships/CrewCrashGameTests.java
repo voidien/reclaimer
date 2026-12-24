@@ -29,7 +29,26 @@ public final class CrewCrashGameTests {
     private static final UUID WALKED_OFF = UUID.fromString("5b1f0a52-6f0e-4a57-9f3e-0d4a1c9e7712");
     private static final UUID LOGGED_OUT = UUID.fromString("5b1f0a52-6f0e-4a57-9f3e-0d4a1c9e7713");
 
+    private static final UUID WAITS = UUID.fromString("5b1f0a52-6f0e-4a57-9f3e-0d4a1c9e7714");
+
     private CrewCrashGameTests() {}
+
+    /** Whether the overworld's saved data, as it is on the disk now, names {@code player}. */
+    private static boolean onDisk(ServerLevel overworld, UUID player) {
+        var storage = (com.voidreclaimer.mixin.DimensionDataStorageAccessor) overworld.getDataStorage();
+        for (String name : java.util.List.copyOf(storage.void_reclaimer$cache().keySet())) {
+            java.io.File file = storage.void_reclaimer$dataFile(name);
+            try {
+                if (file.isFile() && net.minecraft.nbt.NbtIo.readCompressed(file.toPath(), net.minecraft.nbt.NbtAccounter.unlimitedHeap()).toString()
+                        .contains(player.toString())) {
+                    return true;
+                }
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        }
+        return false;
+    }
 
     private static Optional<ServerSubLevel> ship(ServerLevel level) {
         return SubLevelContainer.getContainer(level).getAllSubLevels().stream().filter(ship -> !ship.isRemoved()
@@ -63,6 +82,27 @@ public final class CrewCrashGameTests {
                     .thenIdle(5)
                     .thenExecute(() -> {
                         hover(helper, level, PASSENGER, "vr_test_crew_crash", 2.5);
+                        helper.assertTrue(!onDisk(level.getServer().overworld(), PASSENGER), "the passenger is on the disk already, so this shows nothing");
+                        // Another ship made: every ship and player is written at once, and who is aboard with them.
+                        BlockPos other = DECK.offset(0, 0, 40);
+                        level.setBlock(other, Blocks.STONE.defaultBlockState(), 3);
+                        AeronauticsGameTests.command(level.getServer(), level, other, "sable assemble connected " + other.getX() + " " + other.getY() + " " + other.getZ());
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(onDisk(level.getServer().overworld(), PASSENGER),
+                            "the ships were written and not who is aboard them: " + CrewAway.of(level.getServer(), PASSENGER)))
+                    .thenExecute(() -> {
+                        // One whose client has not confirmed its place yet, back or just through a portal, is in no frame: aboard all the same.
+                        ServerPlayer waits = hover(helper, level, WAITS, "vr_test_crew_waits", 2.5);
+                        ServerSubLevel deck = ship(level).orElseThrow();
+                        var place = com.voidreclaimer.ship.motion.RejoinPlace.at(waits, deck).orElseThrow();
+                        waits.teleportTo(DECK.getX() + 0.5, DECK.getY() + 40, DECK.getZ() + 0.5);
+                        com.voidreclaimer.ship.motion.RejoinPlace.later(waits, deck.getUniqueId(), place);
+                        level.getServer().getPlayerList().saveAll();
+                        Optional<CrewAway.Aboard> saved = CrewAway.of(level.getServer(), WAITS);
+                        TestPlayers.remove(waits);
+                        Optional<CrewAway.Aboard> left = CrewAway.of(level.getServer(), WAITS);
+                        helper.assertTrue(saved.flatMap(CrewAway.Aboard::place).filter(place::equals).isPresent(), "one waiting to be put back was saved as " + saved);
+                        helper.assertTrue(left.flatMap(CrewAway.Aboard::place).filter(place::equals).isPresent(), "one waiting to be put back left as " + left);
                         off[0] = hover(helper, level, WALKED_OFF, "vr_test_crew_off", 3.5);
                         gone[0] = hover(helper, level, LOGGED_OUT, "vr_test_crew_gone", 2.5);
                         level.getServer().getPlayerList().saveAll();

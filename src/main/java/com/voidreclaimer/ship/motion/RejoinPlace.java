@@ -83,6 +83,11 @@ public final class RejoinPlace {
         WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true));
     }
 
+    /** The vessel {@code player} waits to be put back on, and their place on it ({@link #later}): written down for them meanwhile ({@code CrewAway}). */
+    public static Optional<Map.Entry<UUID, Place>> waitingFor(UUID player) {
+        return Optional.ofNullable(WAITING.get(player)).map(waiting -> Map.entry(waiting.vessel(), waiting.place()));
+    }
+
     /** Whether {@code player} waits to be put back at their place on a vessel ({@link #later}). */
     public static boolean waiting(UUID player) {
         return WAITING.containsKey(player);

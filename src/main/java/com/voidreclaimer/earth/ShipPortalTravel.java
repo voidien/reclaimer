@@ -72,7 +72,7 @@ public final class ShipPortalTravel {
     /** After crossing or bumping, a ship is left alone for this long (ticks). */
     static final int COOLDOWN_TICKS = 100;
     /** Blocks of clear space between the gate and the arriving ship's nearest face. */
-    static final double CLEARANCE = 2.0;
+    static final int CLEARANCE = 2;
     static final String COOLDOWN_TAG = "void_reclaimer_portal_cooldown";
     /**
      * Names of ships whose far-side assembly fails on purpose. For GameTests and the debug scene {@code portal_loose}
@@ -490,6 +490,10 @@ public final class ShipPortalTravel {
             }
             player.teleportTo(to, spot.x, spot.y, spot.z, look.yaw(), look.pitch());
             ServerPlayer now2 = server.getPlayerList().getPlayer(player.getUUID());
+            if (now2 != null) {
+                // One aboard behind the hull can be set down in the pane beyond, which sent them back alone: as any other body just through one.
+                now2.setPortalCooldown();
+            }
             if (arrived != null && helmPlot != null && now2 != null) {
                 BlockPos helmWorld = origin.offset(StationMath.rotateY(helmPlot.subtract(centreBlock), turns));
                 HelmBlockEntity helm = Ships.helmNearest(to, arrived, Vec3.atCenterOf(helmWorld));

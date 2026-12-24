@@ -114,11 +114,12 @@ class ShipGateTest {
             for (int centre = 0; centre <= 8; centre++) {
                 int minX = alongZ ? -centre / 2 : -centre, maxX = minX + (alongZ ? 4 : 8);
                 int minZ = alongZ ? -centre : -centre / 2, maxZ = minZ + (alongZ ? 8 : 4);
-                net.minecraft.core.BlockPos origin = ShipGate.landing(gate, arriving, 2.0, minX, maxX, minZ, maxZ, -1);
+                net.minecraft.core.BlockPos origin = ShipGate.landing(gate, arriving, 2, minX, maxX, minZ, maxZ, -1);
                 String at = arriving + ", centre block " + centre + ": " + origin;
                 double middleX = origin.getX() + (minX + maxX + 1) / 2.0 - gate.x, middleZ = origin.getZ() + (minZ + maxZ + 1) / 2.0 - gate.z;
                 double out = middleX * arriving.getStepX() + middleZ * arriving.getStepZ();
-                assertEquals(2.0 + 4.5, out, 0.51, at);
+                // Half the pane, two free blocks and half the hull, whichever way it arrives.
+                assertEquals(0.5 + 2.0 + 4.5, out, EPS, at);
                 assertEquals(0.0, alongZ ? middleX : middleZ, 0.51, at);
                 assertEquals(67, origin.getY(), at);
             }
