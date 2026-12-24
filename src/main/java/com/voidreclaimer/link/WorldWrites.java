@@ -12,8 +12,6 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.plot.PlotChunkHolder;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelOccupancySavedData;
-import dev.ryanhcode.sable.sublevel.storage.SubLevelTicketsSavedData;
-import dev.ryanhcode.sable.sublevel.tracking_points.SubLevelTrackingPointSavedData;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -22,6 +20,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -70,23 +69,25 @@ public final class WorldWrites {
     }
 
     /**
-     * Writes every loaded vessel of {@code level} with the entities in its plot, and takes out of the file those removed. Also before a player is
-     * saved by itself: what was moved by hand into a vessel's chest since its last save would be in neither file after a crash.
+     * Writes every loaded vessel of {@code level}, takes out of the file those removed, and writes all that has to match them: every entity of
+     * the level and the level's data. Also before a player is saved by itself: what was moved by hand into a vessel's chest, dropped or put in a
+     * chest cart since the last save would be in neither file after a crash.
      */
     public static boolean vessels(ServerLevel level) {
-        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container == null) {
-            return true;
-        }
         try {
-            // A running contraption is blocks of the vessel that are an entity now: a vessel written without it would have lost them.
-            entities(level, plotChunks(level));
-            file(level, SubLevelOccupancySavedData.getOrLoad(level), SubLevelOccupancySavedData.FILE_ID);
-            // Without a vessel loaded too: one removed since the last save is still in the file.
-            container.getHoldingChunkMap().saveAll();
-            // Both say where in the vessels' files one is, and that write may have moved it.
-            file(level, SubLevelTicketsSavedData.getOrLoad(level), SubLevelTicketsSavedData.FILE_ID);
-            file(level, SubLevelTrackingPointSavedData.getOrLoad(level), SubLevelTrackingPointSavedData.FILE_ID);
+            // As an autosave does. All of them: a drone or a cart may have come from a chunk that is written now, and items out of a vessel's chest
+            // may float anywhere. A running contraption is blocks of the vessel that are an entity now.
+            var manager = ((ServerLevelEntitiesAccessor) level).void_reclaimer$entityManager();
+            manager.autoSave();
+            ((EntitySectionManagerAccessor) manager).void_reclaimer$permanentStorage().flush(false);
+            ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+            if (container != null) {
+                file(level, SubLevelOccupancySavedData.getOrLoad(level), SubLevelOccupancySavedData.FILE_ID);
+                // Without a vessel loaded too: one removed or unloaded since the last save is still in the file as it was.
+                container.getHoldingChunkMap().saveAll();
+            }
+            // Where in the vessels' files one is (that write may have moved it), its speeds (ShipResume: kept for where it is now) and its ghosts.
+            Links.saveLevelDataNow(level);
             return true;
         } catch (RuntimeException e) {
             LOGGER.warn("The vessels of {} were not written", level.dimension().location(), e);
@@ -99,14 +100,10 @@ public final class WorldWrites {
         Set<ChunkPos> chunks = new HashSet<>();
         for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {
             if (!ship.isRemoved()) {
-                chunks.addAll(plotChunks(ship));
+                ship.getPlot().getLoadedChunks().stream().map(PlotChunkHolder::getPos).forEach(chunks::add);
             }
         }
         return chunks;
-    }
-
-    static List<ChunkPos> plotChunks(ServerSubLevel ship) {
-        return ship.getPlot().getLoadedChunks().stream().map(PlotChunkHolder::getPos).toList();
     }
 
     /**
@@ -127,31 +124,25 @@ public final class WorldWrites {
         return ready;
     }
 
-    /** Writes the entities in {@code chunks} and waits for them; none where none are now, so that one that left is not there twice. */
-    static void entities(ServerLevel level, Collection<ChunkPos> chunks) {
-        if (chunks.isEmpty()) {
-            return;
-        }
-        var access = (EntitySectionManagerAccessor) ((ServerLevelEntitiesAccessor) level).void_reclaimer$entityManager();
-        chunks.forEach(pos -> access.void_reclaimer$store(pos.toLong(), each -> {}));
-        access.void_reclaimer$permanentStorage().flush(false);
-    }
-
-    /** As {@link #chunks}, but of {@code chunks} only those that are loaded and changed. False also while one that was unloaded is still to be written. */
+    /** As {@link #chunks}, but of {@code chunks} only those that are in memory and changed. False also while one that was unloaded is still to be written. */
     static boolean unsaved(ServerLevel level, Collection<ChunkPos> chunks) {
         if (chunks.isEmpty()) {
             return true;
         }
         ServerChunkCache source = level.getChunkSource();
-        var leaving = ((ChunkMapSaveInvoker) source.chunkMap).void_reclaimer$pendingUnloads();
-        if (chunks.stream().anyMatch(pos -> leaving.containsKey(pos.toLong()))) {
-            return false;
+        var map = (ChunkMapSaveInvoker) source.chunkMap;
+        for (ChunkPos pos : chunks) {
+            if (map.void_reclaimer$pendingUnloads().containsKey(pos.toLong())) {
+                return false;
+            }
+            // Not getChunkNow: a chunk on its way out gives none there and still has its changes.
+            ChunkHolder holder = source.chunkMap.getVisibleChunkIfPresent(pos.toLong());
+            if (holder != null && holder.getLatestChunk() instanceof LevelChunk chunk && chunk.isUnsaved() && !map.void_reclaimer$save(chunk)) {
+                return false;
+            }
         }
-        return chunks(level, chunks.stream().filter(pos -> {
-            LevelChunk chunk = source.getChunkNow(pos.x, pos.z);
-            return chunk != null && chunk.isUnsaved();
-            // An unchanged one may be with the chunk thread and not on the disk yet.
-        }).toList()) && waitForWrites(source);
+        // Also with none changed: one may be with the chunk thread and not on the disk yet.
+        return waitForWrites(source);
     }
 
     /**

@@ -10,14 +10,19 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.link.ShipWrites;
 import com.voidreclaimer.link.WorldWrites;
+import com.voidreclaimer.railgun.CargoCrate;
+import com.voidreclaimer.railgun.RailgunFlights;
 import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.simulated_team.simulated.util.SimAssemblyHelper;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
@@ -28,8 +33,11 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Vector3d;
 
 /** What a crash leaves of a ship made or taken apart since the last save ({@code link/ShipWrites}; Aeronautics suite, restart pairs). */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
@@ -41,6 +49,12 @@ public final class ShipCrashSaveGameTests {
     private static final BlockPos APART = new BlockPos(1_841_480, 200, 3_000);
     private static final BlockPos TURNING = new BlockPos(1_841_960, 200, 4_000);
     private static final BlockPos LOADED = new BlockPos(1_841_480, 200, 4_000);
+    /** In the chunk of {@link #LOADED}: a frame hung after the save and a crate that came down after it, neither of them the ship's. */
+    private static final BlockPos BESIDE = LOADED.offset(5, 0, 6);
+    private static final BlockPos LANDED = LOADED.offset(-6, 0, 8);
+    /** How fast the loaded ship rises, in blocks a second: far enough from where the save has it to tell, and still in its chunk. */
+    private static final double RISE = 0.2;
+    private static final BlockPos STOWED = new BlockPos(1_841_000, 200, 5_000);
     private static final BlockPos KEPT = new BlockPos(1_841_960, 200, 3_000);
     /** Far enough from {@link #KEPT} that building here does not load the ship there. */
     private static final BlockPos LATER = new BlockPos(1_843_960, 200, 3_000);
@@ -144,9 +158,7 @@ public final class ShipCrashSaveGameTests {
                     .thenExecute(() -> {
                         helper.assertTrue(found(level, APART)[0] == 8, "not put together");
                         level.getServer().saveEverything(true, true, true);
-                        ServerSubLevel ship = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
-                                .filter(at -> !at.isRemoved() && APART.distToCenterSqr(at.logicalPose().position().x(), at.logicalPose().position().y(),
-                                        at.logicalPose().position().z()) < 32 * 32).findFirst().orElseThrow();
+                        ServerSubLevel ship = ship(level, APART);
                         BlockPos stone = StationAssembly.blocksOf(level, ship).stream().filter(pos -> diamonds(level, pos) > 0).findFirst().orElseThrow();
                         SimAssemblyHelper.disassembleSubLevel(level, ship, stone, APART.above(), Rotation.NONE, true);
                     })
@@ -250,7 +262,11 @@ public final class ShipCrashSaveGameTests {
         return new int[] {still, turning};
     }
 
-    /** Cargo a pipe or a drone put aboard, out of a chest whose chunk was written since: a crash a while later finds it aboard. */
+    /**
+     * Cargo a pipe or a drone put aboard, out of a chest whose chunk was written since: a crash a while later finds it aboard. So it is for
+     * all else that is written with the ships: an item frame hung in the world, the ship's speed for where it is now, and a railgun's crate
+     * that came down, whose flight is over.
+     */
     @GameTest(template = "empty", timeoutTicks = 2400)
     public static void cargoPutAboardOutlivesACrashBeforeRestart(GameTestHelper helper) {
         TestAreas.inLoadedArea(helper, LOADED, 3, () -> {
@@ -258,26 +274,82 @@ public final class ShipCrashSaveGameTests {
             bar(level, LOADED);
             ((Container) level.getBlockEntity(LOADED.above())).clearContent();
             assemble(level, LOADED);
+            level.setBlock(BESIDE, Blocks.STONE.defaultBlockState(), 3);
             helper.startSequence()
                     .thenIdle(ShipWrites.GAP + 5)
                     .thenExecute(() -> {
                         level.getServer().saveEverything(true, true, true);
-                        ServerSubLevel ship = SubLevelContainer.getContainer(level).getAllSubLevels().stream()
-                                .filter(at -> !at.isRemoved() && LOADED.distToCenterSqr(at.logicalPose().position().x(), at.logicalPose().position().y(),
-                                        at.logicalPose().position().z()) < 32 * 32).findFirst().orElseThrow();
-                        BlockPos chest = StationAssembly.blocksOf(level, ship).stream().filter(pos -> level.getBlockEntity(pos) instanceof Container)
-                                .findFirst().orElseThrow();
-                        ((Container) level.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 8));
+                        ServerSubLevel ship = ship(level, LOADED);
+                        stow(level, ship);
+                        RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0.0, RISE, 0.0), new Vector3d());
+                        hang(level, BESIDE, BESIDE);
+                        RailgunFlights.spill(level, LANDED, Vec3.atCenterOf(LANDED),
+                                List.of((CompoundTag) new ItemStack(Items.IRON_INGOT, 5).save(level.registryAccess())));
                     })
                     .thenIdle(ShipWrites.ROLL + 5)
-                    .thenExecute(() -> helper.assertTrue(found(level, LOADED)[0] == 8, "the cargo is not aboard"))
+                    .thenExecute(() -> {
+                        helper.assertTrue(found(level, LOADED)[0] == 8, "the cargo is not aboard");
+                        helper.assertTrue(crates(level) == 1, "crates down: " + crates(level));
+                        helper.assertTrue(RailgunFlights.of(level).isEmpty(), "the flight that is over is still listed: " + RailgunFlights.of(level));
+                        helper.assertTrue(ship(level, LOADED).logicalPose().position().y() > LOADED.getY() + 3, "the ship does not rise");
+                    })
                     .thenExecute(RestartTests::crash);
         });
     }
 
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void cargoPutAboardOutlivesACrashAfterRestart(GameTestHelper helper) {
-        after(helper, LOADED, helper::succeed);
+        after(helper, LOADED, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            helper.assertTrue(frames(level, BESIDE) == 1, "item frames in the world beside it: " + frames(level, BESIDE));
+            helper.assertTrue(crates(level) == 1, "crates down: " + crates(level));
+            double rise = RigidBodyHandle.of(ship(level, LOADED)).getLinearVelocity(new Vector3d()).y();
+            // Sable alone wakes it with 90% of its speed.
+            helper.assertTrue(Math.abs(rise - RISE) < 0.05 * RISE, "it rose at " + RISE + " and woke at " + rise);
+            helper.succeed();
+        });
+    }
+
+    /** The last player near a ship puts something in its chest and leaves: the ship is unloaded, and no other is there to have it written. */
+    @GameTest(template = "empty", timeoutTicks = 2400)
+    public static void cargoOnAShipLeftBehindOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, STOWED, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            bar(level, STOWED);
+            ((Container) level.getBlockEntity(STOWED.above())).clearContent();
+            assemble(level, STOWED);
+            helper.startSequence()
+                    .thenIdle(ShipWrites.GAP + 5)
+                    .thenExecute(() -> {
+                        level.getServer().saveEverything(true, true, true);
+                        stow(level, ship(level, STOWED));
+                        level.setChunkForced(STOWED.getX() >> 4, STOWED.getZ() >> 4, false);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue(SubLevelContainer.getContainer(level).getAllSubLevels().isEmpty(), "a ship is still loaded"))
+                    .thenIdle(ShipWrites.ROLL + 5)
+                    .thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void cargoOnAShipLeftBehindOutlivesACrashAfterRestart(GameTestHelper helper) {
+        after(helper, STOWED, helper::succeed);
+    }
+
+    private static ServerSubLevel ship(ServerLevel level, BlockPos pos) {
+        return SubLevelContainer.getContainer(level).getAllSubLevels().stream().filter(ship -> !ship.isRemoved()
+                && pos.distToCenterSqr(ship.logicalPose().position().x(), ship.logicalPose().position().y(), ship.logicalPose().position().z()) < 32 * 32)
+                .findFirst().orElseThrow();
+    }
+
+    /** Puts eight diamonds in the chest aboard. */
+    private static void stow(ServerLevel level, ServerSubLevel ship) {
+        BlockPos chest = StationAssembly.blocksOf(level, ship).stream().filter(pos -> level.getBlockEntity(pos) instanceof Container).findFirst().orElseThrow();
+        ((Container) level.getBlockEntity(chest)).setItem(0, new ItemStack(Items.DIAMOND, 8));
+    }
+
+    private static int crates(ServerLevel level) {
+        return level.getEntitiesOfClass(CargoCrate.class, new AABB(LANDED).inflate(16)).size();
     }
 
     private static void after(GameTestHelper helper, BlockPos pos, Runnable then) {

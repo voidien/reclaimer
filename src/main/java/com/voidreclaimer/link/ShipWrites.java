@@ -6,6 +6,7 @@ import com.voidreclaimer.asteroid.DriftingRocks;
 import com.voidreclaimer.asteroid.Fracture;
 import com.voidreclaimer.discovery.comet.CometDiscovery;
 import com.voidreclaimer.discovery.shower.RockShowerDiscovery;
+import com.voidreclaimer.railgun.RailgunFlights;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
@@ -34,12 +35,12 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3d;
 
 /**
- * Puts a ship that was made, taken apart or carried to another level on the disk in the same tick. Sable writes ships only with the level, up
+ * Puts a ship that was made, taken apart or carried to another level on the disk at once, a tick or two later. Sable writes ships only with the level, up
  * to five minutes later, while a chunk whose blocks went into the ship (or came out of it) is written at once or within ten seconds: a crash
  * between them lost the whole ship, or left it there twice. Whichever side has the blocks now goes first, so a crash between the writes
  * leaves them twice rather than nowhere: chunks a ship was set down in, then the ships, then the chunks one was made from. The players' files go
- * last, for what they moved between their packs and the ships. The entities of a chunk or a plot go with its blocks: glue, frames, chest carts
- * and running contraptions, which are blocks of the ship that are an entity for now.
+ * last, for what they moved between their packs and the ships. Every entity of those levels and of the players' goes with the ships, as at an
+ * autosave: dropped items, drones, glue, frames, chest carts and running contraptions, which are blocks of the ship that are an entity for now.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipWrites {
@@ -65,9 +66,9 @@ public final class ShipWrites {
         final Set<ServerSubLevel> placed = new HashSet<>();
         final Set<ChunkPos> chunks = new HashSet<>();
         final Set<ChunkPos> left = new HashSet<>();
-        /** The plot chunks of ships that are gone: what stood there is written as gone last. */
-        final Set<ChunkPos> plots = new HashSet<>();
         boolean gone;
+        /** One was unloaded since: Sable keeps it in memory until the next write, with what was put aboard. */
+        boolean stowed;
 
         boolean waits() {
             // One that was loaded from the disk is there already; a rock's piece is not worth a write.
@@ -88,8 +89,8 @@ public final class ShipWrites {
             placed.clear();
             chunks.clear();
             left.clear();
-            plots.clear();
             gone = false;
+            stowed = false;
         }
     }
 
@@ -126,8 +127,14 @@ public final class ShipWrites {
 
                     @Override
                     public void onSubLevelRemoved(SubLevel ship, SubLevelRemovalReason reason) {
-                        if (reason == SubLevelRemovalReason.REMOVED && ship instanceof ServerSubLevel gone) {
-                            went(server, gone);
+                        if (ship instanceof ServerSubLevel left && !isRock(left)) {
+                            Due due = due(server);
+                            if (reason == SubLevelRemovalReason.REMOVED) {
+                                due.made.remove(left);
+                                due.gone = true;
+                            } else {
+                                due.stowed = true;
+                            }
                         }
                     }
                 });
@@ -137,16 +144,6 @@ public final class ShipWrites {
 
     private static Due due(ServerLevel level) {
         return DUE.computeIfAbsent(level, ignored -> new Due());
-    }
-
-    private static void went(ServerLevel level, ServerSubLevel ship) {
-        Due due = due(level);
-        due.made.remove(ship);
-        if (isRock(ship)) {
-            return;
-        }
-        due.gone = true;
-        due.plots.addAll(WorldWrites.plotChunks(ship));
     }
 
     /** A ship is about to be set down as blocks, its {@code anchor} onto {@code target}: read now, since with its blocks gone its bounds are nothing. */
@@ -179,8 +176,8 @@ public final class ShipWrites {
         // Nothing written yet: it counts from the start.
         boolean roll = server.getTickCount() - (last == null ? 0 : last) >= ROLL;
         for (ServerLevel level : server.getAllLevels()) {
-            Due due = roll && hasShip(level) ? due(level) : DUE.get(level);
-            if (due != null && (due.waits() || roll && hasShip(level))) {
+            Due due = due(level);
+            if (due.waits() || roll && (due.stowed || hasShip(level))) {
                 levels.add(level);
                 held |= level.noSave();
             }
@@ -189,6 +186,9 @@ public final class ShipWrites {
         if (levels.isEmpty() || held || last != null && server.getTickCount() - last < GAP) {
             return;
         }
+        // A player's file is written with all that was in their reach: their level's entities too, ships or not.
+        server.getPlayerList().getPlayers().stream().map(ServerPlayer::serverLevel).filter(level -> !levels.contains(level)).distinct().toList()
+                .forEach(levels::add);
         boolean ready = true;
         for (ServerLevel level : levels) {
             Due due = DUE.get(level);
@@ -244,19 +244,18 @@ public final class ShipWrites {
             if (!WorldWrites.unsaved(level, DUE.get(level).chunks)) {
                 return false;
             }
-            WorldWrites.entities(level, DUE.get(level).chunks);
         }
         for (ServerLevel level : levels) {
             if (!WorldWrites.vessels(level)) {
                 return false;
             }
+            // Its crate is on the disk, or emptied: the flight that brought it would bring it again after a crash.
+            RailgunFlights.dropSettled(level);
         }
         for (ServerLevel level : levels) {
             if (!WorldWrites.unsaved(level, DUE.get(level).left)) {
                 return false;
             }
-            WorldWrites.entities(level, DUE.get(level).left);
-            WorldWrites.entities(level, DUE.get(level).plots);
         }
         return true;
     }
