@@ -8,6 +8,7 @@ import dev.ryanhcode.sable.sublevel.storage.holding.SavedSubLevelPointer;
 import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunk;
 import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunkMap;
 import dev.ryanhcode.sable.sublevel.storage.serialization.SubLevelData;
+import javax.annotation.Nullable;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -19,25 +20,30 @@ import net.minecraft.world.phys.AABB;
  * back only once its chunks tick, some ticks after the newcomer would have been put together inside it.
  */
 public final class StoredShips {
-    /** How far round a box, in chunks, a put-away vessel's own chunk is looked for: a long hull reaches out of the chunk it is kept under. */
-    private static final int REACH = 4;
+    /**
+     * How far round a box, in chunks, the chunk a put-away vessel is kept under is looked for: Sable keeps it under whichever of its chunks
+     * stopped ticking, which can be a long hull's far end. A chunk with none is told by a header already in memory.
+     */
+    private static final int REACH = 8;
 
     private StoredShips() {}
 
     /**
-     * Whether a vessel put away in {@code level} touches {@code box}, by the box it had when it was put away. Reads and changes nothing. A
-     * vessel that is loaded is not asked: what is stored of it is old.
+     * The box of a vessel put away in {@code level} that touches {@code box}, as it was when it was put away, or null when none does. Reads and
+     * changes nothing. A vessel that is loaded is not asked: what is stored of it is old.
      */
-    public static boolean touching(ServerLevel level, AABB box) {
+    @Nullable
+    public static AABB touching(ServerLevel level, AABB box) {
         ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
         if (container == null) {
-            return false;
+            return null;
         }
         SubLevelHoldingChunkMap map = container.getHoldingChunkMap();
         SableHoldingChunkMapAccessor held = (SableHoldingChunkMapAccessor) map;
         for (HoldingSubLevel one : held.void_reclaimer$held().values()) {
-            if (touches(container, one.data(), box)) {
-                return true;
+            AABB lies = touches(container, one.data(), box);
+            if (lies != null) {
+                return lies;
             }
         }
         for (int x = SectionPos.blockToSectionCoord(box.minX) - REACH; x <= SectionPos.blockToSectionCoord(box.maxX) + REACH; x++) {
@@ -51,21 +57,23 @@ public final class StoredShips {
                     continue;
                 }
                 for (SavedSubLevelPointer pointer : saved.getSubLevelPointers()) {
-                    if (touches(container, map.getStorage().attemptLoadSubLevel(at, pointer), box)) {
-                        return true;
+                    AABB lies = touches(container, map.getStorage().attemptLoadSubLevel(at, pointer), box);
+                    if (lies != null) {
+                        return lies;
                     }
                 }
             }
         }
-        return false;
+        return null;
     }
 
-    private static boolean touches(ServerSubLevelContainer container, SubLevelData data, AABB box) {
+    @Nullable
+    private static AABB touches(ServerSubLevelContainer container, SubLevelData data, AABB box) {
         if (data == null || container.getSubLevel(data.uuid()) != null) {
-            return false;
+            return null;
         }
         var was = data.bounds();
-        return was.minX() < box.maxX && was.maxX() > box.minX && was.minY() < box.maxY && was.maxY() > box.minY
-                && was.minZ() < box.maxZ && was.maxZ() > box.minZ;
+        AABB lay = new AABB(was.minX(), was.minY(), was.minZ(), was.maxX(), was.maxY(), was.maxZ());
+        return lay.intersects(box) ? lay : null;
     }
 }

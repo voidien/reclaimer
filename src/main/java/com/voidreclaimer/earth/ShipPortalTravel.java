@@ -40,6 +40,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.RelativeMovement;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -71,6 +72,14 @@ public final class ShipPortalTravel {
     static final double MIN_SPEED = 0.05;
     /** After crossing or bumping, a ship is left alone for this long (ticks). */
     static final int COOLDOWN_TICKS = 100;
+    /**
+     * What keeps a portal's far side loaded once a vessel put away there turned a ship back: for half a minute, well past
+     * {@link #COOLDOWN_TICKS}, so the ship can come round and try again while the other's blocks can be asked. Each such try renews it.
+     */
+    public static final net.minecraft.server.level.TicketType<ChunkPos> FAR_SIDE = net.minecraft.server.level.TicketType.create("void_reclaimer_portal_far_side",
+            java.util.Comparator.comparingLong(ChunkPos::toLong), 600);
+    /** The most chunks each way {@link #FAR_SIDE} holds. */
+    public static final int MOST_FAR_CHUNKS = 12;
     /** Blocks of clear space between the gate and the arriving ship's nearest face. */
     static final int CLEARANCE = 2;
     static final String COOLDOWN_TAG = "void_reclaimer_portal_cooldown";
@@ -400,11 +409,12 @@ public final class ShipPortalTravel {
             return;
         }
         // One put away with its chunks, nobody being near, is on no list of ships and would come back inside this one. Only its box is known, so
-        // the far side is loaded for the next try, which asks its blocks.
+        // the far side is loaded for the next tries, which ask its blocks.
         net.minecraft.world.phys.AABB hull = new net.minecraft.world.phys.AABB(origin.getX() + minX, origin.getY() + minY, origin.getZ() + minZ,
                 origin.getX() + maxX + 1, origin.getY() + maxY + 1, origin.getZ() + maxZ + 1);
-        if (com.voidreclaimer.ship.StoredShips.touching(to, hull)) {
-            Jumps.holdFarEnd(to, hull.getCenter());
+        net.minecraft.world.phys.AABB putAway = com.voidreclaimer.ship.StoredShips.touching(to, hull);
+        if (putAway != null) {
+            holdFarSide(to, putAway.minmax(hull));
             bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
             return;
         }
@@ -998,6 +1008,22 @@ public final class ShipPortalTravel {
             }
         }
         return false;
+    }
+
+    /**
+     * Keeps the far side loaded round {@code box} for {@link #FAR_SIDE}'s ticks: every chunk under it ticks, or Sable leaves the vessel there
+     * put away. A box wider than {@link #MOST_FAR_CHUNKS} each way is held to that.
+     */
+    private static void holdFarSide(ServerLevel to, net.minecraft.world.phys.AABB box) {
+        ChunkPos middle = new ChunkPos(BlockPos.containing(box.getCenter()));
+        int reach = 0;
+        for (double x : new double[] {box.minX, box.maxX}) {
+            for (double z : new double[] {box.minZ, box.maxZ}) {
+                reach = Math.max(reach, middle.getChessboardDistance(new ChunkPos(BlockPos.containing(x, 0.0, z))));
+            }
+        }
+        // A region ticket's outermost ring is loaded and does not tick, and the one inside it ticks no entities.
+        to.getChunkSource().addRegionTicket(FAR_SIDE, middle, Math.min(reach + 2, MOST_FAR_CHUNKS), middle);
     }
 
     private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message, Object... with) {
