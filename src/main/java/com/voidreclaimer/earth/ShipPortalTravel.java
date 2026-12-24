@@ -393,7 +393,21 @@ public final class ShipPortalTravel {
             }
             landing.add(where);
         }
-        if (shipInTheWay(to, landing)) {
+        ServerSubLevel lies = shipInTheWay(to, landing);
+        if (lies != null) {
+            if (lies.getName() == null || lies.getName().isBlank()) {
+                bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
+            } else {
+                bump(ship, crew, now, "message.void_reclaimer.ship_portal.ship_there", lies.getName());
+            }
+            return;
+        }
+        // One put away with its chunks, nobody being near, is on no list of ships and would come back inside this one. Only its box is known, so
+        // the far side is loaded for the next try, which asks its blocks.
+        net.minecraft.world.phys.AABB hull = new net.minecraft.world.phys.AABB(origin.getX() + minX, origin.getY() + minY, origin.getZ() + minZ,
+                origin.getX() + maxX + 1, origin.getY() + maxY + 1, origin.getZ() + maxZ + 1);
+        if (com.voidreclaimer.ship.StoredShips.touching(to, hull)) {
+            Jumps.holdFarEnd(to, hull.getCenter());
             bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
             return;
         }
@@ -464,6 +478,8 @@ public final class ShipPortalTravel {
             CompoundTag data = userData == null ? new CompoundTag() : userData;
             data.putLong(COOLDOWN_TAG, to.getGameTime() + COOLDOWN_TICKS);
             arrived.setUserDataTag(data);
+            // Its box is empty until its first tick: worked out now, so another ship crossing in this same look sees it lie here.
+            arrived.updateBoundingBox();
         }
         // Where the old centre block lies now: Sable puts the first block it is given at the new plot's centre. Loose, they stand in the world.
         Relaid world = new Relaid(centreBlock, origin, turns);
@@ -925,14 +941,15 @@ public final class ShipPortalTravel {
     }
 
     /**
-     * Whether a block of a ship in {@code to} lies in one of {@code cells}: a ship is no block of the world, so one still lying where it came
+     * The loaded ship in {@code to} with a block in one of {@code cells}, or null: a ship is no block of the world, so one still lying where it came
      * out was not seen, and the next was put together inside it (portal-ship-in-the-way). Its blocks are asked, not its box, which is loose
      * round a turned ship.
      */
-    private static boolean shipInTheWay(ServerLevel to, List<BlockPos> cells) {
+    @Nullable
+    private static ServerSubLevel shipInTheWay(ServerLevel to, List<BlockPos> cells) {
         ServerSubLevelContainer container = SubLevelContainer.getContainer(to);
         if (container == null || cells.isEmpty()) {
-            return false;
+            return null;
         }
         for (ServerSubLevel other : container.getAllSubLevels()) {
             var box = other.isRemoved() ? null : other.boundingBox();
@@ -942,11 +959,11 @@ public final class ShipPortalTravel {
             for (BlockPos cell : cells) {
                 if (cell.getX() + 1 > box.minX() && cell.getX() < box.maxX() && cell.getY() + 1 > box.minY() && cell.getY() < box.maxY()
                         && cell.getZ() + 1 > box.minZ() && cell.getZ() < box.maxZ() && hasBlockIn(to, other, cell)) {
-                    return true;
+                    return other;
                 }
             }
         }
-        return false;
+        return null;
     }
 
     /** Whether a block of {@code ship} is at the middle of the world's {@code cell}, or near one of its corners, as the ship may be turned. */
@@ -961,12 +978,12 @@ public final class ShipPortalTravel {
         return false;
     }
 
-    private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message) {
+    private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message, Object... with) {
         CompoundTag data = ship.getUserDataTag() == null ? new CompoundTag() : ship.getUserDataTag();
         data.putLong(COOLDOWN_TAG, now + COOLDOWN_TICKS);
         ship.setUserDataTag(data);
         for (ServerPlayer player : crew) {
-            player.displayClientMessage(Component.translatable(message).withStyle(ChatFormatting.RED), true);
+            player.displayClientMessage(Component.translatable(message, with).withStyle(ChatFormatting.RED), true);
         }
     }
 
