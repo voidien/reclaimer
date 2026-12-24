@@ -7,6 +7,13 @@ leave it for `docs/history/`), newest move first. So are the lines earlier folds
 and in `running-decisions-answered.md`, and win over the text here: several bullets read the default before the answer. Grep for
 a row's id.
 
+## Moved 2026-12-23: 2 bullet(s) of answered rows, 0 line(s) that were not decisions
+
+### Answered rows
+
+- (n1223e-da-carver-shift) With the Plate Carver or a Helper Drone in hand, Shift pressed while aiming at a block no longer thrusts down. To sink along a hull with the carver out, press Shift while aiming past it.
+- (n1223e-da-helm-no-push) The six lines read "No thruster pushes this vessel forward / back / right / left / up / down", in yellow, once as the key goes down.
+
 ## Moved 2026-12-23: 14 bullet(s) of answered rows, 0 line(s) that were not decisions
 
 ### Answered rows

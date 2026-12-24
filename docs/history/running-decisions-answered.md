@@ -2,6 +2,42 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-23: 33 answers
+
+- `n1223e-da-old-structures` The Mining probe, Mass Driver and Station redrawn: **Keep** Kept as built.
+- `n1223e-da-colossus-look` The Colossus is the Excavator you picked: **Keep** Kept as built.
+- `n1223e-da-last-seen` How a put-away vessel shows on the HUD: **Keep** Kept as built.
+- `n1223e-da-slope-outline` The black outline on a slope is a slope: **Keep** Kept as built.
+- `n1223e-da-pilot-sits-in-chair` A pilot is drawn in the chair of a rolled ship: **Keep** Kept as built.
+- `n1223e-da-helm-eye-roll` Your eyes stay in the cockpit when the ship rolls: **Keep** Kept as built.
+- `n1223e-da-build-against-readouts` A plate goes in against wires, lamps and batteries: **Keep** Kept as built.
+- `n1223e-da-sneak-click-steady` Shift at a Station Anchor no longer flies you off it: **Keep** Kept as built.
+- `n1223e-da-helm-says-dry` The Helm says when the thrusters are out of power: **Keep** Kept as built.
+- `n1223e-da-seat-back-at-login` Quitting in a Create seat aboard no longer loses the ship: **Keep** Kept as built.
+- `n1223e-da-anchor-holds-word` The Helm says when the Station Anchor holds the ship: **Keep** Kept as built.
+- `n1223e-da-seat-shift-spent` The Shift that gets you out of a seat no longer flies you down: **Keep** Kept as built.
+- `n1223e-da-test-plot-rows` A test ship no longer inherits an older test's drones: **Keep** Kept as built.
+- `n1223e-da-test-slow-disk` The tests wait out a slow disk: **Keep** Kept as built.
+- `n1223e-da-hull-touch` Touching your own ship's wall no longer costs you her speed: **Keep** Kept as built.
+- `n1223e-da-seat-keeps-speed` Getting up from a moving ship keeps its speed: **Keep** Kept as built.
+- `n1223e-da-shape-wheel-words` The shape wheel says what letting go does: **Keep** Kept as built.
+- `n1223e-da-carve-wheel-block` The Plate Carver's wheel shows the whole block: **Keep** Kept as built.
+- `n1223e-da-part-outline` Every block of ours shows how it will go in: **Keep** Kept as built.
+- `n1223e-da-whole-plate-ghost` A whole hull plate shows where it will go: **Keep** Kept as built.
+- `n1223e-da-carver-shift` Shift with the Plate Carver only fills: **Keep** Kept as built.
+- `n1223e-da-helm-no-push` The Helm says when nothing pushes that way: **Keep** Kept as built.
+- `n1223e-da-lock-rests` The RCS lock brings a ship to a full stop: **Keep** Kept as built.
+- `n1223e-da-one-way-turn` When a damaged ship uses its last jets to stop a turn: **Keep** Kept as built.
+- `n1223e-da-turn-no-shove` Turning a ship no longer pushes it ahead: **Keep** Kept as built.
+- `n1223e-idea-hull-step-lists` Check a ship's stops and hitches from lists of steps: **Later** Waits.
+- `n1223e-idea-test-client-chunks` A test player that knows which chunks it was sent: **Later** Waits.
+- `n1223e-idea-carried-trace` Let the tick trace start when you get up from a seat: **Build it** Built (53b4bbc88).
+- `n1223e-idea-helm-holds-straight` A <code>debug helm</code> line: can the lock hold her straight?: **Later** Waits.
+- `n1223e-idea-photo-pose` A photo command that holds a body mid-stride: **Build it** Built (53b4bbc88).
+- `n1223e-idea-test-lag` A lag setting for the test player's walk: **Later** Waits.
+- `n1223e-idea-ship-simulator` A ship simulator in the unit tests: **Build it** Built (53b4bbc88).
+- `n1223e-idea-holo-wash` Holograms that show a model's own paint: **Build it** Built (53b4bbc88).
+
 ## Moved 2026-12-23: 20 answers
 
 - `n1223d-da-target-label` How you label a target contact: **Keep** Kept as built.
