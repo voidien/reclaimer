@@ -49,12 +49,13 @@ public final class ShipCrashSaveGameTests {
     private static final BlockPos APART = new BlockPos(1_841_480, 200, 3_000);
     private static final BlockPos TURNING = new BlockPos(1_841_960, 200, 4_000);
     private static final BlockPos LOADED = new BlockPos(1_841_480, 200, 4_000);
-    /** In the chunk of {@link #LOADED}: a frame hung after the save and a crate that came down after it, neither of them the ship's. */
+    /** In the chunk of {@link #LOADED}, for a frame hung after the save that is not the ship's. */
     private static final BlockPos BESIDE = LOADED.offset(5, 0, 6);
-    private static final BlockPos LANDED = LOADED.offset(-6, 0, 8);
     /** How fast the loaded ship rises, in blocks a second: far enough from where the save has it to tell, and still in its chunk. */
     private static final double RISE = 0.2;
     private static final BlockPos STOWED = new BlockPos(1_841_000, 200, 5_000);
+    /** In the chunk of {@link #STOWED}. */
+    private static final BlockPos LANDED = STOWED.offset(5, 0, 5);
     private static final BlockPos KEPT = new BlockPos(1_841_960, 200, 3_000);
     /** Far enough from {@link #KEPT} that building here does not load the ship there. */
     private static final BlockPos LATER = new BlockPos(1_843_960, 200, 3_000);
@@ -264,8 +265,7 @@ public final class ShipCrashSaveGameTests {
 
     /**
      * Cargo a pipe or a drone put aboard, out of a chest whose chunk was written since: a crash a while later finds it aboard. So it is for
-     * all else that is written with the ships: an item frame hung in the world, the ship's speed for where it is now, and a railgun's crate
-     * that came down, whose flight is over.
+     * all else that is written with the ships: an item frame hung in the world, and the ship's speed for where it is now.
      */
     @GameTest(template = "empty", timeoutTicks = 2400)
     public static void cargoPutAboardOutlivesACrashBeforeRestart(GameTestHelper helper) {
@@ -283,14 +283,10 @@ public final class ShipCrashSaveGameTests {
                         stow(level, ship);
                         RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0.0, RISE, 0.0), new Vector3d());
                         hang(level, BESIDE, BESIDE);
-                        RailgunFlights.spill(level, LANDED, Vec3.atCenterOf(LANDED),
-                                List.of((CompoundTag) new ItemStack(Items.IRON_INGOT, 5).save(level.registryAccess())));
                     })
                     .thenIdle(ShipWrites.ROLL + 5)
                     .thenExecute(() -> {
                         helper.assertTrue(found(level, LOADED)[0] == 8, "the cargo is not aboard");
-                        helper.assertTrue(crates(level) == 1, "crates down: " + crates(level));
-                        helper.assertTrue(RailgunFlights.of(level).isEmpty(), "the flight that is over is still listed: " + RailgunFlights.of(level));
                         helper.assertTrue(ship(level, LOADED).logicalPose().position().y() > LOADED.getY() + 3, "the ship does not rise");
                     })
                     .thenExecute(RestartTests::crash);
@@ -302,7 +298,6 @@ public final class ShipCrashSaveGameTests {
         after(helper, LOADED, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             helper.assertTrue(frames(level, BESIDE) == 1, "item frames in the world beside it: " + frames(level, BESIDE));
-            helper.assertTrue(crates(level) == 1, "crates down: " + crates(level));
             double rise = RigidBodyHandle.of(ship(level, LOADED)).getLinearVelocity(new Vector3d()).y();
             // Sable alone wakes it with 90% of its speed.
             helper.assertTrue(Math.abs(rise - RISE) < 0.05 * RISE, "it rose at " + RISE + " and woke at " + rise);
@@ -310,7 +305,10 @@ public final class ShipCrashSaveGameTests {
         });
     }
 
-    /** The last player near a ship puts something in its chest and leaves: the ship is unloaded, and no other is there to have it written. */
+    /**
+     * The last player near a ship puts something in its chest and leaves: the ship is unloaded, and no other is there to have it written.
+     * A railgun's crate that came down meanwhile is on the disk with that write, so its flight ends there and does not bring it again.
+     */
     @GameTest(template = "empty", timeoutTicks = 2400)
     public static void cargoOnAShipLeftBehindOutlivesACrashBeforeRestart(GameTestHelper helper) {
         TestAreas.inLoadedArea(helper, STOWED, 3, () -> {
@@ -323,17 +321,23 @@ public final class ShipCrashSaveGameTests {
                     .thenExecute(() -> {
                         level.getServer().saveEverything(true, true, true);
                         stow(level, ship(level, STOWED));
+                        RailgunFlights.spill(level, LANDED, Vec3.atCenterOf(LANDED),
+                                List.of((CompoundTag) new ItemStack(Items.IRON_INGOT, 5).save(level.registryAccess())));
                         level.setChunkForced(STOWED.getX() >> 4, STOWED.getZ() >> 4, false);
                     })
                     .thenWaitUntil(() -> helper.assertTrue(SubLevelContainer.getContainer(level).getAllSubLevels().isEmpty(), "a ship is still loaded"))
                     .thenIdle(ShipWrites.ROLL + 5)
+                    .thenExecute(() -> helper.assertTrue(RailgunFlights.of(level).isEmpty(), "the flight that is over is still listed: " + RailgunFlights.of(level)))
                     .thenExecute(RestartTests::crash);
         });
     }
 
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void cargoOnAShipLeftBehindOutlivesACrashAfterRestart(GameTestHelper helper) {
-        after(helper, STOWED, helper::succeed);
+        after(helper, STOWED, () -> {
+            helper.assertTrue(crates(TestPlayers.deepSpace(helper)) == 1, "crates down: " + crates(TestPlayers.deepSpace(helper)));
+            helper.succeed();
+        });
     }
 
     private static ServerSubLevel ship(ServerLevel level, BlockPos pos) {
