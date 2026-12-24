@@ -9,6 +9,7 @@
 - Art made in code (`tools/art/plates/make_plates.py`).
 - Tests: `HangarRulesTest`, `HangarBayGameTests` (13, with a restart and a crash pair), `CCPeripheralGameTests.theHangarCradleIsAPeripheral`; seen to fail with `tools/fault.py` (36 faults).
 - Client look: a hangar of 9 by 7 cradles aboard a ship, with sliding hatches wired to the pad by one comparator: shut and open, the pad empty, a shuttle coming in and parked, the goggles' lines (`~/Projects/reclaimer-audit/solo-1224/hangar/`).
+- Mended on the way: `ShipWritesReadoutGameTests` waited for a write that was whole, which another batch's unsaved chunks can hold back for good; it now waits for the first write that names its ship.
 - Known limits: a comparator's wire run along the pad's own edge switches the pad off, as any signal does; no Ponder scene yet.
 
 **Decisions pending (for the owner; the drafts stand until answered):**
