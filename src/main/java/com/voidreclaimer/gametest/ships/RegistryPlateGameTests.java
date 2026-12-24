@@ -5,10 +5,12 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.network.VesselLogPayload;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.identity.RegistryPlateBlock;
 import com.voidreclaimer.ship.identity.RegistryPlateBlockEntity;
 import com.voidreclaimer.ship.identity.VesselRegister;
+import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.DockingClampBlockEntity.Status;
 import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
@@ -28,6 +30,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -255,6 +258,62 @@ public final class RegistryPlateGameTests {
                         "let go they are " + shuttle.registry() + " and " + freighter.registry() + " " + freighter.name() + ", not " + guest[0] + " and " + host[0]);
             }).thenSucceed();
         });
+    }
+
+    /**
+     * The clamp that holds a vessel to another one is broken, and the vessel's Helm and plate take their look before it is its own ship again: no
+     * clamp holds them then, and they stand on the host, whose number they do not take. The vessel leaves with its number, name and log.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aVesselWhoseClampIsBrokenKeepsItsNumber(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_857_200, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            DockRig rig = new DockRig(helper, pos);
+            ServerLevel level = rig.space;
+            level.setBlockAndUpdate(rig.the(rig.freighter, Blocks.BARREL).above(), plate(Direction.EAST));
+            BlockPos chest = rig.the(rig.shuttle, Blocks.CHEST);
+            level.setBlockAndUpdate(chest.above(), plate(Direction.EAST));
+            level.setBlockAndUpdate(chest.above(2), ModBlocks.HELM.get().defaultBlockState());
+            int[] host = new int[1], guest = new int[1];
+            BlockPos[] stood = new BlockPos[1];
+            helper.startSequence().thenExecuteAfter(LOOK, () -> {
+                host[0] = ShipRegistryGameTests.entry(helper, level, rig.ship(rig.freighter)).number();
+                guest[0] = ShipRegistryGameTests.entry(helper, level, rig.ship(rig.shuttle)).number();
+                helper.assertTrue(rig.clamp(rig.freighter, false).dock() == Status.DOCKED, "the shuttle did not dock to the freighter");
+            }).thenExecuteAfter(LOOK, () -> {
+                RegistryPlateBlockEntity plate = plateOf(helper, level, rig.ship(rig.freighter), one -> one.shownNumber() == guest[0]);
+                HelmBlockEntity helm = ShipRegistryGameTests.helmOf(level, rig.ship(rig.freighter));
+                helper.assertTrue(helm.vesselEntry() != null && helm.vesselEntry().number() == guest[0], "docked, its Helm lost its number");
+                // A rename has the Helm look again on its next tick, and a plate read from its save looks on its first.
+                helper.assertTrue(helm.renameVessel("Cast Adrift"), "it could not be renamed docked");
+                BlockEntity fresh = BlockEntity.loadStatic(plate.getBlockPos(), plate.getBlockState(), plate.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+                fresh.setLevel(level);
+                stood[0] = plate.getBlockPos();
+                level.removeBlock(rig.clamp(rig.freighter, false).getBlockPos(), false);
+                tick(level, fresh);
+                tick(level, helm);
+                int plates = ((RegistryPlateBlockEntity) fresh).shownNumber();
+                helper.assertTrue(plates == guest[0] && helm.vesselEntry() != null && helm.vesselEntry().number() == guest[0],
+                        "as it leaves its plate says " + plates + ", of " + guest[0] + " and its host " + host[0]);
+            }).thenExecuteAfter(LOOK, () -> {
+                VesselRegister.Entry shuttle = ShipRegistryGameTests.entry(helper, level, rig.ship("Cast Adrift"));
+                VesselRegister.Entry freighter = ShipRegistryGameTests.entry(helper, level, rig.ship(rig.freighter));
+                helper.assertTrue(!DockingClampBlockEntity.isLeaving(level, stood[0]), "it has left, and its blocks still count as leaving");
+                int carried = ShipRegistryGameTests.helmOf(level, rig.ship("Cast Adrift")).vesselEntry().number();
+                ShipRegistryGameTests.remove(level, rig.ship("Cast Adrift"));
+                rig.remove();
+                helper.assertTrue(shuttle.number() == guest[0] && carried == guest[0] && freighter.number() == host[0],
+                        "let go they are " + shuttle.registry() + " (its Helm says " + carried + ") and " + freighter.registry() + ", not " + guest[0] + " and " + host[0]);
+            }).thenSucceed();
+        });
+    }
+
+    /** One tick of the block entity {@code entity}, out of its turn. */
+    @SuppressWarnings("unchecked")
+    private static <T extends BlockEntity> void tick(ServerLevel level, T entity) {
+        BlockState state = entity.getBlockState();
+        var ticker = (net.minecraft.world.level.block.entity.BlockEntityTicker<T>) state.getTicker(level, entity.getType());
+        ticker.tick(level, entity.getBlockPos(), state, entity);
     }
 
     /** Sable takes a ship's blocks away without telling those beside them: a plate left behind stops joining on one that went. */

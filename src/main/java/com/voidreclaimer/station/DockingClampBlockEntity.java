@@ -63,6 +63,8 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     static final int REFUSAL_TICKS = 40;
     /** Every clamp loaded on a server, so a Helm finds the nearest without walking chunks. Server thread only. */
     private static final Set<DockingClampBlockEntity> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
+    /** The blocks of the ships whose clamp has gone and that are not their own ships again yet ({@link #releaseAsItGoes}), by level. */
+    private static final java.util.Map<ServerLevel, List<List<BlockPos>>> LEAVING = new WeakHashMap<>();
 
     /** What the clamp last did or found, for the peripheral. */
     public enum Status { IDLE, NOT_ON_SHIP, NO_VISITOR, MISALIGNED, BLOCKED, DOCKED, KEPT, RELEASED, EMPTY, LOST, FAILED }
@@ -725,7 +727,23 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         BlockPos at = worldPosition;
         docked.clear();
         var game = server.getServer();
-        game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> release(server, at, held, name, data)));
+        LEAVING.computeIfAbsent(server, any -> new ArrayList<>()).add(held);
+        game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> {
+            try {
+                release(server, at, held, name, data);
+            } finally {
+                LEAVING.getOrDefault(server, new ArrayList<>()).removeIf(one -> one == held);
+            }
+        }));
+    }
+
+    /**
+     * Whether the block at {@code pos} is of a ship whose clamp has just gone: no clamp holds it, and it is not its own ship again until the
+     * next tick, so the ship it stands on is not the one it belongs to.
+     */
+    public static boolean isLeaving(ServerLevel level, BlockPos pos) {
+        List<List<BlockPos>> leaving = LEAVING.get(level);
+        return leaving != null && leaving.stream().anyMatch(held -> held.contains(pos));
     }
 
     /** Assembles the blocks of a ship a clamp at {@code clamp} docked, those of {@code named} still part of the station, back into their own ship. */
