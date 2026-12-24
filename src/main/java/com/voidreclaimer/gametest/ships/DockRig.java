@@ -78,6 +78,26 @@ public final class DockRig {
         return found.getFirst();
     }
 
+    /**
+     * Gives the shuttle, still by itself, a Mechanical Piston behind its last stone that pushes a gold block up: its pole hangs under it, and a
+     * second stone holds it to the shuttle once the pole has gone up into it.
+     */
+    public void pistonOnTheShuttle() {
+        BlockPos last = the(shuttle, Blocks.CHEST).south();
+        space.setBlockAndUpdate(last.above(), Blocks.STONE.defaultBlockState());
+        space.setBlockAndUpdate(last.south(), com.simibubi.create.AllBlocks.PISTON_EXTENSION_POLE.getDefaultState()
+                .setValue(com.simibubi.create.content.contraptions.piston.PistonExtensionPoleBlock.FACING, Direction.UP));
+        space.setBlockAndUpdate(last.south().above(), com.simibubi.create.AllBlocks.MECHANICAL_PISTON.getDefaultState()
+                .setValue(com.simibubi.create.content.contraptions.piston.MechanicalPistonBlock.FACING, Direction.UP));
+        space.setBlockAndUpdate(last.south().above(2), Blocks.GOLD_BLOCK.defaultBlockState());
+    }
+
+    /** Has the shuttle's piston, aboard the ship named {@code name} now, push its gold block a block out: none of it is a block until it stops. */
+    public void push(String name) {
+        StationGameTests.pushOut(space, ship(name));
+        helper.assertTrue(all(name, Blocks.GOLD_BLOCK).isEmpty(), "the shuttle's piston aboard " + name + " does not push its gold block");
+    }
+
     /** The clamp aboard {@code name} that is the station's own ({@code own}) or the freighter's, by what stands before its face. */
     public DockingClampBlockEntity clamp(String name, boolean own) {
         for (BlockPos at : all(name, ModBlocks.DOCKING_CLAMP.get())) {

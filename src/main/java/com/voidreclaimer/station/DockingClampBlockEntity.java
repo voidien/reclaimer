@@ -486,7 +486,8 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         List<BlockPos> landing = landing(server, blocks, transform);
         // What a bearing or piston aboard moves becomes blocks as it docks: set down first, they are checked for room and remembered as the
         // visitor's with the rest. Left to the docking itself they would stay with the station when the visitor is let go.
-        if (landing != null && MovingParts.setDown(server, visitor) > 0) {
+        // A ship docked to one of the visitor's own clamps stops its machines first, and by itself: that clamp counts what they set down.
+        if (landing != null && (stopChained(server, visitor, blocks, new java.util.HashSet<>()) | MovingParts.setDown(server, visitor) > 0)) {
             blocks = StationAssembly.blocksOf(server, visitor);
             landing = landing(server, blocks, transform);
         }
@@ -539,13 +540,40 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
     }
 
     /**
+     * Stops the machines of the ships that Docking Clamps among {@code blocks} hold, all part of {@code ship} now, the last of a chain first. A
+     * piston sets its blocks down where it had got to, not where that clamp names them: so whatever {@code ship} gained as one held ship's
+     * machines stopped is that ship's, and its clamp names it from then on. Answers whether any machine stopped.
+     */
+    private static boolean stopChained(ServerLevel server, ServerSubLevel ship, java.util.Collection<BlockPos> blocks, Set<BlockPos> seen) {
+        boolean stopped = false;
+        for (BlockPos pos : blocks) {
+            if (!(server.getBlockEntity(pos) instanceof DockingClampBlockEntity clamp) || !clamp.isDocked() || !seen.add(pos)) {
+                continue;
+            }
+            clamp.forgetOthersCells(server, ship);
+            stopped |= stopChained(server, ship, List.copyOf(clamp.docked), seen);
+            if (!MovingParts.anyRunning(server, clamp.docked)) {
+                continue;
+            }
+            Set<BlockPos> before = new java.util.HashSet<>(StationAssembly.blocksOf(server, ship));
+            before.addAll(clamp.docked);
+            stopped |= MovingParts.stopAt(server, List.copyOf(clamp.docked));
+            StationAssembly.blocksOf(server, ship).stream().filter(cell -> !before.contains(cell)).forEach(clamp.docked::add);
+            clamp.setChanged();
+        }
+        return stopped;
+    }
+
+    /**
      * A ship was moved from one plot to another, its blocks laid down again by {@code laid} and now at {@code now}: a clamp of its own that
      * holds a third ship still names that one's blocks where they were ({@code chained}), and could never let them go. It holds them where they
-     * are now.
+     * are now. A cell of theirs that was empty is forgotten: where it would be now, a block may stand that is none of theirs.
      */
     private static void clampsMoved(ServerLevel server, List<BlockPos> now, Set<BlockPos> chained, Relaid laid) {
+        Set<BlockPos> moved = Set.copyOf(now);
         for (BlockPos pos : now) {
             if (server.getBlockEntity(pos) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+                clamp.docked.removeIf(cell -> chained.contains(cell) && !moved.contains(laid.block(cell)));
                 clamp.docked.replaceAll(cell -> chained.contains(cell) ? laid.block(cell) : cell);
                 clamp.setChanged();
             }
@@ -754,6 +782,9 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
         // Started again while docked, a bearing's or piston's blocks are an entity of the station's: back in place, they leave with their ship.
         // A piston sets its blocks down where it had got to, not where they stood: so whatever the station gained as they stopped is the ship's.
         Set<BlockPos> whole = new java.util.LinkedHashSet<>(held);
+        if (station != null) {
+            stopChained(server, station, held, new java.util.HashSet<>());
+        }
         // A ship that docked to this one's own clamp while it was docked here is none of this clamp's blocks, and leaves with it all the same.
         Set<BlockPos> chained = heldByClampsAmong(server, station, held);
         whole.addAll(chained);

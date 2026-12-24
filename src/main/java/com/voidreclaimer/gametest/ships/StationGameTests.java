@@ -1860,7 +1860,7 @@ public final class StationGameTests {
     }
 
     /** Starts every Mechanical Piston aboard {@code ship} pushing, as a turning shaft would, and has it a block out already. */
-    private static void pushOut(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+    static void pushOut(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
         for (var entity : com.voidreclaimer.ship.Ships.entitiesOf(level, ship)) {
             if (entity instanceof com.simibubi.create.content.contraptions.piston.MechanicalPistonBlockEntity piston) {
                 piston.setSpeed(-32);

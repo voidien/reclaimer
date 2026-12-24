@@ -85,6 +85,67 @@ public final class DockChainGameTests {
         });
     }
 
+    /**
+     * The freighter docks while its shuttle's piston is a block out: the piston sets its blocks down there, not where the freighter's clamp knew
+     * them, and they still leave with the shuttle. The cell the piston's pole left is nobody's, and a station's block there stays.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void whatADockedShuttlesPistonPushedLeavesWithItOnceItsFreighterDocked(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_791_500, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            DockRig rig = new DockRig(helper, pos);
+            helper.startSequence()
+                    .thenExecuteAfter(5, () -> {
+                        rig.pistonOnTheShuttle();
+                        helper.assertTrue(rig.clamp(rig.freighter, false).dock() == Status.DOCKED, "the shuttle did not dock to the freighter");
+                    })
+                    // In one tick: the station's block stands where the pole hung, and the ships are not to bump into it.
+                    .thenExecuteAfter(5, () -> {
+                        rig.push(rig.freighter);
+                        var clamp = rig.clamp(rig.station, true);
+                        rig.space.setBlockAndUpdate(clamp.getBlockPos().south(7), Blocks.GLOWSTONE.defaultBlockState());
+                        helper.assertTrue(clamp.dock() == Status.DOCKED, "the freighter did not dock to the station: " + clamp.status());
+                    })
+                    .thenExecuteAfter(5, () -> {
+                        helper.assertTrue(rig.all(rig.station, Blocks.GOLD_BLOCK).size() == 1, "the piston did not set its gold block down");
+                        helper.assertTrue(rig.clamp(rig.station, false).release() == Status.RELEASED, "the shuttle was not let go");
+                        helper.assertTrue(rig.all(rig.shuttle, Blocks.GOLD_BLOCK).size() == 1 && rig.all(rig.station, Blocks.GOLD_BLOCK).isEmpty(),
+                                "the shuttle's gold block stayed with the station");
+                        helper.assertTrue(rig.all(rig.station, Blocks.GLOWSTONE).size() == 1 && rig.all(rig.shuttle, Blocks.GLOWSTONE).isEmpty(),
+                                "the shuttle took a block of the station's");
+                    })
+                    .thenExecute(rig::remove)
+                    .thenSucceed();
+        });
+    }
+
+    /** The same when the station lets the freighter go with the shuttle's piston a block out. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void whatADockedShuttlesPistonPushedLeavesWithItOnceItsFreighterIsLetGo(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_791_600, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            DockRig rig = new DockRig(helper, pos);
+            helper.startSequence()
+                    .thenExecuteAfter(5, () -> {
+                        rig.pistonOnTheShuttle();
+                        helper.assertTrue(rig.clamp(rig.freighter, false).dock() == Status.DOCKED, "the shuttle did not dock to the freighter");
+                    })
+                    .thenExecuteAfter(5, () -> helper.assertTrue(rig.clamp(rig.station, true).dock() == Status.DOCKED, "the freighter did not dock to the station"))
+                    .thenExecuteAfter(5, () -> {
+                        rig.push(rig.station);
+                        helper.assertTrue(rig.clamp(rig.station, true).release() == Status.RELEASED, "the freighter was not let go");
+                    })
+                    .thenExecuteAfter(5, () -> {
+                        helper.assertTrue(rig.all(rig.station, Blocks.GOLD_BLOCK).isEmpty(), "the shuttle's gold block stayed with the station");
+                        helper.assertTrue(rig.clamp(rig.freighter, false).release() == Status.RELEASED, "the shuttle was not let go");
+                        helper.assertTrue(rig.all(rig.shuttle, Blocks.GOLD_BLOCK).size() == 1 && rig.all(rig.freighter, Blocks.GOLD_BLOCK).isEmpty(),
+                                "the shuttle's gold block stayed with the freighter");
+                    })
+                    .thenExecute(rig::remove)
+                    .thenSucceed();
+        });
+    }
+
     /** Let go by the freighter while that is docked, the shuttle's place is the station's again: what is built there stays as the freighter goes. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void whatIsBuiltWhereTheShuttleWasStaysWithTheStation(GameTestHelper helper) {
