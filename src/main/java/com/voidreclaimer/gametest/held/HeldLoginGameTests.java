@@ -207,6 +207,34 @@ public final class HeldLoginGameTests {
         }, null);
     }
 
+    /** The same in a minecart standing aboard: the cart stays on the vessel, and the player comes back beside it. */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_cart")
+    public static void aPlayerInAMinecartAboardLogsOutBesideIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(348_500, 230, 21_000);
+        UUID[] cart = new UUID[1];
+        away(helper, pos, (level, top) -> level.setBlock(top, net.minecraft.world.level.block.Blocks.RAIL.defaultBlockState(), 3), (space, deck) -> {
+            BlockPos rail = null;
+            for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(space, deck.ship())) {
+                rail = space.getBlockState(block).is(net.minecraft.world.level.block.Blocks.RAIL) ? block.immutable() : rail;
+            }
+            helper.assertTrue(rail != null, "no rail aboard");
+            var made = new net.minecraft.world.entity.vehicle.Minecart(space, rail.getX() + 0.5, rail.getY() + 0.0625, rail.getZ() + 0.5);
+            space.addFreshEntity(made);
+            cart[0] = made.getUUID();
+            Vec3 spot = deck.ship().logicalPose().transformPosition(made.position());
+            ServerPlayer rider = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y + 0.5, spot.z);
+            helper.assertTrue(rider.startRiding(made, true) && Ships.inPlots(space, made.blockPosition()), "the rider is not in a cart in the plot: " + made.position());
+            rider.setPos(spot);
+            return rider;
+        }, (back, flight) -> {
+            SubLevel ship = Holds.ship(flight.space, flight.ship);
+            net.minecraft.world.entity.Entity stayed = flight.space.getEntity(cart[0]);
+            helper.assertTrue(ship != null && stayed != null && Ships.sameShipAt(flight.space, stayed.blockPosition(), flight.ship), "the cart did not stay aboard: " + stayed);
+            Vec3 spot = ship.logicalPose().transformPosition(stayed.position());
+            helper.assertTrue(!back.isPassenger() && back.position().distanceTo(spot) < 4.0, "the player is not beside it: riding " + back.getVehicle() + ", at " + back.position() + ", it is at " + spot);
+        }, null);
+    }
+
     /** The one contraption moving aboard {@code ship}, or null. */
     @javax.annotation.Nullable
     private static AbstractContraptionEntity contraption(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
