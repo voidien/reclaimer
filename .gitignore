@@ -53,5 +53,7 @@ replay_pid*.log
 
 # The game writes here when a tool runs in the repo root.
 logs/
+# The NeoForge installer (tools/pack/cf_pack.py server) logs to the folder it runs in.
+/neoforge-*-installer.jar.log
 .fault-backup.json
 .fault-generated/
