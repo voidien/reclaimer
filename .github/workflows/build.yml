@@ -393,6 +393,9 @@ jobs:
       - name: A block's id outlives its ship's assembly and a restart
         run: tools/restart-test.sh aero aBlockIdOutlivesAssemblyAndARestart
 
+      - name: A vessel's name and log outlive a restart
+        run: tools/restart-test.sh aero aVesselsNameAndLogOutliveARestart
+
       - name: A Hull Camera's id outlives its ship's assembly and a restart
         run: tools/restart-test.sh aero aCameraIdOutlivesAssemblyAndARestart
 

@@ -1,6 +1,7 @@
 package com.voidreclaimer.gametest.held;
 
 import com.mojang.authlib.GameProfile;
+import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
@@ -20,6 +21,7 @@ import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -131,7 +133,20 @@ public final class HeldLoginGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_create_seat")
     public static void aPlayerInACreateSeatThatFlewOnSitsInItAgainAtLogin(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(336_000, 230, 21_000);
+        createSeat(helper, new BlockPos(336_000, 230, 21_000), false);
+    }
+
+    /**
+     * The same for one Sable tracks to the vessel, as it does whoever stood on the deck before they sat down: it writes a place of its own
+     * into their save, which would take the seat out of it at the login. It never does here: that place is kept in the data of the level they
+     * left, and looked for in the overworld's, where every player is while their save is read.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_tracked_seat")
+    public static void aPlayerWhoStoodOnTheDeckBeforeTheySatIsSeatedAgainAtLogin(GameTestHelper helper) {
+        createSeat(helper, new BlockPos(350_100, 230, 21_000), true);
+    }
+
+    private static void createSeat(GameTestHelper helper, BlockPos pos, boolean tracked) {
         BlockPos[] seat = new BlockPos[1];
         String[] pulledBack = new String[1];
         away(helper, pos, (level, top) -> level.setBlock(top, com.simibubi.create.AllBlocks.SEATS.get(net.minecraft.world.item.DyeColor.WHITE).getDefaultState(), 3), (space, deck) -> {
@@ -145,6 +160,9 @@ public final class HeldLoginGameTests {
             ServerPlayer rider = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y + 0.5, spot.z);
             com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(space, seat[0], rider);
             helper.assertTrue(rider.isPassenger() && !Ships.inPlots(space, rider.blockPosition()), "the rider is not seated in the world: " + rider.position());
+            if (tracked) {
+                ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.EntityMovementExtension) rider).sable$setTrackingSubLevel(deck.ship());
+            }
             return rider;
         }, (back, flight) -> {
             SubLevel ship = Holds.ship(flight.space, flight.ship);
@@ -165,6 +183,100 @@ public final class HeldLoginGameTests {
                 pulledBack[0] = String.format(Locale.ROOT, "from %s to %s", at, back.position());
             }
         });
+    }
+
+    /**
+     * A player in a seat that a running bearing carries aboard logs out; the deck flies on and unloads. The contraption stays aboard with its
+     * block, and the player comes back beside it out there. Before, vanilla wrote the contraption into the player's save and took it off the
+     * vessel, and the login made both again in the plot, millions of blocks out (seat-on-contraption-login).
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_contraption")
+    public static void aPlayerOnAMovingContraptionLogsOutBesideIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(337_600, 230, 21_000);
+        UUID[] moving = new UUID[1];
+        away(helper, pos, (level, top) -> {
+            // Driven: a bearing at rest sets its block down again as it loads.
+            level.setBlock(top, com.simibubi.create.AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                    .setValue(com.simibubi.create.content.kinetics.motor.CreativeMotorBlock.FACING, net.minecraft.core.Direction.UP), 3);
+            level.setBlock(top.above(), com.simibubi.create.AllBlocks.MECHANICAL_BEARING.getDefaultState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING, net.minecraft.core.Direction.UP), 3);
+            level.setBlock(top.above(2), com.simibubi.create.AllBlocks.SEATS.get(net.minecraft.world.item.DyeColor.WHITE).getDefaultState(), 3);
+        }, (space, deck) -> {
+            for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(space, deck.ship())) {
+                if (space.getBlockEntity(block) instanceof com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity bearing && !bearing.isRunning()) {
+                    bearing.assemble();
+                }
+            }
+            AbstractContraptionEntity contraption = contraption(space, deck.ship());
+            helper.assertTrue(contraption != null, "the bearing did not take its seat along");
+            moving[0] = contraption.getUUID();
+            Vec3 spot = deck.ship().logicalPose().transformPosition(contraption.position());
+            ServerPlayer rider = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y + 0.5, spot.z);
+            contraption.addSittingPassenger(rider, 0);
+            helper.assertTrue(rider.getVehicle() == contraption && !Ships.inPlots(space, rider.blockPosition()), "the rider is not on it in the world: " + rider.position());
+            return rider;
+        }, (back, flight) -> {
+            TestPlayers.clientTick(back);
+            SubLevel ship = Holds.ship(flight.space, flight.ship);
+            helper.assertTrue(ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel, "the deck is not back");
+            AbstractContraptionEntity contraption = contraption(flight.space, (dev.ryanhcode.sable.sublevel.ServerSubLevel) ship);
+            helper.assertTrue(contraption != null && contraption.getUUID().equals(moving[0]) && contraption.getContraption().getBlocks().size() == 1,
+                    "the contraption did not stay aboard with its block: " + contraption + bearings(flight.space, (dev.ryanhcode.sable.sublevel.ServerSubLevel) ship));
+            Vec3 spot = ship.logicalPose().transformPosition(contraption.position());
+            helper.assertTrue(!back.isPassenger() && back.position().distanceTo(spot) < 4.0 && back.position().distanceTo(flight.loggedOutAt) > AWAY - 10, "the player is not beside it: riding " + back.getVehicle() + ", at " + back.position() + ", it is at " + spot);
+        }, null);
+    }
+
+    /** The same in a minecart standing aboard: the cart stays on the vessel, and the player comes back beside it. */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_cart")
+    public static void aPlayerInAMinecartAboardLogsOutBesideIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(348_500, 230, 21_000);
+        UUID[] cart = new UUID[1];
+        away(helper, pos, (level, top) -> level.setBlock(top, net.minecraft.world.level.block.Blocks.RAIL.defaultBlockState(), 3), (space, deck) -> {
+            BlockPos rail = null;
+            for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(space, deck.ship())) {
+                rail = space.getBlockState(block).is(net.minecraft.world.level.block.Blocks.RAIL) ? block.immutable() : rail;
+            }
+            helper.assertTrue(rail != null, "no rail aboard");
+            var made = new net.minecraft.world.entity.vehicle.Minecart(space, rail.getX() + 0.5, rail.getY() + 0.0625, rail.getZ() + 0.5);
+            space.addFreshEntity(made);
+            cart[0] = made.getUUID();
+            Vec3 spot = deck.ship().logicalPose().transformPosition(made.position());
+            ServerPlayer rider = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y + 0.5, spot.z);
+            helper.assertTrue(rider.startRiding(made, true) && Ships.inPlots(space, made.blockPosition()), "the rider is not in a cart in the plot: " + made.position());
+            // Where the cart has them once it has ticked: until then a new rider is in the plot.
+            rider.setPos(spot);
+            return rider;
+        }, (back, flight) -> {
+            TestPlayers.clientTick(back);
+            SubLevel ship = Holds.ship(flight.space, flight.ship);
+            net.minecraft.world.entity.Entity stayed = flight.space.getEntity(cart[0]);
+            helper.assertTrue(ship != null && stayed != null && Ships.sameShipAt(flight.space, stayed.blockPosition(), flight.ship), "the cart did not stay aboard: " + stayed);
+            Vec3 spot = ship.logicalPose().transformPosition(stayed.position());
+            helper.assertTrue(!back.isPassenger() && back.position().distanceTo(spot) < 4.0 && back.position().distanceTo(flight.loggedOutAt) > AWAY - 10, "the player is not beside it: riding " + back.getVehicle() + ", at " + back.position() + ", it is at " + spot);
+        }, null);
+    }
+
+    /** What the bearing aboard {@code ship} says of itself, and the block over it, for a failure's words. */
+    private static String bearings(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
+            if (level.getBlockEntity(block) instanceof com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity bearing) {
+                return ", the bearing running " + bearing.isRunning() + ", over it " + level.getBlockState(block.above());
+            }
+        }
+        return ", no bearing aboard";
+    }
+
+    /** The one contraption moving aboard {@code ship}, or null. */
+    @javax.annotation.Nullable
+    private static AbstractContraptionEntity contraption(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+        for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
+            if (level.getBlockEntity(block) instanceof com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity) {
+                List<AbstractContraptionEntity> found = level.getEntitiesOfClass(AbstractContraptionEntity.class, new net.minecraft.world.phys.AABB(block).inflate(3.0));
+                return found.isEmpty() ? null : found.get(0);
+            }
+        }
+        return null;
     }
 
     /**

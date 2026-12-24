@@ -95,7 +95,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.SLABS).add(ModBlocks.DECK_GRATING_SLAB.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.HULL_CAMERA.get(), ModBlocks.VIDEO_SCREEN.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.JUMP_DRIVE.get(),
                 ModBlocks.MATTER_EXTRACTOR.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(), ModBlocks.BRASS_TRIM_STRIP.get(), ModBlocks.COPPER_TRIM_STRIP.get(), ModBlocks.ENGINE_HOUSING.get(), ModBlocks.HULL_VENT.get(), ModBlocks.HULL_GRILLE.get(), ModBlocks.HULL_PIPE.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(), ModBlocks.BRASS_TRIM_STRIP.get(), ModBlocks.COPPER_TRIM_STRIP.get(), ModBlocks.ENGINE_HOUSING.get(), ModBlocks.HULL_VENT.get(), ModBlocks.HULL_GRILLE.get(), ModBlocks.HULL_PIPE.get(), ModBlocks.REGISTRY_PLATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VESSEL_SENSOR.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get());
         tag(net.minecraft.tags.BlockTags.DOORS).add(ModBlocks.HULL_DOOR.get());
@@ -109,7 +109,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         var magnetic = tag(com.voidreclaimer.registry.ModTags.MAGNETIC).addTag(com.voidreclaimer.registry.ModTags.HULL_PLATING)
                 .add(ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get(), ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(),
                         ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.ENGINE_HOUSING.get(),
-                        ModBlocks.HULL_VENT.get(), ModBlocks.HULL_GRILLE.get(), ModBlocks.HULL_PIPE.get())
+                        ModBlocks.HULL_VENT.get(), ModBlocks.HULL_GRILLE.get(), ModBlocks.HULL_PIPE.get(), ModBlocks.REGISTRY_PLATE.get())
                 .add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.PORTAL_FRAME.get())
                 .add(Blocks.IRON_BLOCK,
                         Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE, Blocks.ANVIL,
@@ -184,7 +184,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                         ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get());
         // Blocks an empty-hand sneaking use is for: the click goes to them, not to the body's active tool, in flight too.
         tag(ModBlocks.SNEAK_USE).add(ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
-                ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(),
+                ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.HELM.get(),
                 ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.MATTER_EXTRACTOR.get());
         // What a Lifter carries whole (the owner's answer of 2026-12-22): chests, barrels and our one-block machines. The Dust Tank and the
         // Blueprint Printer answer the same sneaking click themselves, so they are not in it.

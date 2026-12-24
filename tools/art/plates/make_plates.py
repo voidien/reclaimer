@@ -230,6 +230,22 @@ def vent():
             'hull_grille': [[bar(x, y) for x in range(16)] for y in range(16)], 'hull_pipe': solid(pipe)}
 
 
+def registry_plate():
+    """The Registry Plate's rim, brass lit from above, and its sunk field, near black with a faint brushed grain, so lit letters stand out."""
+    brass, iron = RAMPS['brass'], RAMPS['iron']
+
+    def rim(x, y):
+        if y in (0, 15) or x in (0, 15):
+            along = x if y in (0, 15) else y
+            return brass[5 if along % 8 == 4 else 4 if y == 0 or x == 0 else 2]
+        return brass[3]
+
+    def field(x, y):
+        return iron[1 if (x * 5 + y * 11) % 13 == 0 or y % 8 == 7 and x % 3 else 0]
+    return {'registry_plate_rim': [[rim(x, y) + (255,) for x in range(16)] for y in range(16)],
+            'registry_plate_field': [[field(x, y) + (255,) for x in range(16)] for y in range(16)]}
+
+
 def trim_icon(ramp):
     """A trim in the hand: two strips side by side, slanting up to the right, with their rivets."""
     def one(x, y):
@@ -250,6 +266,7 @@ def drawn():
     out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
     out.update(engine_housing=housing(), engine_housing_end=housing_end())
     out.update(vent())
+    out.update(registry_plate())
     out.update({name: paint(True) for name, paint in looks.PAINTS.items()})
     return out
 

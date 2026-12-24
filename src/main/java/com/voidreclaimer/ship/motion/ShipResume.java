@@ -85,6 +85,20 @@ public final class ShipResume {
         return level.getDataStorage().computeIfAbsent(FACTORY, NAME).speeds;
     }
 
+    /** Every ship of {@code level} that has remembered speeds, loaded or not: all it has had, less those removed for good. */
+    public static Set<UUID> known(ServerLevel level) {
+        return of(level).known();
+    }
+
+    /**
+     * Whether the ship {@code ship} is in {@code level}, loaded or put away: {@link #known}, less one removed since the last step, such as a
+     * ship that has just docked or left through a portal.
+     */
+    public static boolean about(ServerLevel level, UUID ship) {
+        Set<UUID> removed = REMOVED.get(level);
+        return known(level).contains(ship) && (removed == null || !removed.contains(ship));
+    }
+
     /**
      * Whether the loaded {@code ship} in {@code level} has yet to wake with its remembered row ({@link ShipSpeeds#waitsToArrive}): its
      * catch-up, if it is owed one, has not been planned yet. False with {@code resumeSpeeds} off, when no row is handed back.

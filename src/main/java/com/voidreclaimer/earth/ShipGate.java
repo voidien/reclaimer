@@ -6,6 +6,7 @@ import dev.ryanhcode.sable.companion.math.Pose3dc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaterniond;
 import org.joml.Quaterniondc;
@@ -64,6 +65,12 @@ public final class ShipGate {
 
     /** The ship's extent across the gate (along {@code across}) and up, in blocks, from its block bounds turned by its pose. */
     public static Vec3 worldExtents(BoundingBox3ic blocks, Pose3dc pose) {
+        AABB box = worldBox(blocks, pose);
+        return new Vec3(box.getXsize(), box.getYsize(), box.getZsize());
+    }
+
+    /** The box in the world round a ship's block bounds turned by its pose. */
+    static AABB worldBox(BoundingBox3ic blocks, Pose3dc pose) {
         double minX = Double.MAX_VALUE, minY = Double.MAX_VALUE, minZ = Double.MAX_VALUE;
         double maxX = -Double.MAX_VALUE, maxY = -Double.MAX_VALUE, maxZ = -Double.MAX_VALUE;
         // Block bounds are inclusive block coordinates: the far faces are one block further.
@@ -78,7 +85,40 @@ public final class ShipGate {
                 }
             }
         }
-        return new Vec3(maxX - minX, maxY - minY, maxZ - minZ);
+        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
+    }
+
+    /**
+     * The box in the world a hull swings into once it is given its {@link #exact} way, about its middle, after its blocks were set down as
+     * {@code laid} says: {@code blocks} at {@code pose} before it crossed, turned by the gate's {@code turn}.
+     */
+    static AABB onceTurned(BoundingBox3ic blocks, Pose3dc pose, Quaterniondc turn, Relaid laid) {
+        AABB was = worldBox(blocks, pose);
+        Vec3 middle = laid.point(new Vec3(pose.rotationPoint().x(), pose.rotationPoint().y(), pose.rotationPoint().z()));
+        Vector3d one = turn.transform(new Vector3d(was.minX, was.minY, was.minZ).sub(pose.position())).add(middle.x, middle.y, middle.z);
+        Vector3d other = turn.transform(new Vector3d(was.maxX, was.maxY, was.maxZ).sub(pose.position())).add(middle.x, middle.y, middle.z);
+        return new AABB(one.x, one.y, one.z, other.x, other.y, other.z);
+    }
+
+    /**
+     * The world's blocks {@code blocks} of a hull reach into once it is given its {@link #exact} way, as {@link #onceTurned} has it: those
+     * holding each block's middle and the points near its corners, as the hull lies askew to them.
+     */
+    static java.util.Set<BlockPos> cellsOnceTurned(java.util.Collection<BlockPos> blocks, Pose3dc pose, Quaterniondc turn, Relaid laid) {
+        Vec3 middle = laid.point(new Vec3(pose.rotationPoint().x(), pose.rotationPoint().y(), pose.rotationPoint().z()));
+        java.util.Set<BlockPos> cells = new java.util.HashSet<>(blocks.size() * 2);
+        Vector3d point = new Vector3d();
+        for (BlockPos block : blocks) {
+            for (int i = -1; i < 8; i++) {
+                point.set(block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5);
+                if (i >= 0) {
+                    point.add((i & 1) == 0 ? -0.4 : 0.4, (i & 2) == 0 ? -0.4 : 0.4, (i & 4) == 0 ? -0.4 : 0.4);
+                }
+                turn.transform(pose.transformPosition(point).sub(pose.position())).add(middle.x, middle.y, middle.z);
+                cells.add(BlockPos.containing(point.x, point.y, point.z));
+            }
+        }
+        return cells;
     }
 
     /**
