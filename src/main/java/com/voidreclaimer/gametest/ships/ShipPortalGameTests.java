@@ -24,6 +24,7 @@ import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.math.BoundingBox3i;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -46,7 +47,8 @@ import org.joml.Vector3d;
 
 /**
  * Ships through the Atmospheric Portal (Aeronautics suite). A lit 12 x 6 frame stands across X in deep space; a ship
- * north of it is shoved south through the pane.
+ * north of it is shoved south through the pane. Every ship lands before the one gate on Earth, and one is turned back while another lies there:
+ * a test that lands one has a batch of its own.
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
@@ -59,7 +61,7 @@ public final class ShipPortalGameTests {
     private ShipPortalGameTests() {}
 
     /** A small ship with its pilot flies south into the pane and comes out on ruined Earth, still moving, pilot seated. */
-    @GameTest(template = "empty", timeoutTicks = 600)
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "ship_portal_flies")
     public static void aShipFliesThroughThePortalWithItsPilotAndKeepsGoing(GameTestHelper helper) {
         BlockPos origin = new BlockPos(110_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
@@ -548,6 +550,377 @@ public final class ShipPortalGameTests {
                 }).thenSucceed();
             });
         });
+    }
+
+    /**
+     * Two players' ships through one portal: while the first still lies where it came out, the second is turned back instead of being put
+     * together inside it (portal-ship-in-the-way; a ship is no block of the world, so the look at the far side saw nothing there).
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "ship_portal_in_the_way")
+    public static void aShipIsTurnedBackWhileAnotherLiesWhereItWouldLand(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(133_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        BlockPos at = origin.east(WIDTH / 2).above(1).south(3);
+        String[] names = new String[2];
+        ServerPlayer[] aboard = new ServerPlayer[1];
+        // The first ship comes out with the speed it went in with, and Earth pulls it: held where it came out, as one that cannot fly on lies there.
+        Vector3d[] lies = new Vector3d[1];
+        double[] apart = {Double.NaN};
+        Runnable hold = () -> {
+            ServerSubLevel first = StationGameTests.shipNamed(earth, names[0]);
+            RigidBodyHandle body = first == null ? null : RigidBodyHandle.of(first);
+            if (body != null && body.isValid()) {
+                lies[0] = lies[0] == null ? new Vector3d(first.logicalPose().position()) : lies[0];
+                body.teleport(new Vector3d(lies[0]), new org.joml.Quaterniond(first.logicalPose().orientation()));
+                body.addLinearAndAngularVelocity(body.getLinearVelocity(new Vector3d()).negate(), body.getAngularVelocity(new Vector3d()).negate());
+            }
+            ServerSubLevel second = names[1] == null ? null : StationGameTests.shipNamed(earth, names[1]);
+            if (first != null && second != null && Double.isNaN(apart[0])) {
+                apart[0] = new Vector3d(first.logicalPose().position()).distance(new Vector3d(second.logicalPose().position()));
+            }
+        };
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            slab(server, space, at);
+        }).thenIdle(2).thenExecute(() -> {
+            names[0] = send(helper, server, space, at, "_first");
+            // A passenger, whose chunks keep the first ship loaded beyond.
+            aboard[0] = TestPlayers.survivalInDeepSpace(helper, at.getX() + 2.5, at.getY() + 1.2, at.getZ() + 2.5);
+            com.voidreclaimer.flight.ShipFrame.carried(aboard[0], StationGameTests.shipNamed(space, names[0]).getUniqueId(), Vec3.ZERO);
+        }).thenWaitUntil(() -> {
+            TestPlayers.acceptTeleports(aboard[0]);
+            helper.assertTrue(StationGameTests.shipNamed(earth, names[0]) != null, "the first ship has not crossed");
+        }).thenExecuteFor(20, hold).thenExecute(() -> slab(server, space, at)).thenExecuteFor(2, hold).thenExecute(() -> names[1] = send(helper, server, space, at, "_second"))
+                .thenWaitUntil(() -> {
+            hold.run();
+            ServerSubLevel second = StationGameTests.shipNamed(space, names[1]);
+            helper.assertTrue(second == null || second.getUserDataTag() != null && !second.getUserDataTag().isEmpty(), "the second ship has not reached the portal");
+        }).thenExecuteFor(5, hold).thenExecute(() -> {
+            boolean first = StationGameTests.shipNamed(earth, names[0]) != null;
+            boolean turnedBack = StationGameTests.shipNamed(space, names[1]) != null && StationGameTests.shipNamed(earth, names[1]) == null;
+            TestPlayers.remove(aboard[0]);
+            for (String name : names) {
+                command(server, space, at, "sable remove @e[name=" + name + ",limit=1]");
+                command(server, earth, new BlockPos(0, 80, 0), "sable remove @e[name=" + name + ",limit=1]");
+            }
+            takeDownFrame(server, space, origin);
+            helper.assertTrue(first, "the first ship is not where it came out, so this shows nothing");
+            helper.assertTrue(turnedBack, "the second ship was put together where the first still lies: their middles are " + apart[0] + " blocks apart, each 5 by 5");
+        }).thenSucceed();
+    }
+
+    /**
+     * The first ship was put away with its chunks, nobody being near, so it is on no list of ships: the second is turned back all the same,
+     * while the first is still in Sable's memory and once it is only on the disk (portal-ship-in-the-way, found in review).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "ship_portal_put_away")
+    public static void aShipIsTurnedBackWhileAnotherPutAwayLiesWhereItWouldLand(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_821_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        BlockPos at = origin.east(WIDTH / 2).above(1).south(3);
+        String[] names = new String[2];
+        net.minecraft.world.phys.AABB[] lay = new net.minecraft.world.phys.AABB[1];
+        java.util.UUID[] id = new java.util.UUID[1];
+        List<String> stored = new ArrayList<>();
+        var steps = helper.startSequence().thenIdle(5).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            slab(server, space, at);
+        }).thenIdle(2).thenExecute(() -> names[0] = send(helper, server, space, at, "_first")).thenWaitUntil(() -> {
+            ServerSubLevel first = StationGameTests.shipNamed(earth, names[0]);
+            helper.assertTrue(first != null && RigidBodyHandle.of(first) != null && RigidBodyHandle.of(first).isValid(), "the first ship is not through");
+        }).thenIdle(5).thenExecute(() -> {
+            // Kept still where it came out, then left by everybody: nothing holds its chunks now.
+            ServerSubLevel first = StationGameTests.shipNamed(earth, names[0]);
+            RigidBodyHandle body = RigidBodyHandle.of(first);
+            body.addLinearAndAngularVelocity(body.getLinearVelocity(new Vector3d()).negate(), body.getAngularVelocity(new Vector3d()).negate());
+            forceGate(earth, false);
+        }).thenWaitUntil(() -> {
+            ServerSubLevel first = StationGameTests.shipNamed(earth, names[0]);
+            if (first != null) {
+                id[0] = first.getUniqueId();
+                var box = first.boundingBox();
+                lay[0] = new net.minecraft.world.phys.AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
+            }
+            helper.assertTrue(first == null, "the first ship is not put away: "
+                    + com.voidreclaimer.gametest.RestartTests.heldBy(earth, new net.minecraft.world.level.ChunkPos(BlockPos.containing(lay[0].getCenter()))));
+        }).thenExecute(() -> {
+            var map = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(earth).getHoldingChunkMap();
+            stored.add("in memory " + (map.getHoldingSubLevel(id[0]) != null) + " seen " + (com.voidreclaimer.ship.StoredShips.touching(earth, lay[0]) != null));
+            stored.add("over it seen " + (com.voidreclaimer.ship.StoredShips.touching(earth, lay[0].move(0.0, 40.0, 0.0)) != null));
+        }).thenWaitUntil(() -> {
+            // A save or two on, Sable has written it and dropped it from its memory.
+            var map = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(earth).getHoldingChunkMap();
+            map.saveAll();
+            helper.assertTrue(map.getHoldingSubLevel(id[0]) == null, "Sable still holds the first ship in memory: " + stored);
+        }).thenExecute(() -> {
+            stored.add("on the disk seen " + (com.voidreclaimer.ship.StoredShips.touching(earth, lay[0]) != null));
+            slab(server, space, at);
+        });
+        steps.thenIdle(2).thenExecute(() -> names[1] = send(helper, server, space, at, "_second")).thenWaitUntil(() -> {
+            ServerSubLevel second = StationGameTests.shipNamed(space, names[1]);
+            helper.assertTrue(second == null || second.getUserDataTag() != null && !second.getUserDataTag().isEmpty(), "the second ship has not reached the portal");
+        }).thenExecute(() -> stored.add("turned back " + (StationGameTests.shipNamed(space, names[1]) != null)))
+                // The far side was loaded for its next try: the first ship is back on the list, where its blocks are asked.
+                .thenWaitUntil(() -> helper.assertTrue(StationGameTests.shipNamed(earth, names[0]) != null, "the first ship has not come back: " + stored)).thenExecute(() -> {
+            for (String name : names) {
+                command(server, space, at, "sable remove @e[name=" + name + ",limit=1]");
+                command(server, earth, new BlockPos(0, 80, 0), "sable remove @e[name=" + name + ",limit=1]");
+            }
+            takeDownFrame(server, space, origin);
+            letFarSideGo(earth);
+            helper.assertTrue(stored.equals(List.of("in memory true seen true", "over it seen false", "on the disk seen true", "turned back true")), "the ship put away was not seen: " + stored);
+        }).thenSucceed();
+    }
+
+    /**
+     * A ship put away beyond the gate whose box a newcomer would land in, but none of whose blocks it would touch, turns the newcomer back once
+     * and no more: the far side stays loaded until the newcomer has cooled down and comes again, so by then its blocks can be asked (found in
+     * review: the far side was let go first, and the newcomer was turned back for ever).
+     */
+    @GameTest(template = "empty", timeoutTicks = 900, batch = "ship_portal_put_away_beside")
+    public static void aShipPutAwayBesideTheLandingTurnsANewcomerBackOnce(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_826_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        BlockPos at = origin.east(WIDTH / 2).above(1).south(3);
+        // Two walls that meet, round the south and east of where a 5 by 5 ship lands: their box holds that spot, and they stand clear of it.
+        BlockPos corner = new BlockPos(6, com.voidreclaimer.earth.RuinedTerrain.BASE_Y + 3, 2);
+        String beside = "vr_test_" + at.getX() + "_beside";
+        String[] name = new String[1];
+        Vector3d[] start = new Vector3d[1];
+        org.joml.Quaterniond[] turned = new org.joml.Quaterniond[1];
+        List<String> seen = new ArrayList<>();
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(earth.isPositionEntityTicking(corner), "Earth's gate does not tick")).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            command(server, earth, corner, "fill 6 " + corner.getY() + " -8 6 " + (corner.getY() + 3) + " 2 minecraft:stone");
+            command(server, earth, corner, "fill -4 " + corner.getY() + " 2 6 " + (corner.getY() + 3) + " 2 minecraft:stone");
+            command(server, earth, corner, "sable assemble connected 6 " + corner.getY() + " 2");
+        }).thenIdle(2).thenExecute(() -> {
+            AeronauticsGameTests.nameShip(server, earth, corner);
+            ServerSubLevel walls = StationGameTests.shipNamed(earth, "vr_test_" + corner.getX());
+            helper.assertTrue(walls != null && StationAssembly.blocksOf(earth, walls).size() == 84, "the walls beyond are not one ship of 84 blocks");
+            walls.setName(beside);
+        }).thenIdle(20).thenExecute(() -> forceGate(earth, false)).thenWaitUntil(() -> helper.assertTrue(StationGameTests.shipNamed(earth, beside) == null,
+                "the walls beyond are not put away")).thenExecute(() -> slab(server, space, at)).thenIdle(2).thenExecute(() -> {
+            name[0] = send(helper, server, space, at, "_newcomer");
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name[0]);
+            start[0] = new Vector3d(ship.logicalPose().position());
+            turned[0] = new org.joml.Quaterniond(ship.logicalPose().orientation());
+        }).thenWaitUntil(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name[0]);
+            helper.assertTrue(ship == null || ship.getUserDataTag() != null && !ship.getUserDataTag().isEmpty(), "the newcomer has not reached the portal");
+        }).thenExecute(() -> seen.add("turned back " + (StationGameTests.shipNamed(space, name[0]) != null))).thenExecuteFor(110, () -> {
+            // Kept where it set out from while it cools down.
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name[0]);
+            RigidBodyHandle body = ship == null ? null : RigidBodyHandle.of(ship);
+            if (body != null && body.isValid()) {
+                body.teleport(new Vector3d(start[0]), new org.joml.Quaterniond(turned[0]));
+                body.addLinearAndAngularVelocity(body.getLinearVelocity(new Vector3d()).negate(), body.getAngularVelocity(new Vector3d()).negate());
+            }
+        }).thenExecute(() -> {
+            seen.add("the walls loaded " + (StationGameTests.shipNamed(earth, beside) != null));
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name[0]);
+            if (ship != null) {
+                RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, -3.0), new Vector3d());
+            }
+        }).thenIdle(60).thenExecute(() -> {
+            seen.add("crossed " + (StationGameTests.shipNamed(space, name[0]) == null && StationGameTests.shipNamed(earth, name[0]) != null));
+            command(server, space, at, "sable remove @e[name=" + name[0] + ",limit=1]");
+            for (String one : List.of(name[0], beside)) {
+                command(server, earth, new BlockPos(0, 80, 0), "sable remove @e[name=" + one + ",limit=1]");
+            }
+            takeDownFrame(server, space, origin);
+            letFarSideGo(earth);
+            helper.assertTrue(seen.equals(List.of("turned back true", "the walls loaded true", "crossed true")), "the newcomer that touches only the box: " + seen);
+        }).thenSucceed();
+    }
+
+    /** Two ships side by side reach the portal in the same look: they would be set down in one place, so one crosses and the other is turned back. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_portal_abreast")
+    public static void ofTwoShipsAbreastOneCrossesAndOneIsTurnedBack(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_822_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        List<BlockPos> at = List.of(origin.above(1).south(3), origin.east(6).above(1).south(3));
+        List<String> names = new ArrayList<>();
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            at.forEach(one -> slab(server, space, one));
+        }).thenIdle(2).thenExecute(() -> at.forEach(one -> names.add(send(helper, server, space, one, "_abreast")))).thenWaitUntil(() ->
+                helper.assertTrue(names.stream().anyMatch(name -> StationGameTests.shipNamed(earth, name) != null), "neither ship has crossed")).thenExecute(() -> {
+            long crossed = names.stream().filter(name -> StationGameTests.shipNamed(earth, name) != null).count();
+            long stayed = names.stream().filter(name -> StationGameTests.shipNamed(space, name) != null
+                    && StationGameTests.shipNamed(space, name).getUserDataTag() != null
+                    && StationGameTests.shipNamed(space, name).getUserDataTag().contains(COOLDOWN_TAG)).count();
+            for (String name : names) {
+                command(server, space, at.get(0), "sable remove @e[name=" + name + ",limit=1]");
+                command(server, earth, new BlockPos(0, 80, 0), "sable remove @e[name=" + name + ",limit=1]");
+            }
+            takeDownFrame(server, space, origin);
+            helper.assertTrue(crossed == 1 && stayed == 1, crossed + " crossed and " + stayed + " were turned back, of two that came at once");
+        }).thenSucceed();
+    }
+
+    /** Holds the chunks round Earth's gate, where every ship lands, or lets them go: with nobody there, a ship is put away as it lands. */
+    private static void forceGate(ServerLevel earth, boolean held) {
+        for (int x = -2; x <= 1; x++) {
+            for (int z = -2; z <= 1; z++) {
+                earth.setChunkForced(x, z, held);
+            }
+        }
+    }
+
+    /** Lets go of what a turned-back ship keeps loaded round Earth's gate for half a minute, or the next batch's test finds the gate still ticking. */
+    private static void letFarSideGo(ServerLevel earth) {
+        for (int x = -2; x <= 1; x++) {
+            for (int z = -2; z <= 1; z++) {
+                for (int reach = 1; reach <= com.voidreclaimer.earth.ShipPortalTravel.MOST_FAR_CHUNKS; reach++) {
+                    var chunk = new net.minecraft.world.level.ChunkPos(x, z);
+                    earth.getChunkSource().removeRegionTicket(com.voidreclaimer.earth.ShipPortalTravel.FAR_SIDE, chunk, reach, chunk);
+                }
+            }
+        }
+    }
+
+    /** A 5 by 5 stone ship at {@code at}, put together. */
+    private static void slab(MinecraftServer server, ServerLevel space, BlockPos at) {
+        int x = at.getX(), y = at.getY(), z = at.getZ();
+        command(server, space, at, "fill " + x + " " + y + " " + z + " " + (x + 4) + " " + y + " " + (z + 4) + " minecraft:stone");
+        command(server, space, at, "sable assemble connected " + x + " " + y + " " + z);
+    }
+
+    /** Names the ship just put together at {@code at} and sends it north into the pane; its name. */
+    private static String send(GameTestHelper helper, MinecraftServer server, ServerLevel space, BlockPos at, String which) {
+        AeronauticsGameTests.nameShip(server, space, at);
+        ServerSubLevel ship = StationGameTests.shipNamed(space, "vr_test_" + at.getX());
+        helper.assertTrue(ship != null, "no ship to send: " + which);
+        ship.setName("vr_test_" + at.getX() + which);
+        RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, -3.0), new Vector3d());
+        return ship.getName();
+    }
+
+    /**
+     * A ship the portal turns back drifts on through the pane, and the pane sent whoever was aboard to the far side alone. A ship too wide for the
+     * gate is turned back; a body held aboard it, standing in the pane, is left alone while the ship cools down, and one aboard nothing is sent as
+     * ever. Once the ship has cooled down, at rest, the pane sends the body aboard too: a ship parked in a portal keeps nobody from using it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "ship_portal_turned_back_crew")
+    public static void theCrewOfAShipTurnedBackIsNotSentOnAlone(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_824_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        force(space, origin);
+        BlockPos at = origin.east(WIDTH / 2).above(1).north(5);
+        BlockPos pane = origin.east(WIDTH / 2).above(1);
+        String name = "vr_test_" + at.getX();
+        ServerPlayer[] bodies = new ServerPlayer[2];
+        java.util.function.IntFunction<Boolean> sent = i -> {
+            bodies[i].portalProcess = null;
+            space.getBlockState(pane).entityInside(space, pane, bodies[i]);
+            boolean on = bodies[i].portalProcess != null;
+            bodies[i].portalProcess = null;
+            return on;
+        };
+        java.util.function.LongSupplier cooldown = () -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            return ship == null || ship.getUserDataTag() == null ? 0 : ship.getUserDataTag().getLong(COOLDOWN_TAG) - space.getGameTime();
+        };
+        List<String> facts = new java.util.ArrayList<>();
+        boolean[] ok = new boolean[3];
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            int x = at.getX(), y = at.getY(), z = at.getZ();
+            command(server, space, at, "fill " + (x - WIDTH / 2 - 2) + " " + y + " " + z + " " + (x + WIDTH / 2 + 1) + " " + y + " " + z + " minecraft:stone");
+            command(server, space, at, "sable assemble connected " + x + " " + y + " " + z);
+        }).thenIdle(2).thenExecute(() -> {
+            AeronauticsGameTests.nameShip(server, space, at);
+            RigidBodyHandle.of(StationGameTests.shipNamed(space, name)).addLinearAndAngularVelocity(new Vector3d(0, 0, 3), new Vector3d());
+        }).thenWaitUntil(() -> helper.assertTrue(cooldown.getAsLong() > 0, "the ship has not been turned back")).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            RigidBodyHandle handle = RigidBodyHandle.of(ship);
+            handle.addLinearAndAngularVelocity(handle.getLinearVelocity(new Vector3d()).negate(), handle.getAngularVelocity(new Vector3d()).negate());
+            var middle = ship.logicalPose().position();
+            handle.teleport(new Vector3d(middle.x(), middle.y(), origin.getZ() - 1.5), new org.joml.Quaterniond(ship.logicalPose().orientation()));
+        }).thenIdle(3).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            for (int i = 0; i < 2; i++) {
+                bodies[i] = TestPlayers.survivalInDeepSpace(helper, pane.getX() + 0.5, pane.getY(), origin.getZ() - 0.3);
+            }
+            com.voidreclaimer.space.hold.Holds.hold(bodies[0], ship, net.minecraft.core.Direction.UP, HeldDecks.PULL);
+            boolean crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, ship).contains(bodies[0]);
+            boolean aboardSent = sent.apply(0);
+            boolean freeSent = sent.apply(1);
+            List<String> why = com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, bodies[0]);
+            facts.add("turned back, " + cooldown.getAsLong() + " ticks to go: crew " + crew + ", aboard sent " + aboardSent + ", free sent " + freeSent + ", why " + why);
+            ok[0] = cooldown.getAsLong() > 0 && crew && !aboardSent && freeSent && why.stream().anyMatch(line -> line.contains("yes, just turned back"));
+        }).thenWaitUntil(() -> helper.assertTrue(cooldown.getAsLong() < 0, "the ship is still cooling down")).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            boolean crew = com.voidreclaimer.earth.ShipPortalTravel.crewOf(space, ship).contains(bodies[0]);
+            boolean aboardSent = sent.apply(0);
+            facts.add("cooled down, at rest: crew " + crew + ", aboard sent " + aboardSent);
+            ok[1] = crew && aboardSent;
+            // A long or slow ship whose stern is still in the pane once the five seconds are over: neither the mark nor its middle says it any more.
+            RigidBodyHandle handle = RigidBodyHandle.of(ship);
+            var middle = ship.logicalPose().position();
+            handle.teleport(new Vector3d(middle.x(), middle.y(), origin.getZ() + 0.5), new org.joml.Quaterniond(ship.logicalPose().orientation()));
+            var data = ship.getUserDataTag();
+            data.putLong(COOLDOWN_TAG, space.getGameTime() + 1_000);
+            ship.setUserDataTag(data);
+        }).thenIdle(2).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            boolean restSent = sent.apply(0);
+            RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, 0.2), new Vector3d());
+            boolean movingSent = sent.apply(0), freeSent = sent.apply(1);
+            facts.add("across the plane, no mark: at rest aboard sent " + restSent + ", moving aboard sent " + movingSent + ", free sent " + freeSent);
+            ok[2] = restSent && !movingSent && freeSent;
+        }).thenIdle(2).thenExecute(() -> {
+            // Its stern just out of the plane: a body at the very edge is still in the pane.
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            RigidBodyHandle handle = RigidBodyHandle.of(ship);
+            var middle = ship.logicalPose().position();
+            handle.teleport(new Vector3d(middle.x(), middle.y(), origin.getZ() + 1.3), new org.joml.Quaterniond(ship.logicalPose().orientation()));
+        }).thenWaitUntil(() -> {
+            double past = StationGameTests.shipNamed(space, name).boundingBox().minZ() - origin.getZ() - 0.5;
+            helper.assertTrue(past > 0.0, "the ship's stern is " + past + " past the plane");
+        }).thenExecute(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            boolean sternSent = sent.apply(0), freeSent = sent.apply(1);
+            double past = ship.boundingBox().minZ() - origin.getZ() - 0.5;
+            facts.add("its stern " + past + " past the plane: aboard sent " + sternSent + ", free sent " + freeSent);
+            ok[2] &= past > 0.0 && past < 0.5 && !sternSent && freeSent;
+            com.voidreclaimer.space.hold.Holds.release(bodies[0]);
+            for (ServerPlayer body : bodies) {
+                TestPlayers.remove(body);
+            }
+            command(server, space, at, "sable remove @e[name=" + name + ",limit=1]");
+            takeDownFrame(server, space, origin);
+            helper.assertTrue(ok[0], "the pane does not leave a turned-back ship's crew to it, and nobody else: " + facts);
+            helper.assertTrue(ok[1], "a ship parked by the portal keeps its crew from using it: " + facts);
+            helper.assertTrue(ok[2], "the pane does not leave the crew to a ship that moves while it lies across the plane, or keeps a parked one's: " + facts);
+        }).thenSucceed();
     }
 
     /**
@@ -1600,7 +1973,7 @@ public final class ShipPortalGameTests {
      * What a Mechanical Bearing and a Clockwork Bearing aboard turn crosses with the ship: assembled, it is an entity, not blocks, and Sable
      * deletes a ship's entities with it, so a ship went through the portal and came out without its propeller (portal-moving-parts).
      */
-    @GameTest(template = "empty", timeoutTicks = 600)
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "ship_portal_bearing")
     public static void whatABearingAboardTurnsCrossesWithTheShip(GameTestHelper helper) {
         BlockPos origin = new BlockPos(142_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
@@ -1668,7 +2041,7 @@ public final class ShipPortalGameTests {
      * the hull a quarter turn round. Super glue and honey glue over three blocks still cover them, an item frame hangs on its block with its item, and an
      * armor stand stands on its deck; none is left in deep space.
      */
-    @GameTest(template = "empty", timeoutTicks = 600)
+    @GameTest(template = "empty", timeoutTicks = 600, batch = "ship_portal_glue")
     public static void glueFramesAndStandsAboardCrossWithTheShip(GameTestHelper helper) {
         BlockPos origin = new BlockPos(144_000, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
