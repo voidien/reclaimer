@@ -80,6 +80,7 @@ jobs:
           python3 tools/test_check_pick.py
           python3 tools/test_owed_looks.py
           python3 tools/test_cf_pack.py
+          python3 tools/test_server_home.py
           python3 tools/test_quick_idle.py
           python3 tools/test_quick_seed.py
           python3 tools/test_playtest_report.py
