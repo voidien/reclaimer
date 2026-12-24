@@ -59,9 +59,9 @@ public final class RejoinPlace {
 
     /**
      * A guest waiting for their client to confirm where it is before {@link #put}: their vessel, their place on it, the tick they came, and
-     * whether their client is known to be at rest ({@link #afterCrossing}).
+     * whether their client is known to be at rest ({@link #afterCrossing}), and whether they get the vessel's frame alone ({@link #frameAfterCrossing}).
      */
-    private record Waiting(UUID vessel, Place place, int since, boolean atRest) {}
+    private record Waiting(UUID vessel, Place place, int since, boolean atRest, boolean frameAlone) {}
 
     /* Side: server, on its thread only (the login event and the server's tick). */
     private static final Map<UUID, Waiting> WAITING = new HashMap<>();
@@ -71,7 +71,7 @@ public final class RejoinPlace {
      * {@code ship.catchUpWaitTicks} have passed ({@link #put}); nothing if they log out again or the vessel is gone or unloaded by then.
      */
     public static void later(ServerPlayer player, UUID vessel, Place place) {
-        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), false));
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), false, false));
     }
 
     /**
@@ -80,7 +80,17 @@ public final class RejoinPlace {
      * tick, and that push read as a speed was sent back as a kick of 20 blocks a second (hover-crew-crosses, seen in the client on 2026-12-24).
      */
     public static void afterCrossing(ServerPlayer player, UUID vessel, Place place) {
-        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true));
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true, false));
+    }
+
+    /**
+     * As {@link #afterCrossing}, for a passenger who stood on the deck and comes out where something pulls them down on it again, as on Earth:
+     * the vessel's frame alone ({@link com.voidreclaimer.flight.ShipFrame#keep}). Its speed on top slid them off as the pilot braked
+     * (portal-stand-earth); with nothing at all, one whose thrusters hold them a hand over the deck was in no frame there, and the ship flew
+     * on without them (crossing-keeps-frame, the two-player runs of 2026-12-24).
+     */
+    public static void frameAfterCrossing(ServerPlayer player, UUID vessel, Place place) {
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true, true));
     }
 
     /** The vessel {@code player} waits to be put back on, and their place on it ({@link #later}): written down for them meanwhile ({@code CrewAway}). */
@@ -115,6 +125,13 @@ public final class RejoinPlace {
             it.remove();
             if (waiting.atRest() && dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player) == ship) {
                 // Back on the deck by itself (Earth pulls it down): Sable carries it already, and the hull's speed on top would throw it off.
+                continue;
+            }
+            if (waiting.frameAlone()) {
+                if (Jumps.movable(player)) {
+                    PacketDistributor.sendToPlayer(player, AddSpeedPayload.of(Vec3.ZERO, Optional.of(AddSpeedPayload.Frame.alone(waiting.vessel()))));
+                    com.voidreclaimer.flight.ShipFrame.keep(player, waiting.vessel());
+                }
                 continue;
             }
             put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion());
