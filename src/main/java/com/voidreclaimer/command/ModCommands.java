@@ -727,6 +727,25 @@ public final class ModCommands {
         return 1;
     }
 
+    private static int sitStation(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        if (com.voidreclaimer.ship.HelmSeats.sitNearest(player, SIT_REACH, true)) {
+            source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " is at a Crew Station"), false);
+            return 1;
+        }
+        source.sendFailure(Component.literal("No ship with a free Crew Station within " + (int) SIT_REACH + " blocks of " + player.getScoreboardName()));
+        return 0;
+    }
+
+    /** Presses the controls key as {@code player} would (multi-seat bridges), for a stand-in second player, and says who flies then. */
+    private static int controls(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
+        com.voidreclaimer.ship.CrewControls.key(player);
+        var helm = com.voidreclaimer.ship.CrewControls.helmOf(player);
+        var pilot = helm == null ? null : helm.pilot();
+        source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " pressed the controls key: "
+                + (helm == null ? "no Helm" : pilot == null ? "nobody flies" : pilot.getScoreboardName() + " flies")), false);
+        return 1;
+    }
+
     private static int sit(CommandSourceStack source, net.minecraft.server.level.ServerPlayer player) {
         if (com.voidreclaimer.ship.HelmSeats.sitNearest(player, SIT_REACH)) {
             source.sendSuccess(() -> Component.literal(player.getScoreboardName() + " is at a Helm"), false);
@@ -1782,8 +1801,16 @@ public final class ModCommands {
                                 .executes(ctx -> sit(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                                 .then(Commands.literal("seat")
                                         .executes(ctx -> sitSeat(ctx.getSource(), ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("station")
+                                        .executes(ctx -> sitStation(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                        .then(Commands.argument("player", EntityArgument.player())
+                                                .executes(ctx -> sitStation(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .executes(ctx -> sit(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
+                        .then(Commands.literal("controls")
+                                .executes(ctx -> controls(ctx.getSource(), ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .executes(ctx -> controls(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
                         .then(Commands.literal("shipspeed")
                                 .then(Commands.argument("x", DoubleArgumentType.doubleArg())
                                         .then(Commands.argument("y", DoubleArgumentType.doubleArg())

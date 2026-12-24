@@ -441,15 +441,16 @@ public final class CrewStationGameTests {
         helper.startSequence().thenIdle(5).thenExecute(() -> {
             AeronauticsGameTests.clearArea(server, space, pos);
             AeronauticsGameTests.command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 8) + " minecraft:stone");
-            space.setBlock(pos.offset(0, 1, 6), ModBlocks.HELM.get().defaultBlockState(), 3);
-            space.setBlock(pos.offset(0, 1, 8), ModBlocks.CREW_STATION.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(0, 1, 8), ModBlocks.HELM.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(0, 1, 5), ModBlocks.CREW_STATION.get().defaultBlockState(), 3);
             AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
-        }).thenIdle(2).thenExecute(() -> {
+            // In the tick it is made, or the ship register may name it first and gives that name back at the release.
             AeronauticsGameTests.nameShip(server, space, pos.south(6));
+        }).thenIdle(2).thenExecute(() -> {
             space.setBlock(pos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
             space.setBlock(pos.south(), Blocks.STONE.defaultBlockState(), 3);
             AeronauticsGameTests.command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
-            // A Helm of the station's own, nearer the docked Crew Station than none: it is not the vessel's.
+            // A Helm of the base's own, nearer the docked Crew Station than its vessel's: it is still not the one it works with.
             space.setBlock(pos.offset(0, 1, 1), ModBlocks.HELM.get().defaultBlockState(), 3);
             StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
             core.setStationName("CrewDock");
@@ -488,12 +489,16 @@ public final class CrewStationGameTests {
                         CrewControls.key(crew);
                         CrewControls.key(sitter);
                         flies(helper, in, crew, "handed over while docked");
-                        helper.assertTrue(clamp.release() == DockingClampBlockEntity.Status.RELEASED, "the clamp did not let go");
-                        helper.runAfterDelay(25, () -> {
-                            ServerSubLevel free = StationGameTests.shipNamed(space, vessel);
-                            boolean aboard = free != null && crew.getVehicle() instanceof HelmSeat seat && seat.atStation() && Ships.shipAt(space, seat.helmPos()) == free
+                        // The Helm tells of the hand-over at its next tick, before the release.
+                        helper.runAfterDelay(3, () -> helper.assertTrue(clamp.release() == DockingClampBlockEntity.Status.RELEASED, "the clamp did not let go"));
+                        helper.runAfterDelay(28, () -> {
+                            // By its seat, not its name: the register may have named the vessel before the test did, and gives that name back.
+                            ServerSubLevel free = crew.getVehicle() instanceof HelmSeat seat ? Ships.shipAt(space, seat.helmPos()) : null;
+                            boolean aboard = free != null && free != StationGameTests.shipNamed(space, "CrewDock") && crew.getVehicle() instanceof HelmSeat seat && seat.atStation()
                                     && space.getBlockEntity(seat.helmPos()) instanceof CrewStationBlockEntity;
                             HelmBlockEntity out = CrewControls.flownBy(crew);
+                            String where = "vessel " + free + ", rides " + crew.getVehicle() + (crew.getVehicle() instanceof HelmSeat seat ? " at " + seat.helmPos() + ", a station's "
+                                    + seat.atStation() + ", on " + Ships.shipAt(space, seat.helmPos()) + ", where stands " + space.getBlockState(seat.helmPos()) : "");
                             boolean own = out != null && Ships.shipAt(space, out.getBlockPos()) == free && out.sitter() == sitter;
                             List<String> since = TestEventListeners.HELM_PILOTS.subList(told, TestEventListeners.HELM_PILOTS.size()).stream()
                                     .filter(event -> event.getPilotName().equals("vrCrew") || event.getPilotName().equals("vrSitter"))
@@ -503,9 +508,12 @@ public final class CrewStationGameTests {
                             TestPlayers.remove(crew);
                             TestPlayers.remove(sitter);
                             StationGameTests.remove(server, space, pos, "CrewDock");
-                            StationGameTests.remove(server, space, pos, vessel);
-                            helper.assertTrue(aboard, "let go, the crew member is not in the vessel's station");
+                            if (free != null) {
+                                StationGameTests.remove(server, space, pos, free.getName());
+                            }
+                            helper.assertTrue(aboard, "let go, the crew member is not in the vessel's station: " + where);
                             helper.assertTrue(own, "let go, the crew member flies " + out);
+                            helper.assertTrue(since.isEmpty(), "the release told of a pilot, though the same one flies: " + since);
                             helper.succeed();
                         });
                     });
@@ -535,8 +543,9 @@ public final class CrewStationGameTests {
             AeronauticsGameTests.command(server, space, ship, "setblock " + ship.getX() + " " + (ship.getY() + 1) + " " + (ship.getZ() + 1) + " void_reclaimer:helm[facing=south]");
             AeronauticsGameTests.command(server, space, ship, "setblock " + ship.getX() + " " + (ship.getY() + 1) + " " + (ship.getZ() - 1) + " void_reclaimer:crew_station[facing=south]");
             AeronauticsGameTests.command(server, space, ship, "sable assemble connected " + ship.getX() + " " + ship.getY() + " " + ship.getZ());
-        }).thenIdle(2).thenExecute(() -> {
+            // In the tick it is made, as in the dock test: a ship the register named first crosses under that name, is not found, and lies where the next one lands.
             AeronauticsGameTests.nameShip(server, space, ship);
+        }).thenIdle(2).thenExecute(() -> {
             ServerSubLevel body = StationGameTests.shipNamed(space, name);
             Vec3 at = Vec3.atCenterOf(ship.above(3));
             HelmBlockEntity helm = Ships.helmNearest(space, body, at);

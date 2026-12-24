@@ -21,7 +21,8 @@ public record ControlsKeyPayload() implements CustomPacketPayload {
 
     /** Runs on the server thread. */
     static void handle(ControlsKeyPayload payload, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player) {
+        // A press looks through the vessel for its stations: a flood of them is dropped.
+        if (context.player() instanceof ServerPlayer player && ControlSettingPayload.spend(player)) {
             CrewControls.key(player);
         }
     }

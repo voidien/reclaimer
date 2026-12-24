@@ -7,9 +7,9 @@ Stays on its branch until the owner has looked at the pictures. Stacked on `ship
 - A station on a vessel with no Helm is a seat. A vessel with a Helm and no station is as before: nothing new is sent and the key does nothing.
 - For computers: the station's `getSitter()`, `isFlying()` and `hasHelm()`, and the Helm's `getCrew()`.
 - For checks: `debug sit station [player]` and `debug controls [player]`, to be the second person with a `debug standin`. Network version 26.
-TESTS_LINE
-FAULTS_LINE
-CLIENT_LINE
+- Tests: `ControlsTest` (the rule of who flies, with a seeded run of presses) and `SneakToLeaveTest`; ten GameTests in `CrewStationGameTests` (seat, ask, hand over, a press that only asks, leaving, death and logout, a broken Helm, no Helm, no station, a dock and its release, the portal) and the station's peripheral in `CCPeripheralGameTests`.
+- Faults: 36 of 36 caught (8 unit, 27 aero, 1 main). Two were missed at first: the dock test's Crew Station now stands nearer the base's Helm than its own, and a check of a removed seat that could never matter is gone.
+- Client look: a small bridge with a Helm and two stations, from the front and the back, and the HUD from the station with nobody flying, with another flying, asking, being handed the controls and flying; the ask line at the Helm. The console's screen was bright cyan behind the hotbar and is dark glass now. Not looked at: the radar and Mk II contacts from a station, and a second real client.
 - Left: three `fastTest` failures on this branch are `ship-log-screen`'s own (the log screen's title, its opener and its payload samples) and are fixed in `hull-lettering`.
 
 ## Decisions pending (for the owner)

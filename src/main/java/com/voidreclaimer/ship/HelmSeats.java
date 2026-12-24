@@ -29,13 +29,21 @@ public final class HelmSeats {
     /** Server thread only. A seat is forgotten once it is removed. */
     /** Seats {@code player} at the first Helm aboard a ship within {@code reach} blocks, for the debug command. False if there is none. */
     public static boolean sitNearest(net.minecraft.server.level.ServerPlayer player, double reach) {
+        return sitNearest(player, reach, false);
+    }
+
+    /** The same at the first Helm, or with {@code station} at the first free Crew Station. */
+    public static boolean sitNearest(net.minecraft.server.level.ServerPlayer player, double reach, boolean station) {
         net.minecraft.server.level.ServerLevel level = player.serverLevel();
         var box = new dev.ryanhcode.sable.companion.math.BoundingBox3d(player.getBoundingBox().inflate(reach));
         for (var ship : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level, box)) {
             if (ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel server) {
                 for (net.minecraft.core.BlockPos pos : Ships.blocksOf(level, server)) {
-                    if (level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
+                    if (!station && level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
                         helm.seat(player);
+                        return true;
+                    }
+                    if (station && level.getBlockEntity(pos) instanceof CrewStationBlockEntity chair && chair.seat(player)) {
                         return true;
                     }
                 }
@@ -78,11 +86,11 @@ public final class HelmSeats {
         return null;
     }
 
-    /** The Crew Station's seat that flies the vessel of the Helm at {@code helm}, or null. The seat goes with its vessel, so it must stand on the Helm's. */
+    /** The Crew Station's seat that flies the vessel of the Helm at {@code helm}, or null. The seat goes with its vessel, so it must stand on the Helm's; a removed one has no passenger. */
     @Nullable
     private static HelmSeat seatFlying(Level level, BlockPos helm) {
         for (HelmSeat seat : SEATS) {
-            if (helm.equals(seat.flies()) && !seat.isRemoved() && seat.level() == level && seat.getFirstPassenger() instanceof Player rider && rider.isAlive()
+            if (helm.equals(seat.flies()) && seat.level() == level && seat.getFirstPassenger() instanceof Player rider && rider.isAlive()
                     && seat.vesselId() != null && Ships.sameShipAt(level, helm, seat.vesselId())) {
                 return seat;
             }

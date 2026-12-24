@@ -216,7 +216,7 @@ public class HelmSeat extends Entity {
      */
     private void tellOfLostHelm() {
         if (!station && !letGo && level() instanceof net.minecraft.server.level.ServerLevel server && server.isLoaded(helmPos()) && !(server.getBlockEntity(helmPos()) instanceof HelmBlockEntity)
-                && getFirstPassenger() instanceof net.minecraft.world.entity.player.Player pilot) {
+                && HelmSeats.flying(server, helmPos()) == null && getFirstPassenger() instanceof net.minecraft.world.entity.player.Player pilot) {
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new com.voidreclaimer.api.event.HelmPilotEvent.Left(server, helmPos(), ship, pilot.getUUID(),
                     pilot.getGameProfile().getName()));
         }

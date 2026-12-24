@@ -31,7 +31,7 @@ public class CrewStationBlockEntity extends BlockEntity implements ShipChair {
     /** The Helm it works with, while someone sits here, or null. */
     @Nullable
     private BlockPos link;
-    private long lookedAt = Long.MIN_VALUE;
+    private long lookedAt = -LINK_TICKS;
     private final CrewControls.Told told = new CrewControls.Told();
 
     public CrewStationBlockEntity(BlockPos pos, BlockState state) {
@@ -85,9 +85,14 @@ public class CrewStationBlockEntity extends BlockEntity implements ShipChair {
         if (ship == null) {
             return null;
         }
-        if (link != null && server.getGameTime() - lookedAt < LINK_TICKS && server.getBlockEntity(link) instanceof HelmBlockEntity known
-                && Ships.shipAt(server, link) == ship) {
-            return known;
+        if (server.getGameTime() - lookedAt < LINK_TICKS) {
+            if (link == null) {
+                return null;
+            }
+            // A Helm gone meanwhile, or no longer of this vessel, is looked for again at once.
+            if (server.getBlockEntity(link) instanceof HelmBlockEntity known && Ships.shipAt(server, link) == ship) {
+                return known;
+            }
         }
         HelmBlockEntity found = nearestHelm(server, ship);
         link = found == null ? null : found.getBlockPos();
