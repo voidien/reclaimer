@@ -671,6 +671,24 @@ public final class HelmPeripheral implements GenericPeripheral {
                 "builtDay", entry.builtDay());
     }
 
+    /** Whether the vessel's transponder is on, so that others' contacts show its name, or nil when it is on no vessel. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Boolean isTransponderOn(HelmBlockEntity helm) {
+        var entry = helm.vesselEntry();
+        return entry == null ? null : !entry.quiet();
+    }
+
+    /** Turns the vessel's transponder on or off. An error when it is on no vessel. */
+    @LuaFunction(mainThread = true)
+    public final void setTransponder(HelmBlockEntity helm, boolean on) throws dan200.computercraft.api.lua.LuaException {
+        var entry = helm.vesselEntry();
+        if (entry == null || !(helm.getLevel() instanceof net.minecraft.server.level.ServerLevel level)) {
+            throw new dan200.computercraft.api.lua.LuaException("not on a vessel");
+        }
+        com.voidreclaimer.ship.identity.ShipRegistry.of(level.getServer()).setQuiet(entry, !on);
+    }
+
     /** Whether a station's Docking Clamp holds the vessel. */
     @LuaFunction(mainThread = true)
     public final boolean isDocked(HelmBlockEntity helm) {

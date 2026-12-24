@@ -1156,6 +1156,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("hud.void_reclaimer.target.matched", "speed matched");
         add("hud.void_reclaimer.target.lead", "there in %s s");
         add("message.void_reclaimer.target.set", "Target: %s. %s again to label it");
+        add("message.void_reclaimer.vessel_log.none", "This is not part of a vessel yet");
+        add("screen.void_reclaimer.vessel_log.title", "Ship's log");
+        add("screen.void_reclaimer.vessel_log.name", "Unnamed vessel");
+        add("screen.void_reclaimer.vessel_log.built", "Built");
+        add("screen.void_reclaimer.vessel_log.day", "day %s");
+        add("screen.void_reclaimer.vessel_log.distance", "Distance flown");
+        add("screen.void_reclaimer.vessel_log.blocks", "%s b");
+        add("screen.void_reclaimer.vessel_log.jumps", "Jumps");
+        add("screen.void_reclaimer.vessel_log.crashes", "Crashes");
+        add("screen.void_reclaimer.vessel_log.transponder_on", "Transponder: on");
+        add("screen.void_reclaimer.vessel_log.transponder_off", "Transponder: off");
+        add("screen.void_reclaimer.vessel_log.transponder.tooltip", "On: others see this vessel's name in their contacts. Off: they see only \"Vessel\"");
         add("screen.void_reclaimer.target_label", "Label this contact");
         add("screen.void_reclaimer.target_label.keys", "Enter: keep it. Empty: no label");
         add("message.void_reclaimer.target.let_go", "Target let go");

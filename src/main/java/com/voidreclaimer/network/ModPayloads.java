@@ -6,12 +6,15 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Registers all custom payloads. Handlers run on the main thread (the registrar's default). */
 public final class ModPayloads {
     /** Bumped whenever a codec changes (the owner's cp-protocol call), so a client on an older jar is refused at login. */
-    private static final String PROTOCOL_VERSION = "24";
+    private static final String PROTOCOL_VERSION = "25";
 
     private ModPayloads() {}
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
+        registrar.playToClient(VesselLogPayload.TYPE, VesselLogPayload.STREAM_CODEC, VesselLogPayload::handle);
+        registrar.playToClient(VesselCallsPayload.TYPE, VesselCallsPayload.STREAM_CODEC, VesselCallsPayload::handle);
+        registrar.playToServer(EditVesselPayload.TYPE, EditVesselPayload.STREAM_CODEC, EditVesselPayload::handle);
         registrar.playToClient(ProbeChartPayload.TYPE, ProbeChartPayload.STREAM_CODEC, ProbeChartPayload::handle);
         registrar.playToClient(NoticePayload.TYPE, NoticePayload.STREAM_CODEC, NoticePayload::handle);
         registrar.playToClient(ObjectivesPayload.TYPE, ObjectivesPayload.STREAM_CODEC, ObjectivesPayload::handle);

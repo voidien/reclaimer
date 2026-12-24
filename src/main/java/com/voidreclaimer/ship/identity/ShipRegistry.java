@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.VoidReclaimerRegistries;
 import com.voidreclaimer.api.event.ShipJumpEvent;
 import com.voidreclaimer.api.station.VesselNameWords;
+import com.voidreclaimer.network.VesselCallsPayload;
 import com.voidreclaimer.ship.motion.ShipResume;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -18,11 +19,14 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector3d;
 
 /**
@@ -160,6 +164,9 @@ public final class ShipRegistry {
             return;
         }
         VesselRegister register = of(server);
+        if (register.takeCallsChanged()) {
+            PacketDistributor.sendToAllPlayers(new VesselCallsPayload(register.calls()));
+        }
         for (ServerLevel level : server.getAllLevels()) {
             ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
             if (container == null) {
@@ -176,6 +183,13 @@ public final class ShipRegistry {
                     register.moved(entry, speed * LOG_TICKS / com.voidreclaimer.ship.motion.ShipKinematics.TICKS_PER_SECOND);
                 }
             }
+        }
+    }
+
+    @SubscribeEvent
+    static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            PacketDistributor.sendToPlayer(player, new VesselCallsPayload(of(player.server).calls()));
         }
     }
 

@@ -50,7 +50,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * from the pilot's keys ({@link PilotInput}, synced from the client) through {@link ThrustAllocator}. The ship's forward is
  * the way the chair faces; right and up follow. Without a ship (the Helm stands in the world) it does nothing.
  */
-public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
+public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.ship.identity.VesselBlock, GeoBlockEntity, com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation,
         com.voidreclaimer.machine.MachineGoggles.Readout {
     public static final String CONTROLLER = "helm";
     /** Below this speed (blocks per second) or spin (radians per second) a hold treats the ship as stopped. */
@@ -1452,14 +1452,19 @@ public class HelmBlockEntity extends BlockEntity implements GeoBlockEntity, com.
         }
     }
 
-    /** Its vessel's entry in the register, docked or not, or null before it has one and on a station. */
     @Nullable
+    @Override
     public com.voidreclaimer.ship.identity.VesselRegister.Entry vesselEntry() {
-        return vesselNumber > 0 && level instanceof ServerLevel server
-                ? com.voidreclaimer.ship.identity.ShipRegistry.of(server.getServer()).of(vesselNumber) : null;
+        if (vesselNumber <= 0 || !(level instanceof ServerLevel server)) {
+            return null;
+        }
+        ServerSubLevel on = docked ? null : Ships.shipAt(server, worldPosition);
+        // A vessel made a station keeps its Helm, and with it a number that is no longer its own.
+        return on != null && com.voidreclaimer.station.StationAssembly.isStation(on) ? null
+                : com.voidreclaimer.ship.identity.ShipRegistry.of(server.getServer()).of(vesselNumber);
     }
 
-    /** Names its vessel, docked or not; "" takes the name away. False when it is on no vessel in the register. */
+    @Override
     public boolean renameVessel(String name) {
         var entry = vesselEntry();
         if (entry == null || !(level instanceof ServerLevel server)) {
