@@ -3,3 +3,4 @@
 - Why: the speed a passenger is carried at is the ship's over the last second. On a ship that turns, a speed read a little late points a little outward, every time, and nothing gave the place back.
 - `flight/DeckRest` moves a resting body back to its place on the hull, by at most half a block a second. It costs no energy, and a thrust key ends it at once. A hard spin throws a passenger off as before.
 - Tests: `DeckRestTest` (the pure rules; the measured creep stays under half a block) and `DeckRestGameTests.aRestingPassengerKeepsTheirPlaceOnASteeredShip`.
+- The place is the middle of the first second's readings, as a client's copy of a ship can be a tick behind on any one of them (0.8 blocks at 16 b/s; found in review).
