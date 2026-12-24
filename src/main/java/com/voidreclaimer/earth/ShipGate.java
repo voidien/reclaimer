@@ -101,6 +101,27 @@ public final class ShipGate {
     }
 
     /**
+     * The world's blocks {@code blocks} of a hull reach into once it is given its {@link #exact} way, as {@link #onceTurned} has it: those
+     * holding each block's middle and the points near its corners, as the hull lies askew to them.
+     */
+    static java.util.Set<BlockPos> cellsOnceTurned(java.util.Collection<BlockPos> blocks, Pose3dc pose, Quaterniondc turn, Relaid laid) {
+        Vec3 middle = laid.point(new Vec3(pose.rotationPoint().x(), pose.rotationPoint().y(), pose.rotationPoint().z()));
+        java.util.Set<BlockPos> cells = new java.util.HashSet<>(blocks.size() * 2);
+        Vector3d point = new Vector3d();
+        for (BlockPos block : blocks) {
+            for (int i = -1; i < 8; i++) {
+                point.set(block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5);
+                if (i >= 0) {
+                    point.add((i & 1) == 0 ? -0.4 : 0.4, (i & 2) == 0 ? -0.4 : 0.4, (i & 4) == 0 ? -0.4 : 0.4);
+                }
+                turn.transform(pose.transformPosition(point).sub(pose.position())).add(middle.x, middle.y, middle.z);
+                cells.add(BlockPos.containing(point.x, point.y, point.z));
+            }
+        }
+        return cells;
+    }
+
+    /**
      * Where a crossing hull's centre block is set down, pure: the middle of the hull's own box ({@code minX} to {@code maxZ}, its blocks from
      * the centre block, already turned) goes beyond the gate along {@code arriving} with {@code clearance} whole blocks free between the pane
      * and its near side, the same whichever way it arrives, centred across the gate, and {@code lowest} one above the gate's floor row. Not the centre block itself there: Sable makes the first block it is given the new

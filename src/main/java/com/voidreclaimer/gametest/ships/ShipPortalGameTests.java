@@ -894,6 +894,87 @@ public final class ShipPortalGameTests {
         }).thenSucceed();
     }
 
+    /** A ship that comes askew where a wall stands on each side of its landing spot is set down where its ends swing clear of them (known issue portal-tilted-ship-swings-into-another). */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "ship_portal_swing_beside")
+    public static void aShipThatWouldSwingIntoAWallLandsBesideIt(GameTestHelper helper) {
+        askewBetweenWalls(helper, new BlockPos(1_846_000, 200, 3_000), false);
+    }
+
+    /** As above with no clear spot before the gate: it takes its own spot all the same, as it did before, rather than be turned back. */
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "ship_portal_swing_no_other")
+    public static void aShipThatWouldSwingIntoAWallStillCrossesWithNoOtherSpot(GameTestHelper helper) {
+        askewBetweenWalls(helper, new BlockPos(1_847_000, 200, 3_000), true);
+    }
+
+    /**
+     * Sends a ship seven blocks long, yawed 30°, through to see where it lands, then a second like it with a wall along each side of that spot,
+     * which its blocks clear as they are set down and its ends do not once it is turned; {@code beams}: every other spot is taken.
+     */
+    private static void askewBetweenWalls(GameTestHelper helper, BlockPos origin, boolean beams) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        BlockPos at = origin.east(WIDTH / 2).above(2).south(3);
+        String wide = "vr_test_" + at.getX() + "_wide";
+        String[] names = new String[2];
+        Vector3d[] spot = new Vector3d[2];
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.HashMap<>();
+        Still over = new Still();
+        Runnable hold = () -> over.hold(StationGameTests.shipNamed(earth, wide));
+        java.util.function.IntConsumer sendAskew = i -> {
+            names[i] = send(helper, server, space, at, "_askew" + i);
+            ServerSubLevel ship = StationGameTests.shipNamed(space, names[i]);
+            RigidBodyHandle.of(ship).teleport(new Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond().rotateY(Math.toRadians(30)));
+        };
+        Runnable build = () -> {
+            command(server, space, at, "fill " + at.getX() + " " + at.getY() + " " + at.getZ() + " " + at.getX() + " " + at.getY() + " " + (at.getZ() + 6) + " minecraft:stone");
+            command(server, space, at, "sable assemble connected " + at.getX() + " " + at.getY() + " " + at.getZ());
+        };
+        java.util.function.IntConsumer crossed = i -> {
+            hold.run();
+            ServerSubLevel ship = StationGameTests.shipNamed(earth, names[i]);
+            ServerSubLevel back = StationGameTests.shipNamed(space, names[i]);
+            helper.assertTrue(ship != null || i == 1 && back != null && back.getUserDataTag() != null && !back.getUserDataTag().isEmpty(), "ship " + i + " has not crossed");
+            spot[i] = ship == null ? null : new Vector3d(ship.logicalPose().position());
+        };
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(gateTicks(earth), "Earth's gate does not tick")).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            build.run();
+        }).thenIdle(2).thenExecute(() -> sendAskew.accept(0)).thenWaitUntil(() -> crossed.accept(0)).thenIdle(4).thenExecute(() -> {
+            removeEverywhere(server, space, earth, at, names[0]);
+            BlockPos middle = BlockPos.containing(spot[0].x, spot[0].y, spot[0].z);
+            for (int along = -4; along <= 4; along++) {
+                for (int side = -1; side <= 1; side += 2) {
+                    BlockPos wall = middle.offset(side, 0, along);
+                    was.put(wall, earth.getBlockState(wall));
+                    earth.setBlock(wall, Blocks.STONE.defaultBlockState(), 2);
+                }
+            }
+            if (beams) {
+                beams(server, earth, 20, -5);
+            }
+            build.run();
+        }).thenIdle(2).thenExecute(() -> {
+            if (beams) {
+                nameBeams(helper, server, earth, 20, -5, wide);
+            }
+            sendAskew.accept(1);
+        }).thenWaitUntil(() -> crossed.accept(1)).thenExecute(() -> {
+            was.forEach((wall, state) -> earth.setBlock(wall, state, 2));
+            removeEverywhere(server, space, earth, at, names[1], wide);
+            takeDownFrame(server, space, origin);
+            forceGate(earth, false);
+            String facts = "the first set down at " + spot[0] + ", the second between walls at " + spot[1];
+            helper.assertTrue(spot[1] != null, "the second ship was turned back: " + facts);
+            double moved = Math.hypot(spot[1].x - spot[0].x, spot[1].z - spot[0].z);
+            helper.assertTrue(beams ? moved < 0.5 : moved > 2.5, (beams ? "with no other spot it did not take its own: " : "it was set down where its ends swing into the walls: ") + facts);
+        }).thenSucceed();
+    }
+
     /** Holds the chunks round Earth's gate, where every ship lands, or lets them go: with nobody there, a ship is put away as it lands. */
     private static void forceGate(ServerLevel earth, boolean held) {
         for (int x = -2; x <= 1; x++) {
