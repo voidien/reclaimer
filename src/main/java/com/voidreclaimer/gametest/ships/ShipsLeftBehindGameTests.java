@@ -62,10 +62,14 @@ public final class ShipsLeftBehindGameTests {
                 TestPlayers.stopRecording(traveller);
                 TestPlayers.stopRecording(stayer);
                 TestPlayers.remove(traveller);
-                TestPlayers.remove(stayer);
+                // One who comes back in the same level keeps its ships, client and all, so the list has to hold them until Sable looks again.
+                ServerPlayer back = server.getPlayerList().respawn(stayer, false, Entity.RemovalReason.KILLED);
+                boolean same = back.level() == space, kept = ships[1].getTrackingPlayers().contains(back.getUUID());
+                TestPlayers.remove(back);
                 AeronauticsGameTests.removeShip(server, space, stays);
                 helper.assertTrue(here == 1 && still, "one who stayed is told of the ship that went, and is shown the other still: told " + here + ", shown " + still);
                 helper.assertTrue(away == 0 && !listed, "one in another level was told to forget " + away + " ships, listed still: " + listed);
+                helper.assertTrue(same && kept, "one back in the same level (" + same + ") is off the list of its ships: " + !kept);
             }).thenSucceed();
         });
     }
