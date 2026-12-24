@@ -793,6 +793,44 @@ public final class PortalRiderGameTests {
                 });
     }
 
+    private static final int SHIP_X = 1_842_000;
+
+    /** A crash just after a crossing, with the old ship on the disk and neither level saved since: the ship is on Earth, whole, and once. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theShipThroughThePortalOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        rig(helper, SHIP_X, rig -> {
+            rig.server().saveEverything(true, true, true);
+            rig.push();
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(rig.arrived(rig.earth()) != null, "it has not crossed"))
+                    .thenIdle(20)
+                    .thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theShipThroughThePortalOutlivesACrashAfterRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        BlockPos origin = new BlockPos(SHIP_X, 200, 3_000);
+        BlockPos gate = new BlockPos(0, 80, PortalTravel.GATE_Z);
+        String name = "vr_test_" + (SHIP_X + 4);
+        ShipPortalGameTests.force(space, origin);
+        ShipPortalGameTests.force(earth, gate);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(space.isPositionEntityTicking(origin) && earth.isPositionEntityTicking(gate), "the levels are not up yet"))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    ServerSubLevel there = StationGameTests.shipNamed(earth, name);
+                    ServerSubLevel back = StationGameTests.shipNamed(space, name);
+                    helper.assertTrue(there != null && back == null, "on Earth: " + there + ", in deep space: " + back);
+                    helper.assertTrue(count(earth, blockWith(earth, there, Items.DIAMOND), Items.DIAMOND) == 8
+                            && count(earth, blockWith(earth, there, Items.IRON_INGOT), Items.IRON_INGOT) == 8, "it came back without what it held");
+                    helper.succeed();
+                });
+    }
+
     /** The loose things of the two tests below, each with an id of its own to be found by on either side. */
     private record Loads(UUID item, UUID pig, UUID boat, UUID cart, UUID crate, UUID ownerless) {
         static Loads aboard(Rig rig, long key) {

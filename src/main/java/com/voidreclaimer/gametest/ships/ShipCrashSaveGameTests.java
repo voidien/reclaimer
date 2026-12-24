@@ -1,0 +1,93 @@
+package com.voidreclaimer.gametest.ships;
+
+import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
+
+import com.voidreclaimer.gametest.RestartTests;
+import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** What a crash leaves of a ship made or taken apart since the last save ({@code link/ShipWrites}; Aeronautics suite, restart pairs). */
+@GameTestHolder(AeronauticsGameTests.NAMESPACE)
+@PrefixGameTestTemplate(false)
+public final class ShipCrashSaveGameTests {
+    private static final BlockPos MADE = new BlockPos(1_841_000, 200, 3_000);
+    /** Longer than a changed chunk waits before the game writes it (10 s): the world's side is then on the disk by itself. */
+    private static final int CHUNK_WRITTEN = 260;
+
+    private ShipCrashSaveGameTests() {}
+
+    /** A bar of three stones with a chest of eight diamonds on it, on the disk as blocks. */
+    private static void bar(ServerLevel level, BlockPos pos) {
+        for (int x = -1; x <= 1; x++) {
+            level.setBlock(pos.offset(x, 0, 0), Blocks.STONE.defaultBlockState(), 3);
+        }
+        level.setBlock(pos.above(), Blocks.CHEST.defaultBlockState(), 3);
+        ((Container) level.getBlockEntity(pos.above())).setItem(0, new ItemStack(Items.DIAMOND, 8));
+    }
+
+    private static int diamonds(ServerLevel level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof Container box ? box.countItem(Items.DIAMOND) : 0;
+    }
+
+    /** Where the diamonds are: aboard ships near {@code pos}, and in the world there. */
+    private static int[] found(ServerLevel level, BlockPos pos) {
+        int aboard = 0;
+        for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            var at = ship.logicalPose().position();
+            if (!ship.isRemoved() && pos.distToCenterSqr(at.x(), at.y(), at.z()) < 32 * 32) {
+                aboard += StationAssembly.blocksOf(level, ship).stream().mapToInt(block -> diamonds(level, block)).sum();
+            }
+        }
+        return new int[] {aboard, diamonds(level, pos.above())};
+    }
+
+    /** A crash some seconds after a ship was put together, before the level's next save: the ship is there, with what it holds, and once. */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aShipJustPutTogetherOutlivesACrashBeforeRestart(GameTestHelper helper) {
+        TestAreas.inLoadedArea(helper, MADE, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            bar(level, MADE);
+            level.getServer().saveEverything(true, true, true);
+            command(level.getServer(), level, MADE, "sable assemble connected " + MADE.getX() + " " + MADE.getY() + " " + MADE.getZ());
+            helper.startSequence()
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        int[] found = found(level, MADE);
+                        helper.assertTrue(found[0] == 8 && found[1] == 0, "not put together: " + found[0] + " aboard, " + found[1] + " in the world");
+                    })
+                    .thenIdle(CHUNK_WRITTEN)
+                    .thenExecute(RestartTests::crash);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aShipJustPutTogetherOutlivesACrashAfterRestart(GameTestHelper helper) {
+        after(helper, MADE);
+    }
+
+    private static void after(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(pos), "the place is not up yet"))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    int[] found = found(level, pos);
+                    helper.assertTrue(found[0] + found[1] == 8, "of 8 diamonds, " + found[0] + " are aboard a ship and " + found[1] + " in the world");
+                    helper.succeed();
+                });
+    }
+}
