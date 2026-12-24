@@ -105,6 +105,26 @@ public final class ShipRegistryGameTests {
         });
     }
 
+    /** A loose rock or a wreck is known to the game by the id it has for a name: with a Helm on it, it keeps that and gets no number. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aLooseRockWithAHelmKeepsItsOwnName(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_831_400, 200, 3_000);
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        TestAreas.inLoadedArea(helper, pos, 8, () -> {
+            ServerSubLevel rock = ship(helper, level, pos, true);
+            rock.setName(com.voidreclaimer.asteroid.Fracture.PIECE_NAME);
+            ServerSubLevel vessel = ship(helper, level, pos.east(4), true);
+            helper.runAfterDelay(LOOK, () -> {
+                entry(helper, level, vessel);
+                boolean listed = ShipRegistry.of(level.getServer()).of(rock.getUniqueId()) != null;
+                String name = rock.getName();
+                remove(level, rock, vessel);
+                helper.assertTrue(!listed && com.voidreclaimer.asteroid.Fracture.PIECE_NAME.equals(name), "a rock was registered: " + listed + ", and is called " + name);
+                helper.succeed();
+            });
+        });
+    }
+
     /** One from before the register, with no name, is numbered and stays unnamed, until it is given one. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aVesselFromBeforeStaysUnnamed(GameTestHelper helper) {
@@ -144,6 +164,7 @@ public final class ShipRegistryGameTests {
                 HelmBlockEntity helm = helmOf(level, station);
                 helper.assertTrue(helm.vesselEntry() != null && helm.vesselEntry().number() == number[0], "docked, its Helm lost its number");
                 helper.assertTrue(helm.renameVessel("Homespun"), "it could not be renamed docked");
+                helper.assertTrue("Homespun".equals(rig.clamp(rig.station, true).dockedName()), "its clamp still calls it " + rig.clamp(rig.station, true).dockedName());
                 helper.assertTrue(rig.clamp(rig.station, true).release() == Status.RELEASED, "it was not let go");
             }).thenExecuteAfter(LOOK, () -> {
                 ServerSubLevel after = rig.ship("Homespun");
