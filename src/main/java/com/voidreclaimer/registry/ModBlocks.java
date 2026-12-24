@@ -567,6 +567,16 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.BridgeConsoleBlock> BRIDGE_CONSOLE = BLOCKS.registerBlock("bridge_console",
             com.voidreclaimer.hull.BridgeConsoleBlock::new, seeThrough(1.0f, SoundType.METAL));
 
+    /** A handrail for crew who float: a look and no more, as the tray and the dish after it, and it stops nobody. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> GRAB_RAIL = BLOCKS.registerBlock("grab_rail",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(4, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
+    /** Cables in a tray that carry nothing. They run on into the next tray's. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CABLE_TRAY = BLOCKS.registerBlock("cable_tray",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.COPPER));
+    /** A dish that hears nothing. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> ANTENNA_DISH = BLOCKS.registerBlock("antenna_dish",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(12, of), seeThrough(1.0f, SoundType.METAL));
+
     /** A cowling round a thruster: eight in a ring make one eight-sided housing. A look and no more. */
     public static final DeferredBlock<com.voidreclaimer.hull.EngineHousingBlock> ENGINE_HOUSING = BLOCKS.registerBlock("engine_housing",
             com.voidreclaimer.hull.EngineHousingBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL)

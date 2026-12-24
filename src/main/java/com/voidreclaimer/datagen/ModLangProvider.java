@@ -487,6 +487,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.RADIATOR_PANEL.get(), "Radiator Panel");
         add(ModItems.PORTHOLE.get(), "Porthole");
         add(ModItems.BRIDGE_CONSOLE.get(), "Bridge Console");
+        add(ModItems.GRAB_RAIL.get(), "Grab Rail");
+        add(ModItems.CABLE_TRAY.get(), "Cable Tray");
+        add(ModItems.ANTENNA_DISH.get(), "Antenna Dish");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
         add(ModItems.HULL_GRILLE.get(), "Hull Grille");
@@ -3772,6 +3775,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.nav_light", "Eight small domes for the edges of a hull, on any face. Lit by Forge Energy, coloured by dye; a wrench makes one flash.");
         add("replicator.void_reclaimer.description.bridge_console", "Two desks of keys, lamps and a screen for a bridge; side by side they are one. A look only: a Helm flies the vessel.");
         add("replicator.void_reclaimer.description.porthole", "Four hull blocks with a round window through them.");
+        add("replicator.void_reclaimer.description.grab_rail", "Eight lengths of handrail for any face. A look only: a body floats through them.");
+        add("replicator.void_reclaimer.description.cable_tray", "Eight trays of cables for any face. A look only: they carry no power.");
+        add("replicator.void_reclaimer.description.antenna_dish", "Two dishes for a hull or a station. A look only: they receive nothing.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
         add("replicator.void_reclaimer.description.hull_grille", "Eight thin panels of bars for any face. You see through them.");
@@ -3996,6 +4002,9 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("landing_leg", "Click its end with another to make it longer. The last piece is the foot.");
         blockLine("radiator_panel", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("porthole", "Its window goes the way you look when you place it.");
+        blockLine("grab_rail", "Goes on any face. Create's wrench turns it a quarter.");
+        blockLine("cable_tray", "Goes on any face. Create's wrench turns it a quarter.");
+        blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");
         blockLine("repair_bay", "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side.");

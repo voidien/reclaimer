@@ -361,6 +361,40 @@ public class HullDetailGameTests {
         });
     }
 
+    /** A grab rail, a cable tray and a dish go on any face, a wrench turns them, and only the rail lets a body through. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void fittingsGoOnAnyFace(GameTestHelper helper) {
+        BlockPos hull = new BlockPos(1_786_200, 80, 0);
+        TestAreas.inLoadedArea(helper, hull, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 2.5);
+            for (Block piece : java.util.List.of(ModBlocks.GRAB_RAIL.get(), ModBlocks.CABLE_TRAY.get(), ModBlocks.ANTENNA_DISH.get())) {
+                try {
+                    level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
+                    player.setYRot(0);
+                    for (Direction face : Direction.values()) {
+                        BlockPos at = hull.relative(face);
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(piece));
+                        click(player, hull, face, 0.5, 0.5);
+                        BlockState state = level.getBlockState(at);
+                        Direction.Axis want = face.getAxis().isHorizontal() ? Direction.Axis.Y : Direction.Axis.Z;
+                        helper.assertTrue(state.is(piece) && state.getValue(FacePieceBlock.FACING) == face && FacePieceBlock.runs(state) == want, piece + " on the " + face + " face is " + state);
+                        helper.assertTrue(state.getCollisionShape(level, at).isEmpty() == (piece == ModBlocks.GRAB_RAIL.get()), piece + " stops a body: " + state.getCollisionShape(level, at));
+                        player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+                        useOn(player, at, face, 0.5, 0.5);
+                        BlockState turned = level.getBlockState(at);
+                        helper.assertTrue(turned.is(piece) && turned.getValue(FacePieceBlock.FACING) == face && FacePieceBlock.runs(turned) != want, "a wrench made of it " + turned);
+                        level.removeBlock(at, false);
+                    }
+                } finally {
+                    clear(level, hull);
+                }
+                turnsWithAShip(helper, level, hull, piece);
+            }
+            helper.succeed();
+        });
+    }
+
     /**
      * A mast and a leg grow away from the face they are put on, piece on piece, and only the last one is the end; one broken makes the one before
      * it the end again. Turned with a ship, their metal goes along.
