@@ -256,10 +256,12 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> STATION_ANCHOR = ITEMS.registerSimpleBlockItem(ModBlocks.STATION_ANCHOR);
     public static final DeferredItem<BlockItem> HOLO_PROJECTOR = ITEMS.registerSimpleBlockItem(ModBlocks.HOLO_PROJECTOR);
     public static final DeferredItem<BlockItem> DOCKING_CLAMP = ITEMS.registerSimpleBlockItem(ModBlocks.DOCKING_CLAMP);
+    public static final DeferredItem<BlockItem> HANGAR_CRADLE = ITEMS.registerSimpleBlockItem(ModBlocks.HANGAR_CRADLE);
     public static final DeferredItem<BlockItem> REPAIR_BAY = ITEMS.registerSimpleBlockItem(ModBlocks.REPAIR_BAY);
     public static final DeferredItem<BlockItem> REPAIR_BAY_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.REPAIR_BAY_FRAME);
     public static final DeferredItem<BlockItem> ASTEROID_TUG = ITEMS.registerSimpleBlockItem(ModBlocks.ASTEROID_TUG);
     public static final DeferredItem<BlockItem> MAG_CLAMP = ITEMS.registerSimpleBlockItem(ModBlocks.MAG_CLAMP);
+    public static final DeferredItem<BlockItem> CREW_STATION = ITEMS.registerSimpleBlockItem(ModBlocks.CREW_STATION);
     public static final DeferredItem<BlockItem> UPLINK_SEAT = ITEMS.registerSimpleBlockItem(ModBlocks.UPLINK_SEAT);
     public static final DeferredItem<BlockItem> RELAY = ITEMS.registerSimpleBlockItem(ModBlocks.RELAY);
     public static final DeferredItem<BlockItem> GRAVITY_GENERATOR = ITEMS.registerSimpleBlockItem(ModBlocks.GRAVITY_GENERATOR);

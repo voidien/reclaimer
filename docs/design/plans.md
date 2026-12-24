@@ -584,6 +584,7 @@ Fill-ins at any time: ion weak in air (built 2026-11-16, `ionAirThrust`), richer
 - **Sizes:** The third-person camera distance comes from the body's real size, so every body fills about the same share of the screen.
 - **Assembly view:** a Body tab button and its own keybind, unbound by default. Sockets show as markers, selecting a section shows only its mounts, and area filters thin them further; a marker on the far side of the model is hidden, so you rotate it to reach it. Blueprint grid backdrop with scale lines, evenly lit. Idle animation, still in exploded view. Helpers: queue a missing part in the Replicator, shift-click to install a matched pair, wear tints on the model, Blueprints in the view.
 - **Remote control seat perks near a station:** hop straight between shells without waking (built 2026-11-16, see "Done, the hop", parts 1 and 2); 1.5 times range, not double; faster home charging; static starts later.
+- **A co-pilot (a later wish, owner, 2026-12-24; nothing is built):** someone at a Crew Station who does not fly may have some of the vessel's subsystems; today only the one flying works its switches (`docs/design/ships-and-stations.md`, "Crew Stations").
 - **Helper drones:** steer round blocks, and use a small battery that tops up in sunlight or at a Station Core.
 - **Ruined Earth's air (done, `earth/EarthAir`):** thin at first and thickens as sectors heal, so terraforming improves airship lift and thrust.
 - **Old Mass Driver blocks:** stay inert for now; ideas for a new use go to the owner.

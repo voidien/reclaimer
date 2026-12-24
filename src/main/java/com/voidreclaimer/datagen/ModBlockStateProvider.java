@@ -328,6 +328,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 .modelFile(state.getValue(com.voidreclaimer.station.ArtificialMassBlock.LIT) ? massLit : mass).build(), com.voidreclaimer.station.ArtificialMassBlock.POWERED);
         simpleBlockItem(ModBlocks.ARTIFICIAL_MASS.get(), mass);
         // Its front is the model's north side.
+        var crewStation = kitWhole("crew_station");
+        horizontalBlock(ModBlocks.CREW_STATION.get(), crewStation);
+        simpleBlockItem(ModBlocks.CREW_STATION.get(), crewStation);
         var uplinkSeat = kitWhole("uplink_seat");
         horizontalBlock(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
         simpleBlockItem(ModBlocks.UPLINK_SEAT.get(), uplinkSeat);
@@ -842,6 +845,104 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         }
     }
 
+    /**
+     * The Hangar Cradle, its top up: a deck with two rails a ship lies on, a lamp between them by what the pad does, and a curb on each side
+     * where the pad ends. Turned as {@code HangarCradleBlock.side} says.
+     */
+    private void hangarCradle() {
+        var up = net.minecraft.core.Direction.UP;
+        var down = net.minecraft.core.Direction.DOWN;
+        var plate = modLoc("block/hull_plating");
+        var deck = models().getBuilder("hangar_cradle_deck");
+        var whole = itemModels().getBuilder("hangar_cradle");
+        for (var model : java.util.List.of(deck, whole)) {
+            model.parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", modLoc("block/hangar_cradle_side")).texture("deck", modLoc("block/hangar_cradle_deck"))
+                    .texture("side", modLoc("block/hangar_cradle_side")).texture("rail", modLoc("block/hangar_cradle_rail")).texture("plate", plate);
+            model.element().from(0, 0, 0).to(16, 12, 16).allFaces((side, face) -> {
+                face.texture(side == up ? "#deck" : side == down ? "#plate" : "#side");
+                if (side != up) {
+                    face.cullface(side);
+                }
+            }).end();
+            for (int x : new int[] {3, 11}) {
+                model.element().from(x, 12, 0).to(x + 2, 16, 16).allFaces((side, face) -> {
+                    face.texture("#rail");
+                    if (side == up) {
+                        face.uvs(0, 0, 2, 16);
+                    } else if (side.getAxis() == net.minecraft.core.Direction.Axis.X) {
+                        // Its height across the texture, its length down it.
+                        face.uvs(2, 0, 6, 16).rotation(net.neoforged.neoforge.client.model.generators.ModelBuilder.FaceRotation.CLOCKWISE_90);
+                    } else {
+                        face.uvs(6, 0, 8, 4);
+                        if (side != down) {
+                            face.cullface(side);
+                        }
+                    }
+                }).end();
+            }
+        }
+        var parts = getMultipartBuilder(ModBlocks.HANGAR_CRADLE.get());
+        for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.values()) {
+            parts.part().modelFile(deck).rotationX(cradleX(facing)).rotationY(cradleY(facing)).addModel()
+                    .condition(com.voidreclaimer.station.HangarCradleBlock.FACING, facing).end();
+        }
+        for (var light : com.voidreclaimer.station.HangarCradleBlock.Light.values()) {
+            var lamp = models().getBuilder("hangar_cradle_lamp_" + light.getSerializedName()).parent(models().getExistingFile(mcLoc("block/block")));
+            boolean lit = light != com.voidreclaimer.station.HangarCradleBlock.Light.OFF;
+            cradleLamp(lamp, light.ordinal() * 4, lit);
+            for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.values()) {
+                parts.part().modelFile(lamp).rotationX(cradleX(facing)).rotationY(cradleY(facing)).addModel()
+                        .condition(com.voidreclaimer.station.HangarCradleBlock.FACING, facing).condition(com.voidreclaimer.station.HangarCradleBlock.LIGHT, light).end();
+            }
+        }
+        cradleLamp(whole, 4, true);
+        // The curbs at the ends stand a hair lower than those at the sides, whose tops they meet in the corners.
+        float[][] curbs = {{0, 0, 16, 2, 14}, {14, 0, 16, 16, 13.95f}, {0, 14, 16, 16, 14}, {0, 0, 2, 16, 13.95f}};
+        whole.texture("rim", modLoc("block/hangar_cradle_rim"));
+        for (int i = 0; i < 4; i++) {
+            var model = new net.minecraft.core.Direction[] {net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.SOUTH,
+                    net.minecraft.core.Direction.WEST}[i];
+            var rim = models().getBuilder("hangar_cradle_rim_" + model.getSerializedName()).parent(models().getExistingFile(mcLoc("block/block")))
+                    .texture("particle", modLoc("block/hangar_cradle_rim")).texture("rim", modLoc("block/hangar_cradle_rim"));
+            for (var into : java.util.List.of(rim, whole)) {
+                into.element().from(curbs[i][0], 12, curbs[i][1]).to(curbs[i][2], curbs[i][4], curbs[i][3]).allFaces((side, face) -> face.texture("#rim")).end();
+            }
+            for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.values()) {
+                parts.part().modelFile(rim).rotationX(cradleX(facing)).rotationY(cradleY(facing)).addModel()
+                        .condition(com.voidreclaimer.station.HangarCradleBlock.FACING, facing).condition(com.voidreclaimer.station.HangarCradleBlock.joint(model), false).end();
+            }
+        }
+    }
+
+    /** The lamp between a cradle's rails, from the texture's column {@code u}; a lit one shines by itself. */
+    private void cradleLamp(net.neoforged.neoforge.client.model.generators.ModelBuilder<?> model, int u, boolean lit) {
+        model.texture("particle", modLoc("block/hangar_cradle_side")).texture("lamp", modLoc("block/hangar_cradle_lamp"));
+        for (int z : new int[] {2, 10}) {
+            var bar = model.element().from(7, 12, z).to(9, 12.5f, z + 4).allFaces((side, face) -> {
+                if (side != net.minecraft.core.Direction.DOWN) {
+                    face.texture("#lamp").uvs(u, 0, u + 4, 4);
+                    if (lit) {
+                        face.emissivity(15, 15);
+                    }
+                }
+            });
+            if (lit) {
+                bar.shade(false);
+            }
+            // An element's unused face has no texture, which a model may not have.
+            bar.face(net.minecraft.core.Direction.DOWN).texture("#lamp").uvs(u, 0, u + 4, 4).end();
+            bar.end();
+        }
+    }
+
+    private static int cradleX(net.minecraft.core.Direction facing) {
+        return facing == net.minecraft.core.Direction.UP ? 0 : facing == net.minecraft.core.Direction.DOWN ? 180 : 90;
+    }
+
+    private static int cradleY(net.minecraft.core.Direction facing) {
+        return facing.getAxis().isVertical() ? 0 : ((int) facing.toYRot() + 180) % 360;
+    }
+
     /** The Hull Vent (its louvres up, turned as they face), the Hull Grille (a panel on a floor, turned as the Light Strip is) and the Hull Pipe (its arms). */
     private void vents() {
         var plate = modLoc("block/hull_plating");
@@ -882,6 +983,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         directionalBlock(ModBlocks.HULL_GRILLE.get(), grille);
         simpleBlockItem(ModBlocks.HULL_GRILLE.get(), grille);
         registryPlate();
+        hangarCradle();
         var copper = modLoc("block/hull_pipe");
         var arm = models().getBuilder("hull_pipe_arm").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", copper).texture("pipe", copper)
                 // Down, as the model lies: the pipe, and the collar at its end, which with the next piece's makes one.

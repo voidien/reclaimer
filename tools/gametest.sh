@@ -192,7 +192,8 @@ grep -a "VR_TEST_TIME" "$log" | sed 's/.*VR_TEST_TIME //' | sort -rn | head -5
 # (LeftBehind; each slows or disturbs every later batch), and ships seen listed while marked removed at a tick's start (what an autosave
 # then would meet; ShipSaveGuard takes them off before a save), and test vessels Sable unloaded and keeps (one loads again in a later batch).
 for kind in "PLAYERS:players left online" "CHUNKS:chunks left held" "SHIPS:ships left loaded" "PORTAL_PANES:portal panes left listed" \
-    "MARKED_SHIPS:ships listed while marked removed" "SAVED_VESSELS:test vessels left unloaded and kept"; do
+    "MARKED_SHIPS:ships listed while marked removed" "SAVED_VESSELS:test vessels left unloaded and kept" \
+    "AT_GATE:ships left at the gate on Earth, taken away"; do
   tag="VR_LEFT_${kind%%:*} after batch"
   left=$(grep -ac "$tag" "$log" || true)
   if [ "${left:-0}" -gt 0 ]; then

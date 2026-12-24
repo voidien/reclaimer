@@ -284,6 +284,9 @@ public final class RegistryPlateGameTests {
                 RegistryPlateBlockEntity plate = plateOf(helper, level, rig.ship(rig.freighter), one -> one.shownNumber() == guest[0]);
                 HelmBlockEntity helm = ShipRegistryGameTests.helmOf(level, rig.ship(rig.freighter));
                 helper.assertTrue(helm.vesselEntry() != null && helm.vesselEntry().number() == guest[0], "docked, its Helm lost its number");
+                String freighter = rig.ship(rig.freighter).getUniqueId().toString().substring(0, 8);
+                helper.assertTrue(com.voidreclaimer.debug.VesselsReadout.mismatches(level.getServer()).stream().noneMatch(line -> line.contains(freighter)),
+                        "what a clamp holds is listed as wrong: " + com.voidreclaimer.debug.VesselsReadout.mismatches(level.getServer()));
                 // A rename has the Helm look again on its next tick, and a plate read from its save looks on its first.
                 helper.assertTrue(helm.renameVessel("Cast Adrift"), "it could not be renamed docked");
                 BlockEntity fresh = BlockEntity.loadStatic(plate.getBlockPos(), plate.getBlockState(), plate.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
@@ -298,7 +301,7 @@ public final class RegistryPlateGameTests {
             }).thenExecuteAfter(LOOK, () -> {
                 VesselRegister.Entry shuttle = ShipRegistryGameTests.entry(helper, level, rig.ship("Cast Adrift"));
                 VesselRegister.Entry freighter = ShipRegistryGameTests.entry(helper, level, rig.ship(rig.freighter));
-                helper.assertTrue(!DockingClampBlockEntity.isLeaving(level, stood[0]), "it has left, and its blocks still count as leaving");
+                helper.assertTrue(!com.voidreclaimer.station.DockedShip.isLeaving(level, stood[0]), "it has left, and its blocks still count as leaving");
                 int carried = ShipRegistryGameTests.helmOf(level, rig.ship("Cast Adrift")).vesselEntry().number();
                 ShipRegistryGameTests.remove(level, rig.ship("Cast Adrift"));
                 rig.remove();
@@ -310,7 +313,7 @@ public final class RegistryPlateGameTests {
 
     /** One tick of the block entity {@code entity}, out of its turn. */
     @SuppressWarnings("unchecked")
-    private static <T extends BlockEntity> void tick(ServerLevel level, T entity) {
+    static <T extends BlockEntity> void tick(ServerLevel level, T entity) {
         BlockState state = entity.getBlockState();
         var ticker = (net.minecraft.world.level.block.entity.BlockEntityTicker<T>) state.getTicker(level, entity.getType());
         ticker.tick(level, entity.getBlockPos(), state, entity);

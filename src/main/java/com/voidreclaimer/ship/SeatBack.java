@@ -23,12 +23,15 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.level.ChunkPos;
@@ -59,7 +62,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>Whatever else in the plot carries a rider is another matter, a minecart or a seat that a running bearing or piston moves: vanilla would
  * write the whole of it, blocks and cargo too, into the player's own save and take it off the vessel. So its rider gets off it as they log
  * out or the server stops ({@link #getOff}), it stays aboard, and their save keeps the vessel and their place on it instead ({@link #BESIDE}).
- * At the login they wait as one in a seat does, and are put at that place ({@link RejoinPlace}).
+ * At the login they wait as one in a seat does, and are put at that place ({@link RejoinPlace}). Every save made while they still ride it
+ * keeps to the same: the vehicle is written with the vessel ({@link #staysAboard}) and their place with them ({@link #saveRiding}), so a
+ * crash leaves one of each.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class SeatBack {
@@ -152,7 +157,7 @@ public final class SeatBack {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && getOff(player) && !player.serverLevel().noSave()) {
-            // What they rode is in no chunk's save while they ride it: on the disk before their own file, which no longer has it.
+            // On the disk before their own file, so the two agree on where they got off.
             WorldWrites.vessels(player.serverLevel());
         }
     }
@@ -161,6 +166,58 @@ public final class SeatBack {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onServerStopping(ServerStoppingEvent event) {
         List.copyOf(event.getServer().getPlayerList().getPlayers()).forEach(SeatBack::getOff);
+    }
+
+    /**
+     * Whether {@code vehicle}, carrying anyone, is written and stays with the vessel whose plot it stands in and never goes with a player on
+     * it. Not a Create seat a player sits in, which is nothing without them and is made again at the login; one with a mob in it is. Asked by every save and logout alone.
+     */
+    public static boolean staysAboard(Entity vehicle) {
+        return vehicle.level() instanceof ServerLevel level && vehicle.isVehicle()
+                && !(vehicle.getType() == AllEntityTypes.SEAT.get() && vehicle.getFirstPassenger() instanceof ServerPlayer)
+                && Ships.inPlots(level, vehicle.blockPosition());
+    }
+
+    /**
+     * Writes into {@code saved}, {@code player}'s own save being made, their place aboard if they ride what {@link #staysAboard}: as a logout
+     * would, but they ride on.
+     */
+    public static void saveRiding(ServerPlayer player, CompoundTag saved) {
+        Entity root = player.getRootVehicle();
+        if (!player.isPassenger() || !staysAboard(root)) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        ServerSubLevel ship = Ships.shipAt(level, root.blockPosition());
+        if (ship == null) {
+            return;
+        }
+        Vec3 at = inWorld(player, ship);
+        ListTag pos = new ListTag();
+        pos.add(DoubleTag.valueOf(at.x));
+        pos.add(DoubleTag.valueOf(at.y));
+        pos.add(DoubleTag.valueOf(at.z));
+        saved.put("Pos", pos);
+        CompoundTag own = saved.getCompound("NeoForgeData");
+        beside(ship, RejoinPlace.placeOf(player, at, ship)).ifPresent(beside -> {
+            own.put(BESIDE, beside);
+            saved.put("NeoForgeData", own);
+        });
+    }
+
+    /** Where {@code player}, riding something aboard {@code ship}, is in the world: one who got on this very tick is in the plot still, until what they ride has ticked. */
+    private static Vec3 inWorld(ServerPlayer player, @Nullable ServerSubLevel ship) {
+        return ship != null && Ships.inPlots(player.serverLevel(), player.blockPosition()) ? ship.logicalPose().transformPosition(player.position()) : player.position();
+    }
+
+    /** What {@link #BESIDE} holds for {@code place} on {@code ship}. */
+    private static Optional<CompoundTag> beside(ServerSubLevel ship, RejoinPlace.Place place) {
+        return RejoinPlace.Place.CODEC.encodeStart(NbtOps.INSTANCE, place).result().map(written -> {
+            CompoundTag beside = new CompoundTag();
+            beside.putUUID(VESSEL, ship.getUniqueId());
+            beside.put(PLACE, written);
+            return beside;
+        });
     }
 
     /**
@@ -174,21 +231,14 @@ public final class SeatBack {
             return false;
         }
         ServerSubLevel ship = Ships.shipAt(level, under);
-        // One who got on this very tick is in the plot still, until what they ride has ticked.
-        boolean inPlot = Ships.inPlots(level, player.blockPosition());
-        Vec3 at = inPlot && ship != null ? ship.logicalPose().transformPosition(player.position()) : player.position();
+        Vec3 at = inWorld(player, ship);
         player.stopRiding();
         if (player.isPassenger()) {
             return false;
         }
         player.setPos(at);
         if (ship != null) {
-            RejoinPlace.at(player, ship).flatMap(place -> RejoinPlace.Place.CODEC.encodeStart(NbtOps.INSTANCE, place).result()).ifPresent(place -> {
-                CompoundTag beside = new CompoundTag();
-                beside.putUUID(VESSEL, ship.getUniqueId());
-                beside.put(PLACE, place);
-                player.getPersistentData().put(BESIDE, beside);
-            });
+            RejoinPlace.at(player, ship).flatMap(place -> beside(ship, place)).ifPresent(beside -> player.getPersistentData().put(BESIDE, beside));
             // Still its crew, for the ledger's line as the stop saves them (CrewAway.remember).
             ShipFrame.carried(player, ship.getUniqueId(), Vec3.ZERO);
         }

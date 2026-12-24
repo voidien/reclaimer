@@ -2,7 +2,7 @@ package com.voidreclaimer.earth;
 
 import com.voidreclaimer.helper.HelperLinks;
 import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.DockHolder;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
@@ -23,8 +23,8 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * What a ship was before the Atmospheric Portal or a Docking Clamp. A crossing makes a new ship, with a new id and its blocks laid elsewhere
- * ({@link ShipPortalTravel}), and so does a clamp that lets one go ({@link DockingClampBlockEntity}); so the ship carries in its own data each id
+ * What a ship was before the Atmospheric Portal or a Docking Clamp or Hangar Cradle. A crossing makes a new ship, with a new id and its blocks laid elsewhere
+ * ({@link ShipPortalTravel}), and so does a clamp that lets one go ({@link com.voidreclaimer.station.DockedShip}); so the ship carries in its own data each id
  * it had, and how the blocks of that ship lie in it now. By that a link made on it before is found again by whoever was not told: a Helper Drone
  * ({@link com.voidreclaimer.helper.HelperDrone}), and a Runner whose home is aboard ({@link com.voidreclaimer.body.runner.Runners}).
  *
@@ -258,7 +258,7 @@ public final class FormerShips {
                         berth = null;
                     } else {
                         berth = berth(here.getUserDataTag(), ship, pos, (clamp, block) -> level.isLoaded(clamp)
-                                && level.getBlockEntity(clamp) instanceof DockingClampBlockEntity holder && holder.holds(block));
+                                && level.getBlockEntity(clamp) instanceof DockHolder holder && holder.dockedShip().holds(block));
                     }
                 }
                 to.put(pos, at);

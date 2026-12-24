@@ -73,6 +73,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getBalance() -> table or nil: The balance of the vessel the Helm is built into (docs/design/ui.md,...
 - getBlackHoles() -> list: The black holes found so far in the Helm's level, nearest first (black...
 - getCollisionWarning() -> table or nil: What the vessel would meet along its motion, within ten seconds and 640...
+- getCrew() -> java.util.List: Everyone in the vessel's chairs, the Helm's sitter first
 - getDockedTo() -> string or nil: The name of the station holding the vessel, or nil when it is not...
 - getEnergy() -> number: Forge Energy the Helm holds to charge its pilot's body with; flying...
 - getEnergyCapacity() -> number: The most Forge Energy the Helm holds
@@ -84,7 +85,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getMatchedVessel() -> string or nil: The name of the vessel the Helm matches speed with ("" for one with no...
 - getOnScriptLoss() -> string: `"hold"` or `"coast"`
 - getOrbit() -> table or nil: The orbit of the Helm's vessel round the black hole that pulls it (item...
-- getPilot() -> string or nil: The pilot's name, or nil
+- getPilot() -> string or nil: The name of whoever flies the vessel, from the Helm or a Crew Station,...
 - getPilotCharge() -> number: The energy a second the Helm gave its pilot's body at its last look,...
 - getPosition() -> table or nil: Where the Helm is in the world right now
 - getRegistryNumber() -> string or nil: The vessel's registry number, such as "VR-0412", or nil on a station...
@@ -98,6 +99,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getVelocity() -> table: The ship's speed along the Helm's axes, blocks per second
 - getVesselName() -> string or nil: The vessel's name, or nil when it has none
 - getWear() -> table or nil: The condition of the vessel the Helm is built into (block wear PR 8a)
+- giveControls(name: string) -> values: Gives the controls to the player named `name`, who sits in this Helm or...
 - hasControl() -> boolean: Whether the calling computer's input flies the vessel now
 - holdPosition([x: number], [y: number], [z: number]) -> boolean: Autopilot
 - isDocked() -> boolean: Whether a station's Docking Clamp holds the vessel
@@ -116,7 +118,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setTransponder(on: boolean): Turns the vessel's transponder on or off
 - setVesselName(name: string): Names the vessel, docked or not; "" takes its name away
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
-- events: vr_autopilot_done, vr_black_hole_found, vr_docked, vr_docked_here, vr_orbit_entered, vr_orbit_left, vr_pilot_left, vr_pilot_seated, vr_ship_caught_up, vr_ship_closing, vr_ship_crash, vr_ship_hit, vr_ship_rested, vr_ship_resumed, vr_undocked
+- events: vr_autopilot_done, vr_black_hole_found, vr_docked, vr_docked_here, vr_hangar_left, vr_hangar_parked, vr_orbit_entered, vr_orbit_left, vr_pilot_left, vr_pilot_seated, vr_ship_caught_up, vr_ship_closing, vr_ship_crash, vr_ship_hit, vr_ship_rested, vr_ship_resumed, vr_undocked
 
 ## station-core: Station Core (void_reclaimer:station_core)
 - assemble() -> string: Assembles the blocks connected to the core into a station, as sneak-use...
@@ -200,6 +202,18 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
 - events: vr_docked, vr_rock_kept, vr_rock_let_go, vr_undocked
 
+## hangar-cradle: Hangar Cradle (void_reclaimer:hangar_cradle)
+- getPadSize() -> table: The pad's longer and shorter side, in blocks
+- getShipName() -> string: The name of the ship parked, or on its way in; an empty string for none...
+- getStatus() -> string: What the pad does, or why it takes nothing
+- isOn() -> boolean: Whether the pad is on
+- isParked() -> boolean: Whether a ship is parked on the pad
+- listen() -> boolean: Asks for this pad's events on the calling computer
+- release() -> string: Lets the parked ship go; returns leaving, or empty with none parked, or...
+- setOn(on: boolean): Switches the pad on or off, as sneak-use does
+- stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
+- events: vr_hangar_left, vr_hangar_parked
+
 ## repair-bay: Repair Bay (void_reclaimer:repair_bay)
 - getNeeds() -> table: Everything the rest of the work on the held vessel wants against what...
 - getStatus() -> table: Whether the bay is formed and why not
@@ -217,6 +231,11 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getSeatId() -> string: The seat's id, which it keeps for good
 - isOccupied() -> boolean: Whether a player is linked from this seat
 - isShielded() -> boolean: Whether it has an Ion Shield Upgrade
+
+## crew-station: Crew Station (void_reclaimer:crew_station)
+- getSitter() -> string or nil: The name of whoever sits here, or nil
+- hasHelm() -> boolean: Whether there is a Helm aboard for this station to work with
+- isFlying() -> boolean: Whether whoever sits here flies the vessel
 
 ## relay: Relay (modem, void_reclaimer:relay)
 - close(channel: number): Closes `channel` for the calling computer

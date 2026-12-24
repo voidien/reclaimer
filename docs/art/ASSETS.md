@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 228 | 0 | 0 | 2 | 0 | 0 | 226 |
+| Blocks | 235 | 0 | 0 | 2 | 0 | 0 | 233 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (228)
+### Blocks (235)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -364,6 +364,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_vent_well | `block/hull_vent_well.png` | 16x16 | yes | made in code | the dark duct behind the louvres, a faint mesh | Made in code: tools/art/plates/make_plates.py. |
 | registry_plate_rim | `block/registry_plate_rim.png` | 16x16 | yes | made in code | a brass rim, a rivet every eight pixels | Made in code: tools/art/plates/make_plates.py. |
 | registry_plate_field | `block/registry_plate_field.png` | 16x16 | yes | made in code | near-black metal with a faint grain, behind lit letters | Made in code: tools/art/plates/make_plates.py. |
+| hangar_cradle_deck | `block/hangar_cradle_deck.png` | 16x16 | yes | made in code | a plain andesite plate with worn edges, the top of the deck | Made in code: tools/art/plates/make_plates.py. |
+| hangar_cradle_side | `block/hangar_cradle_side.png` | 16x16 | yes | made in code | the side of the deck, a brass strip between andesite lips | Made in code: tools/art/plates/make_plates.py. |
+| hangar_cradle_rim | `block/hangar_cradle_rim.png` | 16x16 | yes | made in code | the hazard curb at the edge of a pad | Made in code: tools/art/plates/make_plates.py. |
+| hangar_cradle_rail | `block/hangar_cradle_rail.png` | 16x16 | yes | made in code | a brass rail with a dark rubber top | Made in code: tools/art/plates/make_plates.py. |
+| hangar_cradle_lamp | `block/hangar_cradle_lamp.png` | 16x16 | no | made in code | four lamp colours side by side: off, ready, moving, parked | Made in code: tools/art/plates/make_plates.py. |
 | hull_grille | `block/hull_grille.png` | 16x16 | no | made in code | a framed panel of steel bars, open between them | Made in code: tools/art/plates/make_plates.py. |
 | hull_pipe | `block/hull_pipe.png` | 16x16 | no | made in code | copper pipe: its barrel at the left, a joint face, a collar edge and the dark open end | Made in code: tools/art/plates/make_plates.py. Each part of the model takes its own patch. |
 | hull_truss | `block/hull_truss.png` | 16x16 | yes | made in code | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |
@@ -470,6 +475,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | cloud_siphon | `block/cloud_siphon.png` | 64x64 | no | made in code (model kit) | a dust vacuum: two wide copper horns on +X and -X, each a deep funnel from a bright lip down to a dark throat with a fan in it, on a ribbed andesite filter drum; a brass cyclone cap on top, a dust drawer below | Change the spec in tools/art/models/specs/block, not the picture. Shaft along Z through a copper bearing at both ends |
 | cloud_siphon_particle | `block/cloud_siphon_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cloud_siphon | Change the spec in tools/art/models/specs/block, not the picture. |
+| crew_station | `block/crew_station.png` | 64x64 | no | made in code (model kit) | a crew chair: a low andesite pedestal on an iron foot, a padded brown pan and short back with a brass rail, brass arm rests, and at the knees a small slanted console on an iron post with a dark glass screen and a copper dial | Change the spec in tools/art/models/specs/block, not the picture. Static |
+| crew_station_particle | `block/crew_station_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of crew_station | Change the spec in tools/art/models/specs/block, not the picture. |
 | docking_clamp | `block/docking_clamp.png` | 64x64 | no | made in code (model kit) | a docking port: an octagonal collar round a dark well, four brass jaws at the quarters on iron knuckles with copper pistons behind | Change the spec in tools/art/models/specs/block, not the picture. Parts jaw_n jaw_e jaw_s jaw_w, open at rest; each closes by turning about 14 degrees inward about its knuckle (y 6, 6 out from the middle) |
 | docking_clamp_particle | `block/docking_clamp_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of docking_clamp | Change the spec in tools/art/models/specs/block, not the picture. |
 | electrolyzer | `block/electrolyzer.png` | 64x64 | no | made in code (model kit) | two gas bells side by side on a copper water trough: brass cap for oxygen, iron cap for hydrogen, a brass busbar across | Change the spec in tools/art/models/specs/block, not the picture. Shaft along Z through a brass bearing in a bolted cap at both ends; the bells and the divider hide the turning cross, which sweeps 6.2 round the middle |

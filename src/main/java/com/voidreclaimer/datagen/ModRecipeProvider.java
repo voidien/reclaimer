@@ -66,6 +66,9 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP, "key.forward", "key.left", "key.back", "key.right", "key.jump",
                 "key.sneak", "key.void_reclaimer.roll_left", "key.void_reclaimer.roll_right", "key.void_reclaimer.pitch_up",
                 "key.void_reclaimer.pitch_down", "key.void_reclaimer.yaw_left", "key.void_reclaimer.yaw_right", "key.void_reclaimer.free_look");
+        // The Crew Station (multi-seat bridges, 2026-12-24): a chair with a small console, a little under the Helm it is no use without. A draft.
+        replicator(output, "crew_station", ModItems.CREW_STATION.get(), 1, DustCost.of(30, 20, 20, 40), Take.none().circuits(1), 40,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         // The Hull Camera, at the Helm's step (the owner's call cam-recipe, 2026-12-16): a circuit, a plate and glass, at a placeholder
         // price. The glass is an input of its own beside the components; the dust-only price stands for all three.
         DustCost cameraBase = DustCost.of(20, 20, 10, 20);
@@ -90,6 +93,9 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "station_core", ModItems.STATION_CORE.get(), 1, DustCost.of(80, 60, 40, 100), Take.none().cells(1).circuits(2), 120,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(2), 60,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // Nine Hangar Cradles, a pad three by three, at the Docking Clamp's price with more plate (a draft for the owner, 2026-12-24).
+        replicator(output, "hangar_cradle", ModItems.HANGAR_CRADLE.get(), 9, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(4), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         // The Repair Bay and its frame, with the Docking Clamp (the owner's answers of 2026-12-18; the times and the frame's dust are
         // placeholders, the crash plan's bay-blocks note).

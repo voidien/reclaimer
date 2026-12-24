@@ -3,7 +3,6 @@ package com.voidreclaimer.client.hud;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.input.ClientPilotController;
 import com.voidreclaimer.client.screen.Kit;
-import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Prograde;
@@ -18,7 +17,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
@@ -96,10 +94,10 @@ public final class ProgradeLayer implements MarkSource {
         if (seat == null || mc.level == null || !(Ships.shipAt(mc.level, seat.helmPos()) instanceof ClientSubLevel ship)) {
             return null;
         }
-        BlockState helm = mc.level.getBlockState(seat.helmPos());
-        if (!helm.hasProperty(HelmBlock.FACING)) {
+        net.minecraft.core.Direction nose = com.voidreclaimer.client.input.ClientControls.nose(player);
+        if (nose == null) {
             return null;
         }
-        return Prograde.world(ship.renderPose(partial).orientation(), helm.getValue(HelmBlock.FACING), readout.velocity());
+        return Prograde.world(ship.renderPose(partial).orientation(), nose, readout.velocity());
     }
 }

@@ -146,6 +146,11 @@ public final class ModBlocks {
             com.voidreclaimer.ship.HelmBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GREEN).strength(2.5f, 6.0f).sound(SoundType.COPPER).noOcclusion());
 
+    /** A second chair for the bridge: its sitter sees what the pilot sees, and can be handed the controls. */
+    public static final DeferredBlock<com.voidreclaimer.ship.CrewStationBlock> CREW_STATION = BLOCKS.registerBlock("crew_station",
+            com.voidreclaimer.ship.CrewStationBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_GREEN).strength(2.5f, 6.0f).sound(SoundType.COPPER).noOcclusion());
+
     /** The chair's upper half: nothing to see or hit, only something for a click to find. No item: a Helm makes its own. */
     public static final DeferredBlock<com.voidreclaimer.ship.HelmTopBlock> HELM_TOP = BLOCKS.registerBlock("helm_top",
             com.voidreclaimer.ship.HelmTopBlock::new,
@@ -166,6 +171,12 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.station.DockingClampBlock> DOCKING_CLAMP = BLOCKS.registerBlock("docking_clamp",
             com.voidreclaimer.station.DockingClampBlock::new,
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER).noOcclusion());
+
+    /** A hangar's floor: cradles side by side draw in a small ship over them and hold it docked. */
+    public static final DeferredBlock<com.voidreclaimer.station.HangarCradleBlock> HANGAR_CRADLE = BLOCKS.registerBlock("hangar_cradle",
+            com.voidreclaimer.station.HangarCradleBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(3.0f, 8.0f).sound(SoundType.COPPER).noOcclusion()
+                    .lightLevel(state -> state.getValue(com.voidreclaimer.station.HangarCradleBlock.LIGHT).glow()));
 
     /** The Repair Bay's controller: forms a bay when Repair Bay Frame closes the 12 edges of a box it stands on. */
     public static final DeferredBlock<com.voidreclaimer.station.RepairBayBlock> REPAIR_BAY = BLOCKS.registerBlock("repair_bay",

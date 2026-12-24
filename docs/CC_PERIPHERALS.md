@@ -186,17 +186,19 @@ A computer sets a Chemical, Ion or RCS Thruster's or a Bio Engine's power with C
 | | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
 ## Helm (`HelmPeripheral`)
-A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's own steering, the real thrusters, their fuel and the speed cap do the rest, so a script can never push harder than a pilot could. **The player wins:** while someone sits at the Helm the script's input is not used and not kept, and the same holds while a Docking Clamp holds the vessel; set it again after (`hasControl()`). The computer must be on the vessel, beside the Helm or on a wired modem.
+A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's own steering, the real thrusters, their fuel and the speed cap do the rest, so a script can never push harder than a pilot could. **The player wins:** while someone flies the vessel, from the Helm or from a Crew Station, the script's input is not used and not kept, and the same holds while a Docking Clamp holds the vessel; set it again after (`hasControl()`). The computer must be on the vessel, beside the Helm or on a wired modem.
 
 | Function | Returns |
 |---|---|
 | `isOnShip()` | whether the Helm is built into a ship |
-| `isParked()` | whether the parking hold is on: the Helm holds its vessel still while nobody sits in it |
+| `isParked()` | whether the parking hold is on: the Helm holds its vessel still while nobody flies it |
 | `setParked(on)` | turns the parking hold on or off; off, it also ends the hold a lost script left (`isHoldingAfterScriptLoss()` then reads false), so a restarted script can let the vessel coast without taking the Helm first |
 | `getMatchedVessel()` | the name of the vessel the Helm matches speed with (`""` for one with no name), or nil |
 | `matchNearestVessel()` | matches speed with the nearest other vessel in range (`ship.helmMatchRange`); true when there was one |
 | `clearMatchedVessel()` | ends the speed match the Helm holds (a pilot's, or the script's `matchNearestVessel()`). A `matchVelocity()` command has its own vessel and goes on: end it with `clearAutopilot()` |
-| `getPilot()` | the pilot's name, or nil |
+| `getPilot()` | the name of whoever flies, from the Helm or from a Crew Station, or nil |
+| `getCrew()` | everyone in the vessel's chairs, as a list of `{ name, seat, flies }`: `seat` is `"helm"` or `"station"`, and `flies` is true for the one who has the controls. The Helm's sitter comes first, then the Crew Stations that work with this Helm, by name |
+| `giveControls(name)` | gives the controls to the player of that name, whoever flies now, and tells them both; that player must sit in this Helm or at a Crew Station that works with it. True, or false and why: `"not_seated"` (nobody of that name sits there), `"already_flies"` or `"no_vessel"` (the Helm is on no vessel) |
 | `getThrusterCount()` | thrusters the Helm found on its ship |
 | `getTranslation()` | how well the ship can push each way, 0 to 1: `{ forward, back, right, left, up, down }` |
 | `getRotation()` | how well it can turn each way: `{ rollRight, rollLeft, noseUp, noseDown, yawLeft, yawRight }` |
@@ -256,6 +258,8 @@ Events, after `listen()`, for the ship the Helm is built into, for its own chair
 | `vr_pilot_left` | the player's name | the player is gone from this Helm's chair (got up, logged out, died). A script that wants the Helm sets its input again |
 | `vr_docked` | the name of the station that holds the ship (what `getDockedTo()` reads), or `""` for a station with none | a Docking Clamp has docked this Helm's ship, by redstone, a hand or a computer. Docking moves the Helm and its computer into the station and CC starts the computer again, so the event waits at the Helm for ten seconds for the first computer that calls `listen()` there, and is handed over once; a computer that asks later hears nothing, and reads `isDocked()` instead |
 | `vr_undocked` | the name of the station it left, or `""` | the clamp has let this Helm's ship go, or was broken. Kept and handed over as `vr_docked` is, at the Helm of the new ship |
+| `vr_hangar_parked` | the name of the ship or station that holds the pad, or `""` | a hangar pad has parked this Helm's ship. Kept and handed over as `vr_docked` is |
+| `vr_hangar_left` | the name of the ship or station it left, or `""` | the pad has let this Helm's ship go. Kept and handed over as `vr_docked` is, at the Helm of the new ship |
 | `vr_docked_here` | the name of the station that holds the ship, or `""`; the clamp's middle in the world as x, y and z | told to the one computer that starts listening (`listen()`) to a Helm whose ship a Docking Clamp already holds, when no `vr_docked` was kept for it: a script that starts docked, or too late for the dock's event, learns where it is without asking `isDocked()` and looking for the clamp. Once for each `listen()` that starts it |
 | `vr_autopilot_done` | the command's name; how it ended | a command this Helm's script gave has ended, whatever ended it; every end is told once. The command's own end: `"matchVelocity"`, `"out_of_range"` when the vessel it kept pace with is too far off or gone; `"approachDock"`, `"refused"` when a cell the vessel would land in is taken, `"not_ready"` when it waited 30 seconds off a clamp that would not take it (no redstone signal, its face blocked, or the vessel not lined up) and `"out_of_range"` when its clamp is out of range, gone or took another vessel. Any command: `"cleared"` (the script ended it with `clearAutopilot()`, let go of the Helm with `clearInput()`, or the match `matchVelocity` kept pace with was ended by hand), `"replaced"` (a command of another name took its place, or another computer took the Helm), `"pilot"` (a player took the chair), `"script_lost"` (the Helm lost its script: its computer shut down, moved, broken or cut off, or silent past `helmScriptTimeout`) and `"docked"` (a clamp took the vessel, under any command). A `"docked"` end finds nobody listening, since the docked Helm's computer moved with it and started again: it is kept 10 seconds (200 ticks) at the Helm's new place in the station and handed, once, to the first computer that calls `listen()` there in time. A command of the same name given again by the same computer is no end: it goes on, with its new numbers. After its own end (`"not_ready"` among them), `"cleared"` by `clearAutopilot()` and `"pilot"` the script still has the Helm. More reasons may come: treat a word you do not know as an end. Not told for a command that goes with its Helm (the block broken or unloaded, or the vessel taken apart or split by something other than a clamp). Told to this Helm only, to every computer listening to it Two values follow the reason: the ended command's number (`getAutopilot().serial` read while it stood) and `byScript`, true when the Helm's own script caused the end (`"cleared"`, and a command that another command of the same script took the place of) and false for the rest (the world's ends, a pilot, a clamp, another computer taking the Helm, the script lost). A script that reads only the name and the reason reads what it always did. |
 | `vr_black_hole_found` | the black hole's middle as x, y, z; its kind's id; how it was found (`"void_reclaimer:reached"` by a body within its pull, `"void_reclaimer:sensed"` by a Gravimeter, `"void_reclaimer:surveyed"` by a Survey Probe, `"void_reclaimer:decoded"` by a decoded log, `"void_reclaimer:command"` by the debug command; an addon may add its own, so treat a word you do not know as a find) | a black hole of the Helm's level is found for the first time. Told once for each black hole, only to the listening Helms of the vessel whose crew found it (seated at its Helm, standing on it or held in its frame); a Survey Probe's find goes to the vessel its owner is aboard when it lands; a find by a log, or by anyone aboard no vessel, is told to no Helm |
@@ -474,6 +478,36 @@ while true do
 end
 ```
 
+## Hangar Cradle (`HangarCradlePeripheral`)
+Any cradle of a pad answers for the whole pad.
+
+| Function | Returns |
+|---|---|
+| `getStatus()` | what the pad does: `empty`, `drawing` (a ship is on its way in), `parked`, `leaving` (a ship it let go has not left it yet), `off`; why it is no pad: `not_on_ship`, `uneven` (not a full rectangle), `oversize`; or why it does not take the ship over it: `station`, `held` (by a clamp, a tug, a rope and the like), `too_big`, `too_fast`, `askew`, `blocked` |
+| `isParked()` | whether a ship is parked |
+| `getShipName()` | the name of the ship parked, or of the one on its way in, or `""` |
+| `getPadSize()` | `{ long, short }`: the pad's two sides, in blocks |
+| `release()` | lets the parked ship go, with a push off the pad; returns `leaving`, `empty` with none parked, or `failed`. The pad takes no ship again until that one has left it |
+| `isOn()`, `setOn(on)` | whether the pad takes ships: neither switched off nor powered. `setOn` is what sneak-use does; a redstone signal at any cradle keeps the pad off either way. A ship parked stays parked while the pad is off, and can be let go |
+| `listen()`, `stopListening()` | starts and ends this computer's events from the pad (see "Events" at the top) |
+
+Events, after `listen()`:
+
+| Event | Values after the block's name | When |
+|---|---|---|
+| `vr_hangar_parked` | the ship's name, or `""` for a ship never named | the pad has parked a ship. The parked ship's own Helm is told too, with the station's or carrier's name (the Helm's events above): the clamp's two events are not told |
+| `vr_hangar_left` | the ship's name, or `""` | the pad has let its ship go: a computer, a hand, its pilot, or a broken cradle |
+
+```lua
+-- Opens the bay's doors (redstone on the computer's back) while a ship comes or goes.
+local pad = peripheral.find("void_reclaimer:hangar_cradle")
+while true do
+  local status = pad.getStatus()
+  rs.setOutput("back", status == "drawing" or status == "leaving")
+  sleep(0.5)
+end
+```
+
 ## Repair Bay (`RepairBayPeripheral`)
 Whether the bay is formed, and why not; what it does with the vessel inside, and what its repairs lack. A formed bay holding a vessel puts back its ghosts and mends its cracks, 8 blocks a second, paid from the storage and Dust Tanks beside it (or on its Storage Link Cable) and with Forge Energy: 200 FE a block up to 32 blocks on the box's longest side, more in step with it past that. A computer can read its work, let the vessel go and take hold of it again, and hear when a repair is done.
 
@@ -504,6 +538,15 @@ Read-only: a link needs a player to take it.
 | `getOccupant()` | that player's name, or `""` |
 | `getFacing()` | the way it faces, as a side's name (`north`, `east`, `south`, `west`); aboard a vessel, in the vessel's own frame |
 | `isShielded()` | whether it has an Ion Shield Upgrade |
+
+## Crew Station (`CrewStationPeripheral`)
+Type `void_reclaimer:crew_station`. Read-only: a computer gives the controls with the Helm's `giveControls(name)`.
+
+| Function | Returns |
+|---|---|
+| `getSitter()` | the name of whoever sits here, or nil |
+| `isFlying()` | whether they have the vessel's controls |
+| `hasHelm()` | whether the station works with a Helm: the nearest of its own vessel. With none it is a seat and nothing more |
 
 ## Relay (`RelayPeripheral`)
 A Relay is a **modem** (since 2026-11-16): `peripheral.getType` answers `modem` first, so `rednet` and every script that looks for a modem work over the relay network, and `peripheral.find("void_reclaimer:relay")` and `peripheral.hasType(name, "void_reclaimer:relay")` still find it as a Relay (its second type). A script that compared `peripheral.getType(name)` to `"void_reclaimer:relay"` has to ask `hasType` instead, and on a wired network a Relay is named `modem_N`, not `void_reclaimer:relay_N`. The rest is read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.

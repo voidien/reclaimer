@@ -25,14 +25,19 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
         CREATIVE_THRUSTERS,
         RCS_LOCK,
         AIM_STEERING,
-        /** Not the player's own: the parking hold of the Helm they sit in ({@code HelmBlockEntity.togglePark}). */
+        /** Not the player's own: the parking hold of the Helm they fly by ({@code HelmBlockEntity.togglePark}). */
         PARKING_HOLD,
-        /** Not the player's own either: the speed match of the Helm they sit in ({@code HelmBlockEntity.toggleMatch}). */
+        /** Not the player's own either: the speed match of the Helm they fly by ({@code HelmBlockEntity.toggleMatch}). */
         MATCH_SPEED,
         /** Every body switches its thrusters off or on ({@code FlightSettings.thrustersOff}; the owner's answer of 2026-11-11, {@code ThrusterFlight.hasSwitch}). */
         THRUSTERS,
-        /** Not the player's own: every Mag Clamp aboard the vessel of the Helm they sit in ({@code ship/MagClamps.toggleAtHelm}). */
+        /** Not the player's own: every Mag Clamp aboard the vessel they fly ({@code ship/MagClamps.toggleAtHelm}). */
         MAG_CLAMPS;
+
+        /** Whether in a vessel's chair it is the vessel's flight it changes: only whoever flies may. */
+        boolean ofAVessel() {
+            return this != CREATIVE_THRUSTERS && this != THRUSTERS;
+        }
 
         private static final IntFunction<Setting> BY_ID = ByIdMap.continuous(Enum::ordinal, values(), ByIdMap.OutOfBoundsStrategy.ZERO);
         static final StreamCodec<ByteBuf, Setting> STREAM_CODEC = ByteBufCodecs.idMapper(BY_ID, Enum::ordinal);
@@ -52,6 +57,10 @@ public record ToggleFlightSettingPayload(Setting setting) implements CustomPacke
 
     /** Toggles {@code payload}'s setting for {@code player}, as its key did. */
     public static void toggle(ServerPlayer player, ToggleFlightSettingPayload payload) {
+        if (payload.setting().ofAVessel() && com.voidreclaimer.ship.CrewControls.refuses(player)) {
+            com.voidreclaimer.ship.CrewControls.tellRefused(player);
+            return;
+        }
         if (payload.setting() == Setting.PARKING_HOLD) {
             com.voidreclaimer.ship.HelmBlockEntity helm = com.voidreclaimer.ship.HelmBlockEntity.togglePark(player);
             if (helm != null) {

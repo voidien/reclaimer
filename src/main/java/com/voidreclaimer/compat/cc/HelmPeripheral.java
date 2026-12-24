@@ -15,6 +15,7 @@ import com.voidreclaimer.space.OrbitMath;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
+import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
@@ -50,13 +51,15 @@ public final class HelmPeripheral implements GenericPeripheral {
      * and {@code vr_ship_resumed}, for the Helm's own {@code vr_pilot_seated}, {@code vr_pilot_left} and {@code vr_autopilot_done}, and for
      * {@code vr_black_hole_found}, which the listening Helms of the finder's own vessel hear ({@link CCEventBridge}).
      * False if it was listening already. Not kept over a restart of the computer or the server. A Helm that is not built into a ship
-     * hears nothing of a ship. A ship a Docking Clamp holds already, whose {@code vr_docked} the computer did not get, tells the one that
-     * starts listening {@code vr_docked_here}: the station's name and the clamp's middle in the world (x, y, z).
+     * hears nothing of a ship. A ship a Docking Clamp or a hangar pad holds already, whose {@code vr_docked} or {@code vr_hangar_parked} the
+     * computer did not get, tells the one that starts listening {@code vr_docked_here}: the station's name and the clamp's middle in the
+     * world (x, y, z).
      */
     @LuaFunction
     public final boolean listen(HelmBlockEntity block, IComputerAccess computer) {
         Level level = block.getLevel();
-        boolean docking = level != null && ListeningComputers.holds(level, block.getBlockPos(), CCEventBridge.DOCKED);
+        boolean docking = level != null && (ListeningComputers.holds(level, block.getBlockPos(), CCEventBridge.DOCKED)
+                || ListeningComputers.holds(level, block.getBlockPos(), CCEventBridge.HANGAR_PARKED));
         boolean added = ListeningComputers.listen(block, computer);
         if (added && !docking && level instanceof ServerLevel server) {
             // Told a tick later, from the server's thread, which reads the ship and its clamp: an event queued while this call waits on the
@@ -64,8 +67,8 @@ public final class HelmPeripheral implements GenericPeripheral {
             server.getServer().execute(() -> {
                 var clamp = block.holdingClamp();
                 if (clamp != null) {
-                    Vec3 at = Ships.worldCentre(server, clamp.getBlockPos());
-                    ListeningComputers.tell(computer, CCEventBridge.DOCKED_HERE, CCEventBridge.stationName(server, clamp.getBlockPos()), at.x, at.y, at.z);
+                    Vec3 at = Ships.worldCentre(server, clamp.dockedShip().holderPos());
+                    ListeningComputers.tell(computer, CCEventBridge.DOCKED_HERE, CCEventBridge.stationName(server, clamp.dockedShip().holderPos()), at.x, at.y, at.z);
                 }
             });
         }
@@ -503,11 +506,33 @@ public final class HelmPeripheral implements GenericPeripheral {
         helm.clearMatch();
     }
 
-    /** The pilot's name, or nil. */
+    /** The name of whoever flies the vessel, from the Helm or a Crew Station, or nil. */
     @Nullable
     @LuaFunction(mainThread = true)
     public final String getPilot(HelmBlockEntity helm) {
         return helm.pilot() == null ? null : helm.pilot().getGameProfile().getName();
+    }
+
+    /** Everyone in the vessel's chairs, the Helm's sitter first: a list of {name, seat = "helm" or "station", flies}. */
+    @LuaFunction(mainThread = true)
+    public final java.util.List<Map<String, Object>> getCrew(HelmBlockEntity helm) {
+        return helm.controls().crew().stream().map(member -> {
+            Map<String, Object> out = new LinkedHashMap<String, Object>();
+            out.put("name", member.name());
+            out.put("seat", member.station() ? "station" : "helm");
+            out.put("flies", member.flies());
+            return out;
+        }).toList();
+    }
+
+    /**
+     * Gives the controls to the player named {@code name}, who sits in this Helm or at a Crew Station that works with it, whoever flies now.
+     * True, or false and why: {@code "not_seated"}, {@code "already_flies"} or {@code "no_vessel"}.
+     */
+    @LuaFunction(mainThread = true)
+    public final MethodResult giveControls(HelmBlockEntity helm, String name) {
+        String refused = helm.controls().give(name);
+        return refused == null ? MethodResult.of(true) : MethodResult.of(false, refused);
     }
 
     /** Thrusters the Helm found on its ship. */

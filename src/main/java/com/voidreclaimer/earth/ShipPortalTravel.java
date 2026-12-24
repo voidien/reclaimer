@@ -6,11 +6,12 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.MovingParts;
+import com.voidreclaimer.ship.ShipChair;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.SpawnHandler;
-import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.DockHolder;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.station.StationMath;
 import dev.ryanhcode.sable.Sable;
@@ -65,6 +66,9 @@ import org.joml.Vector3d;
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class ShipPortalTravel {
+    /** What a crew member's seat was before the crossing: a Crew Station's or a Helm's, the Helm its sitter flew by from a Crew Station, and whether the Helm's sitter had let go of the controls. */
+    private record SatIn(boolean station, @javax.annotation.Nullable BlockPos flies, boolean letGo) {}
+
     /** Ticks between looks at ships near portals. */
     static final int LOOK_TICKS = 2;
     /** How far (blocks) from the pane's plane a ship counts as at the portal: before it can hit the frame round the opening. */
@@ -293,12 +297,13 @@ public final class ShipPortalTravel {
         MinecraftServer server = from.getServer();
         Direction leaving = rect.normal(sign);
         List<ServerPlayer> crew = crossersOf(from, ship);
-        // Everyone in no seat, hovering, standing or held: a client enters the far side at rest, and with no pull there nothing brings one who
-        // stood on the deck down on it again, so the ship flew on without them. Given its speed there, once the ship has it (portal-standing-crew).
-        java.util.Set<java.util.UUID> unseated = new java.util.HashSet<>();
+        // Everyone in no seat, and whether they hovered: a client enters the far side at rest, so they are given the ship's speed there, once the
+        // ship has it. One who stood on the deck or was held to it, only where nothing pulls them down on it again (portal-standing-crew): where
+        // something does, as on Earth, the deck carries them, and the ship's speed on top slid them off it as soon as the pilot braked.
+        java.util.Map<java.util.UUID, Boolean> unseated = new java.util.HashMap<>();
         for (ServerPlayer player : crew) {
             if (!player.isPassenger()) {
-                unseated.add(player.getUUID());
+                unseated.put(player.getUUID(), hovers(player, ship));
             }
         }
         long now = from.getGameTime();
@@ -353,7 +358,7 @@ public final class ShipPortalTravel {
         }
         // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the far side cannot honour.
         for (BlockPos block : blocks) {
-            if (from.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+            if (from.getBlockEntity(block) instanceof DockHolder clamp && clamp.dockedShip().isDocked()) {
                 bump(ship, crew, now, "message.void_reclaimer.ship_portal.docked");
                 return;
             }
@@ -467,6 +472,7 @@ public final class ShipPortalTravel {
         leaveTheTooBig(from, crew);
         List<Vec3> crewLocal = new ArrayList<>();
         List<BlockPos> crewHelm = new ArrayList<>();
+        List<SatIn> crewSeats = new ArrayList<>();
         List<PortalCrewRecord.Member> crewRecord = new ArrayList<>();
         for (ServerPlayer player : crew) {
             // A held body's spot is where a let-go would set it, lifted clear along its up: one held on a wall or underside would
@@ -474,6 +480,7 @@ public final class ShipPortalTravel {
             crewLocal.add(ship.logicalPose().transformPositionInverse(com.voidreclaimer.space.hold.Holds.clearSpot(player)));
             crewRecord.add(PortalCrew.before(ship, player, crewLocal.get(crewLocal.size() - 1)));
             crewHelm.add(player.getVehicle() instanceof HelmSeat seat ? seat.helmPos() : null);
+            crewSeats.add(player.getVehicle() instanceof HelmSeat seat ? new SatIn(seat.atStation(), seat.flies(), seat.letGo()) : null);
             if (player.getVehicle() != null) {
                 player.stopRiding();
             }
@@ -551,9 +558,13 @@ public final class ShipPortalTravel {
             }
             if (arrived != null && helmPlot != null && now2 != null) {
                 BlockPos helmWorld = origin.offset(StationMath.rotateY(helmPlot.subtract(centreBlock), turns));
-                HelmBlockEntity helm = Ships.helmNearest(to, arrived, Vec3.atCenterOf(helmWorld));
-                if (helm != null) {
-                    helm.seat(now2);
+                SatIn sat = crewSeats.get(i);
+                BlockPos chair = Ships.chairNearest(to, arrived, Vec3.atCenterOf(helmWorld), sat.station());
+                if (chair != null && to.getBlockEntity(chair) instanceof ShipChair seat && seat.seat(now2) && now2.getVehicle() instanceof HelmSeat on) {
+                    // Whoever flew flies on.
+                    on.setLetGo(sat.letGo());
+                    on.fly(sat.flies() == null ? null : Ships.chairNearest(to, arrived,
+                            Vec3.atCenterOf(origin.offset(StationMath.rotateY(sat.flies().subtract(centreBlock), turns))), false));
                 }
             }
         }
@@ -592,7 +603,8 @@ public final class ShipPortalTravel {
                 PortalRiders.settle(to, landed, arrived, plot, before, after, turn, movingAt, spinningAt);
                 for (int i = 0; i < crew.size(); i++) {
                     ServerPlayer now2 = server.getPlayerList().getPlayer(crew.get(i).getUUID());
-                    if (now2 != null && now2.level() == to && unseated.contains(now2.getUUID())) {
+                    Boolean hovered = now2 == null ? null : unseated.get(now2.getUUID());
+                    if (hovered != null && now2.level() == to && (hovered || com.voidreclaimer.space.ZeroGravity.isZeroG(now2))) {
                         com.voidreclaimer.ship.motion.RejoinPlace.afterCrossing(now2, arrived.getUniqueId(), new com.voidreclaimer.ship.motion.RejoinPlace.Place(
                                 plot.point(crewLocal.get(i)), com.voidreclaimer.ship.motion.ShipKinematics.lookInHull(now2.getLookAngle(), exact)));
                     }

@@ -295,6 +295,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CHEMICAL_THRUSTER.get(), "Chemical Thruster");
         add(ModItems.ION_THRUSTER.get(), "Ion Thruster");
         add(ModItems.HELM.get(), "Helm");
+        add(ModItems.CREW_STATION.get(), "Crew Station");
         add(ModBlocks.HELM_TOP.get(), "Helm");
         add("entity.void_reclaimer.helm_seat", "Helm Seat");
         add("entity.void_reclaimer.debris_rock", "Debris Rock");
@@ -302,6 +303,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STATION_ANCHOR.get(), "Station Anchor");
         add(ModItems.HOLO_PROJECTOR.get(), "Holo Projector");
         add(ModItems.DOCKING_CLAMP.get(), "Docking Clamp");
+        add(ModItems.HANGAR_CRADLE.get(), "Hangar Cradle");
         add(ModItems.REPAIR_BAY.get(), "Repair Bay");
         add(ModItems.REPAIR_BAY_FRAME.get(), "Repair Bay Frame");
         add(ModItems.MAG_CLAMP.get(), "Mag Clamp");
@@ -1017,6 +1019,31 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.clamp.lost", "The kept rock drifted off.");
         add("message.void_reclaimer.clamp.keeps_rocks", "Rocks: held as they lie, not docked.");
         add("message.void_reclaimer.clamp.docks_rocks", "Rocks: docked as blocks, like any vessel.");
+        add("message.void_reclaimer.hangar.switched_on", "The pad is on.");
+        add("message.void_reclaimer.hangar.switched_off", "The pad is off.");
+        add("message.void_reclaimer.hangar.leaving", "Let go. The pad takes a vessel again once this one has left it.");
+        add("message.void_reclaimer.hangar.empty", "The pad is empty.");
+        add("message.void_reclaimer.hangar.drawing", "A vessel is on its way in.");
+        add("message.void_reclaimer.hangar.parked", "A vessel is parked here.");
+        add("message.void_reclaimer.hangar.off", "The pad is off. Sneak-use it, or cut its signal, to switch it on.");
+        add("message.void_reclaimer.hangar.not_on_ship", "The pad must be built into a vessel or a station.");
+        add("message.void_reclaimer.hangar.uneven", "The cradles must make a full rectangle.");
+        add("message.void_reclaimer.hangar.oversize", "The pad is too long on one side.");
+        add("message.void_reclaimer.hangar.station", "A station cannot park here.");
+        add("message.void_reclaimer.hangar.held", "The vessel over the pad is held by something else.");
+        add("message.void_reclaimer.hangar.too_big", "The vessel over the pad is too big for it.");
+        add("message.void_reclaimer.hangar.too_fast", "The vessel over the pad moves too fast.");
+        add("message.void_reclaimer.hangar.askew", "The vessel over the pad must be level and square to it.");
+        add("message.void_reclaimer.hangar.blocked", "Something is in the way of the vessel over the pad.");
+        add("message.void_reclaimer.hangar.failed", "The pad could not let the vessel go.");
+        add("message.void_reclaimer.hangar.pilot.drawing", "Hangar: parking. Hold a flight key to stop it.");
+        add("message.void_reclaimer.hangar.pilot.parked", "Parked. Hold a flight key to take off.");
+        add("message.void_reclaimer.hangar.pilot.station", "Hangar: a station cannot park here.");
+        add("message.void_reclaimer.hangar.pilot.held", "Hangar: your vessel is held by something else.");
+        add("message.void_reclaimer.hangar.pilot.too_big", "Hangar: your vessel is too big for this pad.");
+        add("message.void_reclaimer.hangar.pilot.too_fast", "Hangar: too fast. Slow down over the pad.");
+        add("message.void_reclaimer.hangar.pilot.askew", "Hangar: line up level and square to the pad.");
+        add("message.void_reclaimer.hangar.pilot.blocked", "Hangar: something is in the way.");
         add("message.void_reclaimer.tug.holding", "Holding the rock.");
         add("message.void_reclaimer.tug.released", "Let the rock go.");
         add("message.void_reclaimer.tug.anchored", "A clamp anchored the rock, so the tug let it go.");
@@ -1043,6 +1070,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.asteroid_tug", "Build it into a vessel face forward and fly into a rock. Powered (or on sneak-use) it grabs the rock, if it is no more than about 8,000 blocks, and holds it fast: the rock comes with you, and its weight slows your turns. Power off, or sneak-use again, lets it go, drifting as it was.");
         add("replicator.void_reclaimer.description.mag_clamp", "Build it into a vessel or station with its face outward. Turned on by redstone or a computer, it pulls in another vessel up to four blocks in front of its face, gently and on Forge Energy, and locks fast to it once they touch, as the two lie, so they move as one. Holding takes no energy. Turned off, it lets go, and the other drifts on as it was.");
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station, face outward. A vessel that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own vessel.");
+        add("replicator.void_reclaimer.description.hangar_cradle", "Nine cradles for the floor of a hangar in a big vessel or a station. Set side by side in a full rectangle they are one pad: a smaller vessel that stops over it, level and square, is drawn down and held, and moves with it. Its pilot holds a flight key to take off. Sneak-use or a redstone signal switches the pad off, and a comparator reads 7 while a vessel comes or goes and 15 while one is parked.");
         add("replicator.void_reclaimer.description.repair_bay", "The heart of a Repair Bay, built in open space or aboard a vessel. Put it on one edge of a box and build Repair Bay Frame along all 12 edges, from 3 to 256 blocks a side: the bay forms when the edges close. Formed, it holds a vessel flown wholly inside still and repairs it (built aboard a vessel, it holds the one inside to its own, which carries it as it flies), paid from the storage and Dust Tanks beside it and with Forge Energy. Use it with empty hands to see whether it is formed, and why not.");
         add("replicator.void_reclaimer.description.repair_bay_frame", "Build it along the 12 edges of a box, with a Repair Bay on one of them. Eight to a batch.");
         add("message.void_reclaimer.repair_bay.formed", "Repair Bay formed: %s x %s x %s blocks.");
@@ -1258,6 +1286,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("key.void_reclaimer.toggle_aim_steering", "Switch Helm Steering (mouse or aim)");
         add("key.void_reclaimer.free_look", "Free Look (hold, at the Helm)");
         add("key.void_reclaimer.leave_seat", "Leave Seat (at the Helm)");
+        add("key.void_reclaimer.controls", "Take or Hand Over Controls (in a vessel's chair)");
+        add("message.void_reclaimer.controls.took", "You have the controls. %s lets go of them.");
+        add("message.void_reclaimer.controls.asked", "Asked %s for the controls");
+        add("message.void_reclaimer.controls.asks", "%1$s asks for the controls: %2$s hands them over");
+        add("message.void_reclaimer.controls.another_asks", "%s has already asked for the controls");
+        add("message.void_reclaimer.controls.handed", "%s has the controls");
+        add("message.void_reclaimer.controls.yours_from", "%1$s gave you the controls. %2$s hands them back.");
+        add("message.void_reclaimer.controls.yours", "You have the controls again");
+        add("message.void_reclaimer.controls.let_go", "Nobody has the controls. %s takes them.");
+        add("message.void_reclaimer.controls.nobody_flies", "Nobody has the controls: %s takes them");
+        add("message.void_reclaimer.controls.other_flies", "%1$s has the controls: %2$s asks for them");
+        add("message.void_reclaimer.controls.no_helm", "No Helm on this vessel to fly it by");
         add("message.void_reclaimer.helm.onboard", "Press %s to leave the seat");
         // A key at the Helm for a way none of the vessel's thrusters push (client/input/NoPushThatWay).
         add("message.void_reclaimer.helm.anchor_holds", "The Station Anchor holds this vessel still. Switch off its Hold to fly.");
@@ -1270,6 +1310,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.helm.dry.energy", "The thrusters are out of power");
         add("message.void_reclaimer.helm.dry.fuel", "The thrusters are out of fuel");
         add("message.void_reclaimer.helm.dry.both", "The thrusters are out of power and fuel");
+        add("hud.void_reclaimer.pilot.flier", "%1$s FLIES, %2$s: ASK");
+        add("hud.void_reclaimer.pilot.flier.short", "%s FLIES");
+        add("hud.void_reclaimer.pilot.nobody_flies", "NOBODY FLIES, %s: FLY");
+        add("hud.void_reclaimer.pilot.nobody_flies.short", "%s: FLY");
+        add("hud.void_reclaimer.pilot.computer_flies", "COMPUTER FLIES, %s: FLY");
         add("hud.void_reclaimer.pilot.leave", "%s: LEAVE SEAT");
         add("hud.void_reclaimer.pilot.leave.short", "%s: EXIT");
         // L88: with the parking hold on, the leave row says the vessel holds still once the pilot is up.
@@ -2200,6 +2245,27 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.clamp.keeping_rock_one", "Holding a rock as it lies, 1 block");
         add("goggles.void_reclaimer.clamp.lost", "Empty: the kept rock drifted off");
         add("goggles.void_reclaimer.clamp.keeps_rocks", "Holds rocks as they lie (use with an empty hand to change)");
+        add("goggles.void_reclaimer.hangar.size", "Pad of %1$s by %2$s");
+        add("goggles.void_reclaimer.hangar.parked", "Parked: %1$s, %2$s blocks");
+        add("goggles.void_reclaimer.hangar.parked_one", "Parked: %1$s, 1 block");
+        add("goggles.void_reclaimer.hangar.parked_unnamed", "Parked: a vessel, %s blocks");
+        add("goggles.void_reclaimer.hangar.parked_unnamed_one", "Parked: a vessel, 1 block");
+        add("goggles.void_reclaimer.hangar.lets_go", "Lets go when used, or when its pilot holds a flight key");
+        add("goggles.void_reclaimer.hangar.empty", "Empty: takes a vessel that stops over it, level and square");
+        add("goggles.void_reclaimer.hangar.drawing", "A vessel is on its way in");
+        add("goggles.void_reclaimer.hangar.leaving", "Let go: waits until that vessel has left");
+        add("goggles.void_reclaimer.hangar.off", "Off: sneak-use it to switch it on");
+        add("goggles.void_reclaimer.hangar.off_by_signal", "Off: a redstone signal keeps it off");
+        add("goggles.void_reclaimer.hangar.not_on_ship", "Not on a vessel or station: build it into one");
+        add("goggles.void_reclaimer.hangar.uneven", "No pad: the cradles must make a full rectangle");
+        add("goggles.void_reclaimer.hangar.oversize", "No pad: too long on one side");
+        add("goggles.void_reclaimer.hangar.station", "Empty: a station cannot park here");
+        add("goggles.void_reclaimer.hangar.held", "Empty: the vessel over it is held by something else");
+        add("goggles.void_reclaimer.hangar.too_big", "Empty: the vessel over it is too big");
+        add("goggles.void_reclaimer.hangar.too_fast", "Empty: the vessel over it moves too fast");
+        add("goggles.void_reclaimer.hangar.askew", "Empty: the vessel over it must be level and square");
+        add("goggles.void_reclaimer.hangar.blocked", "Empty: something is in the way");
+        add("goggles.void_reclaimer.hangar.failed", "Empty: the last try failed");
         add("goggles.void_reclaimer.station.name", "Station: %s");
         add("goggles.void_reclaimer.station.assembled", "Assembled: %s of %s blocks");
         add("goggles.void_reclaimer.station.not_assembled", "Not assembled: up to %s blocks");
@@ -3727,6 +3793,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.terraforming_spire", "The heart of a Spire tower. Build a 5 x 5 base of Scaffold or Portal Frame with this block in the middle of one side, with four corner pillars 9 tall, then sneak-use it. Feed it a Catalyst Core, Purified Water, Bio-Nutrient Slurry and rotation, and it restores one sector of ruined Earth.");
         add("replicator.void_reclaimer.description.chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle. A Create pipe brings the propellant.");
         add("replicator.void_reclaimer.description.ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Place it on a hull with the nozzle facing out, feed it electricity, and open the throttle with redstone.");
+        add("replicator.void_reclaimer.description.crew_station", "A second chair for the bridge. Its sitter sees what the pilot sees, and the two can hand the controls to each other. It needs a Helm on the same vessel.");
         add("replicator.void_reclaimer.description.helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down: the mouse turns the vessel, %1$s%2$s%3$s%4$s and %5$s/%6$s move it, %7$s/%8$s roll, %9$s/%10$s pitch and %11$s/%12$s yaw. Hold %13$s to look around. The vessel's nose is the way the chair faces. With Forge Energy it charges the body sitting in it.");
         add("replicator.void_reclaimer.description.backup_core", "A respawn point. Place it in deep space; after a death you can come back to it, spending one charge.");
         add("replicator.void_reclaimer.description.body_blueprint", "Saves your body's layout. Apply it later, in a body of the same frame, to rebuild it from your inventory; Queue, beside Apply on the Body tab, makes the parts you are missing.");
@@ -3894,7 +3961,7 @@ public final class ModLangProvider extends LanguageProvider {
      */
     private void addBlockTooltips() {
         for (String id : List.of("backup_core", "cargo_railgun", "charging_pad", "cloud_siphon", "data_monolith", "electrolyzer", "fabricator",
-                "greenhouse", "heater", "kinetic_drive_base", "magnetic_barrel_nozzle", "monolith_stone", "payload_chamber", "portal_frame",
+                "crew_station", "greenhouse", "heater", "kinetic_drive_base", "magnetic_barrel_nozzle", "monolith_stone", "payload_chamber", "portal_frame",
                 "probe_launcher", "pylon_stone", "railgun_catcher", "relay", "shield_pylon", "spinner", "uplink_seat")) {
             blockLine(id);
         }
@@ -3911,6 +3978,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("repair_bay", "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side.");
         blockLine("repair_bay_frame", "Build it along the 12 edges of a box, with a Repair Bay on one of them.");
         blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
+        blockLine("hangar_cradle", "Lay a full rectangle of them inside a vessel or station. A smaller vessel that stops over it, level and square, is drawn in and parked.");
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("engine_housing", "Put eight round a thruster and they make one eight-sided housing, copper lip at the exhaust. More rows make it longer; a wrench turns one.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");

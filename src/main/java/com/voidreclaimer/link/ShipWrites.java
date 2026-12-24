@@ -160,7 +160,7 @@ public final class ShipWrites {
     }
 
     /** Whether a ship of this name is rock, which comes and goes all the time wherever a player flies. A wreck is no rock: it holds loot. */
-    static boolean isRock(@Nullable String name) {
+    public static boolean isRock(@Nullable String name) {
         return AsteroidTugBlockEntity.ROCK_NAME.equals(name) || Fracture.PIECE_NAME.equals(name) || DriftingRocks.NAME.equals(name)
                 || RockShowerDiscovery.NAME.equals(name) || CometDiscovery.NAME.equals(name);
     }

@@ -21,7 +21,6 @@ import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.mixin.MouseHandlerInvoker;
 import com.voidreclaimer.network.ToggleFlightSettingPayload;
 import com.voidreclaimer.registry.ModAttachments;
-import com.voidreclaimer.ship.HelmBlock;
 import com.voidreclaimer.ship.HelmSeat;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.client.camera.HeldCamera;
@@ -1066,8 +1065,9 @@ public final class CamCheck {
         }
         org.joml.Quaterniondc turn = ship.renderPose(partial).orientation();
         Vec3 forward = looking;
-        if (ClientPilotController.steersWithMouse(player) && mc.level.getBlockState(seat.helmPos()).hasProperty(HelmBlock.FACING)) {
-            Vector3d nose = turn.transform(Ships.unit(mc.level.getBlockState(seat.helmPos()).getValue(HelmBlock.FACING)), new Vector3d());
+        net.minecraft.core.Direction facing = ClientPilotController.steersWithMouse(player) ? com.voidreclaimer.client.input.ClientControls.nose(player) : null;
+        if (facing != null) {
+            Vector3d nose = turn.transform(Ships.unit(facing), new Vector3d());
             forward = new Vec3(nose.x, nose.y, nose.z).normalize();
         }
         Vector3d top = turn.transform(new Vector3d(0, 1, 0));

@@ -5,7 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.event.ShipDockedEvent;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.DockHolder;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -217,8 +217,8 @@ public final class StorageLinks {
         for (BlockPos at : Ships.blocksOf(level, ship)) {
             if (counts(level.getBlockState(at))) {
                 storage.add(at.immutable());
-            } else if (level.getBlockEntity(at) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
-                docked.add(Set.copyOf(clamp.dockedBlocks()));
+            } else if (level.getBlockEntity(at) instanceof DockHolder clamp && clamp.dockedShip().isDocked()) {
+                docked.add(Set.copyOf(clamp.dockedShip().blocks()));
             }
         }
         Aboard found = new Aboard(now, List.copyOf(storage), List.copyOf(docked));

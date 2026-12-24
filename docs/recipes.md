@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-209 rows, with the 16 envelope colours as one and shells at the default price. 122 open in survival today.
+210 rows, with the 16 envelope colours as one and shells at the default price. 122 open in survival today.
 
 ## Replicator
 
@@ -217,10 +217,12 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `asteroid_tug` | Asteroid Tug | blocks | 30 / 28 / 10 / 60 | 60 s | 2 #void_reclaimer:components/motor, 1 #void_reclaimer:components/circuit | 50 / 40 / 10 / 60 |  |  |
 | `blueprint_printer` | Blueprint Printer | blocks | 34 / 22 / 20 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/circuit | 50 / 40 / 20 / 60 |  |  |
 | `chemical_thruster` | Chemical Thruster | blocks | 40 / 36 / 30 / 40 | 40 s | 2 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 60 / 40 / 30 / 40 |  |  |
+| `crew_station` | Crew Station | blocks | 26 / 12 / 20 / 40 | 40 s | 1 #void_reclaimer:components/circuit | 30 / 20 / 20 / 40 |  |  |
 | `docking_clamp` | Docking Clamp | blocks | 28 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 2 #void_reclaimer:components/plate | 40 / 30 / 10 / 60 |  |  |
 | `feed_card` | Feed Card | blocks | 6 / 2 / 0 / 5 | 15 s | 1 #void_reclaimer:components/circuit | 10 / 10 / 0 / 5 |  |  |
 | `gravity_generator` | Gravity Generator | blocks | 90 / 60 / 30 / 60 | 120 s | 1 Dense Core |  |  |  |
 | `greenhouse` | Greenhouse | blocks | 28 / 20 / 40 / 20 | 40 s | 1 #void_reclaimer:components/plate | 30 / 20 / 40 / 20 |  |  |
+| `hangar_cradle` | Hangar Cradle x9 | blocks | 24 / 28 / 10 / 60 | 60 s | 1 #void_reclaimer:components/motor, 4 #void_reclaimer:components/plate | 40 / 30 / 10 / 60 |  |  |
 | `helm` | Helm | blocks | 32 / 14 / 20 / 50 | 60 s | 2 #void_reclaimer:components/circuit | 40 / 30 / 20 / 50 |  |  |
 | `hull_camera` | Hull Camera | blocks | 14 / 12 / 10 / 20 | 30 s | 1 #void_reclaimer:components/circuit, 1 #void_reclaimer:components/plate, 1 #c:glass_blocks/colorless | 20 / 20 / 10 / 20 |  |  |
 | `ion_thruster` | Ion Thruster | blocks | 28 / 34 / 40 / 20 | 40 s | 1 #void_reclaimer:components/power_cell, 1 #void_reclaimer:components/circuit | 50 / 50 / 40 / 30 |  |  |

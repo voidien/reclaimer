@@ -82,11 +82,16 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.RepairBayBlockEntity::new, ModBlocks.REPAIR_BAY.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.DockingClampBlockEntity>> DOCKING_CLAMP = BLOCK_ENTITIES.register("docking_clamp",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.DockingClampBlockEntity::new, ModBlocks.DOCKING_CLAMP.get()).build(null));
+
+    public static final Supplier<BlockEntityType<com.voidreclaimer.station.HangarCradleBlockEntity>> HANGAR_CRADLE = BLOCK_ENTITIES.register("hangar_cradle",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.station.HangarCradleBlockEntity::new, ModBlocks.HANGAR_CRADLE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.asteroid.AsteroidTugBlockEntity>> ASTEROID_TUG = BLOCK_ENTITIES.register("asteroid_tug",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.asteroid.AsteroidTugBlockEntity::new, ModBlocks.ASTEROID_TUG.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.ship.MagClampBlockEntity>> MAG_CLAMP = BLOCK_ENTITIES.register("mag_clamp",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.ship.MagClampBlockEntity::new, ModBlocks.MAG_CLAMP.get()).build(null));
 
+    public static final Supplier<BlockEntityType<com.voidreclaimer.ship.CrewStationBlockEntity>> CREW_STATION = BLOCK_ENTITIES.register("crew_station",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.ship.CrewStationBlockEntity::new, ModBlocks.CREW_STATION.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.link.UplinkSeatBlockEntity>> UPLINK_SEAT = BLOCK_ENTITIES.register("uplink_seat",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.link.UplinkSeatBlockEntity::new, ModBlocks.UPLINK_SEAT.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.SlidingHatchBlockEntity>> SLIDING_HATCH = BLOCK_ENTITIES.register("sliding_hatch",
