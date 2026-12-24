@@ -4,4 +4,4 @@
 - `debug portal why` says "yes, just turned back".
 - A save keeps the mark for those 5 seconds in the ship's own data; nothing older changes.
 - Test: `ShipPortalGameTests.theCrewOfAShipTurnedBackIsNotSentOnAlone`.
-- Not seen in a client: the test asks the pane itself.
+- Client look (2026-12-24, two clients on the pack's server): a ship turned back drifted on with its player standing on deck in the pane, and the player stayed with it for as long as the ship moved. Once the ship lies still in the pane and has cooled down, the pane takes whoever stands in it, as before.

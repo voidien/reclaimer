@@ -5,3 +5,4 @@
 - It speaks only when it is sure: not for a vessel with a propeller, lifting gas, wings or floating blocks, nor with a thruster whose force is not known (a Chemical Thruster with no fuel, a Create Propulsion one no Helm has flown yet).
 - Nothing saved or sent changes.
 - Tests: `EarthWeightGameTests.aPilotNearAPortalIsToldTheVesselCantLiftOnEarth`, `theFirstShipIsTooHeavyForEarth`.
+- Client look (2026-12-24): at the First Ship's Helm 13 blocks from a lit portal the line stood in yellow over the hotbar, on two lines, nothing over it; 53 blocks off it was gone.

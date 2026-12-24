@@ -6,4 +6,4 @@
 - Nothing saved changes.
 - Tests: `ShipPortalGameTests.aShipIsTurnedBackWhileAnotherLiesWhereItWouldLand`, `aShipIsTurnedBackWhileAnotherPutAwayLiesWhereItWouldLand`, `ofTwoShipsAbreastOneCrossesAndOneIsTurnedBack`. Each portal test that lands a ship has a batch of its own now: all land before the one gate on Earth.
 - Known issue: `portal-tilted-ship-swings-into-another`.
-- Client look (2026-12-24, before the second review's fixes): with the First Ship lying at Earth's gate the scene ship was turned back with the red line over the hotbar; with it moved off, the same ship crossed. The line naming the vessel: not seen in a client.
+- Client look (2026-12-24, before the second review's fixes): with the First Ship lying at Earth's gate the scene ship was turned back with the red line over the hotbar; with it moved off, the same ship crossed. The line naming the vessel, on the finished code: "The vessel Mizar Anchor is in the way on the far side.", in red over the hotbar, and the ship stayed in space.
