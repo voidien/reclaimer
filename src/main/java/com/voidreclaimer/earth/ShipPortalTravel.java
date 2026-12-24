@@ -264,14 +264,7 @@ public final class ShipPortalTravel {
         Vec3 base = rect.centerBottom();
         boolean acrossX = rect.axis() == Direction.Axis.X;
         double planeAt = acrossX ? base.z : base.x;
-        double half = rect.width() / 2.0;
-        double acrossMin = (acrossX ? base.x : base.z) - half, acrossMax = (acrossX ? base.x : base.z) + half;
-        double shipAcrossMin = acrossX ? bounds.minX() : bounds.minZ(), shipAcrossMax = acrossX ? bounds.maxX() : bounds.maxZ();
-        double shipNormalMin = acrossX ? bounds.minZ() : bounds.minX(), shipNormalMax = acrossX ? bounds.maxZ() : bounds.maxX();
-        boolean overlaps = shipAcrossMax > acrossMin && shipAcrossMin < acrossMax
-                && bounds.maxY() > base.y && bounds.minY() < base.y + rect.height()
-                && shipNormalMax > planeAt - REACH - more && shipNormalMin < planeAt + REACH + more;
-        if (!overlaps) {
+        if (!within(bounds, rect, REACH + more)) {
             return 0;
         }
         double through = speedThrough(ship, rect);
@@ -753,7 +746,7 @@ public final class ShipPortalTravel {
      * <p>
      * The crew of a ship a portal turned back is left to it too, for as long as the ship cools down ({@link #turnedBack}): such a ship keeps its
      * way and drifts on through the pane, and the pane sent whoever was aboard to the far side without it (2026-12-24, portal-crew-stays). So is
-     * the crew of any ship that moves while the plane cuts it: a long or slow one is still in the pane once it has cooled down.
+     * the crew of any ship that moves while it lies in the opening: a long or slow one is still in the pane once it has cooled down.
      */
     public static boolean leftToItsShip(ServerLevel level, BlockPos pane, net.minecraft.world.entity.Entity entity) {
         boolean loose = entity instanceof com.voidreclaimer.helper.HelperDrone || PortalRiders.isLoad(entity);
@@ -939,11 +932,23 @@ public final class ShipPortalTravel {
 
     /**
      * Whether the pane of {@code rect} leaves who is aboard {@code ship} to it now: it is passing through, a portal has just turned it back, or
-     * it moves through the plane while part of it is on either side, as a long or slow one still does when its cooldown is over.
+     * it moves through the opening, or is within {@link #HELD_NEAR} of doing so: a long or slow one still is when its cooldown is over, and a
+     * body at its very stern is in the pane a little longer than the hull is.
      */
     private static boolean keepsItsCrew(ServerSubLevel ship, PortalShape.Rect rect, long now) {
         return turnedBack(ship, now) || approaching(ship, rect, HELD_NEAR) != 0 && !coolingDown(ship, now)
-                || offPlane(ship, rect) == 0.0 && Math.abs(speedThrough(ship, rect)) >= MIN_SPEED;
+                || Math.abs(speedThrough(ship, rect)) >= MIN_SPEED && ship.boundingBox() != null && within(ship.boundingBox(), rect, HELD_NEAR);
+    }
+
+    /** Whether a hull's box lies over the opening of {@code rect}, its plane within {@code margin} of the box. */
+    private static boolean within(BoundingBox3dc bounds, PortalShape.Rect rect, double margin) {
+        Vec3 base = rect.centerBottom();
+        boolean acrossX = rect.axis() == Direction.Axis.X;
+        double planeAt = acrossX ? base.z : base.x, middle = acrossX ? base.x : base.z, half = rect.width() / 2.0;
+        double acrossMin = acrossX ? bounds.minX() : bounds.minZ(), acrossMax = acrossX ? bounds.maxX() : bounds.maxZ();
+        double normalMin = acrossX ? bounds.minZ() : bounds.minX(), normalMax = acrossX ? bounds.maxZ() : bounds.maxX();
+        return acrossMax > middle - half && acrossMin < middle + half && bounds.maxY() > base.y && bounds.minY() < base.y + rect.height()
+                && normalMax > planeAt - margin && normalMin < planeAt + margin;
     }
 
     /** How fast {@code ship} moves through the plane of {@code rect}, in blocks a second, with its sign; 0 with no body to ask. */
