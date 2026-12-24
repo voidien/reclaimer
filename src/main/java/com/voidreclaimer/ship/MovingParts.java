@@ -92,6 +92,16 @@ public final class MovingParts {
                 ? from.relative(piston.void_reclaimer$orientation(), piston.void_reclaimer$initialExtensionProgress()) : from;
     }
 
+    /**
+     * The cell of the machine that {@code contraption} names among its blocks and that yet never leaves its place: a piston, whose head or pole
+     * was in the same cell. Null for any other.
+     */
+    @Nullable
+    private static BlockPos staysPut(Contraption contraption) {
+        return contraption instanceof PistonContraptionAccessor piston && piston.void_reclaimer$orientation() != null
+                ? contraption.anchor.relative(piston.void_reclaimer$orientation(), -1) : null;
+    }
+
     /** The cells that the contraptions aboard {@code ship} took their blocks from, which stand empty while they move. */
     public static Set<BlockPos> takenFrom(ServerLevel level, ServerSubLevel ship) {
         Set<BlockPos> cells = new HashSet<>();
@@ -128,10 +138,14 @@ public final class MovingParts {
         }
         Set<BlockPos> from = new HashSet<>();
         Map<BlockPos, BlockPos> moved = new HashMap<>();
+        BlockPos machine = staysPut(contraption);
         contraption.getBlocks().forEach((local, info) -> {
             BlockPos cell = takenFrom(contraption, local);
             BlockPos now = transform.apply(local);
-            from.add(cell);
+            // The piston is there yet, and its head or pole came out of it all the same.
+            if (!cell.equals(machine)) {
+                from.add(cell);
+            }
             // Dropped instead, where an unbreakable block stands: that one is not its.
             if (level.getBlockState(now).is(transform.apply(info.state()).getBlock())) {
                 moved.put(cell, now);

@@ -109,10 +109,9 @@ public final class DockChainGameTests {
                     .thenExecuteAfter(5, () -> {
                         helper.assertTrue(rig.all(rig.station, Blocks.GOLD_BLOCK).size() == 1, "the piston did not set its gold block down");
                         helper.assertTrue(rig.clamp(rig.station, false).release() == Status.RELEASED, "the shuttle was not let go");
-                        helper.assertTrue(rig.all(rig.shuttle, Blocks.GOLD_BLOCK).size() == 1 && rig.all(rig.station, Blocks.GOLD_BLOCK).isEmpty(),
-                                "the shuttle's gold block stayed with the station");
+                        rig.assertTookItsPiston(rig.station);
                         helper.assertTrue(rig.all(rig.station, Blocks.GLOWSTONE).size() == 1 && rig.all(rig.shuttle, Blocks.GLOWSTONE).isEmpty(),
-                                "the shuttle took a block of the station's");
+                                "the station has " + rig.all(rig.station, Blocks.GLOWSTONE).size() + " of its glowstone, the shuttle " + rig.all(rig.shuttle, Blocks.GLOWSTONE).size());
                     })
                     .thenExecute(rig::remove)
                     .thenSucceed();
@@ -138,8 +137,7 @@ public final class DockChainGameTests {
                     .thenExecuteAfter(5, () -> {
                         helper.assertTrue(rig.all(rig.station, Blocks.GOLD_BLOCK).isEmpty(), "the shuttle's gold block stayed with the station");
                         helper.assertTrue(rig.clamp(rig.freighter, false).release() == Status.RELEASED, "the shuttle was not let go");
-                        helper.assertTrue(rig.all(rig.shuttle, Blocks.GOLD_BLOCK).size() == 1 && rig.all(rig.freighter, Blocks.GOLD_BLOCK).isEmpty(),
-                                "the shuttle's gold block stayed with the freighter");
+                        rig.assertTookItsPiston(rig.freighter);
                     })
                     .thenExecute(rig::remove)
                     .thenSucceed();
@@ -181,8 +179,7 @@ public final class DockChainGameTests {
                     })
                     .thenExecuteAfter(25, () -> {
                         helper.assertTrue(rig.clamp(rig.freighter, false).release() == Status.RELEASED, "the shuttle was not let go");
-                        helper.assertTrue(rig.all(rig.shuttle, Blocks.GOLD_BLOCK).size() == 1 && rig.all(rig.freighter, Blocks.GOLD_BLOCK).isEmpty(),
-                                "the shuttle's gold block stayed with the freighter");
+                        rig.assertTookItsPiston(rig.freighter);
                     })
                     .thenExecute(rig::remove)
                     .thenSucceed();
@@ -203,7 +200,7 @@ public final class DockChainGameTests {
                     })
                     .thenIdle(5)
                     .thenWaitUntil(() -> helper.assertTrue(rig.space.getGameTime() % 20 == 0, "not yet the tick the clamp looks at its cells in"))
-                    // In one tick: with no shaft to ride on, the carriage would stop at its next. The clamp's look is that of its own tick.
+                    // In one tick: with no turning shaft to ride on, the carriage would stop at its next. The clamp's look is that of its own tick.
                     .thenExecute(() -> {
                         rig.rideUp(rig.freighter);
                         var clamp = rig.clamp(rig.freighter, false);

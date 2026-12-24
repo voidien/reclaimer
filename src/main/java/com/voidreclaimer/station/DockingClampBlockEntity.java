@@ -779,8 +779,8 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
 
     /**
      * Blocks that a contraption had taken up are blocks again: each from the cell it was taken from to the one it stands in now
-     * ({@code moved}; one that found no room is left out, and was taken from {@code from} all the same). A clamp that named the first names the
-     * second from then on, so a docked ship keeps its door or its crane's load wherever that stopped.
+     * ({@code moved}; one that found no room is left out, and was taken from {@code from} all the same; one that came out of a machine that
+     * stays is in {@code moved} only). A clamp that named the first names the second from then on, so a docked ship keeps its door or its crane's load wherever that stopped.
      */
     public static void setDown(ServerLevel level, Set<BlockPos> from, Map<BlockPos, BlockPos> moved) {
         for (DockingClampBlockEntity clamp : loaded(level)) {
@@ -793,13 +793,13 @@ public class DockingClampBlockEntity extends BlockEntity implements com.simibubi
 
     /** Has {@code named} name each of its cells that is among {@code from} by where {@code moved} says its block went. Whether there was one. */
     private static boolean follow(List<BlockPos> named, Set<BlockPos> from, Map<BlockPos, BlockPos> moved) {
-        List<BlockPos> taken = named.stream().filter(from::contains).toList();
-        if (taken.isEmpty()) {
+        List<BlockPos> theirs = named.stream().filter(cell -> from.contains(cell) || moved.containsKey(cell)).toList();
+        if (theirs.isEmpty()) {
             return false;
         }
         Set<BlockPos> now = new java.util.LinkedHashSet<>(named);
-        taken.forEach(now::remove);
-        taken.stream().map(moved::get).filter(java.util.Objects::nonNull).forEach(now::add);
+        now.removeAll(from);
+        theirs.stream().map(moved::get).filter(java.util.Objects::nonNull).forEach(now::add);
         named.clear();
         named.addAll(now);
         return true;
