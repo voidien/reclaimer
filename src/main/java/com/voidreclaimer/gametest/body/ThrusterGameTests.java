@@ -178,6 +178,22 @@ public final class ThrusterGameTests {
         thruster.getLevel().setBlock(thruster.getBlockPos().above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
     }
 
+    /** Asked what it could do somewhere else, a thruster counts its shaft at full speed, not at what it turns at now; with no fuel nothing is known. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aThrusterThatIsAskedAboutElsewhereCountsAFullShaft(GameTestHelper helper) {
+        withThruster(helper, new BlockPos(1_828_000, 80, 0), thruster -> {
+            ServerLevel level = (ServerLevel) thruster.getLevel();
+            org.joml.Vector3d there = new org.joml.Vector3d(0.0, 80.0, 0.0);
+            helper.assertTrue(thruster.maxForceAt(level, there) == 0.0, "no fuel, yet a force is given: " + thruster.maxForceAt(level, there));
+            fuel(thruster, 1000);
+            thruster.setSpeed(64f);
+            double full = thruster.maxForce();
+            thruster.setSpeed(16f);
+            double slow = thruster.maxForce(), elsewhere = thruster.maxForceAt(level, there);
+            helper.assertTrue(slow < full * 0.5 && elsewhere == full, "at 64 RPM " + full + ", at 16 RPM " + slow + ", asked about elsewhere at 16 RPM " + elsewhere);
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void onlyFuelsGoInTheTank(GameTestHelper helper) {
         withThruster(helper, new BlockPos(561_000, 80, 0), thruster -> {

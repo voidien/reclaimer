@@ -130,6 +130,17 @@ public abstract class ElectricThrusterBlockEntity extends BlockEntity implements
         return stored > 0 ? baseForce() * airShare() : 0.0;
     }
 
+    /** Charged or not: the question is whether it could lift there, and a battery fills. */
+    @Override
+    public double maxForceAt(net.minecraft.server.level.ServerLevel there, org.joml.Vector3dc at) {
+        return baseForce() * airShareAt(there, at);
+    }
+
+    /** {@link #airShare} if it stood at {@code at} in {@code there}. */
+    protected double airShareAt(net.minecraft.server.level.ServerLevel there, org.joml.Vector3dc at) {
+        return 1.0;
+    }
+
     @Override
     public Direction pushDirection() {
         return getBlockState().getValue(IonThrusterBlock.FACING).getOpposite();
