@@ -480,6 +480,63 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * A ship whose blocks all lie on one side of its plot's centre block, as every ship's do once it has crossed, flies north into the pane, so
+     * it lands turned half round: clear of the gate and centred across it (portal-lands-clear; it was turned back, the far side "not clear").
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_portal_clear")
+    public static void aShipWithItsCentreBlockAtOneEndLandsClearOfTheGate(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(132_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        helper.runAfterDelay(5, () -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            BlockPos end = origin.east(WIDTH / 2).above(1).south(3);
+            int x = end.getX(), y = end.getY(), z = end.getZ();
+            command(server, space, end, "fill " + x + " " + y + " " + z + " " + (x + 4) + " " + y + " " + (z + 8) + " minecraft:stone");
+            command(server, space, end, "sable assemble connected " + x + " " + y + " " + z);
+            helper.runAfterDelay(2, () -> {
+                AeronauticsGameTests.nameShip(server, space, end);
+                String name = "vr_test_" + end.getX();
+                ServerSubLevel body = StationGameTests.shipNamed(space, name);
+                helper.assertTrue(body != null, "no ship");
+                var plot = body.getPlot();
+                String centre = "centre block " + plot.getCenterBlock().toShortString() + " of a hull " + plot.getBoundingBox();
+                boolean oneEnd = plot.getCenterBlock().getZ() == plot.getBoundingBox().minZ() && plot.getCenterBlock().getX() == plot.getBoundingBox().minX();
+                // A passenger, whose chunks keep the arrived ship loaded.
+                ServerPlayer aboard = TestPlayers.survivalInDeepSpace(helper, x + 2.5, y + 1.2, z + 4.5);
+                com.voidreclaimer.flight.ShipFrame.carried(aboard, body.getUniqueId(), Vec3.ZERO);
+                RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, -3.0), new Vector3d());
+                double[] landed = new double[3];
+                helper.startSequence().thenWaitUntil(() -> {
+                    TestPlayers.acceptTeleports(aboard);
+                    ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+                    helper.assertTrue(out != null && out.boundingBox() != null, "the ship has not crossed (" + centre + "), its cooldown "
+                            + java.util.Optional.ofNullable(StationGameTests.shipNamed(space, name)).map(ServerSubLevel::getUserDataTag).orElse(null));
+                    landed[0] = out.boundingBox().minZ();
+                    landed[1] = (out.boundingBox().minX() + out.boundingBox().maxX()) / 2.0;
+                    landed[2] = StationAssembly.blocksOf(earth, out).size();
+                }).thenExecute(() -> {
+                    Vec3 gate = earth.getData(com.voidreclaimer.registry.ModAttachments.PORTAL_LINKS).gate().orElseThrow().rect().centerBottom();
+                    ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+                    TestPlayers.remove(aboard);
+                    command(server, earth, BlockPos.containing(out.logicalPose().position().x(), out.logicalPose().position().y(), out.logicalPose().position().z()),
+                            "sable remove @e[name=" + name + ",limit=1]");
+                    takeDownFrame(space.getServer(), space, origin);
+                    String facts = "its near side at z " + landed[0] + ", its middle at x " + landed[1] + ", " + landed[2] + " blocks; the gate at " + gate + "; " + centre;
+                    helper.assertTrue(oneEnd, "the centre block is not at the hull's end, so this shows nothing: " + facts);
+                    helper.assertTrue(landed[2] == 45, "the ship did not arrive whole: " + facts);
+                    helper.assertTrue(landed[0] > gate.z + 1.0 && landed[0] < gate.z + 4.0, "the ship is not set down just clear of the gate: " + facts);
+                    helper.assertTrue(Math.abs(landed[1] - gate.x) < 1.01, "the ship is not centred across the gate: " + facts);
+                }).thenSucceed();
+            });
+        });
+    }
+
+    /**
      * A crew member standing out ahead of its ship's bow (on the bow's face in Mag Boots, or a big body at the edge) reaches the pane while
      * the hull is still two blocks off the plane, out of a crossing's own reach: the pane still leaves it to the ship moving in (the review
      * of 2026-11-29, the pane's window {@code HELD_NEAR} wider than the crossing's).

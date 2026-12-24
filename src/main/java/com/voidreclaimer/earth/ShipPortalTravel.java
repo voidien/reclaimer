@@ -382,10 +382,7 @@ public final class ShipPortalTravel {
         // spot), so by the blocks alone it would land in the floor or the ground (known issue crew-under-hull-lands-in-ground).
         PortalRiders.Aboard aboard = PortalRiders.aboard(from, ship, to);
         int lowest = Math.min(Math.min(minY, lowestFeet(from, ship, crew, centreBlock)), PortalRiders.lowestFeet(ship, aboard.going(), centreBlock));
-        double depth = arriving.getAxis() == Direction.Axis.Z ? maxZ - minZ + 1 : maxX - minX + 1;
-        double along = CLEARANCE + depth / 2.0;
-        Vec3 centre = gateBase.add(arriving.getStepX() * along, 1.0 - lowest, arriving.getStepZ() * along);
-        BlockPos origin = BlockPos.containing(centre);
+        BlockPos origin = ShipGate.landing(gateBase, arriving, CLEARANCE, minX, maxX, minZ, maxZ, lowest);
         List<BlockPos> landing = new ArrayList<>(turned.size());
         for (BlockPos rel : turned) {
             BlockPos where = origin.offset(rel);
