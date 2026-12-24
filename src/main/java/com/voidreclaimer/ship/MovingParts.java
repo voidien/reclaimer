@@ -7,7 +7,7 @@ import com.simibubi.create.content.contraptions.bearing.ClockworkBearingBlockEnt
 import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import com.simibubi.create.content.contraptions.piston.LinearActuatorBlockEntity;
 import com.voidreclaimer.mixin.PistonContraptionAccessor;
-import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.DockedShip;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.Collection;
@@ -151,7 +151,7 @@ public final class MovingParts {
                 moved.put(cell, now);
             }
         });
-        DockingClampBlockEntity.setDown(level, from, moved);
+        DockedShip.setDown(level, from, moved);
     }
 
     /** Stops {@code machine} if it is one of Create's that moves blocks and it does; answers whether it did. */

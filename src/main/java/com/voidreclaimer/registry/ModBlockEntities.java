@@ -82,6 +82,9 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.RepairBayBlockEntity::new, ModBlocks.REPAIR_BAY.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.DockingClampBlockEntity>> DOCKING_CLAMP = BLOCK_ENTITIES.register("docking_clamp",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.DockingClampBlockEntity::new, ModBlocks.DOCKING_CLAMP.get()).build(null));
+
+    public static final Supplier<BlockEntityType<com.voidreclaimer.station.HangarCradleBlockEntity>> HANGAR_CRADLE = BLOCK_ENTITIES.register("hangar_cradle",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.station.HangarCradleBlockEntity::new, ModBlocks.HANGAR_CRADLE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.asteroid.AsteroidTugBlockEntity>> ASTEROID_TUG = BLOCK_ENTITIES.register("asteroid_tug",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.asteroid.AsteroidTugBlockEntity::new, ModBlocks.ASTEROID_TUG.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.ship.MagClampBlockEntity>> MAG_CLAMP = BLOCK_ENTITIES.register("mag_clamp",

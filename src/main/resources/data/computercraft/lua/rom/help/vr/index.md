@@ -118,7 +118,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setTransponder(on: boolean): Turns the vessel's transponder on or off
 - setVesselName(name: string): Names the vessel, docked or not; "" takes its name away
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
-- events: vr_autopilot_done, vr_black_hole_found, vr_docked, vr_docked_here, vr_orbit_entered, vr_orbit_left, vr_pilot_left, vr_pilot_seated, vr_ship_caught_up, vr_ship_closing, vr_ship_crash, vr_ship_hit, vr_ship_rested, vr_ship_resumed, vr_undocked
+- events: vr_autopilot_done, vr_black_hole_found, vr_docked, vr_docked_here, vr_hangar_left, vr_hangar_parked, vr_orbit_entered, vr_orbit_left, vr_pilot_left, vr_pilot_seated, vr_ship_caught_up, vr_ship_closing, vr_ship_crash, vr_ship_hit, vr_ship_rested, vr_ship_resumed, vr_undocked
 
 ## station-core: Station Core (void_reclaimer:station_core)
 - assemble() -> string: Assembles the blocks connected to the core into a station, as sneak-use...
@@ -201,6 +201,18 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setKeepRocks(keep: boolean): Sets `getKeepRocks`, for the next rock
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
 - events: vr_docked, vr_rock_kept, vr_rock_let_go, vr_undocked
+
+## hangar-cradle: Hangar Cradle (void_reclaimer:hangar_cradle)
+- getPadSize() -> table: The pad's longer and shorter side, in blocks
+- getShipName() -> string: The name of the ship parked, or on its way in; an empty string for none...
+- getStatus() -> string: What the pad does, or why it takes nothing
+- isOn() -> boolean: Whether the pad is on
+- isParked() -> boolean: Whether a ship is parked on the pad
+- listen() -> boolean: Asks for this pad's events on the calling computer
+- release() -> string: Lets the parked ship go; returns leaving, or empty with none parked, or...
+- setOn(on: boolean): Switches the pad on or off, as sneak-use does
+- stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
+- events: vr_hangar_left, vr_hangar_parked
 
 ## repair-bay: Repair Bay (void_reclaimer:repair_bay)
 - getNeeds() -> table: Everything the rest of the work on the held vessel wants against what...

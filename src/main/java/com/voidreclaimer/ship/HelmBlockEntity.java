@@ -197,6 +197,8 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
     /** Its vessel's number in the register, 0 before it has one: the vessel keeps its name and log by it through a dock, a portal or a set-down. */
     private int vesselNumber;
     private boolean docked;
+    /** Parked in a hangar: the vessel is cargo there, so its Helms leave the carrier's thrusters alone ({@code station/DockHolder#idlesHelms}). */
+    private boolean parkedInHangar;
     private String dockedTo = "";
     private boolean named;
     /** The thrusters aboard (the station's too while docked), counted with the names, for the goggles. */
@@ -834,6 +836,13 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
         return nearest;
     }
 
+    /** Matches speed with {@code vessel} unless it matches one already: what a ship let go by a carrier under way does, to go on with it. */
+    public void matchWith(java.util.UUID vessel) {
+        if (!state.matching()) {
+            state.match(vessel);
+        }
+    }
+
     /** The nearest other vessel within the range a match is made in, or null; nothing is changed. */
     @Nullable
     private static ServerSubLevel nearestVessel(ServerLevel server, ServerSubLevel ship) {
@@ -1142,7 +1151,9 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
         if (pilot == null) {
             helm.outOfPower = OutOfPower.IDLE;
         }
-        if ((pilot == null && !parking && script == null) || ship == null) {
+        // Nor does one whose vessel a hangar pad draws in, or holds parked: it is the pad's to move then, and a key held asks it to let go.
+        boolean cargo = ship != null && (helm.parkedInHangar || com.voidreclaimer.station.HangarDraws.isDrawn(level, ship.getUniqueId()));
+        if ((pilot == null && !parking && script == null) || cargo || ship == null) {
             helm.givePropulsionBack(server);
             if (pilot != null) {
                 pilot.setData(ModAttachments.PILOT_MOUSE, PilotMouse.NONE);
@@ -1433,25 +1444,31 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
      * Helm still knows the vessel's name.
      */
     private void names(ServerLevel server, ServerSubLevel ship) {
-        if (DockingClampBlockEntity.isLeaving(server, worldPosition)) {
+        if (com.voidreclaimer.station.DockedShip.isLeaving(server, worldPosition)) {
             return;
         }
         named = true;
         String own = ship.getName() == null ? "" : ship.getName();
-        DockingClampBlockEntity holder = null;
+        com.voidreclaimer.station.DockHolder holder = null;
+        // By any that holds it: a vessel at a clamp of one that is parked is cargo too.
+        boolean cargo = false;
         int count = 0;
         for (BlockEntity entity : Ships.entitiesOf(server, ship)) {
             // Ours and Create Propulsion's, which the Helm flies too (i100); a Propulsion multiblock counts once.
             if (entity instanceof ThrusterLike || PropulsionThrusters.pushes(entity)) {
                 count++;
-            } else if (entity instanceof DockingClampBlockEntity clamp && clamp.holdsCloser(worldPosition, holder)) {
-                holder = clamp;
+            } else if (entity instanceof com.voidreclaimer.station.DockHolder at && at.dockedShip().holds(worldPosition)) {
+                cargo |= at.idlesHelms();
+                if (at.dockedShip().holdsCloser(worldPosition, holder)) {
+                    holder = at;
+                }
             }
         }
         thrusters = count;
         if (holder != null) {
-            vessel = limited(holder.dockedName());
+            vessel = limited(holder.dockedShip().name());
             docked = true;
+            parkedInHangar = cargo;
             dockedTo = limited(own);
             return;
         }
@@ -1462,6 +1479,7 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
         }
         vessel = limited(own);
         docked = false;
+        parkedInHangar = false;
         dockedTo = "";
     }
 
@@ -1500,21 +1518,21 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
             return false;
         }
         com.voidreclaimer.ship.identity.ShipRegistry.rename(server.getServer(), entry, name);
-        DockingClampBlockEntity clamp = holdingClamp();
+        com.voidreclaimer.station.DockHolder clamp = holdingClamp();
         if (clamp != null) {
-            clamp.renameDocked(entry.name());
+            clamp.dockedShip().rename(entry.name());
         }
         named = false;
         return true;
     }
 
     /**
-     * The Docking Clamp that holds this Helm's vessel, or null when none does: the clamp whose docked blocks include this Helm, which
+     * The Docking Clamp or Hangar Cradle that holds this Helm's vessel, or null when none does: the clamp whose docked blocks include this Helm, which
      * {@code names} looks for each second. For the main thread.
      */
     @Nullable
-    public DockingClampBlockEntity holdingClamp() {
-        return level instanceof ServerLevel server ? DockingClampBlockEntity.holding(server, worldPosition) : null;
+    public com.voidreclaimer.station.DockHolder holdingClamp() {
+        return level instanceof ServerLevel server ? com.voidreclaimer.station.DockHolder.holding(server, worldPosition) : null;
     }
 
     /** A name as the Helm reads it: cut to {@code NAME_LIMIT} characters. */

@@ -81,6 +81,7 @@ public final class VoidReclaimer {
         com.voidreclaimer.station.AnchorHold.init();
         com.voidreclaimer.ship.MagClamps.init();
         com.voidreclaimer.station.BayHolds.init();
+        com.voidreclaimer.station.HangarDraws.init();
         com.voidreclaimer.station.BayCopies.init();
         com.voidreclaimer.compat.hypertube.HypertubeTrips.init();
         modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent event) ->

@@ -46,3 +46,4 @@ aero aBlockIdOutlivesAssemblyAndARestart
 aero aCameraIdOutlivesAssemblyAndARestart
 aero aScreenKeepsItsFeedAndJoinThroughAssemblyAndARestart
 aero aVesselsNameAndLogOutliveARestart
+aero aParkedShipOutlivesARestart
