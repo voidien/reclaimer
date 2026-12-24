@@ -38,7 +38,7 @@ class TrimLineTest {
             float y = facing.getAxis().isVertical() ? 0 : ((int) facing.toYRot() + 180) % 360;
             Quaternionf turn = new Quaternionf().rotateYXZ((float) Math.toRadians(-y), (float) Math.toRadians(-x), 0);
             for (TrimLine line : TrimLine.values()) {
-                same(moved(line.floor(), turn::transform), OnFace.turned(facing, line.floor()), line + " on " + facing);
+                same(moved(line.floor(1), turn::transform), OnFace.turned(facing, line.floor(1)), line + " on " + facing);
             }
         }
     }
@@ -60,7 +60,7 @@ class TrimLineTest {
         for (Direction facing : Direction.values()) {
             for (TrimLine line : TrimLine.values()) {
                 // A third of the way along: in the middle the two middle lines cross.
-                AABB floor = line.floor();
+                AABB floor = line.floor(1);
                 Vec3 at = new Vec3(floor.getXsize() > 0.5 ? 0.34 : floor.getCenter().x, 0, floor.getZsize() > 0.5 ? 0.34 : floor.getCenter().z);
                 Vec3 on = OnFace.local(facing, pos, Vec3.atLowerCornerOf(pos).add(OnFace.turned(facing, at)));
                 assertEquals(line, TrimLine.at(on.x, on.z), line + " on " + facing);
@@ -88,10 +88,10 @@ class TrimLineTest {
             Vector3f south = way.apply(Direction.SOUTH).step();
             for (Direction facing : Direction.values()) {
                 for (TrimLine line : TrimLine.values()) {
-                    AABB want = moved(OnFace.turned(facing, line.floor()),
+                    AABB want = moved(OnFace.turned(facing, line.floor(1)),
                             at -> new Vector3f(east).mul(at.x).add(0, at.y, 0).add(new Vector3f(south).mul(at.z)));
                     Direction to = way.apply(facing);
-                    same(want, OnFace.turned(to, line.turned(facing, to, way).floor()), line + " on " + facing + ", way " + i);
+                    same(want, OnFace.turned(to, line.turned(facing, to, way).floor(1)), line + " on " + facing + ", way " + i);
                 }
             }
         }

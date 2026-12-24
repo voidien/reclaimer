@@ -17,8 +17,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A desk of keys and lamps with a low screen behind them, its front to whoever set it down. Several side by side are one long desk. A look and no more. */
-public class ShipConsoleBlock extends HorizontalDirectionalBlock implements IWrenchable {
-    public static final MapCodec<ShipConsoleBlock> CODEC = simpleCodec(ShipConsoleBlock::new);
+public class BridgeConsoleBlock extends HorizontalDirectionalBlock implements IWrenchable {
+    public static final MapCodec<BridgeConsoleBlock> CODEC = simpleCodec(BridgeConsoleBlock::new);
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
 
     static {
@@ -28,13 +28,13 @@ public class ShipConsoleBlock extends HorizontalDirectionalBlock implements IWre
         }
     }
 
-    public ShipConsoleBlock(Properties properties) {
+    public BridgeConsoleBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
     @Override
-    protected MapCodec<? extends ShipConsoleBlock> codec() {
+    protected MapCodec<? extends BridgeConsoleBlock> codec() {
         return CODEC;
     }
 

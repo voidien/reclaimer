@@ -486,7 +486,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.LANDING_LEG.get(), "Landing Leg");
         add(ModItems.RADIATOR_PANEL.get(), "Radiator Panel");
         add(ModItems.PORTHOLE.get(), "Porthole");
-        add(ModItems.SHIP_CONSOLE.get(), "Ship Console");
+        add(ModItems.BRIDGE_CONSOLE.get(), "Bridge Console");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
         add(ModItems.HULL_GRILLE.get(), "Hull Grille");
@@ -3765,9 +3765,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.deck_railing", "Eight railings for the edges of a deck, or across it. They stop a body and weigh little.");
         add("replicator.void_reclaimer.description.hull_rungs", "Eight pieces of rungs for any face of a hull. A look only: nothing climbs or bumps into them.");
         add("replicator.void_reclaimer.description.antenna_mast", "Six lengths of mast to stand on a hull or a station, as tall as you like. A look only: it sends nothing.");
-        add("replicator.void_reclaimer.description.landing_leg", "Four lengths of a leg for a ship that lands, as long as you like. A look only: a ship rests on its hull as before.");
+        add("replicator.void_reclaimer.description.landing_leg", "Four lengths of a leg for a vessel that lands, as long as you like. A look only: a vessel rests on its hull as before.");
         add("replicator.void_reclaimer.description.radiator_panel", "Eight finned panels for any face. A look only: they cool nothing.");
-        add("replicator.void_reclaimer.description.ship_console", "Two desks of keys, lamps and a screen for a bridge; side by side they are one. A look only: a Helm flies the ship.");
+        add("replicator.void_reclaimer.description.bridge_console", "Two desks of keys, lamps and a screen for a bridge; side by side they are one. A look only: a Helm flies the vessel.");
         add("replicator.void_reclaimer.description.porthole", "Four hull blocks with a round window through them.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
