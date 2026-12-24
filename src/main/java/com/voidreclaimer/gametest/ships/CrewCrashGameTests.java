@@ -27,6 +27,7 @@ public final class CrewCrashGameTests {
     private static final BlockPos DECK = new BlockPos(1_842_440, 200, 3_000);
     private static final UUID PASSENGER = UUID.fromString("5b1f0a52-6f0e-4a57-9f3e-0d4a1c9e7711");
     private static final UUID WALKED_OFF = UUID.fromString("5b1f0a52-6f0e-4a57-9f3e-0d4a1c9e7712");
+    private static final UUID LOGGED_OUT = UUID.fromString("5b1f0a52-6f0e-4a57-9f3e-0d4a1c9e7713");
 
     private CrewCrashGameTests() {}
 
@@ -57,22 +58,28 @@ public final class CrewCrashGameTests {
             }
             AeronauticsGameTests.command(level.getServer(), level, DECK, "sable assemble connected " + DECK.getX() + " " + DECK.getY() + " " + DECK.getZ());
             ServerPlayer[] off = new ServerPlayer[1];
+            ServerPlayer[] gone = new ServerPlayer[1];
             helper.startSequence()
                     .thenIdle(5)
                     .thenExecute(() -> {
                         hover(helper, level, PASSENGER, "vr_test_crew_crash", 2.5);
                         off[0] = hover(helper, level, WALKED_OFF, "vr_test_crew_off", 3.5);
+                        gone[0] = hover(helper, level, LOGGED_OUT, "vr_test_crew_gone", 2.5);
                         level.getServer().getPlayerList().saveAll();
                         helper.assertTrue(CrewAway.of(level.getServer(), WALKED_OFF).isPresent(), "a passenger saved in the ship's frame was not written down aboard it");
                         // Off by themselves since: the next save says so.
                         off[0].teleportTo(DECK.getX() + 0.5, DECK.getY() + 20, DECK.getZ() + 0.5);
                         level.getServer().saveEverything(true, true, true);
+                        helper.assertTrue(CrewAway.of(level.getServer(), LOGGED_OUT).isPresent(), "the one to log out later is not written down aboard");
                         helper.assertTrue(CrewAway.of(level.getServer(), WALKED_OFF).isEmpty(), "one who left the ship is still written down aboard it");
                         // The area's chunk is not kept loaded over the crash, so the passenger is back before their ship.
                         // Only the one chunk: letting go of one not forced would mark the list as saved.
                         level.setChunkForced(DECK.getX() >> 4, DECK.getZ() >> 4, false);
                         RestartTests.saveLevelData(level);
                         RestartTests.saveLevelData(level.getServer().overworld());
+                        // Left the ship after the last save and logged out: only their own file is written after that.
+                        gone[0].teleportTo(DECK.getX() + 0.5, DECK.getY() + 30, DECK.getZ() + 0.5);
+                        TestPlayers.remove(gone[0]);
                     })
                     .thenExecute(RestartTests::crash);
         });
@@ -81,14 +88,18 @@ public final class CrewCrashGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void aHoveringPassengerIsBackInTheShipsFrameAfterACrashAfterRestart(GameTestHelper helper) {
         ServerLevel level = TestPlayers.deepSpace(helper);
-        ServerPlayer[] back = new ServerPlayer[2];
+        ServerPlayer[] back = new ServerPlayer[3];
         helper.startSequence()
                 .thenExecute(() -> {
                     helper.assertTrue(ship(level).isEmpty(), "the ship is loaded before anyone is back, so this shows nothing");
                     back[0] = TestPlayers.joinAs(helper, PASSENGER, "vr_test_crew_crash");
                     back[1] = TestPlayers.joinAs(helper, WALKED_OFF, "vr_test_crew_off");
-                    TestPlayers.acceptTeleports(back[0]);
-                    TestPlayers.acceptTeleports(back[1]);
+                    Optional<CrewAway.Aboard> stale = CrewAway.of(level.getServer(), LOGGED_OUT);
+                    helper.assertTrue(stale.isEmpty(), "one who left the ship and logged out before the crash is still written down aboard it: " + stale);
+                    back[2] = TestPlayers.joinAs(helper, LOGGED_OUT, "vr_test_crew_gone");
+                    for (ServerPlayer player : back) {
+                        TestPlayers.acceptTeleports(player);
+                    }
                     helper.assertTrue(CrewAway.armed(PASSENGER), "the passenger, back before their ship, does not wait for it: " + CrewAway.of(level.getServer(), PASSENGER));
                     level.setChunkForced(DECK.getX() >> 4, DECK.getZ() >> 4, true);
                 })
@@ -100,8 +111,11 @@ public final class CrewCrashGameTests {
                     helper.assertTrue(back[0].position().distanceTo(place) < 0.1, "the passenger is at " + back[0].position() + ", not over the deck at " + place);
                     helper.assertTrue(ShipFrame.ship(back[1]) == null, "one who had left the ship is back in its frame: " + ShipFrame.readout(back[1]));
                     helper.assertTrue(CrewAway.of(level.getServer(), PASSENGER).isEmpty(), "the passenger's line did not end");
-                    TestPlayers.remove(back[0]);
-                    TestPlayers.remove(back[1]);
+                    double from = back[2].position().distanceTo(Vec3.atBottomCenterOf(DECK).add(0, 30, 0));
+                    helper.assertTrue(from < 0.1, "one who logged out off the ship is " + from + " blocks from where they left");
+                    for (ServerPlayer player : back) {
+                        TestPlayers.remove(player);
+                    }
                 })
                 .thenSucceed();
     }

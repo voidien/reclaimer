@@ -3,5 +3,6 @@
 - The crew ledger's line, with the passenger's place on the ship, was written only at a logout or a clean stop. It is written each time a player's own file is saved too (`CrewAway.remember`), before the levels, so it is on the disk in the same save.
 - A passenger who is back before their ship has loaded waited for it and was then let go with no frame, after a clean restart too. They are put back at their place on it once it has loaded (`CrewAway.putsBack`, by `RejoinPlace`).
 - A line of a player who is here is never marked lost with a ship a black hole takes: only those aboard then are (`CrewAway.keptForACrash`).
+- A line that no longer holds is taken off the disk before the player's own file is written alone (a logout, a Bay's or a Lifter's save): a crash up to five minutes later would have put one who had left the ship back on it (`CrewAway.endOnDisk`, found in review).
 - Saved data: no new field. The lines have the form they had, so an older world loads as before, and an older build reads a newer world's.
-- Tests: the restart pair `aHoveringPassengerIsBackInTheShipsFrameAfterACrash` (Aeronautics suite, on CI's list; one who had left the ship before the save is not put back), and two in `CrewAwayTest`.
+- Tests: the restart pair `aHoveringPassengerIsBackInTheShipsFrameAfterACrash` (Aeronautics suite, on CI's list; one who had left the ship before the save, and one who left it and logged out after the save, are not put back), and two in `CrewAwayTest`.
