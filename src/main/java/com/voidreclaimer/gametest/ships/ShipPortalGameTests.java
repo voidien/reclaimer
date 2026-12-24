@@ -424,6 +424,17 @@ public final class ShipPortalGameTests {
                 RigidBodyHandle.of(body).teleport(new Vector3d(body.logicalPose().position()).add(0, 0, 3), new org.joml.Quaterniond(body.logicalPose().orientation()));
                 hovering.setPos(hovering.position().add(0, 0, 3));
                 RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1.0), new Vector3d());
+                // The pane, asked of each while the ship moves in: the passenger is left to the ship, the one in no frame is sent on alone.
+                BlockPos pane = origin.east(WIDTH / 2).above(1);
+                var paneState = space.getBlockState(pane);
+                boolean[] sent = new boolean[2];
+                for (int i = 0; i < 2; i++) {
+                    ServerPlayer asked = i == 0 ? hovering : passing;
+                    asked.portalProcess = null;
+                    paneState.entityInside(space, pane, asked);
+                    sent[i] = asked.portalProcess != null;
+                    asked.portalProcess = null;
+                }
                 helper.startSequence().thenWaitUntil(() -> {
                     TestPlayers.acceptTeleports(hovering);
                     ServerSubLevel out = StationGameTests.shipNamed(earth, name);
@@ -443,6 +454,7 @@ public final class ShipPortalGameTests {
                     command(server, earth, BlockPos.containing(out.logicalPose().position().x(), out.logicalPose().position().y(), out.logicalPose().position().z()),
                             "sable remove @e[name=" + name + ",limit=1]");
                     takeDownFrame(space.getServer(), space, origin);
+                    helper.assertTrue(!sent[0] && sent[1], "the pane sent the passenger on alone " + sent[0] + ", the one in no frame " + sent[1] + ": " + facts);
                     helper.assertTrue(off < 1.0, "the passenger is set down off the ship: " + facts);
                     helper.assertTrue(stayed, "one not aboard was taken along: " + facts);
                     helper.assertTrue(why.stream().anyMatch(line -> line.contains("hovering in its frame") && line.endsWith(": crew")), "debug portal why: " + why);
