@@ -229,7 +229,7 @@ public final class ShipCrashSaveGameTests {
                                 }
                             }
                         }
-                        helper.assertTrue(gold(level)[1] == 1 && gold(level)[0] == 0, "the bearing does not turn its block");
+                        helper.assertTrue(gold(level)[1] == 1 && gold(level)[0] == 0, "the bearing does not turn its block: " + gold(level)[0] + " on ships, " + gold(level)[1] + " turning");
                         bar(level, TURNING.east(24));
                         assemble(level, TURNING.east(24));
                     })
