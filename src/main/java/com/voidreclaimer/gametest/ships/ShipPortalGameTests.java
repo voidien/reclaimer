@@ -421,20 +421,23 @@ public final class ShipPortalGameTests {
                 AeronauticsGameTests.assertUntracked(helper, hovering, "the hovering passenger");
                 Vec3 place = body.logicalPose().transformPositionInverse(hovering.position());
                 var why = com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, hovering);
-                RigidBodyHandle.of(body).teleport(new Vector3d(body.logicalPose().position()).add(0, 0, 3), new org.joml.Quaterniond(body.logicalPose().orientation()));
-                hovering.setPos(hovering.position().add(0, 0, 3));
-                RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1.0), new Vector3d());
-                // The pane, asked of each while the ship moves in: the passenger is left to the ship, the one in no frame is sent on alone.
-                BlockPos pane = origin.east(WIDTH / 2).above(1);
-                var paneState = space.getBlockState(pane);
+                // First to where its bow is still short of the crossing's own reach, and its bounds are there; then it moves in.
+                RigidBodyHandle.of(body).teleport(new Vector3d(body.logicalPose().position()).add(0, 0, 1.5), new org.joml.Quaterniond(body.logicalPose().orientation()));
+                hovering.setPos(hovering.position().add(0, 0, 1.5));
                 boolean[] sent = new boolean[2];
-                for (int i = 0; i < 2; i++) {
-                    ServerPlayer asked = i == 0 ? hovering : passing;
-                    asked.portalProcess = null;
-                    paneState.entityInside(space, pane, asked);
-                    sent[i] = asked.portalProcess != null;
-                    asked.portalProcess = null;
-                }
+                helper.runAfterDelay(3, () -> {
+                    RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 1.0), new Vector3d());
+                    // The pane, asked of each: the passenger is left to the ship, the one in no frame is sent on alone.
+                    BlockPos pane = origin.east(WIDTH / 2).above(1);
+                    var paneState = space.getBlockState(pane);
+                    for (int i = 0; i < 2; i++) {
+                        ServerPlayer asked = i == 0 ? hovering : passing;
+                        asked.portalProcess = null;
+                        paneState.entityInside(space, pane, asked);
+                        sent[i] = asked.portalProcess != null;
+                        asked.portalProcess = null;
+                    }
+                });
                 helper.startSequence().thenWaitUntil(() -> {
                     TestPlayers.acceptTeleports(hovering);
                     ServerSubLevel out = StationGameTests.shipNamed(earth, name);
