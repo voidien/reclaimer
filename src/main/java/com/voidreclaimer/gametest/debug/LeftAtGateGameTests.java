@@ -25,7 +25,7 @@ public final class LeftAtGateGameTests {
     private LeftAtGateGameTests() {}
 
     /**
-     * Three ships high over Earth, made in one tick: one near the gate that this test made, one there made while no test's code ran, whose
+     * Three ships high over Earth, made in one tick: one near the gate that this test made and gave no name, one there made while no test's code ran, whose
      * name a ship of this test's in deep space has, as one that came through has, and one beyond the gate's reach, which stays.
      */
     @GameTest(template = "empty", timeoutTicks = 300, batch = "left_at_gate")
@@ -37,7 +37,7 @@ public final class LeftAtGateGameTests {
             earth.setChunkForced(each.getX() >> 4, each.getZ() >> 4, true);
         }
         TestAreas.inLoadedArea(helper, inSpace, 2, () -> {
-            ServerSubLevel own = ship(earth, near, "gate_own"), sent = ship(space, inSpace, "gate_through");
+            ServerSubLevel own = ship(earth, near, null), sent = ship(space, inSpace, "gate_through");
             ServerSubLevel[] came = new ServerSubLevel[1];
             LeftAtGate.run(null, () -> came[0] = ship(earth, through, "gate_through"));
             ServerSubLevel away = ship(earth, far, "gate_far");
@@ -54,7 +54,7 @@ public final class LeftAtGateGameTests {
             String test = "ashipleftatthegateistakenawayanditstestnamed";
             helper.assertTrue(gone && kept, "taken away: " + gone + ", the others kept: " + kept);
             helper.assertTrue(line != null && line.startsWith("VR_LEFT_AT_GATE after batch some_batch: 2 left") && !line.contains("gate_far"), "the line reads " + line);
-            helper.assertTrue(named(line, "gate_own", test) && named(line, "gate_through", test), "not laid at this test's door: " + line);
+            helper.assertTrue(named(line, "unnamed", test) && named(line, "gate_through", test), "not laid at this test's door: " + line);
             helper.assertTrue(none == null, "with none left it still said " + none);
             helper.assertTrue(unknown != null && unknown.endsWith("left by one of one, other"), "a ship no test made reads " + unknown);
             helper.succeed();
@@ -69,7 +69,9 @@ public final class LeftAtGateGameTests {
         level.setBlock(at, Blocks.IRON_BLOCK.defaultBlockState(), 3);
         var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(at, level, 10, null);
         ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, at, gathered.blocks(), gathered.boundingBox());
-        ship.setName(name);
+        if (name != null) {
+            ship.setName(name);
+        }
         return ship;
     }
 }
