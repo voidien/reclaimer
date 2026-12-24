@@ -5,11 +5,10 @@
 - **Doors:** a comparator reads 0 for nothing, 7 for a ship coming or going, 15 for one parked. A redstone signal or a sneak-use switches the pad off.
 - **For computers:** `HangarCradlePeripheral` (state, ship, size, release, on and off) and the clamp's events `vr_docked` and `vr_undocked`.
 - **One way of docking:** the Docking Clamp's docking and release moved into `station/DockedShip`, which both blocks use; `station/DockHolder` is what both are.
-- A vessel whose clamp or pad is broken keeps its number, name and log: the merged clamp fix moved into `DockedShip` (`isLeaving`, `holdsCloser`), so it holds for both.
+- A vessel whose clamp or pad is broken keeps its number, name and log: the merged clamp fix moved into `DockedShip` (`isLeaving`, `holdsCloser`), so it holds for both. So did what a docked ship's piston, door or gantry moved (`stopMachines`, `setDown`, `follow`): it leaves with its ship from a pad as from a clamp.
 - Art made in code (`tools/art/plates/make_plates.py`).
-- Tests: `HangarRulesTest`, `HangarBayGameTests` (13, with a restart and a crash pair), `CCPeripheralGameTests.theHangarCradleIsAPeripheral`; seen to fail with `tools/fault.py` (36 faults).
+- Tests: `HangarRulesTest`, `HangarBayGameTests` (14, with a restart and a crash pair), `CCPeripheralGameTests.theHangarCradleIsAPeripheral`; seen to fail with `tools/fault.py` (40 faults).
 - Client look: a hangar of 9 by 7 cradles aboard a ship, with sliding hatches wired to the pad by one comparator: shut and open, the pad empty, a shuttle coming in and parked, the goggles' lines (`~/Projects/reclaimer-audit/solo-1224/hangar/`).
-- Mended on the way: `ShipWritesReadoutGameTests` waited for a write that was whole, which another batch's unsaved chunks can hold back for good; it now waits for the first write that names its ship.
 - Known limits: a comparator's wire run along the pad's own edge switches the pad off, as any signal does; no Ponder scene yet.
 
 **Decisions pending (for the owner; the drafts stand until answered):**

@@ -45,6 +45,16 @@ public final class DockRig {
         ship(shuttle, 6, Blocks.STONE.defaultBlockState(), Blocks.CHEST.defaultBlockState(), Blocks.STONE.defaultBlockState());
     }
 
+    /** Nothing built: a shuttle by the name of {@code shuttle} from another rig, for a piston it has aboard ({@link #push} and those after it). */
+    DockRig(GameTestHelper helper, ServerLevel space, String shuttle) {
+        this.helper = helper;
+        this.space = space;
+        this.pos = BlockPos.ZERO;
+        this.station = "";
+        this.freighter = "";
+        this.shuttle = shuttle;
+    }
+
     private void ship(String name, int from, BlockState... row) {
         List<BlockPos> blocks = new ArrayList<>();
         for (int i = 0; i < row.length; i++) {

@@ -66,6 +66,17 @@ public final class HangarRig {
         this.shuttle = name + "_shuttle";
     }
 
+    /** Lays a piston along the shuttle's keel, still by itself, which pushes a gold block a block on over the keel; the rig given back works it. */
+    DockRig pistonOnTheShuttle() {
+        BlockPos pole = Ships.entitiesOf(space, ship(shuttle)).stream().filter(ChestBlockEntity.class::isInstance).findFirst().orElseThrow().getBlockPos().west().south(4);
+        space.setBlockAndUpdate(pole, com.simibubi.create.AllBlocks.PISTON_EXTENSION_POLE.getDefaultState()
+                .setValue(com.simibubi.create.content.contraptions.piston.PistonExtensionPoleBlock.FACING, Direction.NORTH));
+        space.setBlockAndUpdate(pole.north(), com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState()
+                .setValue(com.simibubi.create.content.contraptions.piston.MechanicalPistonBlock.FACING, Direction.NORTH));
+        space.setBlockAndUpdate(pole.north(2), Blocks.GOLD_BLOCK.defaultBlockState());
+        return new DockRig(helper, space, shuttle);
+    }
+
     /** The hangar an earlier run built at {@code pos}, with its pad facing up. */
     public static HangarRig found(GameTestHelper helper, BlockPos pos) {
         return new HangarRig(helper, pos, Direction.UP);

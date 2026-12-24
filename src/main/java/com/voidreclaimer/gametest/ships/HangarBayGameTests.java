@@ -410,6 +410,28 @@ public final class HangarBayGameTests {
         });
     }
 
+    /**
+     * A parked ship's piston runs to its end and stands out longer than the pad's look at its cells takes, as a cargo door opened in the hangar
+     * does: what it pushed leaves with the ship.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aDoorOpenedWhileParkedLeavesWithItsShip(GameTestHelper helper) {
+        hangar(helper, new BlockPos(1_860_000, 200, 3_800), bay -> {
+            HangarRig rig = bay.rig;
+            DockRig[] piston = new DockRig[1];
+            bay.run(() -> {
+                piston[0] = rig.pistonOnTheShuttle();
+                rig.put(1, 0, 0, 0, 0);
+            }).parked().run(() -> {
+                piston[0].push(rig.carrier);
+                piston[0].stopPushing(rig.carrier);
+            }).after(25, () -> helper.assertTrue(rig.cradle().release() == Status.LEAVING, "it was not let go")).after(LOOK, () -> {
+                piston[0].assertTookItsPiston(rig.carrier);
+                rig.assertLoad(rig.shuttle);
+            });
+        });
+    }
+
     /** A carrier docks to a station with a ship parked aboard: its pad holds it still, and lets it go from there. */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aCarrierDocksWithAShipParkedAboard(GameTestHelper helper) {
