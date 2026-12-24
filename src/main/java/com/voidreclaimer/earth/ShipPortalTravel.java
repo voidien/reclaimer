@@ -536,6 +536,8 @@ public final class ShipPortalTravel {
                 for (int i = 0; i < crew.size(); i++) {
                     ServerPlayer now2 = server.getPlayerList().getPlayer(crew.get(i).getUUID());
                     if (now2 != null && now2.level() == to && hovering.contains(now2.getUUID())) {
+                        // The places seen in the other world are no speed: read with the ones here, they were a kick of the whole way between.
+                        now2.getData(ModAttachments.FLIGHT_TRACKER).forgetSeen();
                         com.voidreclaimer.ship.motion.RejoinPlace.later(now2, arrived.getUniqueId(), new com.voidreclaimer.ship.motion.RejoinPlace.Place(
                                 plot.point(crewLocal.get(i)), com.voidreclaimer.ship.motion.ShipKinematics.lookInHull(now2.getLookAngle(), exact)));
                     }
@@ -655,13 +657,30 @@ public final class ShipPortalTravel {
 
     /**
      * Whether {@code player} hovers aboard {@code ship}: flying in its frame (the ship they were last on, {@code ShipFrame}) within
-     * {@link #HELD_NEAR} of its blocks, seated nowhere, held to nothing and tracked to nothing by Sable. A logout counts the same player as
-     * aboard ({@code CrewAway}); one flying further round the ship, or by a ship that merely passes, is not.
+     * {@link #HELD_NEAR} of its blocks, seated nowhere, held to nothing, tracked to nothing by Sable and not standing on the world's own
+     * ground. A logout counts the same player as aboard ({@code CrewAway}); one flying further round the ship, or by a ship that merely passes, is not.
      */
     static boolean hovers(ServerPlayer player, ServerSubLevel ship) {
         return player.isAlive() && !player.isSpectator() && !player.isPassenger() && com.voidreclaimer.space.hold.Holds.of(player) == null
                 && Sable.HELPER.getTrackingOrVehicleSubLevel(player) == null && com.voidreclaimer.flight.ShipFrame.ship(player) == ship
-                && offBlocks(player, ship) <= HELD_NEAR;
+                && offBlocks(player, ship) <= HELD_NEAR && !standsOnTheWorld(player);
+    }
+
+    /** Whether {@code player} stands on a block of the world, not of a ship: one who stepped off beside a parked ship keeps its frame a while. */
+    private static boolean standsOnTheWorld(ServerPlayer player) {
+        if (!player.onGround()) {
+            return false;
+        }
+        net.minecraft.world.phys.AABB feet = player.getBoundingBox();
+        net.minecraft.world.phys.AABB under = new net.minecraft.world.phys.AABB(feet.minX, feet.minY - 0.1, feet.minZ, feet.maxX, feet.minY, feet.maxZ);
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(under.minX, under.minY, under.minZ), BlockPos.containing(under.maxX, under.maxY, under.maxZ))) {
+            for (net.minecraft.world.phys.AABB part : player.level().getBlockState(pos).getCollisionShape(player.level(), pos).toAabbs()) {
+                if (part.move(pos).intersects(under)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /**

@@ -419,6 +419,12 @@ public final class ShipPortalGameTests {
                 com.voidreclaimer.flight.ShipFrame.carried(hovering, body.getUniqueId(), Vec3.ZERO);
                 com.voidreclaimer.flight.ShipFrame.carried(afar, body.getUniqueId(), Vec3.ZERO);
                 AeronauticsGameTests.assertUntracked(helper, hovering, "the hovering passenger");
+                // One who stepped off beside the ship, still in its frame, on a block of the world.
+                BlockPos ground = new BlockPos(x + 3, y - 1, z + 2);
+                space.setBlock(ground, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+                ServerPlayer grounded = TestPlayers.survivalInDeepSpace(helper, x + 3.5, y, z + 2.5);
+                grounded.setOnGround(true);
+                com.voidreclaimer.flight.ShipFrame.carried(grounded, body.getUniqueId(), Vec3.ZERO);
                 Vec3 place = body.logicalPose().transformPositionInverse(hovering.position());
                 var why = com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, hovering);
                 // First to where its bow is still short of the crossing's own reach, and its bounds are there; then it moves in.
@@ -439,6 +445,8 @@ public final class ShipPortalGameTests {
                     }
                 });
                 helper.startSequence().thenWaitUntil(() -> {
+                    // Seen each tick, as a player's own connection does, so the places on both sides are read.
+                    hovering.doTick();
                     TestPlayers.acceptTeleports(hovering);
                     ServerSubLevel out = StationGameTests.shipNamed(earth, name);
                     helper.assertTrue(out != null, "the ship has not crossed");
@@ -449,16 +457,21 @@ public final class ShipPortalGameTests {
                     ServerSubLevel out = StationGameTests.shipNamed(earth, name);
                     double off = com.voidreclaimer.flight.ShipFrame.distanceTo(out, hovering.position());
                     String facts = "off the hull " + off + ", was at " + place + "; the one afar in " + afar.level().dimension().location()
-                            + ", the one in no frame in " + passing.level().dimension().location() + "; " + why;
-                    boolean stayed = afar.level() == space && passing.level() == space;
-                    for (ServerPlayer player : new ServerPlayer[] {hovering, afar, passing}) {
+                            + ", the one in no frame in " + passing.level().dimension().location() + ", the one on the ground in " + grounded.level().dimension().location() + "; " + why;
+                    boolean stayed = afar.level() == space && passing.level() == space && grounded.level() == space;
+                    String added = com.voidreclaimer.flight.AddedSpeed.line(hovering);
+                    var speed = java.util.regex.Pattern.compile("kick\\): ([\\d.]+) b/s").matcher(added);
+                    double kick = speed.find() ? Double.parseDouble(speed.group(1)) : -1;
+                    for (ServerPlayer player : new ServerPlayer[] {hovering, afar, passing, grounded}) {
                         TestPlayers.remove(player);
                     }
                     command(server, earth, BlockPos.containing(out.logicalPose().position().x(), out.logicalPose().position().y(), out.logicalPose().position().z()),
                             "sable remove @e[name=" + name + ",limit=1]");
                     takeDownFrame(space.getServer(), space, origin);
+                    space.setBlock(ground, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
                     helper.assertTrue(!sent[0] && sent[1], "the pane sent the passenger on alone " + sent[0] + ", the one in no frame " + sent[1] + ": " + facts);
                     helper.assertTrue(off < 1.0, "the passenger is set down off the ship: " + facts);
+                    helper.assertTrue(kick >= 0 && kick < 5, "the ship goes 1 b/s and the passenger was sent " + added);
                     helper.assertTrue(stayed, "one not aboard was taken along: " + facts);
                     helper.assertTrue(why.stream().anyMatch(line -> line.contains("hovering in its frame") && line.endsWith(": crew")), "debug portal why: " + why);
                 }).thenSucceed();
