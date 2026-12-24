@@ -214,26 +214,25 @@ public final class ShipCrashSaveGameTests {
     public static void whatTurnsOnAShipOutlivesACrashBeforeRestart(GameTestHelper helper) {
         TestAreas.inLoadedArea(helper, TURNING, 3, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
-            level.setBlock(TURNING, Blocks.STONE.defaultBlockState(), 3);
+            // Without a motor the bearing sets its block down again a tick later.
+            level.setBlock(TURNING, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
             level.setBlock(TURNING.above(), AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
             level.setBlock(TURNING.above(2), Blocks.GOLD_BLOCK.defaultBlockState(), 3);
             assemble(level, TURNING);
             helper.startSequence()
                     .thenIdle(ShipWrites.GAP + 5)
                     .thenExecute(() -> {
+                        MechanicalBearingBlockEntity bearing = bearing(level);
+                        // Saved with the block on the ship, and turned since.
+                        bearing.disassemble();
+                        assertGold(helper, level, 1, 0);
                         level.getServer().saveEverything(true, true, true);
-                        for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {
-                            for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
-                                if (level.getBlockEntity(pos) instanceof MechanicalBearingBlockEntity bearing) {
-                                    bearing.assemble();
-                                }
-                            }
-                        }
-                        helper.assertTrue(gold(level)[1] == 1 && gold(level)[0] == 0, "the bearing does not turn its block: " + gold(level)[0] + " on ships, " + gold(level)[1] + " turning");
+                        bearing.assemble();
                         bar(level, TURNING.east(24));
                         assemble(level, TURNING.east(24));
                     })
                     .thenIdle(30)
+                    .thenExecute(() -> assertGold(helper, level, 0, 1))
                     .thenExecute(RestartTests::crash);
         });
     }
@@ -246,12 +245,25 @@ public final class ShipCrashSaveGameTests {
             helper.startSequence()
                     .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(TURNING), "the place is not up yet"))
                     .thenIdle(60)
-                    .thenExecute(() -> {
-                        int[] gold = gold(level);
-                        helper.assertTrue(gold[0] + gold[1] == 1, "the block on the bearing: " + gold[0] + " on ships, " + gold[1] + " turning");
-                    })
+                    .thenExecute(() -> assertGold(helper, level, 0, 1))
                     .thenSucceed();
         });
+    }
+
+    private static MechanicalBearingBlockEntity bearing(ServerLevel level) {
+        for (ServerSubLevel ship : SubLevelContainer.getContainer(level).getAllSubLevels()) {
+            for (BlockPos pos : StationAssembly.blocksOf(level, ship)) {
+                if (level.getBlockEntity(pos) instanceof MechanicalBearingBlockEntity bearing) {
+                    return bearing;
+                }
+            }
+        }
+        throw new net.minecraft.gametest.framework.GameTestAssertException("no bearing on a ship");
+    }
+
+    private static void assertGold(GameTestHelper helper, ServerLevel level, int still, int turning) {
+        int[] gold = gold(level);
+        helper.assertTrue(gold[0] == still && gold[1] == turning, "the block on the bearing: " + gold[0] + " on ships, " + gold[1] + " turning, not " + still + " and " + turning);
     }
 
     /** The gold blocks on ships, and those in running contraptions. */
