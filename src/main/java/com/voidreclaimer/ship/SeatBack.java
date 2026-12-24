@@ -157,7 +157,7 @@ public final class SeatBack {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && getOff(player) && !player.serverLevel().noSave()) {
-            // What they rode is in no chunk's save while they ride it: on the disk before their own file, which no longer has it.
+            // On the disk before their own file, so the two agree on where they got off.
             WorldWrites.vessels(player.serverLevel());
         }
     }
@@ -170,10 +170,11 @@ public final class SeatBack {
 
     /**
      * Whether {@code vehicle}, carrying anyone, is written and stays with the vessel whose plot it stands in and never goes with a player on
-     * it. Not a plain Create seat, which is nothing without its rider and is made again at the login. Asked by every save and logout alone.
+     * it. Not a Create seat a player sits in, which is nothing without them and is made again at the login; one with a mob in it is. Asked by every save and logout alone.
      */
     public static boolean staysAboard(Entity vehicle) {
-        return vehicle.level() instanceof ServerLevel level && vehicle.isVehicle() && vehicle.getType() != AllEntityTypes.SEAT.get()
+        return vehicle.level() instanceof ServerLevel level && vehicle.isVehicle()
+                && !(vehicle.getType() == AllEntityTypes.SEAT.get() && vehicle.getFirstPassenger() instanceof ServerPlayer)
                 && Ships.inPlots(level, vehicle.blockPosition());
     }
 

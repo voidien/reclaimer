@@ -11,6 +11,7 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
@@ -32,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
+import org.joml.Vector3d;
 
 /**
  * What a player rides aboard a vessel, a minecart or a contraption a bearing moves, is the vessel's and not the player's: every save writes
@@ -42,7 +44,8 @@ import org.joml.Quaterniond;
 @PrefixGameTestTemplate(false)
 public final class RiddenAboardGameTests {
     private static final BlockPos CRASH = new BlockPos(1_862_000, 230, 21_000);
-    private static final BlockPos UNLOAD = new BlockPos(1_863_000, 230, 21_000);
+    private static final BlockPos UNLOAD = new BlockPos(1_863_000, -300, 21_000);
+    private static final BlockPos PIG = new BlockPos(1_863_200, 230, 21_000);
     private static final UUID ON_BEARING = UUID.fromString("5b1f0a52-6f0e-4a57-9f3e-0d4a1c9e7721");
     private static final UUID IN_CART = UUID.fromString("5b1f0a52-6f0e-4a57-9f3e-0d4a1c9e7722");
 
@@ -85,6 +88,22 @@ public final class RiddenAboardGameTests {
         return cart;
     }
 
+    /** Starts the bearing aboard {@code ship} and puts {@code rider} in the seat it carries. */
+    private static AbstractContraptionEntity sit(GameTestHelper helper, ServerLevel space, ServerSubLevel ship, ServerPlayer rider) {
+        for (BlockPos block : StationAssembly.blocksOf(space, ship)) {
+            if (space.getBlockEntity(block) instanceof MechanicalBearingBlockEntity bearing && !bearing.isRunning()) {
+                bearing.assemble();
+            }
+        }
+        AbstractContraptionEntity moving = HeldLoginGameTests.contraption(space, ship);
+        helper.assertTrue(moving != null, "the bearing did not take its seat along");
+        Vec3 spot = ship.logicalPose().transformPosition(moving.position());
+        rider.teleportTo(space, spot.x, spot.y + 0.5, spot.z, 0f, 0f);
+        TestPlayers.acceptTeleports(rider);
+        moving.addSittingPassenger(rider, 0);
+        return moving;
+    }
+
     /** One rides a bearing's contraption and one a minecart as the world is saved, and the server crashes. */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void whatIsRiddenAboardOutlivesACrashBeforeRestart(GameTestHelper helper) {
@@ -94,18 +113,8 @@ public final class RiddenAboardGameTests {
             helper.startSequence()
                     .thenIdle(5)
                     .thenExecute(() -> {
-                        for (BlockPos block : StationAssembly.blocksOf(space, deck.ship())) {
-                            if (space.getBlockEntity(block) instanceof MechanicalBearingBlockEntity bearing && !bearing.isRunning()) {
-                                bearing.assemble();
-                            }
-                        }
-                        AbstractContraptionEntity moving = HeldLoginGameTests.contraption(space, deck.ship());
-                        helper.assertTrue(moving != null, "the bearing did not take its seat along");
                         ServerPlayer sits = TestPlayers.joinAs(helper, ON_BEARING, "vr_test_rides_bearing");
-                        Vec3 spot = deck.ship().logicalPose().transformPosition(moving.position());
-                        sits.teleportTo(space, spot.x, spot.y + 0.5, spot.z, 0f, 0f);
-                        TestPlayers.acceptTeleports(sits);
-                        moving.addSittingPassenger(sits, 0);
+                        AbstractContraptionEntity moving = sit(helper, space, deck.ship(), sits);
                         ServerPlayer drives = TestPlayers.joinAs(helper, IN_CART, "vr_test_rides_cart");
                         Minecart cart = ride(helper, space, deck.ship(), drives);
                         space.getServer().saveEverything(true, true, true);
@@ -139,9 +148,18 @@ public final class RiddenAboardGameTests {
                     helper.assertTrue(moving != null && moving.getContraption().getBlocks().size() == 1, "the contraption is not aboard with its block: " + moving);
                     helper.assertTrue(carts(space, ship[0]).size() == 1, "carts aboard: " + carts(space, ship[0]));
                 })
+                // Flown on meanwhile, as another player's ship may: only the place aboard in their saves can put them beside what they rode.
+                .thenExecute(() -> {
+                    var at = ship[0].logicalPose().position();
+                    RigidBodyHandle.of(ship[0]).teleport(new Vector3d(at.x(), at.y() + 40, at.z()), new Quaterniond(ship[0].logicalPose().orientation()));
+                })
+                .thenIdle(5)
                 .thenExecute(() -> {
                     back[0] = TestPlayers.joinAs(helper, ON_BEARING, "vr_test_rides_bearing");
                     back[1] = TestPlayers.joinAs(helper, IN_CART, "vr_test_rides_cart");
+                    for (ServerPlayer player : back) {
+                        helper.assertTrue(com.voidreclaimer.ship.SeatBack.waiting(player.getUUID()), player.getGameProfile().getName() + "'s save does not hold their place aboard");
+                    }
                 })
                 .thenExecuteFor(60, () -> {
                     for (ServerPlayer player : back) {
@@ -170,35 +188,72 @@ public final class RiddenAboardGameTests {
         helper.assertTrue(!com.voidreclaimer.ship.SeatBack.waiting(player.getUUID()), player.getGameProfile().getName() + " still waits to be put back");
     }
 
-    /** A vessel unloads under a player in a minecart aboard: the player stays in the world, on nothing, and the cart comes back with it. */
+    /**
+     * A vessel far below the middle of its plot unloads under a player in a minecart and one on a bearing's contraption: both stay in the
+     * world, on nothing, where they were, and what they rode goes with the vessel.
+     */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "ridden_aboard_unload")
-    public static void aVesselThatUnloadsLeavesItsRiderInTheWorld(GameTestHelper helper) {
+    public static void aVesselThatUnloadsLeavesItsRidersInTheWorld(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         TestAreas.inEntityTickingArea(helper, space, UNLOAD, 2, () -> {
             HeldDecks.Deck deck = HeldDecks.build(space, UNLOAD, 4, new Quaterniond(), RiddenAboardGameTests::rig);
-            UUID id = deck.ship().getUniqueId();
-            ServerPlayer[] rider = new ServerPlayer[1];
-            Entity[] cart = new Entity[1];
-            Vec3[] at = new Vec3[1];
+            ServerPlayer[] riders = new ServerPlayer[2];
+            Entity[] ridden = new Entity[2];
+            Vec3[] at = new Vec3[2];
             helper.startSequence()
                     .thenIdle(5)
                     .thenExecute(() -> {
-                        rider[0] = TestPlayers.survivalInDeepSpace(helper, UNLOAD.getX(), UNLOAD.getY() + 3, UNLOAD.getZ());
-                        cart[0] = ride(helper, space, deck.ship(), rider[0]);
-                        at[0] = rider[0].position();
+                        riders[0] = TestPlayers.survivalInDeepSpace(helper, UNLOAD.getX(), UNLOAD.getY() + 3, UNLOAD.getZ());
+                        ridden[0] = ride(helper, space, deck.ship(), riders[0]);
+                        riders[1] = TestPlayers.survivalInDeepSpace(helper, UNLOAD.getX(), UNLOAD.getY() + 3, UNLOAD.getZ());
+                        ridden[1] = sit(helper, space, deck.ship(), riders[1]);
+                        for (int i = 0; i < 2; i++) {
+                            at[i] = riders[i].position();
+                        }
                         SubLevelContainer.getContainer(space).removeSubLevel(deck.ship(), SubLevelRemovalReason.UNLOADED);
                     })
-                    .thenWaitUntil(() -> helper.assertTrue(cart[0].isRemoved(), "the cart did not unload with the vessel " + id))
+                    .thenWaitUntil(() -> helper.assertTrue(ridden[0].isRemoved() && ridden[1].isRemoved(), "what they rode did not unload with the vessel"))
                     .thenExecute(() -> {
-                        ServerPlayer player = rider[0];
-                        String facts = "removed " + player.getRemovalReason() + ", riding " + player.getVehicle() + ", at " + player.position() + ", it rode at " + at[0];
-                        boolean here = !player.isRemoved() && space.getEntity(player.getUUID()) == player && !player.isPassenger()
-                                && player.position().distanceTo(at[0]) < 3.0;
-                        TestPlayers.remove(player);
-                        helper.assertTrue(here, "the rider was not left in the world: " + facts);
-                        helper.assertTrue(cart[0].getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK, "the cart went as " + cart[0].getRemovalReason());
+                        StringBuilder wrong = new StringBuilder();
+                        for (int i = 0; i < 2; i++) {
+                            ServerPlayer player = riders[i];
+                            boolean here = !player.isRemoved() && space.getEntity(player.getUUID()) == player && !player.isPassenger()
+                                    && player.position().distanceTo(at[i]) < 3.0;
+                            if (!here || ridden[i].getRemovalReason() != Entity.RemovalReason.UNLOADED_TO_CHUNK) {
+                                wrong.append(" the rider of ").append(ridden[i].getType()).append(": removed ").append(player.getRemovalReason()).append(", riding ")
+                                        .append(player.getVehicle()).append(", at ").append(player.position()).append(", rode at ").append(at[i])
+                                        .append("; it went as ").append(ridden[i].getRemovalReason()).append(';');
+                            }
+                            TestPlayers.remove(player);
+                        }
+                        helper.assertTrue(wrong.isEmpty(), "not left in the world:" + wrong);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /** What the save asks: a seat with a player in it goes with them, and one a ridden pig sits in stays with the vessel. */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ridden_aboard_unload")
+    public static void aSeatAboardWithARiddenPigInItStaysWithTheVessel(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, PIG, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, PIG, 4, new Quaterniond(), RiddenAboardGameTests::rig);
+            BlockPos rail = rail(space, deck.ship());
+            var seat = new com.simibubi.create.content.contraptions.actors.seat.SeatEntity(com.simibubi.create.AllEntityTypes.SEAT.get(), space);
+            seat.setPos(rail.getX() + 0.5, rail.getY(), rail.getZ() + 0.5);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, PIG.getX(), PIG.getY() + 3, PIG.getZ());
+            player.startRiding(seat, true);
+            boolean own = seat.shouldBeSaved();
+            player.stopRiding();
+            var pig = new net.minecraft.world.entity.animal.Pig(net.minecraft.world.entity.EntityType.PIG, space);
+            pig.setPos(seat.position());
+            boolean both = pig.startRiding(seat, true) && player.startRiding(pig, true);
+            boolean vessels = seat.shouldBeSaved();
+            TestPlayers.remove(player);
+            SubLevelContainer.getContainer(space).removeSubLevel(deck.ship(), SubLevelRemovalReason.REMOVED);
+            helper.assertTrue(both, "the player does not ride a pig in the seat");
+            helper.assertTrue(!own && vessels, "a seat is written with the vessel: with a player in it " + own + ", with a ridden pig in it " + vessels);
+            helper.succeed();
         });
     }
 }
