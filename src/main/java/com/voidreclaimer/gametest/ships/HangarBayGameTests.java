@@ -315,13 +315,13 @@ public final class HangarBayGameTests {
                 helper.assertTrue(rope(rig, post), "no rope to the world");
                 rig.cradle().setOn(true);
             }).turnedAway(Status.HELD).run(() -> {
-                rig.put(4.5, 0, 0, 0, 0);
+                rig.cradle().setOn(false);
                 rig.space.destroyBlock(post, false);
                 rig.space.setBlockAndUpdate(post.above(), Blocks.AIR.defaultBlockState());
             }).after(3, () -> {
                 StationAssembly.mark(rig.ship(rig.shuttle), new StationAnchorBlockEntity(BlockPos.ZERO, ModBlocks.STATION_ANCHOR.get().defaultBlockState()));
                 rig.put(2, 0, 0, 0, 0);
-            }).turnedAway(Status.STATION).run(() -> {
+            }).after(LOOK, () -> rig.cradle().setOn(true)).turnedAway(Status.STATION).run(() -> {
                 rig.ship(rig.shuttle).setUserDataTag(new net.minecraft.nbt.CompoundTag());
                 rig.ship(rig.shuttle).setName(com.voidreclaimer.asteroid.AsteroidTugBlockEntity.ROCK_NAME);
             }).after(LOOK, () -> {
