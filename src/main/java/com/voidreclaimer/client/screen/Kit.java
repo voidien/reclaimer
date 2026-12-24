@@ -1,15 +1,26 @@
 package com.voidreclaimer.client.screen;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.voidreclaimer.ClientConfig;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.client.debug.BackdropCheck;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiSpriteManager;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.metadata.gui.GuiSpriteScaling;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import java.util.List;
+import org.joml.Matrix4f;
 
 /**
  * The one look of every screen of ours (kit 3, {@code docs/design/ui.md}): the sprites in {@code textures/gui/sprites/kit/} and the
@@ -123,7 +134,7 @@ public final class Kit {
         int x1 = x + width + margin;
         int y1 = y + height + margin;
         graphics.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, ScreenOpacity.of(HUD_GROUND, ClientConfig.SCREEN_OPACITY.get()));
-        sprite(graphics, THIN_PANEL, x0, y0, x1 - x0, y1 - y0);
+        frame(graphics, THIN_PANEL, x0, y0, x1 - x0, y1 - y0);
     }
 
     /**
@@ -215,6 +226,46 @@ public final class Kit {
     public static void label(GuiGraphics graphics, Font font, net.minecraft.util.FormattedCharSequence text, int x, int y, int color) {
         graphics.fill(x - 2, y - 2, x + font.width(text) + 2, y + 9, 0xC0000000 | (OUTLINE & 0xFFFFFF));
         graphics.drawString(font, text, x, y, color, false);
+    }
+
+    /**
+     * A nine-slice sprite drawn in one go, its edges and middle stretched ({@link NineCells}) where vanilla lays them as tiles, each a draw
+     * of its own: the thin frame's 4 px see-through middle was some 6,000 draws round the Replicator, 26 of its 30 ms a frame. For a
+     * sprite whose edges are the same all along, as a frame's are: it looks the same. A resource pack's own borders hold.
+     */
+    static void frame(GuiGraphics graphics, ResourceLocation id, int x, int y, int width, int height) {
+        GuiSpriteManager sprites = Minecraft.getInstance().getGuiSprites();
+        TextureAtlasSprite sprite = sprites.getSprite(id);
+        if (!(sprites.getSpriteScaling(sprite) instanceof GuiSpriteScaling.NineSlice slice)) {
+            sprite(graphics, id, x, y, width, height);
+            return;
+        }
+        List<NineCells.Cell> cells = NineCells.of(width, height, slice.width(), slice.height(), slice.border().left(), slice.border().top(),
+                slice.border().right(), slice.border().bottom());
+        if (cells.isEmpty()) {
+            return;
+        }
+        Matrix4f pose = graphics.pose().last().pose();
+        RenderSystem.setShaderTexture(0, sprite.atlasLocation());
+        RenderSystem.setShader(GameRenderer::getPositionTexShader);
+        RenderSystem.enableBlend();
+        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        for (NineCells.Cell cell : cells) {
+            float x0 = x + cell.x();
+            float y0 = y + cell.y();
+            float x1 = x0 + cell.width();
+            float y1 = y0 + cell.height();
+            float u0 = sprite.getU((float) cell.u() / slice.width());
+            float u1 = sprite.getU((float) (cell.u() + cell.uWidth()) / slice.width());
+            float v0 = sprite.getV((float) cell.v() / slice.height());
+            float v1 = sprite.getV((float) (cell.v() + cell.vHeight()) / slice.height());
+            buffer.addVertex(pose, x0, y0, 0).setUv(u0, v0);
+            buffer.addVertex(pose, x0, y1, 0).setUv(u0, v1);
+            buffer.addVertex(pose, x1, y1, 0).setUv(u1, v1);
+            buffer.addVertex(pose, x1, y0, 0).setUv(u1, v0);
+        }
+        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        RenderSystem.disableBlend();
     }
 
     /** A sprite with transparent edges, with blending on for it alone. */
