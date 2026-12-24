@@ -327,6 +327,13 @@ public final class ShipSpeeds {
         return speeds.size() + pinned.size();
     }
 
+    /** Every ship with a row, pinned or not. */
+    Set<UUID> known() {
+        Set<UUID> all = new HashSet<>(speeds.keySet());
+        all.addAll(pinned.keySet());
+        return all;
+    }
+
     /** The pinned rows. */
     public int pinnedSize() {
         return pinned.size();

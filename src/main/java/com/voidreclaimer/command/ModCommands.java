@@ -1912,6 +1912,11 @@ public final class ModCommands {
                                         .executes(ctx -> portalCrew(ctx.getSource(), 1))
                                         .then(Commands.argument("count", IntegerArgumentType.integer(1, com.voidreclaimer.earth.PortalCrewRecord.KEPT))
                                                 .executes(ctx -> portalCrew(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "count")))))
+                                .then(Commands.literal("landings").executes(ctx -> {
+                                    var lines = com.voidreclaimer.earth.PortalLandings.lines(ctx.getSource().getServer());
+                                    lines.forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return lines.size();
+                                }))
                                 .then(Commands.literal("loads").executes(ctx -> {
                                     var entries = com.voidreclaimer.earth.PortalLoads.entries(ctx.getSource().getServer());
                                     com.voidreclaimer.debug.PortalLoadsReadout.lines(entries).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
@@ -2276,6 +2281,11 @@ public final class ModCommands {
                                         .then(Commands.argument("seconds", IntegerArgumentType.integer(1, com.voidreclaimer.debug.SlowTicks.MAX_SECONDS))
                                                 .executes(ctx -> com.voidreclaimer.debug.SlowTicks.start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "ms"),
                                                         IntegerArgumentType.getInteger(ctx, "seconds"))))))
+                        .then(Commands.literal("shipwrites")
+                                .executes(ctx -> {
+                                    com.voidreclaimer.link.ShipWrites.lines(ctx.getSource().getServer()).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return 1;
+                                }))
                         .then(Commands.literal("tickcost")
                                 .executes(ctx -> tickCost(ctx.getSource(), com.voidreclaimer.debug.TickCost.DEFAULT_TICKS))
                                 .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.TickCost.MAX_TICKS))
@@ -2312,6 +2322,12 @@ public final class ModCommands {
                                         .then(Commands.argument("edge", DoubleArgumentType.doubleArg(1, 64))
                                                 .executes(ctx -> com.voidreclaimer.debug.DebugAttractor.here(ctx.getSource(), DoubleArgumentType.getDouble(ctx, "edge")))))
                                 .then(Commands.literal("clear").executes(ctx -> com.voidreclaimer.debug.DebugAttractor.clear(ctx.getSource()))))
+                        // Every vessel in the register, read only (ship/identity).
+                        .then(Commands.literal("vessels").executes(ctx -> {
+                            com.voidreclaimer.debug.VesselsReadout.lines(ctx.getSource().getServer())
+                                    .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                            return 1;
+                        }))
                         .then(Commands.literal("stations").executes(ctx -> {
                             com.voidreclaimer.debug.StationsReadout.lines(ctx.getSource().getLevel(), ctx.getSource().getPosition())
                                     .forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));

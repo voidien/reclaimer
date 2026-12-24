@@ -8,6 +8,8 @@ import dev.ryanhcode.sable.sublevel.storage.holding.SavedSubLevelPointer;
 import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunk;
 import dev.ryanhcode.sable.sublevel.storage.holding.SubLevelHoldingChunkMap;
 import dev.ryanhcode.sable.sublevel.storage.serialization.SubLevelData;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -29,21 +31,21 @@ public final class StoredShips {
     private StoredShips() {}
 
     /**
-     * The box of a vessel put away in {@code level} that touches {@code box}, as it was when it was put away, or null when none does. Reads and
+     * The boxes of the vessels put away in {@code level} that touch {@code box}, as they were when they were put away. Reads the disk, and
      * changes nothing. A vessel that is loaded is not asked: what is stored of it is old.
      */
-    @Nullable
-    public static AABB touching(ServerLevel level, AABB box) {
+    public static List<AABB> touching(ServerLevel level, AABB box) {
+        List<AABB> found = new ArrayList<>();
         ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
         if (container == null) {
-            return null;
+            return found;
         }
         SubLevelHoldingChunkMap map = container.getHoldingChunkMap();
         SableHoldingChunkMapAccessor held = (SableHoldingChunkMapAccessor) map;
         for (HoldingSubLevel one : held.void_reclaimer$held().values()) {
             AABB lies = touches(container, one.data(), box);
             if (lies != null) {
-                return lies;
+                found.add(lies);
             }
         }
         for (int x = SectionPos.blockToSectionCoord(box.minX) - REACH; x <= SectionPos.blockToSectionCoord(box.maxX) + REACH; x++) {
@@ -59,12 +61,12 @@ public final class StoredShips {
                 for (SavedSubLevelPointer pointer : saved.getSubLevelPointers()) {
                     AABB lies = touches(container, map.getStorage().attemptLoadSubLevel(at, pointer), box);
                     if (lies != null) {
-                        return lies;
+                        found.add(lies);
                     }
                 }
             }
         }
-        return null;
+        return found;
     }
 
     @Nullable

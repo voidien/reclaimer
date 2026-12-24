@@ -56,7 +56,8 @@ import org.joml.Vector3d;
  * pane is rebuilt on the far side: its blocks (with their block entities) are copied into the world just beyond the
  * matching gate, turned so it comes out the way it went in, assembled with Sable's own assembler, then turned to its
  * exact orientation and given its velocity back; the seated pilot and anyone standing on it are brought along to their
- * spots, and turned with the hull. A ship crosses only if its turned bounds fit the gate's opening, the far side is clear,
+ * spots, and turned with the hull. A ship crosses only if its turned bounds fit the gate's opening, the far side has a clear spot before the
+ * gate (the nearest to its middle, {@link LandingSpots}),
  * nothing is docked to it and no clamp or tug holds anything aboard it or holds it ({@link Jumps#joined}); otherwise it
  * bumps and the crew is told why. The old ship is removed once the new one stands. The parked bodies and Helper Drones aboard go too
  * ({@link PortalRiders}), and a main body its player left aboard through its own Uplink.
@@ -139,6 +140,11 @@ public final class ShipPortalTravel {
      * one end of the widest portal, and the ship counts as at its plane from {@link #REACH} (and a held body's {@link #HELD_NEAR}) off.
      */
     static final double PANE_REACH = PortalShape.MAX_SIZE + REACH + ShipPortalTravel.HELD_NEAR + 1.0;
+    /**
+     * The ships set down square to the grid and not yet given their exact way, each with the box it will swing into: another crossing in the
+     * same look keeps clear of that too. Weak, so a ship whose settle never runs, as when the server stops, is not kept.
+     */
+    private static final java.util.Map<ServerSubLevel, net.minecraft.world.phys.AABB> TURNING = new java.util.WeakHashMap<>();
 
     /** Whether {@code pane} is within {@link #PANE_REACH} of any of the ships' bounds ({@link PaneBoxes#near}). */
     static boolean nearAny(List<ServerSubLevel> ships, BlockPos pane) {
@@ -382,35 +388,50 @@ public final class ShipPortalTravel {
         PortalRiders.Aboard aboard = PortalRiders.aboard(from, ship, to);
         int lowest = Math.min(Math.min(minY, lowestFeet(from, ship, crew, centreBlock)), PortalRiders.lowestFeet(ship, aboard.going(), centreBlock));
         BlockPos origin = ShipGate.landing(gateBase, arriving, CLEARANCE, minX, maxX, minZ, maxZ, lowest);
-        List<BlockPos> landing = new ArrayList<>(turned.size());
-        for (BlockPos rel : turned) {
-            BlockPos where = origin.offset(rel);
-            BlockState there = to.getBlockState(where);
-            if (!there.isAir() && !there.canBeReplaced()) {
-                bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
-                return;
-            }
-            landing.add(where);
-        }
-        ServerSubLevel lies = shipInTheWay(to, landing);
-        if (lies != null) {
-            if (lies.getName() == null || lies.getName().isBlank()) {
-                bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
-            } else {
-                bump(ship, crew, now, "message.void_reclaimer.ship_portal.ship_there", lies.getName());
-            }
-            return;
-        }
-        // One put away with its chunks, nobody being near, is on no list of ships and would come back inside this one. Only its box is known, so
-        // the far side is loaded for the next tries, which ask its blocks.
+        List<BlockPos> landing = turned.stream().map(origin::offset).toList();
+        boolean blocked = landing.stream().anyMatch(where -> blocked(to, where));
+        ServerSubLevel lies = blocked ? null : shipInTheWay(to, landing);
+        // Those put away with their chunks, nobody being near, are on no list of ships and would come back inside this one. Only their boxes are
+        // known. The disk is read for them, so they are asked for once, for this spot and every other the ship could be set down at.
         net.minecraft.world.phys.AABB hull = new net.minecraft.world.phys.AABB(origin.getX() + minX, origin.getY() + minY, origin.getZ() + minZ,
                 origin.getX() + maxX + 1, origin.getY() + maxY + 1, origin.getZ() + maxZ + 1);
-        net.minecraft.world.phys.AABB putAway = com.voidreclaimer.ship.StoredShips.touching(to, hull);
-        if (putAway != null) {
-            holdFarSide(to, putAway.minmax(hull));
-            bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
-            return;
+        net.minecraft.world.phys.AABB swung = ShipGate.onceTurned(ship.getPlot().getBoundingBox(), ship.logicalPose(), turn, new Relaid(centreBlock, origin, turns));
+        net.minecraft.world.phys.AABB room = LandingSpots.room(hull, swung, origin.getY() + lowest, RuinedEarth.is(to));
+        net.minecraft.world.phys.AABB area = LandingSpots.area(room, arriving);
+        List<net.minecraft.world.phys.AABB> stored = com.voidreclaimer.ship.StoredShips.touching(to, area);
+        net.minecraft.world.phys.AABB putAway = stored.stream().filter(hull::intersects).findFirst().orElse(null);
+        boolean full = blocked || lies != null || putAway != null;
+        // Free as the blocks are set down, but a hull that comes askew may swing its ends into what lies beside the spot.
+        // With no better spot it takes this one all the same, as nothing is lost by it: Sable pushes the two apart.
+        boolean swings = !full && !hull.inflate(0.25).minmax(swung).equals(hull.inflate(0.25))
+                && swingsInto(to, ShipGate.cellsOnceTurned(blocks, ship.logicalPose(), turn, new Relaid(centreBlock, origin, turns)),
+                        RuinedEarth.is(to) ? origin.getY() + lowest : Integer.MIN_VALUE, swung, stored);
+        // For debug portal landings alone.
+        String inTheWay = blocked ? PortalLandings.blockIn(to, landing) : lies != null ? "the ship \"" + PortalLandings.name(lies) + "\" is in the way"
+                : putAway != null ? "a ship put away at " + BlockPos.containing(putAway.getCenter()).toShortString() + " is in the way"
+                : swings ? "once turned, its ends would swing into something" : null;
+        BlockPos beside = null;
+        if (full || swings) {
+            beside = LandingSpots.next(room, arriving, taken(to, area, stored), where -> blocked(to, where));
+            if (beside == null && full) {
+                if (lies != null && lies.getName() != null && !lies.getName().isBlank()) {
+                    bumpFor(inTheWay, ship, crew, now, "message.void_reclaimer.ship_portal.ship_there", lies.getName());
+                    return;
+                }
+                if (!blocked && lies == null) {
+                    // The far side is loaded for the next tries, which ask the blocks of the one put away.
+                    holdFarSide(to, putAway.minmax(hull));
+                }
+                bumpFor(inTheWay, ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
+                return;
+            }
+            if (beside != null) {
+                origin = origin.offset(beside);
+                swung = swung.move(beside);
+                landing = turned.stream().map(origin::offset).toList();
+            }
         }
+        PortalLandings.landed(ship, to, origin, arriving, beside, inTheWay);
         if (way != null) {
             to.setData(ModAttachments.PORTAL_LINKS, to.getData(ModAttachments.PORTAL_LINKS).withExit(way));
         }
@@ -474,12 +495,15 @@ public final class ShipPortalTravel {
         } else {
             if (name != null && !name.isBlank()) {
                 arrived.setName(name);
+            } else {
+                com.voidreclaimer.ship.identity.ShipRegistry.cameBackUnnamed(to.getServer(), was, arrived.getUniqueId());
             }
             CompoundTag data = userData == null ? new CompoundTag() : userData;
             data.putLong(COOLDOWN_TAG, to.getGameTime() + COOLDOWN_TICKS);
             arrived.setUserDataTag(data);
             // Its box is empty until its first tick: worked out now, so another ship crossing in this same look sees it lie here.
             arrived.updateBoundingBox();
+            TURNING.put(arrived, swung);
         }
         // Where the old centre block lies now: Sable puts the first block it is given at the new plot's centre. Loose, they stand in the world.
         Relaid world = new Relaid(centreBlock, origin, turns);
@@ -545,6 +569,7 @@ public final class ShipPortalTravel {
         Vector3d movingAt = turn.transform(new Vector3d(velocity));
         Vector3d spinningAt = turn.transform(new Vector3d(spin));
         SettleHold.later(server, SETTLE_TICKS, () -> {
+            TURNING.remove(arrived);
             RigidBodyHandle newBody = arrived.isRemoved() ? null : RigidBodyHandle.of(arrived);
             if (newBody != null && newBody.isValid()) {
                 Pose3d before = new Pose3d(arrived.logicalPose());
@@ -977,6 +1002,44 @@ public final class ShipPortalTravel {
         return dev.ryanhcode.sable.api.SubLevelHelper.getConnectedChain(ship).stream().anyMatch(other -> other != ship);
     }
 
+    /** Whether a block of {@code to}, or the end of the world up or down, keeps a hull from being set down over {@code where}. */
+    public static boolean blocked(ServerLevel to, BlockPos where) {
+        BlockState there = to.getBlockState(where);
+        return !there.isAir() && !there.canBeReplaced() || to.isOutsideBuildHeight(where);
+    }
+
+    /**
+     * Whether a hull that swings into {@code cells} meets a block there from the row {@code floor} up (the ground a pitched one dips into is
+     * under every spot alike), a loaded ship's block, or the box of one put away.
+     */
+    private static boolean swingsInto(ServerLevel to, java.util.Set<BlockPos> cells, int floor, net.minecraft.world.phys.AABB swung, List<net.minecraft.world.phys.AABB> stored) {
+        return stored.stream().anyMatch(swung::intersects) || cells.stream().anyMatch(cell -> cell.getY() >= floor && blocked(to, cell))
+                || shipInTheWay(to, List.copyOf(cells)) != null;
+    }
+
+    /**
+     * What a ship is not set down on beside its own landing spot, besides blocks: {@code stored}, the vessels put away in {@code area}, the
+     * loaded ones there, by their boxes and by those they are about to swing into ({@link #TURNING}), and whoever stands there, as the crew of the ship in the way may.
+     */
+    private static List<net.minecraft.world.phys.AABB> taken(ServerLevel to, net.minecraft.world.phys.AABB area, List<net.minecraft.world.phys.AABB> stored) {
+        List<net.minecraft.world.phys.AABB> taken = new ArrayList<>(stored);
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(to);
+        if (container != null) {
+            for (ServerSubLevel other : container.getAllSubLevels()) {
+                var box = other.isRemoved() ? null : other.boundingBox();
+                if (box != null) {
+                    taken.add(new net.minecraft.world.phys.AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+                }
+                net.minecraft.world.phys.AABB swung = TURNING.get(other);
+                if (swung != null) {
+                    taken.add(swung);
+                }
+            }
+        }
+        to.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, area).forEach(one -> taken.add(one.getBoundingBox()));
+        return taken;
+    }
+
     /**
      * The loaded ship in {@code to} with a block in one of {@code cells}, or null: a ship is no block of the world, so one still lying where it came
      * out was not seen, and the next was put together inside it (portal-ship-in-the-way). Its blocks are asked, not its box, which is loose
@@ -1032,6 +1095,12 @@ public final class ShipPortalTravel {
     }
 
     private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message, Object... with) {
+        bumpFor(null, ship, crew, now, message, with);
+    }
+
+    /** {@code why}: what the message leaves out, for {@code debug portal landings}, or null. */
+    private static void bumpFor(@Nullable String why, ServerSubLevel ship, List<ServerPlayer> crew, long now, String message, Object... with) {
+        PortalLandings.turnedBack(ship, Component.translatable(message, with).getString(), why);
         CompoundTag data = ship.getUserDataTag() == null ? new CompoundTag() : ship.getUserDataTag();
         data.putLong(COOLDOWN_TAG, now + COOLDOWN_TICKS);
         data.putLong(TURNED_BACK_TAG, now + COOLDOWN_TICKS);
