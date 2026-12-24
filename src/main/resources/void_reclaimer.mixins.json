@@ -15,6 +15,7 @@
     "PlayerListSeatBackMixin",
     "EntityRiddenAboardMixin",
     "ServerPlayerRodeAboardMixin",
+    "RiderNotUnloadedMixin",
     "PointedDripstoneMixin",
     "RecordedAtUseStartMixin",
     "HorseFallMixin",
