@@ -2,6 +2,12 @@
 
 Moved word for word from `docs/testing.md`, "CI", on 2026-11-30 (the owner's answer `n1201a-t-tool-gaps`): the record there keeps the last five runs, and `tools/ci_reset.py` moves the run that falls off its end to the front of this list, so the runs here stay newest first. Each bullet is one run as the record said it, after "the run before, on". The oldest bullet ends with the paragraph that followed the record in `HANDOFF.md` when it moved to `docs/testing.md` (2026-11-16); the rules it states have changed since: `CLAUDE.md`, workflow rule 8. The same runs, with their times and results, are in the run log since 2026-11-27 (`python3 tools/run_log.py read`).
 
+- e135b6deb, green in 1569 s (2026-12-23, on GitHub Actions, batch order seed 3778393822; run 51380471403)
+- d1f70dac6, green in 2526 s (2026-12-23, on GitHub Actions, batch order seed 3522629036; run 51344166981)
+- 08067f678, green in 1217 s (2026-12-22, on GitHub Actions, batch order seed 134643559; run 51044903787)
+- bdd1cc5af, green in 1463 s (2026-12-22, on GitHub Actions, batch order seed 3184643162; run 50989674138)
+- 8b677ce33, green in 1025 s (2026-12-21, on GitHub Actions, batch order seed 2338815203; run 50959602012)
+- 8df84ad8c, green in 1280 s (2026-12-21, on GitHub Actions, batch order seed 2381859544; run 50954699069)
 - f1e842678, green in 1300 s (2026-12-21, on GitHub Actions, batch order seed 4058530407; run 50934518385)
 - 22f9becc3, green in 2304 s (2026-12-21, on GitHub Actions, batch order seed 586792652; run 50913769637)
 - 4414bff12, green in 1444 s (2026-12-21, on GitHub Actions, batch order seed 1142210545; run 50900886726)

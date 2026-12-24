@@ -2,6 +2,62 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-23: 20 answers
+
+- `n1223d-da-target-label` How you label a target contact: **Keep** Kept as built.
+- `n1223d-idea-body-fitted` A command lists what is on a body: **Keep** Kept as built.
+- `n1223d-da-wrench-line` What the wrench says when you move too fast: **Keep** Kept as built.
+- `n1223d-da-sensor-most` Limits on the sensor's far contacts: **Keep** Kept as built.
+- `n1223d-da-target-words` How the target looks on the HUD: **Keep** Kept as built.
+- `n1223d-da-target-key` The target key is Ctrl+T: **Keep** Kept as built.
+- `n1223d-da-deployer-slab` A Deployer places whole plates when Slab is picked: **Keep** Kept as built.
+- `n1223d-da-module-idles-still` Where a module's parts move: **Keep** Kept as built.
+- `n1223d-da-jump-wording` A refused jump names the joint: **Keep** Kept as built.
+- `n1223d-idea-fault-group` Test faults that share a file run apart: **Build it** Built in fault-group-files (4ad858517).
+- `n1223d-q-pin-set-down-save` A guest's pins, when a ship is set down and the server then stops: **Leave it** Kept as built.
+- `n1223d-q-sensor-loaded-only` What the Vessel Sensor really adds to the Mk II: **Also list stored vessels, as last seen** To be built.
+- `n1223d-q-sensor-dust` Dust and the Vessel Sensor's wider contacts: **Keep** Kept as built.
+- `n1223d-q-wrench-covers` Covers, Carved Blocks and trim at speed: **Keep** Kept as built.
+- `n1223d-q-wrench-still` How still a body must be to pick a block up in flight: **Keep** Kept as built.
+- `n1223d-q-slab-worn` Cutting a damaged plate in two: **Keep: mend it first** Kept as built.
+- `n1223d-q-slab-pays` Making a placed slab a whole-plate shape: **Keep: it only turns** Kept as built.
+- `n1223d-q-small-models` New models and icons for the thrusters, Running Lights and Cogwheel Crown: **Keep: all four** Kept as built.
+- `n1223d-q-old-structures` Redraw the Mining probe, the Mass driver and the Station: **Redraw all three** To be drawn.
+- `n1223d-q-colossus-pick` Which draft becomes the new Colossus: **The Excavator** To be built.
+
+## Moved 2026-12-23: 30 answers
+
+- `n1222k-da-light-memory` A light job waits for 5 GB of free memory while a heavy one runs: **Keep (recommended)** Kept as built.
+- `n1222k-da-wreck-faces` The wreck plate has four faces: half plain, a sixth each worn, patched and rusty: **Keep (recommended)** Kept as built.
+- `n1222k-da-one-frame` The last two screens with the old blue circuit frame (the Probe's map, and the body beside the Replicator) have the thin andesite one: **Keep (recommended)** Kept as built.
+- `n1222k-da-empty-update-test` One test asks every block of ours whether it tells its client when it empties: **Keep (recommended)** Kept as built.
+- `n1222k-da-status-test` The status tool's test counts the merges once, not 19 times: **Keep (recommended)** Kept as built.
+- `n1223c-da-drift-marks` The HUD Link Mk II marks your drift with the Helm's two rings: **Keep (recommended)** Kept as built.
+- `n1223c-da-drift-line` The drift line starts at your feet and goes with the drift marks: **Keep (recommended)** Kept as built.
+- `n1223c-da-vessel-contacts` Contacts say Vessel or Rock, five at most: **Keep (recommended)** Kept as built.
+- `n1223c-da-body-impact-alarm` The Mk II warns a flying body to brake, 2 seconds before it must: **Keep (recommended)** Kept as built.
+- `n1223c-da-radar-disc` The radar disc sits at the bottom right and turns with your view: **Keep (recommended)** Kept as built.
+- `n1223c-da-body-contacts` The Mk II marks big bodies as contacts, without a name: **Keep (recommended)** Kept as built.
+- `n1223c-da-contacts-dust` How much a dust cloud hides from the Mk II: **Keep (recommended)** Kept as built.
+- `n1223c-da-mk2-words` The Mk II's own text says what it does for flying: **Keep (recommended)** Kept as built.
+- `n1222k-idea-portal-loads-readout` A readout of what crossed the portal: **Build it** Built: `debug portal loads` (`88edd5394`).
+- `n1222k-idea-wrench-sneak-in-flight` The wrench picks up any block while you fly with Shift: **Build it** Built, only when nearly still (`71fbda368`).
+- `n1223b-idea-module-idles` Let the modules on your body move: **Build it** Built (`69b4f2903`).
+- `n1223b-code-modules` The first body modules and the Spinner, drawn in code: **Keep: all of them (recommended)** Kept as built.
+- `n1223a-old-icons` The 40 item icons, drawn in code: **Keep: all of them (recommended)** Kept as built.
+- `n1223a-code-rock` The asteroid rock, drawn in code: **Keep: all four (recommended)** Kept as built.
+- `n1223a-code-plates` The hull plates, drawn in code: **Keep: all of them (recommended)** Kept as built.
+- `n1223a-carver-patterns-forget` Forgetting the pattern the carver is stamping: **Keep: the next one (recommended)** Kept as built.
+- `n1223a-carver-patterns-again` Copying a block the carver already has: **Keep: one place (recommended)** Kept as built.
+- `n1223a-carver-patterns-kept` How many patterns the Plate Carver keeps: **Keep: 8 (recommended)** Kept as built.
+- `n1223a-stairs-weight` Stairs weigh the metal they have: **Keep: what is left (recommended)** Kept as built.
+- `n1223a-slab-cell` Which slab the wheel has: **Reshape crafted slabs on the wheel too** Built: the crafted slab is on the wheel, and the second slab comes back (`6ce053aa1`).
+- `n1223a-stairs-drop` What stairs from the wheel give back: **Keep: a Stairs item (recommended)** Kept as built.
+- `n1223a-first-ship-sun` The First Ship needs about 6 seconds longer in the sun: **Keep: even shares (recommended)** Kept as built.
+- `n1223c-q-parked-four` Four small things you answered Later are already built: **Land all four (recommended)** All four landed (`e135b6deb`).
+- `n1223c-q-lead-target` Which contact gets the lead marker: **Look and press a key; the target is also the pin (recommended)** Built (`c8f030266`).
+- `n1223c-q-sensor-contacts` What a Vessel Sensor aboard costs while it widens the Mk II's contacts: **One paid scan a second, only while a Mk II wearer is aboard (recommended)** Built (`7e63d1e8c`).
+
 ## Moved 2026-12-23: 39 answers
 
 - `n1222a-da-lifter-elbows` An empty Lifter's elbows stand up beside the helmet: **Keep** Kept as built.

@@ -161,6 +161,8 @@ From the agents' reads; none built.
 - (n1210-cc-test-whole-files) About ten other CC GameTests wait on a file being there and then read it (`out.txt`, `win.txt`, `rest.txt` in `CCRealComputerGameTests`, `CCRealPocketGameTests`, `CCDataDiskGameTests`, `CCRelayModemGameTests`): the same race, not yet seen. A shared Lua `note` (write `.part`, then move) and a source check could close them all.
 - (n1220d-idea-held-look-turn) **Let `debug look` turn a body held by a rock face:** the hold's own turn wins every frame, so on rough asteroid rock (where a playthrough stands most of the time) the look turns nothing; letting the look's frames set the held body's turn (or say at once "held: use `debug use <pos> <face>`" instead of spending 60 frames) would make aim-and-click checks work where they are needed most. (section: debug)
 - (n1222r-rd-one-job-a-block) **Let one block job fill all of a block's rows** (its side, top and back): today each face row buys the whole block again, 102 jobs at $0.20, and the faces of two jobs do not match. One prompt a block would save about half that money and make the faces belong together.
+- (n1223d-idea-body-fitted) **A read-only `body fitted <player>` command**, printing each mount with its socket, index and module: a look must read back what it fitted, and today that is parsed from `/data get`. This look's first run guessed socket names and indexes wrong for 7 of 8 modules.
+- (n1223d-idea-fault-group) **`tools/fault.py --group` keeps two faults of one source file out of the same run.** In `pin-set-down` one fault broke the test of another, which then counted as caught for the wrong reason, and running it again alone cost about 10 minutes. (section: tooling)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -312,17 +314,11 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1221r-q-shield-turbines) The addon's wind turbines on ruined Earth still make more in one of its storms with the Climate Shield up. Default taken: left as built, only what the storm does to a player ends.
 - (n1222z-q-label-codex) the Codex "Machines" page tells the sorting rule in a last paragraph.
 - (n1222z-q-rejoin-range) The config option `link.rejoinRange` is gone, and a shell told to come back stops at `link.followDistance`, the same 24 blocks. The other way is an option of its own for coming back.
-- **n1223a-old-icons:** all 40 old icons are replaced by code-drawn ones and none is kept; tick any to change back. Materials: carbon flakes, fine carbon powder, carbon paste, carbon thread, carbon composite plate, high purity graphite, silicon grit, pure silicon dust, doped silicon ingot, silicon carbide slurry, quartz wafer, raw ice shards, crushed cryo ice, refined metal nodule, coolant frame plate, thermal shielding tile, high efficiency solar cell, advanced sensor unit. Buckets: coolant, purified water, liquid silicon, nebulite propellant, hydrogen, oxygen. Finished and unfinished: precision frame, solar sail, satellite payload, shell truss module, catalyst core, RCS thruster, reaction wheel gyroscope. Tools: mechanical drill, matter harvester.
 - (n1222z-da-fault-groups) `tools/fault.py --group` runs up to eight GameTest faults in one server run. Without the flag a fault runs as before; either way each named test that passed with the fault in is listed (`n1222z-idea-fault-each-test`, in part: it does not yet tell a test's own message from an error).
-- (n1223c-da-body-contacts) Contacts say "Body" for another player or an empty body, always from a Mech's size up and smaller ones only on their way to hit, never whose it is. Its mark is a small figure drawn in code.
-- (n1223c-da-body-impact-alarm) A body's warning starts 2 seconds before it must brake, and the sound half a second before, instead of a vessel's 10 and 5 seconds to impact: a body is hurt from 5 blocks a second, so those would warn on every landing.
-- (n1223c-da-contacts-dust) Dust takes its own share off the Mk II's 256 blocks: 128 in a cloud half as thick, never under 32. The thicker of the dust round you and round the contact counts. The impact alarms are not touched.
-- (n1223c-q-sensor-contacts) Should a Vessel Sensor widen how far the Mk II sees contacts? Not built: a client hears of vessels only within 320 blocks, so it needs networking and a power cost.
-- (n1223c-da-drift-line) The drift line starts at the feet, hides while the Orbital Computer draws its path, and has no switch of its own.
-- (n1223c-da-drift-marks) The drift marks need the Mk II, reuse the Helm's two rings in the same cyan, and show both at once, the one off the screen dim at its edge.
-- (n1223c-da-mk2-words) The Mk II reads "A HUD Link that also marks your drift and what is near you, warns you in time to brake, and lets your programs draw in the world (AR). Fitted in a core over a HUD Link, it gives that one back."
-- (n1223c-da-radar-disc) The disc sits on the bottom-right cluster, turns with your view rather than the vessel's nose, reaches 64, 128 or 256 blocks, and shows only while there is something on it. On the smallest screen a Helm's rows leave it no room, so it is not there.
-- (n1223c-da-vessel-contacts) A contact says "Vessel" or "Rock", never a name, until vessels can name themselves; five at most; a loose rock counts from 8 blocks across.
+- (n1223e-da-carver-shift) With the Plate Carver or a Helper Drone in hand, Shift pressed while aiming at a block no longer thrusts down. To sink along a hull with the carver out, press Shift while aiming past it.
+- Client look: seen, 2026-12-23 (play run 4). A Drone in survival held Shift and filled a cut: it stayed at the same place to the last decimal, with the blue fill outline showing. Shift with the aim off the hull still flew it down.
+- (n1223e-da-helm-no-push) The six lines read "No thruster pushes this vessel forward / back / right / left / up / down", in yellow, once as the key goes down.
+- Client look: seen, 2026-12-23 (play run 4). At the scene ship's Helm, S showed "No thruster pushes this vessel back" in yellow over the hotbar.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -12036,6 +12032,461 @@ Each line replaces the "Not seen in a client:" line of the entry it names. The f
 - Seen to fail: 4 of 4 faults (the speed read off one tick; closing and opening swapped; a pass well clear taken for a hit; a small rock on its way left out).
 - Client look: seen on 2026-12-23 with one vessel: "Vessel 66 b" when still, "closing 1.4" as it came and "opening 0.5" as it left, and no mark right beside it. In the disc's look a vessel closing at 10.7 b/s was red. Amber was not seen.
 - Known issues: none.
+
+## 2026-12-23: the Helm says when the Station Anchor holds the vessel (`anchor-holds-word`)
+- A pilot who presses a key at the Helm of a vessel its own charged Station Anchor holds now reads "The Station Anchor holds this vessel still. Switch off its Hold to fly." on the action bar, once a press. Before, nothing moved and nothing said why; the Codex's First vessel page has a player join their first ship with an Anchor.
+- `HelmBlockEntity.sayAnchorHolds`, on the server. The Anchor's hold itself is as it was; no numbers, saves or networking changed. Row `n1223e-da-anchor-holds-word`.
+- Tests: `AnchorHoldGameTests.aPilotIsToldTheirAnchorHoldsTheVessel`. Seen to fail: 2 of 2 faults.
+- Client look: play27-joined, a vessel built by hand and joined by its Anchor: W at the Helm shows the line in yellow over the hotbar, in two lines at 1280x720.
+
+## 2026-12-23: a Repair Bay leaves turning blocks alone (`bay-contraption-cells`)
+- Known issue `bay-copy-contraption-cells`: a bearing, piston or gantry aboard holds its blocks while it moves, so their places stand empty. A damaged ship held just then got ghosts there, and a repair built a second propeller where the first one would land.
+- The bay reads which places the contraptions aboard took their blocks from (`BayCopies.movingCells`, by `MovingParts.aboard`). Such a place is not lacked (`BayCopy.Cell.MOVING`), and does not count towards a split.
+- A clean hold while something turns keeps the old copy's blocks at those places. Before, the copy lost the propeller, and a blade broken off later could not come back.
+- `debug bay diff` counts the blocks on a moving contraption.
+- Closed too: `control-setting-write`. A row carries no choice with an option over 32 characters (`ControlRows.carried`), and the screen sends steps, never an option's id, so nothing a player does can send one too long.
+- Tests: `BayCopyGameTests.aBlockABearingTurnsIsNeitherLostNorForgotten`; `BayCopyTest` (two), `BayDiffReadoutTest`.
+- Seen to fail: 4 of 4 faults (no moving places read; the kept copy without them; the pure rule without them; the readout naming another count).
+- Not seen in a client: nothing new to see but a ghost that is not there.
+- Known issues: narrowed to a piston that stops elsewhere than at the last clean hold (`bay-copy-contraption-cells`).
+
+## 2026-12-23: a plate goes in against wires, lamps and batteries (`build-against-readouts`)
+- With a block in hand, a click on a block that only prints its readout now sets the block against it: Wired Hull Plate, hull lamps, Hull Battery, Solar Panel, Swarm Dish, Relay, Charging Pad, Greenhouse, Video Screen, Hull Camera, Mag Clamp, Blueprint Printer. Before, the click only printed the readout, and the way round it, Shift, flies a body down off the hull.
+- An empty hand, or any item that is not a block, still reads them. Hatches, screens and the Helm keep their click. The Heater, Docking Clamp, Repair Bay and Tether Anchor worked this way already.
+- `control/ReadoutClick`; no numbers, saves or networking changed. Decided alone: row `n1223e-da-build-against-readouts`.
+- Tests: `HullShapeGameTests.aPlateGoesInAgainstABlockThatOnlyReadsOut`. Seen to fail: 4 of 4 faults.
+- Client look: play run 26, with real clicks. A Hull Plate went in against a Wired Hull Plate, a Hull Lamp, a Hull Battery and a Relay, and on top of a Charging Pad, where the outline showed it; an empty hand then read each of the five.
+
+## 2026-12-23: the carver's wheel shows how much of a block each brush takes (`carve-wheel-block`)
+- Each brush on the Plate Carver's wheel is drawn inside the outline of the whole block it cuts from. Before, one piece and the small cube were specks in an empty cell, and a row, a post and a layer hung off centre with nothing to say what they were a part of (seen in a play run).
+- Client only, drawing alone: no numbers, saves or networking changed. No test: nothing here but the drawing.
+- Client look: the wheel held open at GUI scales 2 and 3: every brush sits in its block, the hovered row reads "a row across", nothing overlaps.
+
+## 2026-12-23: a broken Carved Block keeps pieces it can't read (`carved-keeps-unread`)
+- Known issue `carved-unread-lost-when-broken`: pieces a damaged or edited save made unreadable were kept while the block stood, and lost when it was broken; the item left could not be put down.
+- The item carries them as they were saved (`kept_unread`, as a Station Core's does), can be put down, and the block keeps them again; pieces that can be read again by then come back. An explosion always leaves such a block's item.
+- The item's tooltip is the shared one, "Keeps 1 stack(s) for a missing mod".
+- Tests: `CarvedBlockGameTests.aGoneModsPiecesAreKeptAndAPrintPaysForWholeBlocks`.
+- Seen to fail (`tools/fault.py`, 3 of 3 caught): the block entity not handing its unread pieces to the item; the item with only unread pieces not put down; the pieces not read back from the item.
+- Not seen in a client: only a damaged save shows it.
+- Known issues: none new.
+
+## 2026-12-23: Shift with the Plate Carver no longer drives the body off the hull (`carver-steady`)
+- In flight Shift is thrust down, and it is also the key that makes a Plate Carver's click fill. In a play run, holding it to see and place a fill flew the Drone away from the hull. Now Shift pressed while aiming at a block, with the Plate Carver or a Helper Drone in hand, is only the sneak until it is let go: the fill shows, and the body stays where it is.
+- Shift pressed while aiming at nothing thrusts down as before, and stays thrust when the aim passes a block. The wrench, blocks in hand and the Helm are as they were.
+- `ClientFlightController` sends up and down both (`FlightInput.withSneakOnly`), which push nowhere, so nothing changed in the network or the saves. The Plate Carver joined the item tag `#void_reclaimer:sneak_use`, so its sneaking click also skips the clicked block's own use in flight, as on foot.
+- Tests: `ShiftThrustTest` (2 new), `FlightInputTest.theSneakAloneIsHeldAndPushesNowhere`, and the flying fill in `PlateCarverGameTests`.
+- Old wording: none.
+
+## The Colossus is the Excavator (colossus-excavator, 2026-12-23)
+- The owner's pick (n1223d-q-colossus-pick): the Colossus is a walking excavator, a glazed cab on a slewing house, an engine with two copper stacks, a drum cutter for a right hand and a clamshell grab for a left. Drawn in code by the model kit (`tools/art/models/specs/entity/colossus.js`, `_colossus_moves.js`): the model, its sheet, a paint layer, nine animations and `body_rigs/colossus.json`.
+- It stands, walks, runs, flies four ways and swings its cutter. Its feet hold the ground at its own pace, and every module its pieces can hold has a place: the two utility modules in the torso, which were not drawn before, are seen now.
+- Looks only: no change to sockets, sizes, mass, prices, slots, saves or hit boxes. The draft was wider than the arm boxes, so its trunk and arms are drawn narrower to fit them.
+- The five Colossus icons (torso, pelvis, head, hand, back frame) are drawn in code to match, in place of the tinted placeholders.
+- The art run's `mech_suit` model, sheet and animations are gone: nothing used them any more.
+
+**Tests:** `check.js colossus` and `test_models.js` pass. New `ColossusRigTest` (stands on the ground 9 blocks tall, arms on their hit boxes, feet do not slide, loops close and soles burn only in flight, the swing moves one arm, every module has a place); seen to fail with six faults in `tools/fault.py`, 6 of 6 caught. `fastTest` passes. `tools/verify.sh` and the GameTests were not run on this branch.
+
+**Client look:** the Colossus preset, plain and full, from the front, side, above and three quarters; walking on Earth from the side; flying sideways; the empty hand in first person. Pictures in `~/Projects/reclaimer-audit/solo-1223e/colossus/`.
+
+**Not seen in a client:** the run (the body had reached a wall in those shots), the cutter turning while a tool works, a painted Colossus, the five icons in a slot.
+
+**Known issues:** the hands reach past their hit boxes, about a block lower and a block further forward (`docs/known-issues/colossus-hand-boxes.md`).
+
+## 2026-12-23: crafted slabs on the shape wheel (`crafted-slab-wheel`)
+- The owner's answers: "Reshape crafted slabs on the wheel too" (n1223a-slab-cell) and "Give the second slab back" for a plate placed as one.
+- The slab cell of a plain hull plate, in every grade and paint, is now the grade's crafted slab, half a plate. Placed from a plate, or cut from a placed one, the other half comes back as a second slab: to the inventory, or dropped at a player with no room. In creative mode nothing comes back. The wheel's middle and the plate's tooltip say so.
+- The second slab is given once the place event has gone round (`hull/PlateSplit`): a claim that refuses the block puts the plate back, and a slab given before that would be one from nothing.
+- Another block's place event in between, as Create's Wand of Symmetry posts for each mirrored block, does not lose the second slab.
+- A Create Deployer has its owner's pick. With the slab picked it sets a whole plate, for a second slab would lie in it as overflow and stop it; every other shape it sets as picked.
+- A placed crafted slab on the wheel only turns between floor and ceiling; any other shape is refused with a line, for each of them is a whole plate. Two slabs in one place count as a whole plate and take any shape.
+- Wear is kept. A damaged or failing plate, which breaks into scraps, is not cut in two, for the second slab would be a new one; a worn one, which breaks into a whole plate, is.
+- A shaped plate saved as a slab before this stays a whole plate and gives a plate back. Wired plates and Cover Frames keep the slab as a shape, for one plate.
+- Tests: `PlateSlabGameTests` (placing in every grade and paint, the last plate, creative, a refused place and the next slab there, a full pack, a mirrored place in between, a Deployer, every shape pair at every wear in two grades and two modes, turning in water, the wired slab); `PlateStairsWorthTest` holds that no recipe makes a slab for less than half a plate or takes one.
+- Run on the top of its stack of three branches: 86 main GameTests of these classes and their neighbours and 11 aero ones pass, and fastTest; runData changes nothing. Faults, all caught: the slab given before the place event, a refused place forgotten, another block's event taking the slab's, a Deployer cutting plates, the second slab in creative mode, a failing plate cut in two, half a plate made a whole shape, no slab given on a reshape, a slab that does not turn, a recipe that makes three slabs of a plate.
+- Client look: 2026-12-23, in survival: the slab's cell and its line "Right-click: cut to a slab, get the other back" at GUI scales 2 and 3; a placed plate cut (8 plates kept, a slab gained); the slab's outline, then one placed (7 plates and a slab).
+- Not seen in a client: the tooltip's new line.
+
+## 2026-12-23: `body fitted` lists what is on a body (`debug-body-fitted`)
+- `/void_reclaimer body fitted <player>` says what each socket holds and what is on each mount, the empty ones too, by the socket, kind and index `body fit` takes. A client look used to fit parts and take the picture without knowing that a fit was refused (seven of eight in `module-idles`' first look).
+- Read-only: no saves, networking or gameplay.
+- Tests: `BodyGameTests` (the test of `body fit`'s two forms reads every mount back through it).
+- Seen to fail: 2 of 2 faults (a filled mount said to be empty; a mount after the first of its kind not said right), through the GameTest `theFitCommandPutsAModuleInANamedMount`.
+- Not seen in a client: a command's chat only.
+- Known issues: none.
+- Row: `n1223d-idea-body-fitted`.
+
+## 2026-12-23: `debug lookat` turns your eyes to an entity (`debug-look-at`)
+- The approved idea `n1222z-idea-debug-look-at`: in the test client a click on a parked body, or a picture from the side, needed exact coordinates, and a miss cost a whole client run.
+- `/void_reclaimer debug lookat <entity>` turns your view to the middle of its hit box, aimed from the eyes, and prints how far it is against your reach and what a click would meet first (`debug/LookAt`). It moves nothing else.
+- Tests: `LookAtGameTests.debugLookatTurnsTheEyesToAnEntityAndNamesWhatIsInTheWay`.
+- Seen to fail: 3 of 3 faults (aimed from the feet; yaw mirrored; a block in the way not named).
+- Not seen in a client: a debug command, first used by the next look that needs it.
+- Known issues: none.
+- Closes: n1222z-idea-debug-look-at
+
+## 2026-12-23: Fix: the view no longer steps back at a rock's edge (`edge-up-keeps`)
+- Walking round an asteroid, the first-person view snapped back about 4.5° in one frame at an edge, then caught up (known issue L226, now gone). The client's hold of the new face starts with the server's word of its up, a tick or two behind a walking client, and the next tick's frames were drawn from that old up.
+- The tick an edge is crossed in still leans to the up the old hold was drawn to, and the next tick's frames start from it (`Hold.edgeUp`, `Holds.beginUp`). Drawing only: no box, eye or move goes by it, nothing is saved or sent.
+- Tests: `EdgeUpTest` (the crossing's tick, the next two, two faces in one tick, a body that does not tick).
+- Seen to fail, 4 of 4 faults: no up carried over, the tick begun at the new hold's own up, the second face of a corner forgetting the first's, the old up kept for good.
+- Client look: 2026-12-23, `/vrclient camcheck sweep asteroid-lap@drone`, two laps at each of three speeds: PASS at x0.5, x1 and x2.0. Before the fix all three said WARN, up to 1.96° past the ease.
+- Closes known issue L226.
+
+## 2026-12-23: test faults that share a source file run apart (`fault-group-files`)
+- `tools/fault.py --group` no longer puts two faults of one source file into one server run (the owner's Build it on `n1223d-idea-fault-group`): one could break the other's test, which then counted as caught for the wrong reason, twice on 2026-12-23. The second goes into the next run that has room.
+- Tests: `tools/test_fault.py` (two places of one file go apart; a fault's second file counts, however its path is written).
+- Known issues: none new.
+
+## 2026-12-23: a pilot's eyes stay in the cockpit when the ship rolls (`helm-eye-roll`)
+- At a Helm the view, the crosshair and the reach now go from over the chair along the ship's own up. Before, the eyes stood straight up in the world from the chair, so a rolled or pitched ship had its pilot looking out from inside the deck or from outside the cockpit wall (seen on the first ship, play run 18).
+- `HelmSeat.eyeShift`, added to `getEyePosition` for a seated pilot and to the camera by the hull as drawn (`ShipCamera.seatGap`). The camera check's Helm cases took the wrong place as the right one, so they passed; they follow the new one.
+- No numbers, saves or networking changed.
+- Tests: `HelmChairGameTests.aPilotsEyesStayOverTheChairHoweverTheShipIsTurned`. Seen to fail: 2 of 2 faults.
+- Client look: play run 20, at the first ship's Helm. A Drone and then a Mech saw the same cockpit through a roll and a pitch of the ship, with the crosshair on the same viewport.
+
+## 2026-12-23: the Helm says when no thruster pushes the way asked (`helm-no-push`)
+- A key at the Helm for a way the vessel has no thruster for did nothing and said nothing. The pilot now gets one line above the hotbar as the key goes down, such as "No thruster pushes this vessel back". The MOVE glyph's dim arrows showed it before, for a pilot who knew to look.
+- Once per press, and not while docked or with no working thruster at all, which the HUD already says.
+- Client only. Tests: `NoPushThatWayTest`.
+
+## 2026-12-23: the Helm says when the thrusters have run dry (`helm-says-dry`)
+- With flat batteries the first ship only crawls (1 to 1.5 b/s after 9 s of W, on what its solar panel gives) and nothing said why: the Helm's energy row waits for the HUD Link. A pilot who holds a push for half a second on empty now reads "The thrusters are out of power" in yellow over the hotbar, once a press ("out of fuel", or "out of power and fuel", for vessels that burn it).
+- Only the engines that push the way asked count, and they are empty at 2% or less of what they hold (`ship/OutOfPower`, asked by the Helm on the server). A first version added up every thruster on the client: the small jets that only turn the ship stay charged, so on the first ship the line never came (play run 41). No numbers, saves or packets changed. Row `n1223e-da-helm-says-dry`.
+- Left: a ship whose engines hold nothing at all (no solar panel) says "No thruster pushes this vessel forward" for the half second before.
+- Tests: `AeronauticsGameTests.aPilotIsToldWhenTheEnginesOfTheirPushRunDry`, `OutOfPowerTest`. Seen to fail: 3 of 3 unit faults (a line on every tick, a blink of empty counted, fuel left ignored); GameTest 3 of 3 GameTest faults (never told, still told once the key is let go, told with fuel in the tank)
+- Client look: the first ship run flat with W held: "The thrusters are out of power" came up in yellow over the hotbar about half a second on, faded, and did not come back while W stayed down (play run 46).
+
+## CC: a Holo Projector's scene costs a few draw calls (2026-12-23, `holo-scene-batches`)
+- Known issue `display-holo-4`: a scene's shapes and texts were drawn in the order they were put, and the shared buffers send what they hold at each switch between the two, so 128 labelled boxes cost about 256 draw calls a projector a frame.
+- A scene is now drawn in four passes over all its layers, in the world display's order (`client/render/ar/ScenePass`): shapes behind blocks, shapes over them, text behind, text over. Camera feeds come after, as before within a layer.
+- Tests: `ScenePassTest.aSceneOfLabelledBoxesIsFourRunsOfOneKind`, seen to fail with `tools/fault.py` (2 of 2 caught: text in the shapes' pass; the last pass left out).
+- Client look: a projector over a computer with two layers, boxes, an arrow and labels, one box and its label drawn over blocks: all there, the labels facing the viewer from the side and the front (2026-12-23).
+- Known issues: none.
+
+## CC: the Holo Projector scene's text on a turned ship (2026-12-23, `holo-scene-text-turn`)
+- The known issue `display-holo-3` said that text in a projector's scene leans while its ship is turned. Reading how a ship's block entities are drawn shows it does not: Sable puts the ship's turn on the pose stack, and the text takes only its place from that pose and its turn from the camera. The issue is closed.
+- That sum moved out of `ArRenderer.drawLayer` into `HoloTransform.facingText`, unchanged, so a test can hold it.
+- Tests: `HoloRenderMathTest.aScenesTextFacesTheCameraOnATurnedShip`, seen to fail with `tools/fault.py` (the ship's turn put on the text: caught).
+- Not seen in a client: nothing drawn changed.
+- Known issues: none.
+
+## 2026-12-23: touching your own ship's hull no longer costs you her speed (`hull-touch`)
+- A body loose in a ship under way lost speed to every touch of the ship's own hull, because vanilla and Sable treat what is touched as standing still. At 8 b/s one touch left it at 5.6 and the ship flew on without it (play run 35); one tick missed by the client's copy of the ship is enough for a touch.
+- Now, while the ship a body flies with is the only thing it can touch, the move cuts only the body's speed from the hull, and the hull's speed is put back after (`ThrusterFlight.hullSpeed`, `withHull`). A wall, a leaning floor, a corner or a side wall rubbed along take only what the body had over the ship.
+- How hard it hit is what the hull took off it: a gentle touch at speed is no crash. A ship that stops dead is one crash, for a body already pressed on its wall too (`ShipMotion.fastestLately`: the ship's last 7 ticks, since the frame's speed takes about 7 to come down). A client sees that stop in two or three steps, which `HullStop` adds up.
+- With another ship within a block of the body, or a rock or a block of the world in its way that tick, and while a tether recalls it, a body is stopped as before.
+- A third review of this version found three more, all fixed: a stop told as two crashes or none on a client, a body under a sinking ship's ceiling never stopped, and the rule off with any ship within 7 blocks. Left: a cobweb in space no longer slows a body that flies with a ship.
+- A hitch is no stop. When the game hitches, a client's copy of the ship stands still for three or four ticks. At first the rule looked back three, so a hitch just after getting up at 8 b/s took half the pilot's speed on the windscreen and the ship left them (play run 52). It now looks back seven ticks (`HULL_TICKS`, 3 to 7), leaves out the very fastest (it may be a jump), and measures against the plain 20-tick average where that is more than the fitted speed, up to half over it (`OVER_AVERAGE`, 1.5). A ship that really stops is felt a third of a second later, not a sixth.
+- Two earlier versions, which gave speed back along the touch's own direction, were turned down in review: they failed on tilted floors and in corners.
+- No balance numbers, saves or networking changed. Row `n1223e-da-hull-touch`.
+- Tests: `HullContactGameTests` (wall, corner, pitched floor, leaning wall, a dead stop, a hard braking, a stop seen in steps, a hitch, a sinking ship's underside, a ship beside, another ship and a world block in the way; a stub player, since Sable lets a server's player through a ship's blocks), `HullContactTest`, `HullStopTest`, `ShipMotionReadingTest` (a tick missed and made up, a hitch, a stop). Seen to fail: 12 of 12 faults in the GameTests, 2 of 2, 3 of 3 and 1 of 1 in the unit tests. A GameTest of the made-up tick could not see its fault (the body ends at the ship's speed either way), so the unit test took its place.
+- Client look: with this in, a pilot who got up at 8, 5 and 8 b/s and pushed into the windscreen with W stopped at it going exactly the ship's speed, traced tick by tick (play run 51). With a hitch of the game forced just after getting up, which lost the pilot before, the body kept 8.0 b/s and stayed 0.0 blocks from the ship (play run 53).
+
+## 2026-12-23: a refused jump names the joint (`jump-names-joint`)
+- The approved idea `n1222z-idea-jump-names-joint`: "a bearing, rope, spring, connector or sticker ties this vessel to something that can't come along" left you to look for it. The question that offers to break a joint named it already (`jump-asks-twice`); a plain refusal, and a spool stopped by a joint, did not.
+- Both read "Jump refused: the Spring aboard ties this vessel to something that can't come along" now, with the block's own name. A joint that can't be broken from here comes first, as choosing the place again does not help with it (`JoinedHulls.tiedAt`). The old line stays for a vessel that is gone.
+- Decided alone: the wording. Computers read `tied`, as before.
+- Tests: `JumpAskGameTests.everyJointTiedToTheWorldLetsGoAndLosesNoItem` reads the refusal of a spring to a hull that is not loaded, and of a rule with no joint.
+- Seen to fail: 2 of 2 faults (the old line for every joint; the joint named for another refusal).
+- Not seen in a client: one line over the hotbar, as the other refusals.
+- Known issues: none new.
+- Closes: n1222z-idea-jump-names-joint
+
+## 2026-12-23: a target contact with a lead marker and a match-speed cue (`lead-target`)
+- With a HUD Link Mk II, look at a contact and press Ctrl+T to make it your target; press it looking at nothing to let it go (the owner's `n1223c-q-lead-target`). The target is also the pin: it stays marked with a white outline, on the view and on the radar disc, though five others are nearer.
+- Four white corners show where to point to meet it at the speed you have, with "there in 12 s". Bring the drift ring (at a Helm the prograde ring) into them.
+- The target's label says when to burn to match its speed: "match speed in 8 s", amber from 5 seconds, "match speed now" in red, then "speed matched".
+- Client only: no saves, networking or gameplay. `client/hud/ContactTarget`, `Lead` and `TargetLeadLayer`; the lead marker hides alone as `lead`.
+- The key is there only with a Mk II fitted (`ArLinkKeyContext`), so without one Ctrl+T still opens the chat as T does.
+- Tests: `LeadTest` (8), `ContactTargetTest` (5), and the key, gate and piece lists.
+- Seen to fail: 12 of 12 faults (the hull left out of the meeting; a faster target met in the past; the later of two meetings; a lead standing still; the burn reckoned from the closing speed alone; "matched" never said; red dropped for amber; a hull not counted to its edge; the bigger of two under the crosshair; the target listed twice; a target back in range still lost; the key on plain T).
+- Client look: `navigation-1` to `-7` and `lead-1` to `-3` (`~/Projects/reclaimer-audit/solo-1223d/navigation/`): the target chosen, outlined on the view and the disc, still marked while looking away, let go; the corners ahead of a crossing vessel, the cue counting down to amber. Not seen in a client: "match speed now" in red, the lead at a Helm under way.
+- Left: the player's own label on the target. It needs a text box over the flight, so it was not simple; routes are not built.
+- Known issues: none.
+
+## 2026-12-23: `debug ledger` reads the ledger of a player who is away (`ledger-absent`)
+- The approved idea `n1222z-idea-ledger-absent`: `/void_reclaimer debug ledger` shows what the world keeps for a player while they are gone, but it took only players who were here, whose lines had just been read and dropped.
+- `debug ledger away <name>` takes a name the server has seen, or an id, and its first line says the player is away. The writers (`anchor_missed`, `cores_gone`, `crew_away`) still take only players who are here.
+- Read-only; nothing of the game changes.
+- Tests: `LedgerDebugGameTests.debugLedgerAnchorMissedTellsAsLoginDoesAndTheRealLoginTellsItAgain` reads a line written for a player after they left, by id: the GameTest server keeps no names, so finding a player by name is not tested.
+- Seen to fail: 2 of 2 faults (nothing read for a player who is away; "who is away" said of one who is here). The second got through at first: the header always holds those words, so the test reads the whole phrase now.
+- Not seen in a client: a command's chat only.
+- Known issues: none.
+- Closes: n1222z-idea-ledger-absent
+
+## 2026-12-23: a Lifter moved in the creative inventory keeps what its block holds (`lifter-creative-hand`)
+- Known issue `lifter-creative-pack-item`: a client is never sent what a carried chest holds, and in creative mode the client says what each slot has, so moving a pack taken from a wreck emptied the chest in it.
+- The server now remembers the loads a creative player's slots gave up (the last 8, until the player leaves) and gives the whole of one back to the pack that comes with its id (`body/lifter/LifterHand`, `mixin/CreativeLifterMixin` in `handleSetCreativeModeSlot`). Survival is untouched. A pack cloned with the middle button in creative mode carries a copy of the contents.
+- Tests: `LifterGameTests.aPackMovedInTheCreativeInventoryKeepsItsChest` (two steps, said again, swapped, thrown out), through the real packet and its codec.
+- Seen to fail: 3 of 3 faults (the load not remembered; the contents not given back; a pack that still lies in another slot not read). All 18 of `LifterGameTests` pass.
+- Not seen in a client: the test sends what the creative screen sends.
+- Known issues: none new.
+
+## 2026-12-23: `link status` says how far the link carries (`link-status-reach`)
+- The approved idea `n1222z-idea-link-status-reach` (and `n1222z-q-crew-pack-idea-status`, the same one): a link through the Crew pack ends at 64 blocks, and one through a seat or an Uplink Module at its own range, but `/void_reclaimer link status` printed the same lines for both.
+- It has one more line now: how many blocks the link carries, whether Relays take it on, how far off the body you fly is, and the signal there, by the rule the link is kept by (`debug/LinkReachReadout`). None with no link, or for one made by `link force`, which no signal ends.
+- Read-only; no gameplay, saves or networking.
+- Tests: `LinkReachReadoutTest` (the lines), `CrewPackGameTests.aLinkPast64BlocksCountsDownAndEndsAtTheDiver` and `aSeatKeepsItsRangeForADiverWithAPack` read the command.
+- Seen to fail: 2 of 2 faults (the line left out of the command; a pack's link read as a seat's).
+- Not seen in a client: a command's chat only.
+- Known issues: none.
+- Closes: n1222z-idea-link-status-reach, n1222z-q-crew-pack-idea-status
+
+## 2026-12-23: the RCS lock brings a ship to a full rest (`lock-rests`)
+- With the RCS lock on, a ship no longer goes on turning very slowly after a turn, a roll or a strafe. In a play run at the Helm it kept rolling at 0.3 degrees a second, about 18 degrees of tilt a minute.
+- The cause: a spin that slow asks the jets for under 5% of their throttle, and the allocator keeps a jet shut below that. What is left is now taken off outright, as the dampener already does with a slow drift, and only what the ship's own jets or gyroscopes could stop. With the lock off a slow spin still goes on.
+- A long ship whose jets sit at its corners leaves them shut up to a higher share, so the limit follows the readiest jet: twice what opens it, and never more than the jets could give in a tick. In aim steering, or with a script's command turning the nose, the roll alone comes to rest.
+- No numbers, saves or networking changed.
+- Tests: `AimControllerTest` (4 new, one through the allocator on hulls up to 17 blocks long), `AeronauticsGameTests.theRcsLockStopsASpinTooSlowForTheJets` and `aSlowSpinGoesOnWithTheRcsLockOff`.
+- Reviewer: found the long ship and the aim steering, both fixed here.
+- Client look: seen, 2026-12-23 (play run 4). After a roll, a yaw, a pitch and a swing of the mouse at the scene ship's Helm, `debug helm` read a spin of 0.0 on all three axes.
+
+## 2026-12-23: `debug look` tells the right distance aboard a ship (`look-distance`)
+- Aimed at a ship's block, `debug look` said it was 28,920,949 blocks away: the point it lands on is told in the ship's own far-off plot. It is measured in the world now.
+- Debug aid, client only. No test: the line's words have theirs (`DebugLookTest`), and the pick is the client's.
+- Not seen in a client yet.
+
+## 2026-12-23: two looks that `looks-1223` had missed (`looks-1223b`)
+- **Crew (`crew-pack`):** the shutter over the pack's middle lamp: dark with no body in reach, the lamp lit with a Drone near, dark again 72 blocks off. The other lamps stay lit.
+- **Runner (`runner-pack`):** the clean look on the hatch, standing in space and walking on Earth, and the salvaged look walking on Earth; one trip that took cobblestone out and left a stack of torches in the inventory; and a trip out with empty hooks, no crate under the bot. `looks-1223` had no torches because an earlier look's barrel still stood at home.
+- Tests: none; a look only.
+- Not seen in a client: a stack held in the cradle (the torches found room in the hotbar), a trip while the body itself flies (it stood still), the bot coming back in to the cradle, and a Diver with a pack in the Uplink Seat.
+
+## 2026-12-23: the modules on a body move (`module-idles`)
+- **What:** a module whose model has an idle animation plays it on the body: core gears and the harvester's wheel turn, feelers sway, dishes sweep. 32 of ours have one (the Landing Module's file has only its landing). Looks only: no saved data, networking or gameplay.
+- **How:** `ModuleIdle` draws the model as its still part and one piece for each bone the animation moves, each a mesh kept on the graphics card, and works out only the pieces' poses each frame, from the time alone. Two bodies, or two of one module, share no state. A module with no idle is drawn as before. Files are read again with the resources; an addon's module with an `idle` plays it (`docs/design/extension-points.md`, the module row; `docs/design/body.md`).
+- **When they stand still:** a paused game; a body without power (they stop where they are, `ModuleClock`; a parked body never seen with power is at rest); a body over 48 blocks off, times its scale when over 1; a hologram; the inventory's small preview; `/vrphoto still true`. The Assembly view moves them. No config switch, as no body look has one to turn it off.
+- **Cost** (RTX 3080, 600 frames a run, moving against `/vrphoto still true`, which draws modules whole as before): the body's parts layer, on the client's thread, went from 79 to 114 µs a frame on a full Mk II Mech (4 runs each; 4 moving modules drawn) and from 90 to 134 µs on a full Colossus (2 runs each). The whole body, that layer in it, went from 287 to 366 µs and from 276 to 362 µs, but the switch also holds the rig's own animation, so part of that is not the modules'. The game's drawing of a frame was 1.53 against 1.41 ms on the Mech and 1.45 against 1.46 ms on the Colossus: single runs of one kind spread by up to 0.5 ms, so the difference is within the noise.
+- Tests: `ModuleIdleTest` (every idle of ours: the pieces are the whole model once each, and stand where the file's keyframes have them; no file, no idle, formulas, a piece scaled away, a hidden shape, a reload, the distance) and `ModuleClockTest`. Seen to fail: 12 unit faults with `tools/fault.py`, all caught (one after its test was made stricter). No GameTest: it is all client drawing.
+- Client look: a full Colossus, 1.7 s apart: the core's gear and the harvester's wheel have turned. A full Mk II Mech from the front, the back and at its head, also with `/vrclient bodygpu` off; the Assembly view; the pause menu, where nothing moved. Modules were read back from the body's data.
+- Not seen in a client: the modules stopping without power, told apart from the body's own low-power sway (the clock is unit tested), the 48-block limit, a second player's body and a resource reload.
+- Left: the Mech's and the Drone's rigs have no place for the core module, so a core's gear is never drawn on them (it was so before).
+- Closes: n1223b-idea-module-idles
+
+## Art: the Mining probe, the Mass Driver and the Station in andesite, brass and copper (2026-12-23, `old-structures`)
+- The last three models in the earlier look are drawn again in code (the owner's answer of 2026-12-23 to row n1223d-q-old-structures, "redraw all three"). Each has a spec in `tools/art/models/specs/entity/` and keeps its shape, size, bones, pivots and animations, so no Java changed.
+- **Mining probe** (`mining_probe`, a hologram): a riveted andesite hull on four feet, a steel drill in a brass chuck, copper arms with brass claws, a copper hatch between brass rails, copper tanks, two thrusters.
+- **Mass Driver** (`mass_driver`, the launch complex): a stepped andesite pad with lit windows, an iron deck, copper coils and andesite guide rails between square brass collars, an iron breech in two yokes, lattice towers, props and cranes, two round dishes. The gun's mouth is now open, with a cyan ring at the end of its bore, and stays where it was: `LaunchPadTest` reads its place from the model.
+- **Station** (`station`, a hologram): an andesite hub under a copper dome, three rings with lit windows and brass and copper roofs, glass sun wings, curved docking arms in brass collars.
+- New bones, for drawing only: `root` in each (the kit makes it), `barrel` under `gun`, `dish_a_head` and `dish_b_head` under the dishes. The Mass Driver's texture is 256 x 256 instead of 1024 x 1408, at the same texel size: like faces share their paint.
+- Tests: `node tools/art/models/kit/check.js` for each, `node tools/art/models/test_models.js` (368 files), `truth.js` (every face where GeckoLib puts it), `tools/light.sh ./gradlew fastTest` (`GeoModelLoadTest`, `LaunchPadTest`, `RenderBoxFitTest`, `TexturesListedTest` among them). No test was added: these hold the new models as they held the old ones.
+- Client look: `scene launch` near, from both corners, 66 blocks off and from below, and 12 frames through a launch (the barrel winds up, fires and settles, the cranes and dishes turn); each of the three on a Holo Projector alone, beside the old one on the same projector. One lattice prop meets the barrel's second collar, as before. Pictures: `reclaimer-audit/solo-1223e/structures/`.
+- Known issues: a hologram of a model with boxes inside boxes drowns in the blue wash, the old models as much as these, and with several projectors in sight only one shows it (`docs/known-issues/old-structures.md`).
+
+## 2026-12-23: a ship stops a turn with whatever jets it has left (`one-way-turn`)
+- A ship whose jets turn it only one way round about an axis (some shot off, or never built) now stops a spin those jets can stop. Before, the RCS lock and the mouse left them shut and the ship turned on for good.
+- Not where that would cost more than it mends: a lone engine a hair off the middle stays shut with no key held, since nothing aboard could brake its push, and so does a jet that would pitch the ship as much as it stops a roll. A held key still opens them.
+- A turn key on such a ship keeps to the key's rate (`helm.keyRate`). Before, it spun the ship up for as long as it was held: past 850 degrees a second after 5 seconds in the unit test.
+- Jets stronger one way round than the other no longer throw the ship past still at every correction.
+- The cause: `AimController` reckoned every correction by the weaker way round. It still goes by that for how fast a turn may be asked for, since that is what has to stop it; what closes the gap now goes by the way it pushes (`AimController.Ways`, `Authority.mends`).
+- `debug helm` names an axis the ship turns about one way only, and whether its jets stop a spin there.
+- Known issue L82 (a ship rolling on with its jets at full throttle) is a different fault and stays open, with what a model of the lock and dampener showed.
+- In that model, 2,000 ships of today's scene shape with four jets lost at random: still spinning after 30 s, 416 before and 292 now; drifting faster than 1 b/s, 137 before and 83 now; 10 ended spinning clearly faster than before and 143 slower.
+- No saves, networking or numbers changed.
+- Tests: `AimControllerTest` (7 new), `AeronauticsGameTests.theRcsLockStopsARollWithTheJetsForOneWayRoundGone`.
+- Client look: a scene ship with two roll jets taken off, so it rolls right only. `debug helm` says so; the roll-left key does nothing; the roll-right key, held, brought it to 90 degrees a second and no further, and it rolled on at that after the key was let go, having no jet to stop it. A spin the left jets do stop was not seen in a client, only in the GameTest.
+
+## 2026-12-23: the outline of a thruster or a clamp marks its front (`outline-front`)
+- A block whose outline is a plain cube but that faces one way (a thruster, a clamp, a machine) now has a small diamond on its front in the outline before it is placed: a thruster's nozzle, a clamp's jaws. `part-outline` could not show it.
+- Client only: `NextPlaced.hiddenFront`, `frontMark`; no numbers, saves or networking changed. Row `n1223e-da-part-outline`.
+- Tests: `NextPlacedTest.theMarkIsAClosedDiamondOnTheFrontItNames`. Seen to fail: 2 of 2 faults.
+- Client look: play run 17, aboard a landed ship in survival. A clamp, a Chemical Thruster on a wall and on a side wall, and an RCS Thruster each came out with the jaws or nozzle on the face the diamond marked; a Charging Pad, not a cube, showed its own low outline and no mark.
+
+## 2026-12-23: every block of ours shows how it will go in (`part-outline`)
+- With a door, a hatch, a clamp, a thruster or any other block of ours in hand, the cyan outline that plates and trims already had shows where the next click sets it down, and which way round where its shape tells (a door, a hatch, an iris, a housing). A clamp or a thruster is a plain cube, so its front does not show yet. Before, a hatch or an engine housing was placed, looked at and broken again (seen in a play run).
+- None shows where a click would place nothing: in your own body's place, or where the block can't stand. Other mods' blocks show none.
+- Client only: `client/render/PlateShapeGhost` draws it, `hull/NextPlaced` asks the item's own placing rules. No numbers, saves or networking changed.
+- Decided alone: row `n1223e-da-part-outline`.
+- Tests: `HullShapeGameTests.aPartGoesInAsItsOutlineShowed`. Seen to fail: 2 of 2 faults.
+- Client look: a door, a lamp, a hatch, an iris, a clamp and two thrusters clicked onto a ship's deck and wall, each outlined first and set down in its outline. Aimed at a hatch, a click opens the hatch though the outline shows a place on top of it, as with plates.
+
+## 2026-12-23: a passenger who gets up keeps the ship's speed (`passenger-keeps-speed`)
+- Getting up from a Create seat aboard a ship under way now leaves the body going as fast as the ship, as `seat-keeps-speed` does for a pilot at the Helm. Vanilla zeroes the speed of any rider, so a passenger stood still in the world and the hull ran into them.
+- `ShipFrame.tick`: the vessel a rider of any seat is aboard, by Sable's own count. No balance numbers, saves or networking changed. Row `n1223e-da-seat-keeps-speed`.
+- Tests: `AeronauticsGameTests.aPassengerGettingUpKeepsTheShipsSpeed`. Seen to fail: 1 of 1 fault.
+- Client look: a passenger who got up with Shift from a Create seat on a deck going 8 b/s, dampener off, kept 8.0 b/s and stayed 0.0 blocks from it for the 10 seconds watched (play run 54, with `hull-touch` and `seat-shift-spent` in too). In play run 53 the same deck flew into an asteroid and stopped, which was the test's spot, not the seat.
+
+## 2026-12-23: a pilot is drawn in the chair of a rolled ship (`pilot-sits-in-chair`)
+- In third person, and to other players, a pilot's body now turns with the ship and faces the way the Helm does. Before, it stood upright in the world, so on a rolled ship it stuck out of the chair sideways.
+- Client only: `HeldClient.pushPilot`, `localLook`. No numbers, saves or networking changed.
+- Client look: play run 24, photo-mode pictures from four sides. A Diver at the scene ship's Helm, level, rolled over a quarter turn and pitched, and at the first ship's Helm after a roll, sat square in the chair each time.
+
+## 2026-12-23: Fix: a pin finds its block after its ship was set down far off (`pin-set-down`)
+- The known issue `block-identity-3`: a block pinned (or a machine on the far list) aboard a station was lost when the station flew out of the 16-block search reach and was set down with the pin not read meanwhile. Since pins and rows are read once a second, that is a player off the server (a multiplayer guest).
+- As Simulated lays a ship's blocks down (`mixin/ShipSetDownMixin`: a station, a dock, a Physics Assembler), `control/SetDowns` notes where each block with an id goes, by its id and its old plot place. `HudPins` and `FarScreenPlaces` put a pin or a row there first, so it is the exact place and no copy by the old spot is taken.
+- A landing not loaded now is kept as the pin's place; nothing is loaded. A ship that unloads or is removed notes nothing, and a pin aboard an unloaded ship stays as it is.
+- `debug pins` says when a pin's ship was set down in a chunk not loaded now.
+- No save format change: the moves are kept for the session (the newest 4096).
+- Tests: `SetDownsTest` (unit); `PinSetDownGameTests.aPinNotReadWhileItsStationFlewOffAndWasSetDownFindsItsChest` (the reported case, 200 blocks, with a copy by the old spot, and a far-list row) and `aPinGoesToAnUnloadedLandingOnlyOnceItsShipIsGone`.
+- Seen to fail: 10 of 10 faults (6 GameTest, 4 unit).
+- Not seen in a client: server side only, the pin's mark is drawn as before.
+- Left: the server stopping before the player is back forgets the moves (`docs/known-issues/block-identity-3.md`, narrowed).
+
+## 2026-12-23: the last four plain modules get models and icons in andesite and brass (`plain-modules`)
+- The Thruster Mk I and Mk II, the Running Lights and the Cogwheel Crown were plain boxes from the first art drop. The owner's answer of 2026-12-23: redraw them. Their specs are in `tools/art/models/specs/module/`, their icons in `make_icons.py`.
+- Mk I is a patched copper bell of six plates; Mk II a wide brass bell of eight with two steering flaps. The Running Lights are a bar of three lamps, all lit in the player's colour. The Crown has a cogwheel at each side, and a slow idle that turns them.
+- The Crown stands on every body where the old one did; no rig changed.
+- Tests: `test_models.js` (the files are what the specs make) and `make_icons.py --check`.
+- Client look: 2026-12-23, each part read back as fitted. The Mk I, the Running Lights and the four icons on a Mech, a Diver and a Drone; the Crown on a Mech and a Diver, clear of the helmet and the Dust Sensor; the Mk II on a Mech's back. The Mk II is too big for a Diver or a Drone, and a Drone has no place for the Crown.
+- Known issues: none.
+
+## 2026-12-23: what crossed the portal and still waits for a save (`portal-loads-readout`)
+- The owner's "Build it" (n1222k-idea-portal-loads-readout): `debug portal loads` lists what `earth/PortalLoads` has written down, each animal, crate, dropped thing and ownerless wreck that crossed the Atmospheric Portal aboard a ship, with which level's save it still waits for. Read only: no list is made, nothing is loaded.
+- Tests: `PortalLoadsReadoutTest` (from the crossing to the last save, ended, after a restart, reading changes nothing), and the command itself in `PortalRiderGameTests.looseThingsAboardCrossOnceWithAllTheyHold`.
+- Run on the top of its stack of three branches: 86 main GameTests of these classes and their neighbours and 11 aero ones pass, and fastTest; runData changes nothing. Faults, all caught: the command reading no list, one level's saves shown for the other's, the list's own data handed out.
+- Not seen in a client: a debug command, its lines read by the tests.
+
+## 2026-12-23: a command no game took is thrown away (`quick-stale-command`)
+- `tools/client-test/quick.sh` leaves each command in `run/debug/commands.txt` for the game. With no game running it said so and left the file, and the next client in that checkout ran the command as it joined. The likely cause of a play run spent wholly in photo mode: "/vrphoto sheet" ran one second after the join, and no script of that run sends it.
+- A command not taken in five seconds is taken back, and `start` clears the file.
+- Test: `tools/test_quick_measure.py` (`CommandNoGameTook`), seen to fail without the fix.
+- Not seen in a client: a tool.
+
+## 2026-12-23: the far relays test stands out of the other relay tests' reach (`relay-test-apart`)
+- `relaysOnShipsNotLoadedGiveHeadersAloneAtMostEightAndLoadNothing` failed once in a full check: "7 far grids, not 8". A test of the same batch lights a relay on a ship 1,000 blocks away, well within a relay's 2,048, and when it was lit at that moment its ship took one of the eight places. The test stands 60,000 blocks away from it now.
+- Tests only: nothing in the game changed. The failure itself, with that ship named in the list, is what it was seen to fail by.
+
+## 2026-12-23: a jump test no longer fails when its two decks touch (`rope-jump-touch`)
+- `aRopeHoldsThroughAFastVesselsJump` failed once in a full check. Its rope draws two decks, five blocks wide, together at about half a block a tick; in that run they met six ticks after the jump, and the test wanted them to go on through each other. Runs that passed came within a tick or two of it.
+- Their motion to each other is now judged only while their middles are over 6 blocks apart, which has to be at least 3 ticks, and the fewer the ticks the less they may be off. The rope, the chain and the speed are still judged at the end.
+- Tests only: nothing in the game changed. Seen to fail: 2 of 2 faults, a hull set down 1.5 blocks off and one given 8 blocks a second.
+
+## 2026-12-23: a login in a Create seat aboard no longer throws you into the plots (`seat-back-at-login`)
+- Quitting the game while sitting in a Create seat on a ship lost the ship: the next login put the player at the seat's place in the ship's plot, about 20 million blocks out, and the next long teleport ended the connection ("Cannot drop chunks in plot"). The Helm's seat never did this. Now the player comes back beside their ship and is in the seat again as soon as the ship is loaded, wherever it flew.
+- `ship/SeatBack`, `mixin/PlayerListSeatBackMixin`. What is saved is unchanged; an older save made in a seat is put right at its next login. If the seat is broken or taken, or the ship is gone or does not load in 30 seconds, the player floats where they logged out. Row `n1223e-da-seat-back-at-login`.
+- Tests: `HeldLoginGameTests.aPlayerInACreateSeatThatFlewOnSitsInItAgainAtLogin`. `SeatBackTest` (a plot since given to another vessel). Seen to fail: six faults, each caught: the saved seat not taken off (the login lands elsewhere; the harness then reports the null player its clean-up left, not that message), no login ticket, not sat down, chunks not moved, client not told, and in `SeatBackTest` the distance rule gone.
+- Review (separate, Opus xhigh): two must-fix findings, both fixed: the rider's chunks and their client now go to the seat at once, so a ship that flew far on does not unload under them again, and the test now fails without that. Four small ones fixed too.
+- Restart tests: both batches (38 pairs) and four crash pairs (a seat lost to the edge, a seat lost while away, a body moved on after a login, a set-down aboard) green on 2026-12-23.
+- Client look: quit in a white Create seat on a ship under way, then logged in again: seated in it, 145 blocks on from where the last look before the quit had them, no plot chunk errors (609 without the fix), and a teleport 8,000 blocks away no longer throws the client out.
+- Not covered: a rider of a moving contraption aboard (a Create bearing or piston with a seat on it) is saved with the whole contraption, which must not be dropped; its login still goes to the plot (known issue `seat-on-contraption-login`, read in the code, not tried). A player who logs out again before the ship has loaded is not seated at the login after.
+
+## 2026-12-23: a pilot who gets up keeps the ship's speed (`seat-keeps-speed`)
+- Getting up from the Helm of a ship under way now leaves the body going as fast as the ship, at the place it stands. Before, a teleport a few ticks later stopped it dead in the world: with the dampener off the ship flew away from it (at 8 b/s the pilot went 4, the most the speed limit near vessels gave back), with it on the hull ran into it before the dampener caught it up (play runs 21 and 25).
+- `ShipFrame.tick` gives it on the client, on the first tick out of the seat, to a body that flies; one with its thrusters off drifts on at it (`Drift.leaveSeat`); one that walks, as on an airship's deck over Ruined Earth, is left alone, since Sable carries it with the deck. `ShipFrame.serverMoved` keeps the speed through a teleport in the next second (`UP_TICKS`, 20).
+- Sable hands a body leaving its ship the same speed as its inherited velocity; it is dropped for that tick (`ThrusterFlight.dropShipSpeed`, `ShipFrame.gaveSpeed`). Added on top, it shot the pilot a block forward into the cockpit's front, where it stopped and was left behind: every GameTest passed, a client showed it (play runs 31 to 33).
+- The client also puts the pilot on the chair's base, where the server has them; it left them at the seat's own spot, inside the base. And a deck's gravity that takes the pilot in the same tick as they get up finds them at rest on the deck, not sliding aft at the ship's speed (`ShipFrame.justUp`).
+- A separate review found the walker's case, the drift and the last two; all are fixed here. Left: getting up within about 2 seconds of a black hole catch-up that moved the ship may read a wrong speed for the ship. And a pilot who then touches the hull still loses up to a third of the speed (play run 35: a wall under way counts as standing still); that is `hull-touch`, its own change.
+- No balance numbers, saves or networking changed. Row `n1223e-da-seat-keeps-speed`.
+- Tests: `AeronauticsGameTests.aPilotGettingUpKeepsTheShipsSpeed`, `onlyABodyThatFliesOrDriftsGetsUpAtTheShipsSpeed`, `ShipFrameTest.onlyAPilotStillByTheirVesselLeavesWithItsSpeed`. Seen to fail: 7 of 7 faults in the GameTests.
+- Client look: a pilot got up from the first ship at 8, 5 and 8 b/s with the dampener off. A trace of every tick shows the body at one place in the cockpit for 13 s each time, and a tap of W into the windscreen ended at the ship's speed (play run 51, with `hull-touch`). An earlier run lost the pilot out of the canopy (play run 45): see `hull-touch`'s note.
+
+## 2026-12-23: the Shift that gets you out of a seat no longer flies you down (`seat-shift-spent`)
+- A body in flight thrusts down on Shift, and Shift is also what gets a passenger out of a Create seat. The rest of that press drove the body down, and with the view tilted back too, into the deck it had just left (play run 28: a press of 0.3 s, and the passenger was left behind by the ship).
+- That press is now spent once the body is out of the seat, until Shift is let go (`ShiftThrust.seated`), as after a Shift+key binding. Pressed again it thrusts down as ever.
+- Client only. No numbers, saves or networking changed. Row `n1223e-da-seat-shift-spent`.
+- Tests: `ShiftThrustTest.theShiftThatGetsABodyUpFromASeatDoesNotThrustUntilLetGo`. Seen to fail: 2 of 2 faults.
+- Client look: a Shift press of 0.3 s got a passenger out of a Create seat on a deck going 8 b/s, and the body did not fly down: no speed but the ship's, 0.0 blocks from it 10 seconds later (play run 54, with `passenger-keeps-speed` and `hull-touch` in too).
+
+## 2026-12-23: a Vessel Sensor aboard widens the HUD Link Mk II's contacts (`sensor-contacts`)
+- Ride a vessel with a powered Vessel Sensor aboard and the Mk II marks vessels and loose rocks to the sensor's 512 blocks, not 256, **as far as the game has them loaded**: mostly stations and ships something keeps loaded, since Sable puts away a vessel past the ticking chunks (the owner's `n1223c-q-sensor-contacts`: one paid scan a second, only while a Mk II wearer is aboard). No computer is needed, and it works without CC: Tweaked.
+- `station/SensorContacts` (server): once a second, for each vessel with a wearer aboard, the fullest sensor aboard pays one scan's 200 FE, however many wearers, sensors and joined hulls there are. A CC program that reads the only sensor aboard needs 10 FE/t more for it. No power, no wider range. No wearer aboard, no work.
+- A wearer is sent (`SensorContactsPayload`) the vessels their own client is not sent, and those past 280 blocks so none drops out as Sable lets it go at about 320, nearest first, 64 at most. `client/hud/FarContacts` moves them on at their speed between scans and drops them 2 seconds after the last one; one known both ways shows once, where the client has it.
+- Dust takes its share off the wider reach too; the radar disc still ends at 256, farther ones stand on its rim. A far contact can be the target.
+- `debug tickcost` has a line for it (`station/SensorContacts`).
+- Tests: `SensorContactsTest` (3), `FarContactsTest` (3), `ContactTest` (one more line), `EveryPayloadRoundTripsTest` (the new payload), GameTests `SensorContactsGameTests` (3).
+- Seen to fail: 15 of 15 faults. Unit: a vessel the client hears of sent anyway; one past 280 blocks not sent; one more than the cap; a scan that never goes stale when the clock is set back; the step between scans in ticks for seconds; a vessel known both ways listed twice; dust taking its share of the 256 alone. GameTests: a scan paid for each wearer (on one hull, and on two joined ones); a player with no Mk II served (seen twice); a sensor with less than a scan scanning; the emptiest sensor paying; joined hulls taken apart; what the client hears of sent too.
+- Client look: `navigation-8`, `-9` and `-10` (`~/Projects/reclaimer-audit/solo-1223d/navigation/`): at a Helm with an unpowered sensor aboard only the vessel 92 blocks off shows; with power the one at 350 (its chunks forced) shows too, and as the target. `debug tickcost 100` there: 0.008 ms a tick in the mean, 0.22 ms worst (one wearer, three vessels). Not seen in a client: a vessel crossing 320 blocks, a sensor on a joined hull, dust with a sensor.
+- Left: the wider range over Relays; transponder names.
+- Known issues: `sensor-contacts` (only loaded vessels are seen; a hull held by a sticker alone counts as its own).
+
+## 2026-12-23: the shape wheel's words read well and say what letting go does (`shape-wheel-words`)
+- The hint in the middle broke as "Right-click: reshape what I aim" over a lone "at", straight on the hull behind it. Its lines are now about as long as each other, each on a dark plate like the shape's name (`ShapeWheelScreen.evenWidth`).
+- While a shape is pointed at, the wheel says "Let go: place it like this", which nothing on it said before. Not after a right-click on a placed plate, since letting go then picks nothing.
+- Client only. Row `n1223e-da-shape-wheel-words`.
+- Tests: `ShapeWheelScreenTest.noWordIsLeftAloneOnTheLastLine`.
+- Seen to fail: 1 of 1 fault.
+- Client look: the wheel held by its real key over a hull at GUI scales 2 and 3, with a shape pointed at and with none: the lines are even, each on its plate, and "Let go: place it like this" shows only while a shape is pointed at.
+
+## 2026-12-23: a slope's outline is a slope (`slope-outline`)
+- The black outline of the block aimed at followed the hit box of a shaped plate, which is made of steps, so a smooth slope was covered in a staircase of lines (seen in a play run). It now goes along the shape's own edges, for every shape on the wheel and every block that comes in them, on the ground and aboard a ship.
+- The hit box itself is as it was. Client only: no numbers, saves or networking changed.
+- Tests: `PlateShapeTest.aSlopesEdgesAreNineAndItsSlantIsOneLine`. Row `n1223e-da-slope-outline`.
+- Seen to fail: 1 of 1 fault.
+- Client look: a slope, a corner and a round pillar aimed at on the ground, and the slope again aboard a ship at rest: the black lines go along their own edges, with no steps.
+
+## 2026-12-23: Shift at a Station Anchor no longer flies you off it (`sneak-click-steady`)
+- With an empty hand, Shift pressed in flight while aiming at a block made for a sneaking click (Station Anchor, Station Core, Launch Controller, Docking Clamp, Holo Projector, Spire, Dust Tank, Asteroid Tug, Blueprint Printer, Matter Extractor) is only the sneak until it is let go. Before, it was also thrust down: joining a first ship at its Anchor takes two such clicks, and the body flew six blocks off between them (play run 27).
+- The same rule the Plate Carver has since `carver-steady`. Pressed while aiming elsewhere, or with a block in hand, Shift flies down as before, and a press that began as a descent stays one.
+- `FlightSneakUse.sneakClicks`. No numbers, saves or networking changed. Decided alone: row `n1223e-da-sneak-click-steady`.
+- Tests: `LaunchComplexGameTests.anEmptyHandAtAStationAnchorSneaksAndDoesNotDive`. Seen to fail: 3 of 3 faults.
+- Client look: play27-joined: two Shift + clicks on the Anchor, the preview and then the joined vessel, the body at the same place to the hundredth after each; without the change it was 4 blocks off after the first (play27-anchor).
+
+## 2026-12-23: the HUD Link Mk II marks sleeping vessels where they were last seen (`stored-contacts`)
+- The owner's answer to `n1223d-q-sensor-loaded-only`: with a powered Vessel Sensor aboard, the Mk II also marks vessels the game has put away, as "Vessel, last seen 400 b" where they stand. Before, a parked ship 400 blocks ahead showed nothing.
+- They come from the list that gives a ship its speeds back when it loads (`ShipSpeeds`), which now also keeps how long a ship is and whether it is a loose rock. Old saves load: a ship put away before this has no size until it is seen again.
+- Loaded vessels go first among the 64 sent. No chunk is loaded. A computer's scan still lists loaded vessels only.
+- Networking: `SensorContactsPayload` says whether a vessel is last seen; the protocol is 24.
+- Tests: `ShipSpeedsTest` (4 new), `SensorContactsTest`, `FarContactsTest`, `ShipResumeGameTests.aParkedShipIsRememberedUnloaded` (over a restart), `SensorContactsGameTests.aVesselPutAwayIsSentAsLastSeenWhereItWas`.
+- Reviewer: nothing that must be fixed; two small points are the known issue `stored-contacts`.
+- Client look: aboard a deck with a charged Vessel Sensor, a ship put away 315 blocks ahead was marked "Vessel, last seen 315 b", between loaded ones with their closing speed, and Ctrl+T took it as the target.
+
+## 2026-12-23: a body riding a deck in the world's frame rides on when taken over or left (`takeover-world-deck`)
+- A body on a moving deck can be held by a field on the world's blocks instead of the ship's own, and then rides the deck held in the world's frame (`held-rides-deck`). Taken over (a link, a hop, a climb, a dock) or left there (a wake, a hop, a climb, an undock), it was put down at rest in the world and slid along the deck: 0.80 blocks for a player and 0.55 for a body left, on a deck going 5 blocks a second, and more on a faster one.
+- It rides on from where it stood now, held in the world's frame at once (`Holds.rideOn`, `DeckRide.goOn`). Its own client is told the deck's speed there. Where nothing holds it, or an addon refuses the hold, it goes on at the deck's speed. No saved data and no payload changed.
+- A climb by one who flies over such a deck: the body left goes on with the ship flight has the player on, else with the deck the parked body rides, and falls onto it.
+- For addons: such a takeover posts `BodyHoldEvent.Enter` with the world's id in the move's own tick, where the hold rule posted it a tick later.
+- Closes the known issue `shell-takeover-on-deck-2`.
+- Tests: `WorldHeldTakeoverGameTests`, five on a deck that drifts and rises (a link and a wake, a climb, a climb by a flyer, a dock and an undock of a skiff, a refused hold). On the code before, the link, climb and dock tests failed by the slide above.
+- Seen to fail: 11 of 11 faults (the four that shared a run with a wider fault were run again alone).
+- Client look: a parked Mech on a deck held by a generator on a world block, taken over by a climb and a link at 5 blocks a second and by a climb at 12. Read every 14 ticks for about 3 s after, the player kept the deck's speed exactly (0.25 and 0.60 blocks a tick) and rode on held; it stood within about 0.3 blocks of the shell's place, less than the deck goes in a tick at 12.
+- Review: those who watch a body left were told the deck's speed as the body's own while the deck carried it too, so it would have run ahead at twice the speed until the next sync (up to 4 ticks). They are told its speed over the deck now, right after (`Holds.tellWatchersItRides`). The climb's "would drift off" check also sees a deck ridden in the world's frame.
+- Left: a body in the air over the deck as it is taken over rides no deck yet and is still put down at rest (new known issue `takeover-world-deck`). On a sinking deck the server never sees a real player stand, so a body it leaves slides as before (`held-rides-deck`). Docking into a Mech still slides (`L76`); only a parked frame's dock is fixed.
+- Known issues: `takeover-world-deck` new; `L76` and `held-rides-deck` brought up to date.
+
+## 2026-12-23: your own label on a target contact (`target-label`)
+- With a HUD Link Mk II, press Ctrl+T while looking at the contact that is already your target: a strip opens under the crosshair to type its label in, up to 24 letters. Enter keeps it, an empty one takes it off, Esc changes nothing. The label stands in the place of "Vessel" on that contact's mark, target or not.
+- Picking a target now says how to label it: "Target: Vessel 120 b. Ctrl + T again to label it".
+- Client only: no saves, networking or gameplay. Labels go by the thing's id, at most 64, and are gone when you leave the world, as the target is. `client/screen/TargetLabelScreen`, `client/hud/ContactTarget`.
+- Tests: `ContactTargetTest` (3 new), `TargetLabelScreenTest`. Seen to fail: 6 of 6 faults (spaces kept, a blank or changed label's order, one label too many, the label not shown, the strip cut off in a small window, the strip on the crosshair).
+- Not seen in a client yet.
+- Known issues: none.
+
+## 2026-12-23: a test ship no longer inherits an older test's drones (`test-plot-rows`)
+- `debugGridSaysWhatTheGridWalkFound` went red in a full check: "Drones: 3 linked here", where its new deck has none. The three were left in the drone index by a portal test, not loaded. Sable gives a removed ship's plot to the next ship made, and a drone that is not loaded goes by the plot alone (`control/GridDrones` says so), so whether the deck inherited them hung on the order of the tests.
+- The shared test deck (`TestGrids.build`) now takes such rows off the index as it is built (`forgetOldDrones`): only drones not loaded, and only those linked into its own plot.
+- Tests only: nothing in the game changed. There, a drone not loaded that was linked to a scrapped ship can still show on the next ship made, until it loads; that was known when the list was built.
+- The test now leaves such a drone behind itself, sees it counted, and sees it gone. Seen to fail: with the guard turned round, it goes red with "Drones: 1 linked here".
+- Not seen in a client: nothing in the game changed.
+
+## 2026-12-23: the tests wait out a slow disk (`test-slow-disk`)
+- The full CI of 4e9255152 went red on `LifterGameTests.aMoveCutInTwoIsSettledAtLogin`: "not lifted". The Lifter lifts a block only once the chunk and the player are on the disk, and gives up after 250 ms so the server never hangs. The runner's disk took longer ("Chunks were not on the disk after 250 ms" one line before), so the Lifter rightly refused, and the test took that for a fault.
+- On the GameTest server the wait is now 20 seconds (`WorldWrites.waitMs`, set in `GameTestPack`), for every test that lifts a block or hands a body over. In the game it stays 250 ms.
+- Tests only: no numbers, saves or networking changed.
+- Seen to fail: with the wait set to 0 in the tests, `aMoveCutInTwoIsSettledAtLogin` fails with the same message as in CI.
+- Not seen in a client: nothing in the game changed.
+
+## 2026-12-23: turning a ship no longer pushes it ahead (`turn-no-shove`)
+- At the Helm a full pitch opened the main engines about a sixth, so the ship crept ahead while its nose came up and the dampener fought it. The turn leaves them shut now, and the jets give it.
+- Two causes. An engine a hair off the middle was opened in proportion to its lever, which on a ship whose jets have short levers too was a sixth (known issue L86). And a pair of engines side by side has a long lever, but nearly all of it is for a yaw; the whole of it was counted. A thruster is now opened by its lever about the axis asked for, and under half the best one by the square (`ThrustAllocator.leverCount`).
+- Turns about two axes at once are worked out one axis at a time. Before, a pitch jet ten blocks out set the bar for a roll jet one block out, which got a fifth of its roll while the ship pitched; it gets 0.71 now, its fair part of the two.
+- An engine the keys opened is still held back in proportion where it turns the ship the wrong way: that is what keeps a ship straight whose engines miss its middle.
+- What changed in numbers: a thruster with half the lever that counts in full takes a quarter of a turn, not half; one with a sixth takes none, not a sixth. At half the best lever or more nothing changed.
+- The price: a ship with many engines and few jets turns slower where the engines helped from a short lever. In a model, four chemical engines a side one block off the middle with one jet cluster at each end lost a third of their yaw. And a short jet at one end that balanced a long one at the other opens less, so a pitch may push such a ship sideways a little more. A ship that turns only by its engines turns as before.
+- Closes the first half of known issue L86; the rest is `engines-only-pitch`.
+- Decided alone, on the owner's word to tune flight numbers freely this stretch: row `n1223e-da-turn-no-shove`.
+- Reviewer: two must-fix findings, both fixed in the branch (the engines held back, and two axes at once).
+- Tests: `ThrustAllocatorTest.aFullPitchLeavesMainEnginesNearTheMiddleShut`, `enginesOffTheMiddleAreHeldBackSoTheJetsKeepTheShipStraight`, `twoTurnsAskedAtOnceEachGetTheirJets`, and `aThrusterWithHalfTheBestLeverCountsInFull` with the new share. Seen to fail: 4 of 4 faults.
+- Client look: the scene ship at rest, pitched up, pitched down and yawed by a key held for two seconds: 90, 90 and 84 degrees a second, 0.00 blocks a second gained while turning and after, and no spin left once the key was up.
+
+## 2026-12-23: a whole hull plate shows where it will go (`whole-plate-ghost`)
+- With a hull plate in hand and "Full Block" on the shape wheel, the cyan outline now shows the cube the next plate would fill, as it already did for slopes, stairs and trims. Before, only the game's own outline was there: black, round the block aimed at, and on dark hull in space neither it nor the side aimed at could be made out (seen in a play run).
+- Lamps, windows, wired plates and Cover Frames, which are plates too, show it as well. Client only: no numbers, saves or networking changed.
+- Tests: `HullShapeGameTests.onePlateGoesInAsTheShapePickedAndComesBack` now also asks that what is outlined is what goes in, whole and in every shape.
+- Client look: beside dark hull the cube stands on the top aimed at and out from a side, the same with a Cover Frame in hand, and nothing with an empty hand.
+- Seen to fail: 1 of 1 fault.
+
+## 2026-12-23: a flying body's wrench picks blocks up (`wrench-in-flight`)
+- The owner's answers: "Build it" (n1222k-idea-wrench-sneak-in-flight) and "Only when nearly still". With the thrust-down key held, a wrench picks up what a sneaking one does: Create's wrenchable blocks and those in its tag, and with another mod's wrench the wrenchable ones.
+- Nearly still is 1 block a second or less against the vessel the block is on, or the world. Beside a moving vessel it is read over a second, not a fifth of one, with a tenth of the vessel's speed let by along its way: a client's move that comes a tick late carries the vessel's speed. That is the rule `ServerFlightHandler` has for a body holding still by a ship, shared. A body that sinks across the vessel's way gets no more than the 1. The key drives a starter Drone past that in two ticks, so a body that was that still as the key went down has ten ticks to click (`flight/WrenchInFlight`, `FlightTracker.thrustDown`). A body that sinks past a machine keeps its wrench's plain use, as before, and is told why.
+- The click is a sneaking one for every listener, so claims, adventure mode and Create's own handlers answer as they do a sneaking player. The server decides.
+- A client that stalled while its body sank sends its moves and its click at once: the jump counts (`FlightTracker.moved`).
+- Cover Frames, Carved Blocks and trim come off at any speed, as before.
+- Tests: `WrenchInFlightTest` (the rule), `WrenchInFlightGameTests` (hovering, sinking, too late, two kinds of block, what refuses it, beside a ship at 40 blocks a second with a move that comes late, and sinking past there).
+- Run on the top of its stack of three branches: 86 main GameTests of these classes and their neighbours and 11 aero ones pass, and fastTest; runData changes nothing. Faults, all caught: no half second after the key, one for a body that sank as it was pressed, half a second made two, the world's speed for the ship's, the last few ticks for the second, no leave for a late move, the leave given across the ship's way too, the speed at the press taken without the last jump, a claim's no passed over, a player left sneaking after one.
+- Closes: n1222k-idea-wrench-sneak-in-flight
+- Client look: 2026-12-23, a Drone in survival with thrust-down held by the real key: a shaft picked up hovering, none picked up after sinking for over a second.
+- Not seen in a client: the line on the action bar, which the test's own chat covered.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
