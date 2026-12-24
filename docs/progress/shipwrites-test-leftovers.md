@@ -1,4 +1,0 @@
-## 2026-12-24: the test of `debug shipwrites` allows for what other tests left waiting (`shipwrites-test-leftovers`)
-- `aNewShipIsListedAsWaitingAndThenAsWritten` failed in full runs: a ship write takes everything that waits, and chunks other tests' ships were made from can't be written in a GameTest run, so the write that put this test's ship on the disk was marked "NOT all written", and the whole one five seconds later named the ship no more. The test looked only for a whole write that names it. It now takes the write that names the ship, whole or not, and asks that the ship waits no longer. The game's code is as it was.
-- Tests: with the first write made to end short, as in the red run, the test passes; the fault that keeps a new ship out of the list is still caught. No longer covered: that a write with nothing left out reads as whole, which depends on what other tests left.
-Not seen in a client: a test only.
