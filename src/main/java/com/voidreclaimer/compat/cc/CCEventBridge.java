@@ -180,6 +180,10 @@ public final class CCEventBridge {
      * ({@link #DOCKED_END_HELD_TICKS}).
      */
     public static final String UNDOCKED = "vr_undocked";
+    /** A hangar pad has parked a ship: told as {@link #DOCKED} is, to the pad and to the parked ship's Helms, in its place (n1224d-q-hangar-cc). */
+    public static final String HANGAR_PARKED = "vr_hangar_parked";
+    /** A hangar pad let its ship go: told as {@link #UNDOCKED} is, in its place. */
+    public static final String HANGAR_LEFT = "vr_hangar_left";
 
     /**
      * A Repair Bay finished repairing the vessel it held, and let it go (crash plan PR 10, bay-cc): to a computer listening to the bay, the
@@ -545,8 +549,9 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onShipDocked(ShipDockedEvent event) {
         ServerLevel level = event.getLevel();
-        com.voidreclaimer.station.DockHolder.cells(level, event.getClamp()).forEach(at -> ListeningComputers.queue(level, at, DOCKED, event.getName()));
-        holdAtHelms(level, event.getBlocks(), DOCKED, stationName(level, event.getClamp()));
+        String docked = event.isHangar() ? HANGAR_PARKED : DOCKED;
+        com.voidreclaimer.station.DockHolder.cells(level, event.getClamp()).forEach(at -> ListeningComputers.queue(level, at, docked, event.getName()));
+        holdAtHelms(level, event.getBlocks(), docked, stationName(level, event.getClamp()));
     }
 
     @SubscribeEvent
@@ -564,12 +569,13 @@ public final class CCEventBridge {
     @SubscribeEvent
     static void onShipUndocked(ShipUndockedEvent event) {
         ServerLevel level = event.getLevel();
-        com.voidreclaimer.station.DockHolder.cells(level, event.getClamp()).forEach(at -> ListeningComputers.queue(level, at, UNDOCKED, event.getName()));
+        String undocked = event.isHangar() ? HANGAR_LEFT : UNDOCKED;
+        com.voidreclaimer.station.DockHolder.cells(level, event.getClamp()).forEach(at -> ListeningComputers.queue(level, at, undocked, event.getName()));
         SubLevelContainer ships = SubLevelContainer.getContainer(level);
         if (ships != null && ships.getSubLevel(event.getVessel()) instanceof ServerSubLevel vessel) {
             List<BlockPos> blocks = new ArrayList<>();
             Ships.blocksOf(level, vessel).forEach(blocks::add);
-            holdAtHelms(level, blocks, UNDOCKED, stationName(level, event.getClamp()));
+            holdAtHelms(level, blocks, undocked, stationName(level, event.getClamp()));
         }
     }
 

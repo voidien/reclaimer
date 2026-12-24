@@ -22,13 +22,20 @@ public final class ShipUndockedEvent extends Event {
     private final UUID station;
     private final UUID vessel;
     private final String name;
+    private final boolean hangar;
 
     public ShipUndockedEvent(ServerLevel level, BlockPos clamp, @Nullable UUID station, UUID vessel, String name) {
+        this(level, clamp, station, vessel, name, false);
+    }
+
+    /** As the one above; {@code hangar} is what {@link #isHangar} answers. */
+    public ShipUndockedEvent(ServerLevel level, BlockPos clamp, @Nullable UUID station, UUID vessel, String name, boolean hangar) {
         this.level = level;
         this.clamp = clamp.immutable();
         this.station = station;
         this.vessel = vessel;
         this.name = name;
+        this.hangar = hangar;
     }
 
     public ServerLevel getLevel() {
@@ -38,6 +45,11 @@ public final class ShipUndockedEvent extends Event {
     /** Where the clamp is, or was if it has just been broken, in the station's plot. */
     public BlockPos getClamp() {
         return clamp;
+    }
+
+    /** Whether a hangar pad had it parked, {@link #getClamp} being one of its cradles, and not a Docking Clamp. */
+    public boolean isHangar() {
+        return hangar;
     }
 
     /** The station the clamp is built into, by Sable's id for it; null if there is no ship at the clamp's place any more. */

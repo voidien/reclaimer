@@ -30,6 +30,11 @@ public interface DockHolder {
         return level.getBlockEntity(pos) instanceof DockHolder holder ? holder.cells() : List.of(pos);
     }
 
+    /** Whether it is a hangar pad, which computers hear by events of its own. */
+    default boolean isHangar() {
+        return false;
+    }
+
     /** Whether the Helms of the vessel it holds leave the thrusters alone: from a clamp's they fly the station with the vessel's own. */
     default boolean idlesHelms() {
         return false;

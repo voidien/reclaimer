@@ -12,8 +12,8 @@ Any cradle of a pad answers for the whole pad.
 
 Events, after `listen()`:
 
-- `vr_docked`: the ship's name, or `""` for a ship never named; the pad has parked a ship. The parked ship's own Helm is told too, with the station's or carrier's name (the Helm's events above)
-- `vr_undocked`: the ship's name, or `""`; the pad has let its ship go: a computer, a hand, its pilot, or a broken cradle
+- `vr_hangar_parked`: the ship's name, or `""` for a ship never named; the pad has parked a ship. The parked ship's own Helm is told too, with the station's or carrier's name (the Helm's events above): the clamp's two events are not told
+- `vr_hangar_left`: the ship's name, or `""`; the pad has let its ship go: a computer, a hand, its pilot, or a broken cradle
 
 ```lua
 -- Opens the bay's doors (redstone on the computer's back) while a ship comes or goes.

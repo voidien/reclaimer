@@ -17,7 +17,7 @@ public final class HangarCradlePeripheral implements GenericPeripheral {
     }
 
     /**
-     * Asks for this pad's events on the calling computer: {@code vr_docked} and {@code vr_undocked}, each with the ship's name
+     * Asks for this pad's events on the calling computer: {@code vr_hangar_parked} and {@code vr_hangar_left}, each with the ship's name
      * ({@link CCEventBridge}). False if it was listening already. Not kept over a restart of the computer or the server.
      */
     @LuaFunction

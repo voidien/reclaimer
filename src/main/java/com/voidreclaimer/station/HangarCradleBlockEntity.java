@@ -150,6 +150,11 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
     }
 
     @Override
+    public boolean isHangar() {
+        return true;
+    }
+
+    @Override
     public java.util.Collection<BlockPos> cells() {
         return region().cells();
     }

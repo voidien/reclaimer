@@ -24,6 +24,7 @@ public final class ShipDockedEvent extends Event {
     private final String name;
     private final List<BlockPos> blocks;
     private final Map<BlockPos, BlockPos> landings;
+    private final boolean hangar;
 
     /** A docking that does not say where each block came from: {@link #getLanding} answers null for every block. */
     public ShipDockedEvent(ServerLevel level, BlockPos clamp, UUID station, UUID vessel, String name, List<BlockPos> blocks) {
@@ -35,6 +36,11 @@ public final class ShipDockedEvent extends Event {
      * {@code from} says nothing of it. Any other length than {@code blocks}' is refused.
      */
     public ShipDockedEvent(ServerLevel level, BlockPos clamp, UUID station, UUID vessel, String name, List<BlockPos> from, List<BlockPos> blocks) {
+        this(level, clamp, station, vessel, name, from, blocks, false);
+    }
+
+    /** As the one above; {@code hangar} is what {@link #isHangar} answers. */
+    public ShipDockedEvent(ServerLevel level, BlockPos clamp, UUID station, UUID vessel, String name, List<BlockPos> from, List<BlockPos> blocks, boolean hangar) {
         if (!from.isEmpty() && from.size() != blocks.size()) {
             throw new IllegalArgumentException("a docking's blocks came from " + from.size() + " places and landed in " + blocks.size());
         }
@@ -49,6 +55,7 @@ public final class ShipDockedEvent extends Event {
         this.vessel = vessel;
         this.name = name;
         this.blocks = List.copyOf(blocks);
+        this.hangar = hangar;
     }
 
     public ServerLevel getLevel() {
@@ -58,6 +65,11 @@ public final class ShipDockedEvent extends Event {
     /** The clamp's block, in the station's plot. */
     public BlockPos getClamp() {
         return clamp;
+    }
+
+    /** Whether a hangar pad parked it, {@link #getClamp} being one of its cradles, and not a Docking Clamp. */
+    public boolean isHangar() {
+        return hangar;
     }
 
     /** The station the clamp is built into, by Sable's id for it. */

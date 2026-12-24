@@ -166,7 +166,7 @@ public final class DockedShip {
         owner.setChanged();
         holder().dockedChanged(true);
         // Last, with the holder as it will stay: a listener reads one that holds the ship.
-        NeoForge.EVENT_BUS.post(new ShipDockedEvent(server, owner.getBlockPos(), station.getUniqueId(), vessel, name, blocks, landing));
+        NeoForge.EVENT_BUS.post(new ShipDockedEvent(server, owner.getBlockPos(), station.getUniqueId(), vessel, name, blocks, landing, holder().isHangar()));
         return Status.DOCKED;
     }
 
@@ -284,7 +284,7 @@ public final class DockedShip {
         List<BlockPos> held = List.copyOf(docked);
         docked.clear();
         owner.setChanged();
-        return release(server, owner.getBlockPos(), held, name, data);
+        return release(server, owner.getBlockPos(), held, name, data, holder().isHangar());
     }
 
     /**
@@ -306,13 +306,14 @@ public final class DockedShip {
         String named = name;
         CompoundTag its = data.copy();
         BlockPos at = owner.getBlockPos();
+        boolean hangar = holder().isHangar();
         docked.clear();
         var game = server.getServer();
         LEAVING.computeIfAbsent(server, any -> new ArrayList<>()).add(held);
         game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> {
             try {
                 stopMachines(server, at, held);
-                Released released = release(server, at, held, named, its);
+                Released released = release(server, at, held, named, its, hangar);
                 if (released.ship() != null) {
                     free.accept(released.ship());
                 }
@@ -380,7 +381,7 @@ public final class DockedShip {
     }
 
     /** Assembles the blocks of a ship a holder at {@code clamp} docked, those of {@code named} still part of the station, back into their own ship. */
-    private static Released release(ServerLevel server, BlockPos clamp, List<BlockPos> named, String dockedName, CompoundTag dockedData) {
+    private static Released release(ServerLevel server, BlockPos clamp, List<BlockPos> named, String dockedName, CompoundTag dockedData, boolean hangar) {
         ServerSubLevel station = Ships.shipAt(server, clamp);
         // Never a cell of another ship's (forgetOthersCells): a clamp just loaded has not looked yet.
         List<BlockPos> held = named.stream().filter(cell -> Ships.shipAt(server, cell) == station).toList();
@@ -435,7 +436,7 @@ public final class DockedShip {
         if (!data.isEmpty()) {
             ship.setUserDataTag(data);
         }
-        NeoForge.EVENT_BUS.post(new ShipUndockedEvent(server, clamp, station == null ? null : station.getUniqueId(), ship.getUniqueId(), dockedName));
+        NeoForge.EVENT_BUS.post(new ShipUndockedEvent(server, clamp, station == null ? null : station.getUniqueId(), ship.getUniqueId(), dockedName, hangar));
         return new Released(Status.RELEASED, ship);
     }
 

@@ -6,6 +6,7 @@ import com.voidreclaimer.gametest.RestartTests;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
 import com.voidreclaimer.link.ShipWrites;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
@@ -141,6 +142,48 @@ public final class HangarBayGameTests {
                         helper.assertTrue(rig.helm().matchedVessel() == rig.ship(rig.carrier), "its Helm does not match the carrier's speed, and would brake against it");
                     });
         });
+    }
+
+    /**
+     * A pad tells its computers and the parked ship's Helm of its own two events, never the clamp's (n1224d-q-hangar-cc). A computer that
+     * starts at the Helm's new place is handed the one kept for it, and is not told {@code vr_docked_here} on top.
+     */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aPadTellsItsOwnEventsAndNotTheClamps(GameTestHelper helper) {
+        hangar(helper, new BlockPos(1_860_100, 200, 3_800), bay -> {
+            HangarRig rig = bay.rig;
+            CCPeripheralGameTests.TestComputer pad = new CCPeripheralGameTests.TestComputer("top"), in = new CCPeripheralGameTests.TestComputer("left"),
+                    out = new CCPeripheralGameTests.TestComputer("right");
+            bay.run(() -> {
+                listen(helper, rig, rig.cradles().getLast().getBlockPos(), pad);
+                rig.put(1, 0, 0, 0, 0);
+            }).parked().run(() -> {
+                assertHeard(helper, pad, "vr_hangar_parked", "top", rig.shuttle);
+                listen(helper, rig, rig.helm().getBlockPos(), in);
+            }).after(LOOK, () -> {
+                assertHeard(helper, in, "vr_hangar_parked", "left", rig.carrier);
+                pad.events.clear();
+                rig.cradle().release();
+            }).after(5, () -> {
+                assertHeard(helper, pad, "vr_hangar_left", "top", rig.shuttle);
+                listen(helper, rig, rig.helm().getBlockPos(), out);
+                assertHeard(helper, out, "vr_hangar_left", "right", rig.carrier);
+            });
+        });
+    }
+
+    private static void listen(GameTestHelper helper, HangarRig rig, BlockPos block, CCPeripheralGameTests.TestComputer computer) {
+        try {
+            helper.assertTrue(Boolean.TRUE.equals(CCPeripheralGameTests.Lookup.whole(rig.space, block).call(computer, "listen")[0]), computer.name + " does not listen");
+        } catch (dan200.computercraft.api.lua.LuaException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** That {@code computer} heard {@code event} and nothing else. */
+    private static void assertHeard(GameTestHelper helper, CCPeripheralGameTests.TestComputer computer, Object... event) {
+        helper.assertTrue(computer.events.size() == 1 && java.util.Arrays.equals(computer.events.getFirst(), event),
+                "not " + java.util.Arrays.toString(event) + " alone: " + CCPeripheralGameTests.describe(computer));
     }
 
     /** Let go, it leaves with a push, whole, and is not taken back while it is over the pad; once it has been away it is. */
@@ -388,8 +431,10 @@ public final class HangarBayGameTests {
             HangarRig rig = bay.rig;
             BlockPos[] broken = new BlockPos[1];
             int[] number = new int[1];
+            CCPeripheralGameTests.TestComputer beside = new CCPeripheralGameTests.TestComputer("top");
             bay.run(() -> rig.put(1, 0, 0, 0, 0)).parked().run(() -> {
                 broken[0] = rig.cradles().getLast().getBlockPos();
+                listen(helper, rig, rig.cradle().getBlockPos(), beside);
                 HelmBlockEntity helm = rig.helm();
                 number[0] = helm.vesselEntry().number();
                 // A rename has the Helm look again on its next tick: here, with no pad holding it and its ship not made yet.
@@ -399,6 +444,7 @@ public final class HangarBayGameTests {
                 helper.assertTrue(helm.vesselEntry() != null && helm.vesselEntry().number() == number[0], "as it leaves, its Helm took its carrier's number");
             }).after(LOOK, () -> {
                 rig.assertLoad(rig.shuttle);
+                assertHeard(helper, beside, "vr_hangar_left", "top", rig.shuttle);
                 helper.assertTrue(rig.helm().vesselEntry().number() == number[0], "it left as another vessel than " + number[0]);
                 helper.assertTrue(rig.load(rig.carrier) == 0, "the carrier kept a copy");
                 rig.assertStatus(Status.UNEVEN);
