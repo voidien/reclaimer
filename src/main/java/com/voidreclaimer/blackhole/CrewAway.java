@@ -86,6 +86,9 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     /** The players logged in and not out again, for {@link #remember}. The server thread's own. */
     private static final Set<UUID> HERE = new HashSet<>();
 
+    /** The vessel the line on the disk of a player here may name, though the ledger has ended it since ({@link #endOnDisk}). The server thread's own. */
+    private static final Map<UUID, UUID> ON_DISK = new HashMap<>();
+
     /** A player's arm: the server tick they logged in at, and where. */
     private record Armed(int since, ResourceKey<Level> level, Vec3 at) {
         /** Whether {@code player} has gone on from where they came back: to another level, or further than a waiting body may move. */
@@ -342,9 +345,9 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         }
         CrewAway ledger = AwayLedger.crew(server);
         // A line kept for a crash (remember) of a player still here says where they were at the last save, not that they are away: only the
-        // crew are taken with the vessel, and one who got off since is not marked lost with it.
+        // crew are taken with the vessel, and one who got off since is not marked lost with it. Lines of other vessels stay.
         for (Map.Entry<UUID, Aboard> entry : ledger.aboard().entrySet()) {
-            if (keptForACrash(entry.getValue(), HERE.contains(entry.getKey()), ARMED.containsKey(entry.getKey()))) {
+            if (entry.getValue().vessel().equals(vessel) && keptForACrash(entry.getValue(), HERE.contains(entry.getKey()), ARMED.containsKey(entry.getKey()))) {
                 ledger = ledger.without(entry.getKey());
             }
         }
@@ -437,6 +440,21 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         SubLevel vessel = ModDimensions.isDeepSpace(player.level()) ? aboardAtLogout(player) : null;
         set(server, vessel == null ? ledger.without(id) : ledger.with(id, Aboard.at(player.level().dimension(), vessel.getUniqueId(),
                 Optional.ofNullable(vessel.getName()).filter(text -> !text.isEmpty()), server.overworld().getGameTime(), placeAtLogout(player, vessel))));
+        endOnDisk(server, id);
+    }
+
+    /**
+     * Writes the ledger to the disk now if the line there may name a vessel {@code player} is no longer written down aboard: they left it,
+     * or are aboard another. Their file is written on its own next (a logout, {@code Links.saveNow}), minutes before the ledger's own save: a
+     * crash between the two left a line that put them back on a ship they had left, or had a black hole take them with it. The other way
+     * round, a line not on the disk yet, only leaves them where their file says.
+     */
+    private static void endOnDisk(MinecraftServer server, UUID player) {
+        UUID now = AwayLedger.crew(server).of(player).map(Aboard::vessel).orElse(null);
+        UUID before = now == null ? ON_DISK.remove(player) : ON_DISK.put(player, now);
+        if (before != null && !before.equals(now)) {
+            Links.saveLevelDataNow(server.overworld());
+        }
     }
 
     @SubscribeEvent
@@ -489,6 +507,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
                 VoidReclaimer.LOGGER.info("[crew away] {} left aboard no vessel: {}", player.getGameProfile().getName(), logoutNow(player).get(0));
             }
         }
+        endOnDisk(server, id);
         if (disarm) {
             ARMED.remove(id);
             BACK.remove(id);
@@ -710,6 +729,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         if (line.isEmpty()) {
             return;
         }
+        ON_DISK.put(player.getUUID(), line.get().vessel());
         VoidReclaimer.LOGGER.info("[crew away] {} is back with a line aboard the vessel {}: {}", player.getGameProfile().getName(), line.get().vessel(),
                 line.get().lost().isPresent() ? "lost, to be taken" : !loaded(server, line.get()) ? "not loaded, armed"
                         : behind(server, line.get()) ? "loaded and not caught up yet, armed" : "loaded and caught up, the line ends");
@@ -863,6 +883,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     static void onServerStopped(ServerStoppedEvent event) {
         ARMED.clear();
         HERE.clear();
+        ON_DISK.clear();
         BACK.clear();
         READINGS.clear();
     }
