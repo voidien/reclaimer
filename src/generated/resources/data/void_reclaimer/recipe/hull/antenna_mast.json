@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "T": {
+      "item": "void_reclaimer:hull_truss"
+    }
+  },
+  "pattern": [
+    "C",
+    "T",
+    "T"
+  ],
+  "result": {
+    "count": 6,
+    "id": "void_reclaimer:antenna_mast"
+  }
+}
