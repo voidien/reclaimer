@@ -42,12 +42,12 @@ final class LandingSpots {
 
     /**
      * The box that has to be free for a hull set down in {@code hull}: {@link #MARGIN} round it, and a block round {@code turned}, the box it
-     * swings into once it is given its exact way. Its floor is {@code floor}, the lowest row the hull or its crew's feet need: the ground
-     * is just under that.
+     * swings into once it is given its exact way. Its floor is {@code floor}, the lowest row the hull or its crew's feet need: before a gate
+     * that stands {@code onGround} the ground is just under that, and out in space a pitched hull needs what it dips into free too.
      */
-    static AABB room(AABB hull, AABB turned, double floor) {
+    static AABB room(AABB hull, AABB turned, double floor, boolean onGround) {
         AABB round = hull.inflate(MARGIN).minmax(turned.inflate(1.0));
-        return new AABB(round.minX, floor, round.minZ, round.maxX, round.maxY, round.maxZ);
+        return new AABB(round.minX, onGround ? floor : Math.min(floor, turned.minY - 1.0), round.minZ, round.maxX, round.maxY, round.maxZ);
     }
 
     /** Everything a search for {@code room} can touch, for asking once what lies there. */

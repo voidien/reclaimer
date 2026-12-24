@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 class LandingSpotsTest {
     /** A hull 5 by 5 and one high, and the room it asks for. */
     private static final AABB HULL = new AABB(-2, 66, -7, 3, 67, -2);
-    private static final AABB ROOM = LandingSpots.room(HULL, HULL, 66);
+    private static final AABB ROOM = LandingSpots.room(HULL, HULL, 66, true);
 
     /** Beside a ship of its own size it goes to the right first, then the left, then out: 7 blocks each, two of them free between the hulls. */
     @Test
@@ -89,7 +89,7 @@ class LandingSpotsTest {
     /** Ground that blocks every spot only in the last corner read, for a hull as big as a gate lets through: it gives up in bounded time. */
     @Test
     void itGivesUpAfterReadingSoManyBlocks() {
-        AABB big = LandingSpots.room(new AABB(-16, 66, 0, 16, 98, 60), new AABB(-16, 66, 0, 16, 98, 60), 66);
+        AABB big = LandingSpots.room(new AABB(-16, 66, 0, 16, 98, 60), new AABB(-16, 66, 0, 16, 98, 60), 66, true);
         int[] reads = new int[1];
         assertNull(LandingSpots.next(big, Direction.SOUTH, List.of(), pos -> {
             reads[0]++;
@@ -110,9 +110,12 @@ class LandingSpotsTest {
     @Test
     void aHullThatSwingsNeedsMoreRoom() {
         assertEquals(new AABB(-4, 66, -9, 5, 69, 0), ROOM);
-        assertEquals(new AABB(-4, 66, -9, 5, 69, 0), LandingSpots.room(HULL, HULL.inflate(0.4), 66), "a hair askew");
-        AABB swung = LandingSpots.room(HULL, new AABB(-6, 64, -8, 7, 70, -1), 65);
+        assertEquals(new AABB(-4, 66, -9, 5, 69, 0), LandingSpots.room(HULL, HULL.inflate(0.4), 66, true), "a hair askew");
+        AABB swung = LandingSpots.room(HULL, new AABB(-6, 64, -8, 7, 70, -1), 65, true);
         assertEquals(new AABB(-7, 65, -9, 8, 71, 0), swung);
         assertFalse(ROOM.contains(-6.5, 66.5, -4));
+        // In space no ground is under it: what a pitched hull dips into is asked for too, and never less than the crew's feet need.
+        assertEquals(new AABB(-7, 63, -9, 8, 71, 0), LandingSpots.room(HULL, new AABB(-6, 64, -8, 7, 70, -1), 65, false));
+        assertEquals(new AABB(-7, 62, -9, 8, 71, 0), LandingSpots.room(HULL, new AABB(-6, 64, -8, 7, 70, -1), 62, false));
     }
 }

@@ -140,6 +140,11 @@ public final class ShipPortalTravel {
      * one end of the widest portal, and the ship counts as at its plane from {@link #REACH} (and a held body's {@link #HELD_NEAR}) off.
      */
     static final double PANE_REACH = PortalShape.MAX_SIZE + REACH + ShipPortalTravel.HELD_NEAR + 1.0;
+    /**
+     * The ships set down square to the grid and not yet given their exact way, each with the box it will swing into: another crossing in the
+     * same look keeps clear of that too. Weak, so a ship whose settle never runs, as when the server stops, is not kept.
+     */
+    private static final java.util.Map<ServerSubLevel, net.minecraft.world.phys.AABB> TURNING = new java.util.WeakHashMap<>();
 
     /** Whether {@code pane} is within {@link #PANE_REACH} of any of the ships' bounds ({@link PaneBoxes#near}). */
     static boolean nearAny(List<ServerSubLevel> ships, BlockPos pane) {
@@ -390,8 +395,8 @@ public final class ShipPortalTravel {
         // known. The disk is read for them, so they are asked for once, for this spot and every other the ship could be set down at.
         net.minecraft.world.phys.AABB hull = new net.minecraft.world.phys.AABB(origin.getX() + minX, origin.getY() + minY, origin.getZ() + minZ,
                 origin.getX() + maxX + 1, origin.getY() + maxY + 1, origin.getZ() + maxZ + 1);
-        net.minecraft.world.phys.AABB room = LandingSpots.room(hull,
-                ShipGate.onceTurned(ship.getPlot().getBoundingBox(), ship.logicalPose(), turn, new Relaid(centreBlock, origin, turns)), origin.getY() + lowest);
+        net.minecraft.world.phys.AABB swung = ShipGate.onceTurned(ship.getPlot().getBoundingBox(), ship.logicalPose(), turn, new Relaid(centreBlock, origin, turns));
+        net.minecraft.world.phys.AABB room = LandingSpots.room(hull, swung, origin.getY() + lowest, RuinedEarth.is(to));
         net.minecraft.world.phys.AABB area = LandingSpots.area(room, arriving);
         List<net.minecraft.world.phys.AABB> stored = com.voidreclaimer.ship.StoredShips.touching(to, area);
         net.minecraft.world.phys.AABB putAway = stored.stream().filter(hull::intersects).findFirst().orElse(null);
@@ -410,6 +415,7 @@ public final class ShipPortalTravel {
                 return;
             }
             origin = origin.offset(beside);
+            swung = swung.move(beside);
             landing = turned.stream().map(origin::offset).toList();
         }
         if (way != null) {
@@ -481,6 +487,7 @@ public final class ShipPortalTravel {
             arrived.setUserDataTag(data);
             // Its box is empty until its first tick: worked out now, so another ship crossing in this same look sees it lie here.
             arrived.updateBoundingBox();
+            TURNING.put(arrived, swung);
         }
         // Where the old centre block lies now: Sable puts the first block it is given at the new plot's centre. Loose, they stand in the world.
         Relaid world = new Relaid(centreBlock, origin, turns);
@@ -546,6 +553,7 @@ public final class ShipPortalTravel {
         Vector3d movingAt = turn.transform(new Vector3d(velocity));
         Vector3d spinningAt = turn.transform(new Vector3d(spin));
         SettleHold.later(server, SETTLE_TICKS, () -> {
+            TURNING.remove(arrived);
             RigidBodyHandle newBody = arrived.isRemoved() ? null : RigidBodyHandle.of(arrived);
             if (newBody != null && newBody.isValid()) {
                 Pose3d before = new Pose3d(arrived.logicalPose());
@@ -986,7 +994,7 @@ public final class ShipPortalTravel {
 
     /**
      * What a ship is not set down on beside its own landing spot, besides blocks: {@code stored}, the vessels put away in {@code area}, the
-     * loaded ones there, by their boxes, and whoever stands there, as the crew of the ship in the way may.
+     * loaded ones there, by their boxes and by those they are about to swing into ({@link #TURNING}), and whoever stands there, as the crew of the ship in the way may.
      */
     private static List<net.minecraft.world.phys.AABB> taken(ServerLevel to, net.minecraft.world.phys.AABB area, List<net.minecraft.world.phys.AABB> stored) {
         List<net.minecraft.world.phys.AABB> taken = new ArrayList<>(stored);
@@ -996,6 +1004,10 @@ public final class ShipPortalTravel {
                 var box = other.isRemoved() ? null : other.boundingBox();
                 if (box != null) {
                     taken.add(new net.minecraft.world.phys.AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+                }
+                net.minecraft.world.phys.AABB swung = TURNING.get(other);
+                if (swung != null) {
+                    taken.add(swung);
                 }
             }
         }

@@ -848,6 +848,52 @@ public final class ShipPortalGameTests {
         }).thenSucceed();
     }
 
+    /**
+     * Two long ships side by side, both askew, reach the portal in the same look. Each is put together square to the blocks and swings to its exact
+     * way two ticks later: the second is set down clear of what the first swings into, and with room for its own swing (the review of land-beside).
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "ship_portal_abreast_askew")
+    public static void twoShipsAskewAbreastSwingClearOfEachOther(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_845_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        List<BlockPos> at = List.of(origin.east(2).above(2).south(3), origin.east(8).above(2).south(3));
+        List<String> names = new ArrayList<>();
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            at.forEach(one -> {
+                command(server, space, one, "fill " + one.getX() + " " + one.getY() + " " + one.getZ() + " " + one.getX() + " " + one.getY() + " " + (one.getZ() + 6) + " minecraft:stone");
+                command(server, space, one, "sable assemble connected " + one.getX() + " " + one.getY() + " " + one.getZ());
+            });
+        }).thenIdle(2).thenExecute(() -> at.forEach(one -> {
+            String name = send(helper, server, space, one, "_askew");
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name);
+            RigidBodyHandle.of(ship).teleport(new Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond().rotateY(Math.toRadians(30)));
+            names.add(name);
+        })).thenWaitUntil(() ->
+                helper.assertTrue(names.stream().anyMatch(name -> StationGameTests.shipNamed(earth, name) != null), "neither ship has crossed")).thenIdle(4).thenExecute(() -> {
+            List<net.minecraft.world.phys.AABB> boxes = new ArrayList<>();
+            for (String name : names) {
+                ServerSubLevel ship = StationGameTests.shipNamed(earth, name);
+                if (ship != null) {
+                    var box = ship.boundingBox();
+                    boxes.add(new net.minecraft.world.phys.AABB(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()));
+                }
+            }
+            removeEverywhere(server, space, earth, at.get(0), names.toArray(String[]::new));
+            takeDownFrame(server, space, origin);
+            forceGate(earth, false);
+            helper.assertTrue(boxes.size() == 2, "of two that came at once, these crossed: " + boxes);
+            helper.assertTrue(boxes.stream().allMatch(box -> box.getXsize() > 3.5), "the ships did not swing askew, so this shows nothing: " + boxes);
+            helper.assertTrue(!boxes.get(0).inflate(1.0).intersects(boxes.get(1)), "one swung to within a block of the other: " + boxes);
+        }).thenSucceed();
+    }
+
     /** Holds the chunks round Earth's gate, where every ship lands, or lets them go: with nobody there, a ship is put away as it lands. */
     private static void forceGate(ServerLevel earth, boolean held) {
         for (int x = -2; x <= 1; x++) {
