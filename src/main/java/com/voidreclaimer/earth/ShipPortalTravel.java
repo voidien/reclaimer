@@ -406,18 +406,23 @@ public final class ShipPortalTravel {
         boolean swings = !full && !hull.inflate(0.25).minmax(swung).equals(hull.inflate(0.25))
                 && swingsInto(to, ShipGate.cellsOnceTurned(blocks, ship.logicalPose(), turn, new Relaid(centreBlock, origin, turns)),
                         RuinedEarth.is(to) ? origin.getY() + lowest : Integer.MIN_VALUE, swung, stored);
+        // For debug portal landings alone.
+        String inTheWay = blocked ? PortalLandings.blockIn(to, landing) : lies != null ? "the ship \"" + PortalLandings.name(lies) + "\" is in the way"
+                : putAway != null ? "a ship put away at " + BlockPos.containing(putAway.getCenter()).toShortString() + " is in the way"
+                : swings ? "once turned, its ends would swing into something" : null;
+        BlockPos beside = null;
         if (full || swings) {
-            BlockPos beside = LandingSpots.next(room, arriving, taken(to, area, stored), where -> blocked(to, where));
+            beside = LandingSpots.next(room, arriving, taken(to, area, stored), where -> blocked(to, where));
             if (beside == null && full) {
                 if (lies != null && lies.getName() != null && !lies.getName().isBlank()) {
-                    bump(ship, crew, now, "message.void_reclaimer.ship_portal.ship_there", lies.getName());
+                    bumpFor(inTheWay, ship, crew, now, "message.void_reclaimer.ship_portal.ship_there", lies.getName());
                     return;
                 }
                 if (!blocked && lies == null) {
                     // The far side is loaded for the next tries, which ask the blocks of the one put away.
                     holdFarSide(to, putAway.minmax(hull));
                 }
-                bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
+                bumpFor(inTheWay, ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
                 return;
             }
             if (beside != null) {
@@ -426,6 +431,7 @@ public final class ShipPortalTravel {
                 landing = turned.stream().map(origin::offset).toList();
             }
         }
+        PortalLandings.landed(ship, to, origin, arriving, beside, inTheWay);
         if (way != null) {
             to.setData(ModAttachments.PORTAL_LINKS, to.getData(ModAttachments.PORTAL_LINKS).withExit(way));
         }
@@ -1089,6 +1095,12 @@ public final class ShipPortalTravel {
     }
 
     private static void bump(ServerSubLevel ship, List<ServerPlayer> crew, long now, String message, Object... with) {
+        bumpFor(null, ship, crew, now, message, with);
+    }
+
+    /** {@code why}: what the message leaves out, for {@code debug portal landings}, or null. */
+    private static void bumpFor(@Nullable String why, ServerSubLevel ship, List<ServerPlayer> crew, long now, String message, Object... with) {
+        PortalLandings.turnedBack(ship, Component.translatable(message, with).getString(), why);
         CompoundTag data = ship.getUserDataTag() == null ? new CompoundTag() : ship.getUserDataTag();
         data.putLong(COOLDOWN_TAG, now + COOLDOWN_TICKS);
         data.putLong(TURNED_BACK_TAG, now + COOLDOWN_TICKS);
