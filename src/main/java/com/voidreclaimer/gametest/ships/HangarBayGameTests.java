@@ -381,17 +381,25 @@ public final class HangarBayGameTests {
         });
     }
 
-    /** A cradle broken frees the ship, whole and once; the pad is none until it is a full rectangle again. */
+    /** A cradle broken frees the ship, whole and once, with the number its Helm knew; the pad is none until it is a full rectangle again. */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aBrokenCradleFreesTheShip(GameTestHelper helper) {
         hangar(helper, new BlockPos(1_860_100, 200, 3_400), bay -> {
             HangarRig rig = bay.rig;
             BlockPos[] broken = new BlockPos[1];
+            int[] number = new int[1];
             bay.run(() -> rig.put(1, 0, 0, 0, 0)).parked().run(() -> {
                 broken[0] = rig.cradles().getLast().getBlockPos();
+                HelmBlockEntity helm = rig.helm();
+                number[0] = helm.vesselEntry().number();
+                // A rename has the Helm look again on its next tick: here, with no pad holding it and its ship not made yet.
+                helper.assertTrue(helm.renameVessel(rig.shuttle), "it could not be renamed parked");
                 rig.space.destroyBlock(broken[0], false);
+                RegistryPlateGameTests.tick(rig.space, helm);
+                helper.assertTrue(helm.vesselEntry() != null && helm.vesselEntry().number() == number[0], "as it leaves, its Helm took its carrier's number");
             }).after(LOOK, () -> {
                 rig.assertLoad(rig.shuttle);
+                helper.assertTrue(rig.helm().vesselEntry().number() == number[0], "it left as another vessel than " + number[0]);
                 helper.assertTrue(rig.load(rig.carrier) == 0, "the carrier kept a copy");
                 rig.assertStatus(Status.UNEVEN);
                 rig.space.setBlockAndUpdate(broken[0], ModBlocks.HANGAR_CRADLE.get().defaultBlockState());

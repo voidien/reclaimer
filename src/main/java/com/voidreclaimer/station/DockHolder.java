@@ -35,18 +35,22 @@ public interface DockHolder {
         return false;
     }
 
-    /** The holder whose docked vessel has the block at {@code pos}, or null when none does: any aboard the ship that block is on. */
+    /**
+     * The holder whose docked vessel has the block at {@code pos}, or null when none does: any aboard the ship that block is on. Of two, as when
+     * the vessel it docked to has docked in its turn, the one that holds the fewer blocks: the vessel's own, not its host's.
+     */
     @Nullable
     static DockHolder holding(ServerLevel level, BlockPos pos) {
         ServerSubLevel ship = Ships.shipAt(level, pos);
+        DockHolder closest = null;
         if (ship != null) {
             for (BlockEntity entity : Ships.entitiesOf(level, ship)) {
-                if (entity instanceof DockHolder holder && holder.dockedShip().holds(pos)) {
-                    return holder;
+                if (entity instanceof DockHolder holder && holder.dockedShip().holdsCloser(pos, closest)) {
+                    closest = holder;
                 }
             }
         }
-        return null;
+        return closest;
     }
 
     /** The holders loaded in {@code level} that hold a vessel. */

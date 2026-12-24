@@ -2276,6 +2276,11 @@ public final class ModCommands {
                                         .then(Commands.argument("seconds", IntegerArgumentType.integer(1, com.voidreclaimer.debug.SlowTicks.MAX_SECONDS))
                                                 .executes(ctx -> com.voidreclaimer.debug.SlowTicks.start(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "ms"),
                                                         IntegerArgumentType.getInteger(ctx, "seconds"))))))
+                        .then(Commands.literal("shipwrites")
+                                .executes(ctx -> {
+                                    com.voidreclaimer.link.ShipWrites.lines(ctx.getSource().getServer()).forEach(line -> ctx.getSource().sendSuccess(() -> Component.literal(line), false));
+                                    return 1;
+                                }))
                         .then(Commands.literal("tickcost")
                                 .executes(ctx -> tickCost(ctx.getSource(), com.voidreclaimer.debug.TickCost.DEFAULT_TICKS))
                                 .then(Commands.argument("ticks", IntegerArgumentType.integer(1, com.voidreclaimer.debug.TickCost.MAX_TICKS))

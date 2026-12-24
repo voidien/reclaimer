@@ -108,13 +108,22 @@ public final class VesselRegister {
         return String.format(java.util.Locale.ROOT, "VR-%04d", number);
     }
 
-    /** A name as it is kept: no line breaks, control or formatting characters, trimmed, at most {@link #NAME_LENGTH} long. */
+    /** What the names we give loose rocks and wrecks begin with, by which they are told from vessels: no vessel's name may. */
+    private static final String OURS = com.voidreclaimer.VoidReclaimer.MOD_ID + ":";
+
+    /**
+     * A name as it is kept: no line breaks, control or formatting characters, none of our own ids' beginnings, trimmed, at most
+     * {@link #NAME_LENGTH} long.
+     */
     public static String clean(@Nullable String name) {
         if (name == null) {
             return "";
         }
         String kept = name.replace("\u00a7", "").codePoints().filter(c -> !Character.isISOControl(c))
                 .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString().strip();
+        while (kept.startsWith(OURS)) {
+            kept = kept.substring(OURS.length()).strip();
+        }
         if (kept.length() > NAME_LENGTH) {
             int end = Character.isHighSurrogate(kept.charAt(NAME_LENGTH - 1)) ? NAME_LENGTH - 1 : NAME_LENGTH;
             kept = kept.substring(0, end).strip();
@@ -151,7 +160,7 @@ public final class VesselRegister {
      * The entry of {@code ship}, on which a block carrying {@code carried} (0 for none) stands. A ship that has one keeps it, whatever its
      * blocks carry. Else the carried number's entry, unless its ship is another that is still {@code about}; else a new one.
      *
-     * @param shipName what Sable has the ship named, "" for nothing: an entry with a name wins over it, a new one takes it
+     * @param shipName what Sable has the ship named, "" for nothing: the entry takes it, so a vessel renamed just before a dock or a portal keeps that name
      * @param namer the name for a new vessel, from its number
      */
     public Entry claim(UUID ship, int carried, String shipName, Predicate<UUID> about, long now, IntFunction<String> namer) {
@@ -174,7 +183,7 @@ public final class VesselRegister {
             if (own.isEmpty() && !before.contains(ship)) {
                 entry.name = clean(namer.apply(number));
             }
-        } else if (entry.name.isEmpty()) {
+        } else if (!clean(shipName).isEmpty()) {
             entry.name = clean(shipName);
         }
         before.remove(ship);

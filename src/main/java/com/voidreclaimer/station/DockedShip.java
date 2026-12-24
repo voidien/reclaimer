@@ -48,6 +48,9 @@ public final class DockedShip {
     /** Those of every holder loaded on a server. Server thread only. */
     private static final Set<DockedShip> LOADED = Collections.newSetFromMap(new WeakHashMap<>());
 
+    /** The blocks of the ships whose holder has gone and that are not their own ships again yet ({@link #releaseAsItGoes}), by level. */
+    private static final Map<ServerLevel, List<List<BlockPos>>> LEAVING = new WeakHashMap<>();
+
     private final BlockEntity owner;
     private final List<BlockPos> docked = new ArrayList<>();
     private String name = "";
@@ -110,6 +113,11 @@ public final class DockedShip {
     /** Whether {@code pos}, in the station's plot, is one of its blocks. */
     public boolean holds(BlockPos pos) {
         return docked.contains(pos);
+    }
+
+    /** Whether it has the block at {@code pos}, and holds it more closely than {@code other}, which holds it too, or is null. */
+    public boolean holdsCloser(BlockPos pos, @Nullable DockHolder other) {
+        return holds(pos) && (other == null || size() < other.dockedShip().size());
     }
 
     /** Its blocks, in the station's plot; empty when nothing is docked. */
@@ -289,12 +297,26 @@ public final class DockedShip {
         BlockPos at = owner.getBlockPos();
         docked.clear();
         var game = server.getServer();
+        LEAVING.computeIfAbsent(server, any -> new ArrayList<>()).add(held);
         game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> {
-            Released released = release(server, at, held, named, its);
-            if (released.ship() != null) {
-                free.accept(released.ship());
+            try {
+                Released released = release(server, at, held, named, its);
+                if (released.ship() != null) {
+                    free.accept(released.ship());
+                }
+            } finally {
+                LEAVING.getOrDefault(server, new ArrayList<>()).removeIf(one -> one == held);
             }
         }));
+    }
+
+    /**
+     * Whether the block at {@code pos} is of a ship whose holder has just gone: nothing holds it, and it is not its own ship again until the
+     * next tick, so the ship it stands on is not the one it belongs to.
+     */
+    public static boolean isLeaving(ServerLevel level, BlockPos pos) {
+        List<List<BlockPos>> leaving = LEAVING.get(level);
+        return leaving != null && leaving.stream().anyMatch(held -> held.contains(pos));
     }
 
     /** Assembles the blocks of a ship a holder at {@code clamp} docked, those of {@code named} still part of the station, back into their own ship. */

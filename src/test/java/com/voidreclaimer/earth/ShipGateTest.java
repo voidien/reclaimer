@@ -125,4 +125,34 @@ class ShipGateTest {
             }
         }
     }
+
+    /** The box a hull swings into is the box round its corners, set down as its blocks are and then turned about its middle by {@link ShipGate#exact}. */
+    @Test
+    void theBoxAHullSwingsIntoHoldsItsTurnedCorners() {
+        var blocks = new dev.ryanhcode.sable.companion.math.BoundingBox3i(100, 60, 200, 104, 62, 219);
+        var random = net.minecraft.util.RandomSource.create(5);
+        for (int i = 0; i < 100; i++) {
+            var pose = new dev.ryanhcode.sable.companion.math.Pose3d();
+            pose.position().set(3000.3, 210.7, -45.2);
+            pose.rotationPoint().set(102.1, 61.4, 207.9);
+            pose.orientation().set(new Quaterniond().rotateYXZ(random.nextDouble() * 7.0, random.nextDouble() - 0.5, random.nextDouble() - 0.5));
+            int gate = random.nextInt(4);
+            int turns = Math.floorMod(com.voidreclaimer.station.StationMath.quarterTurns(pose.orientation()) + gate, 4);
+            Relaid laid = new Relaid(new net.minecraft.core.BlockPos(100, 60, 200), new net.minecraft.core.BlockPos(4, 66, -7), turns);
+            Vec3 middle = laid.point(new Vec3(102.1, 61.4, 207.9));
+            double[] min = {1e9, 1e9, 1e9}, max = {-1e9, -1e9, -1e9};
+            for (int corner = 0; corner < 8; corner++) {
+                Vec3 down = laid.point(new Vec3((corner & 1) == 0 ? 100 : 105, (corner & 2) == 0 ? 60 : 63, (corner & 4) == 0 ? 200 : 220)).subtract(middle);
+                Vector3d at = ShipGate.exact(gate, pose.orientation(), turns).transform(new Vector3d(down.x, down.y, down.z)).add(middle.x, middle.y, middle.z);
+                for (int axis = 0; axis < 3; axis++) {
+                    min[axis] = Math.min(min[axis], at.get(axis));
+                    max[axis] = Math.max(max[axis], at.get(axis));
+                }
+            }
+            var box = ShipGate.onceTurned(blocks, pose, ShipGate.turn(gate), laid);
+            String facts = "gate " + gate + ", ship " + pose.orientation() + ": " + box;
+            assertEquals(0.0, new Vec3(min[0], min[1], min[2]).distanceTo(new Vec3(box.minX, box.minY, box.minZ)), 1e-6, facts);
+            assertEquals(0.0, new Vec3(max[0], max[1], max[2]).distanceTo(new Vec3(box.maxX, box.maxY, box.maxZ)), 1e-6, facts);
+        }
+    }
 }

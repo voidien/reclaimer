@@ -84,6 +84,27 @@ public final class ShipWrites {
             return gone || !made.isEmpty() || !left.isEmpty();
         }
 
+        /** What waits here, for {@code debug shipwrites}, or "" when nothing does. Changes nothing. */
+        String why() {
+            List<String> parts = new ArrayList<>();
+            String names = made.stream().filter(ship -> ship.getLastSerializationPointer() == null && (ship.isRemoved() || !isRock(ship)))
+                    .map(ship -> ship.getName() == null || ship.getName().isEmpty() ? ship.getUniqueId().toString().substring(0, 8) : ship.getName()).sorted().limit(5)
+                    .collect(java.util.stream.Collectors.joining(", "));
+            if (!names.isEmpty()) {
+                parts.add("made " + names);
+            }
+            if (gone) {
+                parts.add("a ship removed or set down");
+            }
+            if (!left.isEmpty()) {
+                parts.add(left.size() + " chunks ships were made from");
+            }
+            if (stowed) {
+                parts.add("a ship unloaded");
+            }
+            return String.join("; ", parts);
+        }
+
         void written() {
             made.clear();
             placed.clear();
@@ -101,7 +122,38 @@ public final class ShipWrites {
     /** The server tick a write first waited for entities to be read, while it does. */
     private static final Map<MinecraftServer, Integer> WAITING = new WeakHashMap<>();
 
+    /** The latest writes, the newest first, kept for {@code debug shipwrites}. */
+    private static final java.util.Deque<Write> LATEST = new java.util.ArrayDeque<>();
+    private static final int KEPT = 10;
+
+    /** One write: the server tick, what it was for, how long it held the server thread, and whether all of it reached the disk. */
+    private record Write(int tick, String why, long nanos, boolean done) {}
+
     private ShipWrites() {}
+
+    /** The latest writes and what waits for the next one ({@code debug shipwrites}). Reads only. */
+    public static List<String> lines(MinecraftServer server) {
+        List<String> lines = new ArrayList<>();
+        int now = server.getTickCount();
+        Integer last = WRITTEN.get(server);
+        lines.add(last == null ? "No ship write yet since the server started."
+                : "Last ship write " + seconds(now - last) + " s ago. With nothing new, the next is " + seconds(ROLL) + " s after the last; at the soonest " + seconds(GAP) + " s after it.");
+        for (ServerLevel level : server.getAllLevels()) {
+            Due due = DUE.get(level);
+            String why = due == null ? "" : due.why();
+            if (!why.isEmpty()) {
+                lines.add("Waiting in " + level.dimension().location() + ": " + why + (level.noSave() ? " (saving is off)" : ""));
+            }
+        }
+        for (Write write : LATEST) {
+            lines.add(seconds(now - write.tick) + " s ago, " + String.format(java.util.Locale.ROOT, "%.1f", write.nanos / 1e6) + " ms" + (write.done ? "" : ", NOT all written, due again") + ": " + write.why);
+        }
+        return lines;
+    }
+
+    private static String seconds(int ticks) {
+        return String.format(java.util.Locale.ROOT, "%.1f", ticks / 20.0);
+    }
 
     private static boolean isRock(ServerSubLevel ship) {
         return isRock(ship.getName());
@@ -201,13 +253,22 @@ public final class ShipWrites {
         }
         WAITING.remove(server);
         WRITTEN.put(server, server.getTickCount());
+        String why = levels.stream().filter(level -> !DUE.get(level).why().isEmpty()).map(level -> level.dimension().location().getPath() + ": " + DUE.get(level).why())
+                .collect(java.util.stream.Collectors.joining(" | "));
+        long started = System.nanoTime();
+        boolean done = false;
         // Without the ships on the disk no player's file: what was put aboard would be in neither.
         if (write(levels) && besidePlayers(server)) {
+            done = true;
             levels.forEach(level -> DUE.get(level).written());
             Links.saveNow(server);
             // Who is aboard which ship, noted as the players were written (CrewAway.remember): in the overworld's data, which else goes to the
             // disk only every five minutes, so after a crash a passenger was in no ship's frame, or at a place on it minutes old.
             Links.saveLevelDataNow(server.overworld());
+        }
+        LATEST.addFirst(new Write(server.getTickCount(), why.isEmpty() ? "nothing new, the regular write" : why, System.nanoTime() - started, done));
+        while (LATEST.size() > KEPT) {
+            LATEST.removeLast();
         }
     }
 
@@ -237,6 +298,7 @@ public final class ShipWrites {
         DUE.keySet().removeIf(level -> level.getServer() == event.getServer());
         WRITTEN.remove(event.getServer());
         WAITING.remove(event.getServer());
+        LATEST.clear();
     }
 
     /** Writes each side only once the one that has the blocks now is on the disk; false when one was not, and all of it is due again. */

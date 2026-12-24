@@ -1423,23 +1423,31 @@ public class HelmBlockEntity extends BlockEntity implements com.voidreclaimer.sh
      * Helm still knows the vessel's name.
      */
     private void names(ServerLevel server, ServerSubLevel ship) {
+        if (com.voidreclaimer.station.DockedShip.isLeaving(server, worldPosition)) {
+            return;
+        }
         named = true;
         String own = ship.getName() == null ? "" : ship.getName();
         com.voidreclaimer.station.DockHolder holder = null;
+        // By any that holds it: a vessel at a clamp of one that is parked is cargo too.
+        boolean cargo = false;
         int count = 0;
         for (BlockEntity entity : Ships.entitiesOf(server, ship)) {
             // Ours and Create Propulsion's, which the Helm flies too (i100); a Propulsion multiblock counts once.
             if (entity instanceof ThrusterLike || PropulsionThrusters.pushes(entity)) {
                 count++;
-            } else if (holder == null && entity instanceof com.voidreclaimer.station.DockHolder clamp && clamp.dockedShip().holds(worldPosition)) {
-                holder = clamp;
+            } else if (entity instanceof com.voidreclaimer.station.DockHolder at && at.dockedShip().holds(worldPosition)) {
+                cargo |= at.idlesHelms();
+                if (at.dockedShip().holdsCloser(worldPosition, holder)) {
+                    holder = at;
+                }
             }
         }
         thrusters = count;
         if (holder != null) {
             vessel = limited(holder.dockedShip().name());
             docked = true;
-            parkedInHangar = holder.idlesHelms();
+            parkedInHangar = cargo;
             dockedTo = limited(own);
             return;
         }

@@ -84,7 +84,8 @@ public class RegistryPlateBlock extends BaseEntityBlock {
         return side == Direction.UP ? UP : side == Direction.DOWN ? DOWN : side == right ? RIGHT : side == right.getOpposite() ? LEFT : null;
     }
 
-    private static BlockState joined(BlockState state, BlockGetter level, BlockPos pos) {
+    /** {@code state} joined to the plates now beside it. */
+    static BlockState joined(BlockState state, BlockGetter level, BlockPos pos) {
         for (Direction side : Direction.values()) {
             BooleanProperty joint = joint(state, side);
             if (joint != null) {
@@ -133,6 +134,13 @@ public class RegistryPlateBlock extends BaseEntityBlock {
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
+    }
+
+    /** With another plate in hand a click puts that one beside it: the log is an empty hand's, or any other item's. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+            net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        return stack.is(asItem()) ? net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override
