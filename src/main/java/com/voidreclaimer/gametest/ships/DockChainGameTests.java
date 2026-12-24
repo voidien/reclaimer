@@ -99,12 +99,15 @@ public final class DockChainGameTests {
                         rig.pistonOnTheShuttle();
                         helper.assertTrue(rig.clamp(rig.freighter, false).dock() == Status.DOCKED, "the shuttle did not dock to the freighter");
                     })
-                    // In one tick: the station's block stands where the pole hung, and the ships are not to bump into it.
+                    // The station's block stands where the pole hung: set once docked, for the station's plot may have no chunk that far out before.
                     .thenExecuteAfter(5, () -> {
                         rig.push(rig.freighter);
                         var clamp = rig.clamp(rig.station, true);
-                        rig.space.setBlockAndUpdate(clamp.getBlockPos().south(7), Blocks.GLOWSTONE.defaultBlockState());
                         helper.assertTrue(clamp.dock() == Status.DOCKED, "the freighter did not dock to the station: " + clamp.status());
+                        BlockPos hung = clamp.getBlockPos().south(7);
+                        helper.assertTrue(rig.space.getBlockState(hung).isAir(), "where the pole hung is " + rig.space.getBlockState(hung));
+                        rig.space.setBlockAndUpdate(hung, Blocks.GLOWSTONE.defaultBlockState());
+                        helper.assertTrue(rig.all(rig.station, Blocks.GLOWSTONE).size() == 1, "the station's glowstone was not set");
                     })
                     .thenExecuteAfter(5, () -> {
                         helper.assertTrue(rig.all(rig.station, Blocks.GOLD_BLOCK).size() == 1, "the piston did not set its gold block down");
