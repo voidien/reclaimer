@@ -152,6 +152,12 @@ public final class VoidReclaimerClient {
                 control.answer(payload);
             }
         };
+        com.voidreclaimer.network.VesselCallsPayload.clientHandler = com.voidreclaimer.client.hud.VesselCalls::onCalls;
+        com.voidreclaimer.network.VesselLogPayload.clientHandler = payload -> {
+            if (Minecraft.getInstance().screen == null) {
+                Minecraft.getInstance().setScreen(new com.voidreclaimer.client.screen.VesselLogScreen(payload));
+            }
+        };
         // The jump list the same way: only over the game or the list itself.
         com.voidreclaimer.network.JumpListPayload.clientHandler = payload -> {
             Minecraft mc = Minecraft.getInstance();
@@ -269,6 +275,7 @@ public final class VoidReclaimerClient {
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HELM.get(), com.voidreclaimer.client.render.HelmRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SLIDING_HATCH.get(), com.voidreclaimer.client.render.SlidingHatchRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.IRIS_HATCH.get(), com.voidreclaimer.client.render.IrisHatchRenderer::new);
+        event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.REGISTRY_PLATE.get(), com.voidreclaimer.client.render.RegistryPlateRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.VIDEO_SCREEN.get(), com.voidreclaimer.client.render.VideoScreenRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.LAUNCH_CONTROLLER.get(), com.voidreclaimer.client.render.LaunchComplexRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HOLO_PROJECTOR.get(), com.voidreclaimer.client.render.holo.HoloProjectorRenderer::new);

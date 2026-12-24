@@ -272,12 +272,16 @@ public final class ContactLayer implements MarkSource {
                 .limit(most).toList();
     }
 
-    /** "Vessel 120 b", with "closing 4.2" or "opening 4.2" while the distance changes; "Vessel, last seen 400 b" for one put away. */
+    /**
+     * "Vessel 120 b", with "closing 4.2" or "opening 4.2" while the distance changes; "Vessel, last seen 400 b" for one put away. The player's
+     * own label stands for "Vessel", or else the name its transponder gives ({@link VesselCalls}).
+     */
     static Component label(Seen one, Vec3 eyes) {
-        return label(one, eyes, ContactTarget.labelOf(one.id()));
+        String own = ContactTarget.labelOf(one.id());
+        return label(one, eyes, own != null ? own : VesselCalls.of(one.id()));
     }
 
-    /** {@link #label(Seen, Vec3)} with the player's {@code own} label in the place of "Vessel", when not null. */
+    /** {@link #label(Seen, Vec3)} with {@code own}, the player's label or its transponder's name, in the place of "Vessel", when not null. */
     static Component label(Seen one, Vec3 eyes, @Nullable String own) {
         Component what = own != null ? Component.literal(own) : Component.translatable("hud.void_reclaimer.contact." + one.kind().word);
         if (one.lastSeen()) {

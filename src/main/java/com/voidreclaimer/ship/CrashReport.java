@@ -122,6 +122,7 @@ public final class CrashReport {
             OPEN.remove(entry.getKey());
             Open open = entry.getValue();
             LAST.put(entry.getKey(), open.tally);
+            com.voidreclaimer.ship.identity.ShipRegistry.crashed(event.getServer(), entry.getKey());
             if (open.ship.isRemoved() || !(open.ship.getLevel() instanceof ServerLevel level)) {
                 continue;
             }

@@ -88,6 +88,7 @@ src/main/java/com/voidreclaimer/
 ├── ship/                         7b: block ship thrusters (Sable actors), ThrusterMath, the Helm (seat, PilotInput, ThrustAllocator, Ships)
 │   ├── balance/                  the Mk II balance view's server side (ui.md, "The balance view"): ShipBalance (centre of mass, each thruster's miss), ShipBalances (the read), BalanceSync (who is sent it)
 │   ├── jump/                     the jump drive (ships-and-stations.md, "The jump drive"): JumpMath (range, cost), JumpPlaces and JumpMarks (a player's places, "Mark here")
+│   ├── identity/                 vessels' numbers, names and logs (ships-and-stations.md, "Ship identity"): VesselRegister (pure), ShipRegistry (the server's, saved with the overworld), VesselNames
 │   └── motion/                   the ship layer on Sable's public API: each ship's exact motion (ShipHistory), and the fixes built on it
 ├── compat/jei/                   @JeiPlugin + categories (only loaded when JEI present)
 ├── compat/cc/                    CC: Tweaked generic peripherals (only loaded when CC present)

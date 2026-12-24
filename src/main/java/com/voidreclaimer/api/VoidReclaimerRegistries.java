@@ -44,6 +44,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<com.voidreclaimer.api.monolith.HouseDesign>> HOUSE_DESIGN = key("house_design");
     /** Words for unnamed stations: a server-only datapack registry. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.station.StationNameWords>> STATION_NAME_WORDS = key("station_name_words");
+    /** Names for vessels their builder has not named: a server-only datapack registry. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.station.VesselNameWords>> VESSEL_NAME_WORDS = key("vessel_name_words");
     /** Kinds of wreck: a server-only datapack registry. */
     public static final ResourceKey<Registry<com.voidreclaimer.api.relic.RelicDesign>> RELIC = key("relic");
     /** Kinds of signal a wreck's beacon sends: a synced datapack registry. */
