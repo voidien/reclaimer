@@ -134,4 +134,51 @@ public final class HelmChairGameTests {
                     .thenSucceed();
         });
     }
+
+    /**
+     * However a ship is turned, its pilot's eyes stand over the chair along the ship's own up, as high as on a level one (helm-eye-roll): along the
+     * world's up, a pilot rolled a quarter turn looked, reached and clicked from inside the deck beside the chair. Out of the chair nothing is moved.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPilotsEyesStayOverTheChairHoweverTheShipIsTurned(GameTestHelper helper) {
+        net.minecraft.server.level.ServerLevel space = com.voidreclaimer.gametest.TestPlayers.deepSpace(helper);
+        net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(1_760_500, 120, 0);
+        com.voidreclaimer.gametest.TestAreas.inEntityTickingArea(helper, space, pos, 3, () -> {
+            org.joml.Quaterniond[] turns = {new org.joml.Quaterniond(), new org.joml.Quaterniond().rotateZ(Math.PI / 2), new org.joml.Quaterniond().rotateX(Math.toRadians(140))};
+            double[] rise = new double[turns.length];
+            for (int i = 0; i < turns.length; i++) {
+                net.minecraft.core.BlockPos[] at = new net.minecraft.core.BlockPos[1];
+                var deck = com.voidreclaimer.gametest.HeldDecks.build(space, pos.east(16 * i), 2, turns[i],
+                        (level, top) -> level.setBlock(top, com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState(), 3));
+                net.minecraft.server.level.ServerPlayer pilot = null;
+                try {
+                    for (net.minecraft.core.BlockPos block : com.voidreclaimer.ship.Ships.blocksOf(space, deck.ship())) {
+                        if (space.getBlockEntity(block) instanceof com.voidreclaimer.ship.HelmBlockEntity) {
+                            at[0] = block.immutable();
+                        }
+                    }
+                    var pose = deck.ship().logicalPose();
+                    net.minecraft.world.phys.Vec3 foot = net.minecraft.world.phys.Vec3.atBottomCenterOf(at[0]);
+                    net.minecraft.world.phys.Vec3 chair = pose.transformPosition(foot);
+                    var made = com.voidreclaimer.gametest.TestPlayers.survivalInDeepSpace(helper, chair.x, chair.y + 1, chair.z);
+                    var current = space.getServer().getPlayerList().getPlayer(made.getUUID());
+                    pilot = current != null ? current : made;
+                    helper.assertTrue(com.voidreclaimer.ship.HelmSeat.eyeShift(pilot).equals(net.minecraft.world.phys.Vec3.ZERO), "eyes moved out of the chair");
+                    helper.assertTrue(space.getBlockEntity(at[0]) instanceof com.voidreclaimer.ship.HelmBlockEntity helm && helm.seat(pilot), "the pilot could not sit on ship " + i);
+                    net.minecraft.world.phys.Vec3 eyes = pose.transformPositionInverse(pilot.getEyePosition()).subtract(foot);
+                    net.minecraft.world.phys.Vec3 drawn = pose.transformPositionInverse(pilot.getEyePosition(1f)).subtract(foot);
+                    rise[i] = eyes.y;
+                    helper.assertTrue(Math.hypot(eyes.x, eyes.z) < 0.01 && Math.hypot(drawn.x, drawn.z) < 0.01, "turn " + i + ": the eyes stand " + eyes + " from the chair, drawn " + drawn);
+                    helper.assertTrue(rise[i] > 0.5 && Math.abs(rise[i] - rise[0]) < 0.01, "turn " + i + ": eyes " + rise[i] + " over the chair, " + rise[0] + " on a level ship");
+                } finally {
+                    if (pilot != null) {
+                        pilot.stopRiding();
+                        com.voidreclaimer.gametest.TestPlayers.remove(pilot);
+                    }
+                    deck.remove(space);
+                }
+            }
+            helper.succeed();
+        });
+    }
 }

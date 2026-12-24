@@ -1619,6 +1619,47 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * "The thrusters are out of fuel": a pilot who holds W is told once the engine that pushes that way has run dry, though the ship's turning
+     * jet is still charged, and not while it has fuel or for a key no dry engine answers (play run 41, 2026-12-23: the jets' charge hid it).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPilotIsToldWhenTheEnginesOfTheirPushRunDry(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(96_700, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        helmShip(helper, pos, log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            var forward = com.voidreclaimer.ship.PilotInput.of(true, false, false, false, false, false, false, false, false, false, false, false);
+            ServerPlayer player = pilot(helper, space, pos, forward);
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            com.voidreclaimer.ship.HelmBlockEntity helm = null;
+            com.voidreclaimer.ship.ChemicalThrusterBlockEntity engine = null;
+            for (BlockPos p : com.voidreclaimer.ship.Ships.blocksOf(space, ship)) {
+                helm = space.getBlockEntity(p) instanceof com.voidreclaimer.ship.HelmBlockEntity found ? found : helm;
+                engine = space.getBlockEntity(p) instanceof com.voidreclaimer.ship.ChemicalThrusterBlockEntity found ? found : engine;
+            }
+            com.voidreclaimer.ship.HelmBlockEntity chair = helm;
+            com.voidreclaimer.ship.ChemicalThrusterBlockEntity main = engine;
+            boolean[] told = new boolean[3];
+            helper.startSequence().thenIdle(20).thenExecute(() -> {
+                told[0] = chair.toldDry();
+                main.tank().drain(100_000, net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            }).thenIdle(20).thenExecute(() -> {
+                told[1] = chair.toldDry();
+                player.setData(com.voidreclaimer.registry.ModAttachments.PILOT_INPUT, com.voidreclaimer.ship.PilotInput.NONE);
+            }).thenIdle(3).thenExecute(() -> {
+                told[2] = chair.toldDry();
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertTrue(!told[0], "told the engine is dry while it had fuel");
+                helper.assertTrue(told[1], "the engine is dry, and its pilot, holding W, was not told");
+                helper.assertTrue(!told[2], "still told after the key was let go, so the next press would say nothing");
+                helper.succeed();
+            });
+        }));
+    }
+
+    /**
      * A pilot who gets up from a ship under way keeps its speed, dampener or none, and through the teleport vanilla sends with it: before, they
      * stood still in the world and the hull ran into them (play run 21, 2026-12-23).
      */
@@ -1665,6 +1706,44 @@ public final class AeronauticsGameTests {
                 helper.assertTrue(up[3].distanceTo(up[0]) < 0.5, "with Sable's inherited speed on top the pilot goes " + up[3] + " b/s, not the ship's " + up[0]);
                 helper.assertTrue(up[1].distanceTo(up[0]) < 0.01, "the teleport after it leaves the pilot at " + up[1] + " b/s, not " + up[0]);
                 helper.assertTrue(off.distanceTo(up[2]) < 1.5, "two seconds on the pilot is " + off + " from the ship's middle, not " + up[2]);
+                helper.succeed();
+            });
+        }));
+    }
+
+    /** A passenger who gets up from a Create seat aboard keeps the ship's speed as a pilot does: vanilla zeroes any rider's speed. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPassengerGettingUpKeepsTheShipsSpeed(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(98_700, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        BlockPos built = pos.offset(1, 1, 0);
+        helmShip(helper, pos, false, log -> log.addAll(command(server, space, pos, "setblock " + built.getX() + " " + built.getY() + " " + built.getZ()
+                + " create:white_seat")), log -> helper.runAfterDelay(1, () -> {
+            nameShip(server, space, pos);
+            var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
+            BlockPos seat = null;
+            for (BlockPos p : com.voidreclaimer.station.StationAssembly.blocksOf(space, ship)) {
+                if (space.getBlockState(p).getBlock() instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock) {
+                    seat = p.immutable();
+                }
+            }
+            helper.assertTrue(seat != null, "no Create seat aboard: " + log);
+            Vec3 where = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(seat));
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x, where.y + 1, where.z);
+            com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(space, seat, player);
+            helper.assertTrue(player.isPassenger(), "the passenger could not sit at " + seat);
+            dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new org.joml.Vector3d(0, 0, -10), new org.joml.Vector3d());
+            helper.startSequence().thenExecuteFor(25, () -> com.voidreclaimer.flight.ShipFrame.tick(player, true)).thenExecute(() -> {
+                boolean seated = player.isPassenger();
+                player.stopRiding();
+                player.setDeltaMovement(Vec3.ZERO);
+                com.voidreclaimer.flight.ShipFrame.tick(player, true);
+                Vec3 up = player.getDeltaMovement().scale(20.0);
+                TestPlayers.remove(player);
+                removeShip(server, space, pos);
+                helper.assertTrue(seated, "the passenger was off the seat before getting up");
+                helper.assertTrue(up.z < -5.0, "getting up from a seat aboard a ship at 10 b/s leaves the passenger at " + up + " b/s");
                 helper.succeed();
             });
         }));

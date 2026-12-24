@@ -1,6 +1,7 @@
 package com.voidreclaimer.hull;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.control.ReadoutClick;
 import com.voidreclaimer.registry.ModBlockEntities;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -50,6 +51,9 @@ public class HullBatteryBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (ReadoutClick.standsAside(player)) {
+            return InteractionResult.PASS;
+        }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HullBatteryBlockEntity battery) {
             player.displayClientMessage(battery.readout(), true);
         }

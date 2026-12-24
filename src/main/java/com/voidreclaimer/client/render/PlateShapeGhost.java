@@ -151,7 +151,7 @@ public final class PlateShapeGhost {
     private static NextPlaced lastPart;
     private static float[] lastEdges = {};
 
-    /** With any other block of ours in hand: that block as a click would set it down, a door with its upper half. */
+    /** With any other block of ours in hand: that block as a click would set it down, a door with its upper half, and a diamond on the front of one whose outline is a plain cube. */
     private static void part(RenderLevelStageEvent event, Minecraft mc, BlockHitResult hit) {
         InteractionHand hand = mc.player.getMainHandItem().isEmpty() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         ItemStack stack = mc.player.getItemInHand(hand);
@@ -162,7 +162,9 @@ public final class PlateShapeGhost {
         }
         if (!next.equals(lastPart)) {
             lastPart = next;
-            lastEdges = edges(next.state().getShape(mc.level, next.pos(), CollisionContext.of(mc.player)));
+            var shape = next.state().getShape(mc.level, next.pos(), CollisionContext.of(mc.player));
+            net.minecraft.core.Direction front = NextPlaced.hiddenFront(next.state(), shape);
+            lastEdges = front == null ? edges(shape) : com.google.common.primitives.Floats.concat(edges(shape), NextPlaced.frontMark(front));
         }
         outline(event, mc, next.pos(), lastEdges, RED, GREEN, BLUE);
         if (next.state().getOptionalValue(BlockStateProperties.DOUBLE_BLOCK_HALF).filter(DoubleBlockHalf.LOWER::equals).isPresent()) {
