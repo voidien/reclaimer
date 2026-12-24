@@ -50,13 +50,15 @@ public final class HelmPeripheral implements GenericPeripheral {
      * and {@code vr_ship_resumed}, for the Helm's own {@code vr_pilot_seated}, {@code vr_pilot_left} and {@code vr_autopilot_done}, and for
      * {@code vr_black_hole_found}, which the listening Helms of the finder's own vessel hear ({@link CCEventBridge}).
      * False if it was listening already. Not kept over a restart of the computer or the server. A Helm that is not built into a ship
-     * hears nothing of a ship. A ship a Docking Clamp holds already, whose {@code vr_docked} the computer did not get, tells the one that
-     * starts listening {@code vr_docked_here}: the station's name and the clamp's middle in the world (x, y, z).
+     * hears nothing of a ship. A ship a Docking Clamp or a hangar pad holds already, whose {@code vr_docked} or {@code vr_hangar_parked} the
+     * computer did not get, tells the one that starts listening {@code vr_docked_here}: the station's name and the clamp's middle in the
+     * world (x, y, z).
      */
     @LuaFunction
     public final boolean listen(HelmBlockEntity block, IComputerAccess computer) {
         Level level = block.getLevel();
-        boolean docking = level != null && ListeningComputers.holds(level, block.getBlockPos(), CCEventBridge.DOCKED);
+        boolean docking = level != null && (ListeningComputers.holds(level, block.getBlockPos(), CCEventBridge.DOCKED)
+                || ListeningComputers.holds(level, block.getBlockPos(), CCEventBridge.HANGAR_PARKED));
         boolean added = ListeningComputers.listen(block, computer);
         if (added && !docking && level instanceof ServerLevel server) {
             // Told a tick later, from the server's thread, which reads the ship and its clamp: an event queued while this call waits on the
@@ -64,8 +66,8 @@ public final class HelmPeripheral implements GenericPeripheral {
             server.getServer().execute(() -> {
                 var clamp = block.holdingClamp();
                 if (clamp != null) {
-                    Vec3 at = Ships.worldCentre(server, clamp.getBlockPos());
-                    ListeningComputers.tell(computer, CCEventBridge.DOCKED_HERE, CCEventBridge.stationName(server, clamp.getBlockPos()), at.x, at.y, at.z);
+                    Vec3 at = Ships.worldCentre(server, clamp.dockedShip().holderPos());
+                    ListeningComputers.tell(computer, CCEventBridge.DOCKED_HERE, CCEventBridge.stationName(server, clamp.dockedShip().holderPos()), at.x, at.y, at.z);
                 }
             });
         }

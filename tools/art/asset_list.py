@@ -382,6 +382,11 @@ block('hull_vent_slat', 'block/hull_vent_slat.png', 'a grey steel louvre, lit al
 block('hull_vent_well', 'block/hull_vent_well.png', 'the dark duct behind the louvres, a faint mesh', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('registry_plate_rim', 'block/registry_plate_rim.png', 'a brass rim, a rivet every eight pixels', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('registry_plate_field', 'block/registry_plate_field.png', 'near-black metal with a faint grain, behind lit letters', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('hangar_cradle_deck', 'block/hangar_cradle_deck.png', 'a plain andesite plate with worn edges, the top of the deck', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('hangar_cradle_side', 'block/hangar_cradle_side.png', 'the side of the deck, a brass strip between andesite lips', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('hangar_cradle_rim', 'block/hangar_cradle_rim.png', 'the hazard curb at the edge of a pad', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('hangar_cradle_rail', 'block/hangar_cradle_rail.png', 'a brass rail with a dark rubber top', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('hangar_cradle_lamp', 'block/hangar_cradle_lamp.png', 'four lamp colours side by side: off, ready, moving, parked', tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_grille', 'block/hull_grille.png', 'a framed panel of steel bars, open between them', tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_pipe', 'block/hull_pipe.png', 'copper pipe: its barrel at the left, a joint face, a collar edge and the dark open end', tile='no',
       notes='Made in code: tools/art/plates/make_plates.py. Each part of the model takes its own patch.')

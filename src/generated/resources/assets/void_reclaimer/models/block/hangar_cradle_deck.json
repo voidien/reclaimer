@@ -1,0 +1,193 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#plate"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#side"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#side"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#deck"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#side"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        12,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#rail",
+          "uv": [
+            6.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#rail",
+          "uv": [
+            2.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#rail",
+          "uv": [
+            6.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#rail",
+          "uv": [
+            6.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#rail",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            16.0
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#rail",
+          "uv": [
+            2.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        3,
+        12,
+        0
+      ],
+      "to": [
+        5,
+        16,
+        16
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#rail",
+          "uv": [
+            6.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#rail",
+          "uv": [
+            2.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#rail",
+          "uv": [
+            6.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#rail",
+          "uv": [
+            6.0,
+            0.0,
+            8.0,
+            4.0
+          ]
+        },
+        "up": {
+          "texture": "#rail",
+          "uv": [
+            0.0,
+            0.0,
+            2.0,
+            16.0
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#rail",
+          "uv": [
+            2.0,
+            0.0,
+            6.0,
+            16.0
+          ]
+        }
+      },
+      "from": [
+        11,
+        12,
+        0
+      ],
+      "to": [
+        13,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "deck": "void_reclaimer:block/hangar_cradle_deck",
+    "particle": "void_reclaimer:block/hangar_cradle_side",
+    "plate": "void_reclaimer:block/hull_plating",
+    "rail": "void_reclaimer:block/hangar_cradle_rail",
+    "side": "void_reclaimer:block/hangar_cradle_side"
+  }
+}

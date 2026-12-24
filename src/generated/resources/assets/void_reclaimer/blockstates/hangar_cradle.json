@@ -1,0 +1,556 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_deck",
+        "x": 180
+      },
+      "when": {
+        "facing": "down"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_deck"
+      },
+      "when": {
+        "facing": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_deck",
+        "x": 90
+      },
+      "when": {
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_deck",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_deck",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_deck",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_off",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "light": "off"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_off"
+      },
+      "when": {
+        "facing": "up",
+        "light": "off"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_off",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "light": "off"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_off",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "light": "off"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_off",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "light": "off"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_off",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "light": "off"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_empty",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "light": "empty"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_empty"
+      },
+      "when": {
+        "facing": "up",
+        "light": "empty"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_empty",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "light": "empty"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_empty",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "light": "empty"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_empty",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "light": "empty"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_empty",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "light": "empty"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_moving",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "light": "moving"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_moving"
+      },
+      "when": {
+        "facing": "up",
+        "light": "moving"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_moving",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "light": "moving"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_moving",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "light": "moving"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_moving",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "light": "moving"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_moving",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "light": "moving"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_parked",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "light": "parked"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_parked"
+      },
+      "when": {
+        "facing": "up",
+        "light": "parked"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_parked",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "light": "parked"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_parked",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "light": "parked"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_parked",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "light": "parked"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_lamp_parked",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "light": "parked"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_north",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_north"
+      },
+      "when": {
+        "facing": "up",
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_north",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_north",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_north",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_north",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "north": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_east",
+        "x": 180
+      },
+      "when": {
+        "east": "false",
+        "facing": "down"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_east"
+      },
+      "when": {
+        "east": "false",
+        "facing": "up"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_east",
+        "x": 90
+      },
+      "when": {
+        "east": "false",
+        "facing": "north"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_east",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "east": "false",
+        "facing": "south"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_east",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "east": "false",
+        "facing": "west"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_east",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "east": "false",
+        "facing": "east"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_south",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_south"
+      },
+      "when": {
+        "facing": "up",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_south",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_south",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_south",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_south",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "south": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_west",
+        "x": 180
+      },
+      "when": {
+        "facing": "down",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_west"
+      },
+      "when": {
+        "facing": "up",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_west",
+        "x": 90
+      },
+      "when": {
+        "facing": "north",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_west",
+        "x": 90,
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_west",
+        "x": 90,
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "west": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "void_reclaimer:block/hangar_cradle_rim_west",
+        "x": 90,
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "west": "false"
+      }
+    }
+  ]
+}

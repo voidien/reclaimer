@@ -216,7 +216,7 @@ public final class StationAssembly {
         // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the world cannot honour (as at the portal).
         List<BlockPos> clamps = new ArrayList<>();
         for (BlockPos block : blocks) {
-            if (level.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+            if (level.getBlockEntity(block) instanceof DockHolder clamp && clamp.dockedShip().isDocked()) {
                 clamps.add(BlockPos.containing(ship.logicalPose().transformPosition(Vec3.atCenterOf(block))));
             }
         }

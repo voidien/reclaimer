@@ -2,7 +2,7 @@ package com.voidreclaimer.ship.identity;
 
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.Ships;
-import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.DockHolder;
 import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import javax.annotation.Nullable;
@@ -36,7 +36,7 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
     private int shownNumber;
     /** The clamp that holds its vessel, as last looked for; null when none does. */
     @Nullable
-    private DockingClampBlockEntity clamp;
+    private DockHolder clamp;
     private boolean looked;
 
     public RegistryPlateBlockEntity(BlockPos pos, BlockState state) {
@@ -61,13 +61,13 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
     }
 
     private void look(ServerLevel server) {
-        if (DockingClampBlockEntity.isLeaving(server, worldPosition)) {
+        if (com.voidreclaimer.station.DockedShip.isLeaving(server, worldPosition)) {
             return;
         }
         ServerSubLevel ship = Ships.shipAt(server, worldPosition);
         boolean station = ship != null && StationAssembly.isStation(ship);
         // A clamp on another vessel holds a ship as a station's does: its blocks are then the host's, and its number stays its own.
-        clamp = ship == null ? null : DockingClampBlockEntity.holding(server, worldPosition);
+        clamp = ship == null ? null : DockHolder.holding(server, worldPosition);
         if (ship != null && !station && clamp == null) {
             VesselRegister.Entry entry = ShipRegistry.claim(server, ship, vesselNumber);
             int number = entry == null ? 0 : entry.number();
@@ -77,7 +77,7 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
             }
         }
         VesselRegister.Entry entry = vesselEntry();
-        String unlisted = clamp != null ? VesselRegister.clean(clamp.dockedName()) : station && ship.getName() != null ? ship.getName() : "";
+        String unlisted = clamp != null ? VesselRegister.clean(clamp.dockedShip().name()) : station && ship.getName() != null ? ship.getName() : "";
         show(entry != null ? entry.name() : unlisted, entry == null ? 0 : entry.number());
         // Sable moves a ship's blocks away without telling those left beside them.
         BlockState joined = RegistryPlateBlock.joined(getBlockState(), server, worldPosition);
@@ -115,9 +115,9 @@ public class RegistryPlateBlockEntity extends BlockEntity implements VesselBlock
             return false;
         }
         ShipRegistry.rename(server.getServer(), entry, to);
-        DockingClampBlockEntity holder = DockingClampBlockEntity.holding(server, worldPosition);
+        DockHolder holder = DockHolder.holding(server, worldPosition);
         if (holder != null) {
-            holder.renameDocked(entry.name());
+            holder.dockedShip().rename(entry.name());
         }
         show(entry.name(), entry.number());
         return true;

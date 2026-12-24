@@ -44,7 +44,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // The Wreck Door is in no tool's tag and not salvageable (row n1222z-q-locked-room-door-salvage): a drill gets through it no faster
         // than a hand, over a minute, and a tool that cut it free would open the room without the wake.
         tag(ModBlocks.RELIC_PROPS).add(ModBlocks.RELIC_SMASHED_INSTRUMENTS.get(), ModBlocks.RELIC_POD_CRADLE.get(), ModBlocks.RELIC_CARGO_RACK.get(), ModBlocks.RELIC_CROSSED_CHART.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.ASTEROID_TUG.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.REPAIR_BAY.get(), ModBlocks.REPAIR_BAY_FRAME.get(), ModBlocks.MAG_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HANGAR_CRADLE.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.RELAY.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.REPAIR_BAY.get(), ModBlocks.REPAIR_BAY_FRAME.get(), ModBlocks.MAG_CLAMP.get(), ModBlocks.UPLINK_SEAT.get(), ModBlocks.RCS_THRUSTER.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.PORTAL_FRAME.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
                 ModBlocks.KINETIC_DRIVE_BASE.get(), ModBlocks.PAYLOAD_CHAMBER.get(), ModBlocks.MAGNETIC_BARREL_NOZZLE.get(), ModBlocks.QUANTUM_RECEIVER.get(),
                 ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.LAUNCH_PAD.get(), ModBlocks.SPIRE_COLUMN.get(), ModBlocks.GYROSCOPE.get());
         // What Aeronautics and Sable read: an envelope holds gas and weighs next to nothing, and a light block is half a normal one.
@@ -184,7 +184,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                         ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get());
         // Blocks an empty-hand sneaking use is for: the click goes to them, not to the body's active tool, in flight too.
         tag(ModBlocks.SNEAK_USE).add(ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
-                ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.HELM.get(),
+                ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.HANGAR_CRADLE.get(), ModBlocks.HELM.get(),
                 ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.MATTER_EXTRACTOR.get());
         // What a Lifter carries whole (the owner's answer of 2026-12-22): chests, barrels and our one-block machines. The Dust Tank and the
         // Blueprint Printer answer the same sneaking click themselves, so they are not in it.
@@ -194,7 +194,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));
         // What is found by its place, or is a vessel's or a station's own: never carried, whatever a pack adds above.
         tag(ModBlocks.LIFTER_NEVER_CARRIES).add(ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
-                ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.DATA_MONOLITH.get(), ModBlocks.DOCKING_CLAMP.get(),
+                ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.DATA_MONOLITH.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.HANGAR_CRADLE.get(),
                 ModBlocks.BACKUP_CORE.get(), ModBlocks.JUMP_DRIVE.get());
         // The launch complex's ring: our frame blocks, and Create's sturdier casings when Create is there.
         tag(ModBlocks.LAUNCH_FRAME).add(ModBlocks.SCAFFOLD.get(), ModBlocks.PORTAL_FRAME.get())

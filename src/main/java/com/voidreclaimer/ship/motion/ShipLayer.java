@@ -20,7 +20,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
  * The ship layer's one owner of what it does to ships ({@code ship.motion}): after each of Sable's physics steps, on the server thread, it
  * walks the ships of the level that stepped once, and gives each step its turn in a fixed order, so no two fight over a ship. Through
  * Sable's public API only, which keeps stock Sable and airships working: first the precision corrector, then keeping slow ships moving,
- * then dust clouds' drag, then Earth's thin air giving back the drag it would not have taken ({@code earth/EarthDrag}), then a test black hole's pull ({@code debug/DebugAttractor}) and real black holes' ({@code blackhole/BlackHolePull}), then a scripted burn into orbit ({@code debug/OrbitBurn}), then the perf scenes' drive ({@code debug/PerfDrive}), then fields' pull on mass blocks ({@code station/MassPull}), then Mag Clamps' pull ({@code ship/MagClampPull}, planned once before the ships are walked), then a Station Anchor's hold ({@code station/AnchorHold}), then the speed limit, then remembering each ship's speeds. Before each step, a returning ship's speeds
+ * then dust clouds' drag, then Earth's thin air giving back the drag it would not have taken ({@code earth/EarthDrag}), then a test black hole's pull ({@code debug/DebugAttractor}) and real black holes' ({@code blackhole/BlackHolePull}), then a scripted burn into orbit ({@code debug/OrbitBurn}), then the perf scenes' drive ({@code debug/PerfDrive}), then fields' pull on mass blocks ({@code station/MassPull}), then Mag Clamps' pull ({@code ship/MagClampPull}, planned once before the ships are walked), then a Station Anchor's hold ({@code station/AnchorHold}), then a Repair Bay's ({@code station/BayHolds}), then a hangar pad drawing a ship in ({@code station/HangarDraws}), then the speed limit, then remembering each ship's speeds. Before each step, a returning ship's speeds
  * ({@link ShipResume}), then the sweep of fast ships' paths.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
@@ -151,6 +151,7 @@ public final class ShipLayer {
             com.voidreclaimer.ship.MagClampPull.pull(level, ship, handle);
             com.voidreclaimer.station.AnchorHold.hold(level, ship, handle);
             com.voidreclaimer.station.BayHolds.hold(level, ship, handle);
+            com.voidreclaimer.station.HangarDraws.step(level, ship, handle, seconds);
             ShipSpeedLimit.limit(level, ship, handle);
             ShipResume.remember(level, ship, handle);
         }

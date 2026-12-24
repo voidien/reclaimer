@@ -10,7 +10,7 @@ import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.jump.Jumps;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.space.SpawnHandler;
-import com.voidreclaimer.station.DockingClampBlockEntity;
+import com.voidreclaimer.station.DockHolder;
 import com.voidreclaimer.station.StationAssembly;
 import com.voidreclaimer.station.StationMath;
 import dev.ryanhcode.sable.Sable;
@@ -354,7 +354,7 @@ public final class ShipPortalTravel {
         }
         // A clamp keeps its visitor's blocks by where they lie in this ship's plot, which the far side cannot honour.
         for (BlockPos block : blocks) {
-            if (from.getBlockEntity(block) instanceof DockingClampBlockEntity clamp && clamp.isDocked()) {
+            if (from.getBlockEntity(block) instanceof DockHolder clamp && clamp.dockedShip().isDocked()) {
                 bump(ship, crew, now, "message.void_reclaimer.ship_portal.docked");
                 return;
             }
