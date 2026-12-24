@@ -55,8 +55,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * whose vessel was lost is taken, as if aboard: the body is lost and they wake at a Backup Core, with nothing to salvage. It is
  * a section of the overworld's {@link AwayLedger}, saved with it, since a player's own data cannot be written while they are away.
  *
- * <p>A line is written as its player logs out aboard a vessel in deep space, and as the server stops for each player still here (a guest
- * online when the host stops may never log out); a logout aboard none ends the line, unless {@link #keepAtLogout} keeps it. A vessel
+ * <p>A line is written as its player logs out aboard a vessel in deep space, as the server stops for each player still here (a guest
+ * online when the host stops may never log out), and as a player here is saved, for a crash ({@link #remember}); a logout aboard none ends the line, unless {@link #keepAtLogout} keeps it. A vessel
  * removed another way (a portal crossing, a disassembly) ends the lines not lost aboard it ({@link #init}). A player back whose vessel is
  * here, stepping, has no line any more: whoever is aboard it is its crew, as the edge counts them. One whose vessel is not loaded yet is
  * <em>armed</em> ({@link #ARMED}): the line stays while they wait where they came back, for as long as a body waits for its ship
@@ -82,6 +82,9 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
      * online when the server stops is written down again then, and armed again at their next login. The server thread's own.
      */
     private static final Map<UUID, Armed> ARMED = new HashMap<>();
+
+    /** The players logged in and not out again, for {@link #remember}. The server thread's own. */
+    private static final Set<UUID> HERE = new HashSet<>();
 
     /** A player's arm: the server tick they logged in at, and where. */
     private record Armed(int since, ResourceKey<Level> level, Vec3 at) {
@@ -338,6 +341,13 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
             ARMED.remove(player.getUUID());
         }
         CrewAway ledger = AwayLedger.crew(server);
+        // A line kept for a crash (remember) of a player still here says where they were at the last save, not that they are away: only the
+        // crew are taken with the vessel, and one who got off since is not marked lost with it.
+        for (Map.Entry<UUID, Aboard> entry : ledger.aboard().entrySet()) {
+            if (keptForACrash(entry.getValue(), HERE.contains(entry.getKey()), ARMED.containsKey(entry.getKey()))) {
+                ledger = ledger.without(entry.getKey());
+            }
+        }
         CrewAway next = ledger.lost(level.dimension(), vessel, Lost.of(hole, server.overworld().getGameTime()), taken);
         // The crew are taken now, so no older line of theirs (one naming another vessel) is left to take them again later.
         for (UUID id : taken) {
@@ -395,9 +405,45 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         }
     }
 
+    /**
+     * Whether {@code line} is one kept for a crash ({@link #remember}), pure: its player is {@code here}, not {@code armed} (an armed one's
+     * line is the one they came back with), and it is not lost (one here with a lost line is about to be taken).
+     */
+    static boolean keptForACrash(Aboard line, boolean here, boolean armed) {
+        return here && !armed && line.lost().isEmpty();
+    }
+
+    /** A player's file is written: the vessel they are aboard is written down with it, for a crash, which no logout comes before. */
+    @SubscribeEvent
+    static void onPlayerSaved(PlayerEvent.SaveToFile event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getServer() != null && HERE.contains(player.getUUID())) {
+            remember(player);
+        }
+    }
+
+    /**
+     * Writes down where {@code player}, here and being saved, is aboard, as a logout now would, or that they are aboard nothing
+     * (crew-frame-kept). A server that crashes logs nobody out, so a passenger hovering in their ship's frame came back where they were with
+     * no frame, and the ship flew off without them. The players are saved before the levels, so the line reaches the disk in the same save.
+     * One armed, waiting to be put back or about to be taken keeps the line they came back with.
+     */
+    static void remember(ServerPlayer player) {
+        UUID id = player.getUUID();
+        MinecraftServer server = player.getServer();
+        CrewAway ledger = AwayLedger.crew(server);
+        if (ARMED.containsKey(id) || BACK.containsKey(id) || RejoinPlace.waiting(id) || ledger.of(id).flatMap(Aboard::lost).isPresent()) {
+            return;
+        }
+        SubLevel vessel = ModDimensions.isDeepSpace(player.level()) ? aboardAtLogout(player) : null;
+        set(server, vessel == null ? ledger.without(id) : ledger.with(id, Aboard.at(player.level().dimension(), vessel.getUniqueId(),
+                Optional.ofNullable(vessel.getName()).filter(text -> !text.isEmpty()), server.overworld().getGameTime(), placeAtLogout(player, vessel))));
+    }
+
     @SubscribeEvent
     static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && player.getServer() != null) {
+            // Their file is written after this: the line the logout writes stands.
+            HERE.remove(player.getUUID());
             leaving(player, true);
         }
     }
@@ -657,6 +703,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         if (!(event.getEntity() instanceof ServerPlayer player) || player.getServer() == null) {
             return;
         }
+        HERE.add(player.getUUID());
         MinecraftServer server = player.getServer();
         CrewAway ledger = AwayLedger.crew(server);
         Optional<Aboard> line = ledger.of(player.getUUID());
@@ -721,6 +768,12 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
                     : BlackHoleShips.vesselOf(player) != null ? "aboard a vessel again" : armed.getValue().left(player) ? "gone on from where they came back"
                     : server.getTickCount() - armed.getValue().since() >= SavedHold.WAIT_UNLOADED ? "the wait passed" : "the vessel is loaded and caught up");
             if (line.isPresent()) {
+                // One gone on from where they came back flies by themselves: not put back.
+                if (!armed.getValue().left(player) && putsBack(line.get(), loaded(server, line.get()), BlackHoleShips.vesselOf(player) != null,
+                        com.voidreclaimer.flight.ShipFrame.carried(player))) {
+                    // First back after a restart, before their vessel loaded: put back in its frame now it has (crew-frame-kept).
+                    RejoinPlace.later(player, line.get().vessel(), line.get().place().get());
+                }
                 ledger = ledger.without(armed.getKey());
             }
         }
@@ -791,6 +844,15 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
         }
     }
 
+    /**
+     * Whether a player armed no more, still where they came back, is put back at their place on their vessel, pure: it is {@code loaded}, the
+     * line holds a place on it, they are not {@code aboard} a vessel by themselves, and its catch-up has not carried them with it already
+     * ({@code carried}, the vessel whose frame a carry gave them).
+     */
+    static boolean putsBack(Aboard line, boolean loaded, boolean aboard, @javax.annotation.Nullable UUID carried) {
+        return loaded && !aboard && line.place().isPresent() && !line.vessel().equals(carried);
+    }
+
     /** What a player taken at login is told: their vessel fell into a black hole while they were away, by name if it had one. */
     public static Component told(Aboard line) {
         return line.name().filter(name -> !name.isBlank()).<Component>map(name -> Component.translatable(TOLD, name))
@@ -800,6 +862,7 @@ public record CrewAway(Map<UUID, Aboard> aboard) {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         ARMED.clear();
+        HERE.clear();
         BACK.clear();
         READINGS.clear();
     }

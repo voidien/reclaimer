@@ -237,4 +237,28 @@ class CrewAwayTest {
         assertEquals("A logout now writes no vessel: flying in Deck's frame 1.0 blocks off its box, but held to something else",
                 CrewAway.logoutVerdict(null, "Deck", 1.0, true));
     }
+
+    @Test
+    void aLineKeptForACrashIsOneOfAPlayerHereNeitherArmedNorLost() {
+        CrewAway.Aboard line = CrewAway.Aboard.at(net.minecraft.world.level.Level.OVERWORLD, UUID.randomUUID(), Optional.empty(), 0);
+        assertTrue(CrewAway.keptForACrash(line, true, false), "a line of a player here, written at a save, was not known for one");
+        assertFalse(CrewAway.keptForACrash(line, false, false), "the line of a player away was dropped as their vessel was lost");
+        assertFalse(CrewAway.keptForACrash(line, true, true), "the line an armed player came back with was dropped");
+        CrewAway.Lost lost = new CrewAway.Lost(Vec3.ZERO, com.voidreclaimer.VoidReclaimer.id("stellar"), 1, 2, 3);
+        assertFalse(CrewAway.keptForACrash(line.lostTo(lost), true, false), "a lost line, about to take its player, was dropped");
+    }
+
+    @Test
+    void oneFirstBackIsPutBackOnlyOnALoadedVesselThatHasNotCarriedThem() {
+        UUID vessel = UUID.randomUUID();
+        var place = Optional.of(new com.voidreclaimer.ship.motion.RejoinPlace.Place(new Vec3(1, 2, 3), new Vec3(0, 0, 1)));
+        CrewAway.Aboard hovering = CrewAway.Aboard.at(net.minecraft.world.level.Level.OVERWORLD, vessel, Optional.empty(), 0, place);
+        assertTrue(CrewAway.putsBack(hovering, true, false, null), "a passenger whose vessel loaded after them was not put back");
+        assertTrue(CrewAway.putsBack(hovering, true, false, UUID.randomUUID()), "another vessel's carry stood for this one's");
+        assertFalse(CrewAway.putsBack(hovering, false, false, null), "a passenger was put back on a vessel that never loaded");
+        assertFalse(CrewAway.putsBack(hovering, true, true, null), "one aboard by themselves was put back");
+        assertFalse(CrewAway.putsBack(hovering, true, false, vessel), "one the catch-up carried was put back a second time");
+        assertFalse(CrewAway.putsBack(CrewAway.Aboard.at(net.minecraft.world.level.Level.OVERWORLD, vessel, Optional.empty(), 0), true, false, null),
+                "a seated or held one was put back");
+    }
 }
