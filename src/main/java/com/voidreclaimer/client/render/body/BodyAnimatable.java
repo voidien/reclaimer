@@ -62,23 +62,40 @@ public final class BodyAnimatable implements GeoReplacedEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, "body", 6, this::play));
+        controllers.add(new Controller(this, "body", this::play));
         // Layers added after the main controller overwrite the bones they animate; the rest stays with the main animation.
         for (int i = 0; i < BodyRigSpec.MAX_LAYERS; i++) {
             int index = i;
-            controllers.add(new AnimationController<>(this, "layer" + i, 6, state -> playLayer(index, state)));
+            controllers.add(new Controller(this, "layer" + i, state -> playLayer(index, state)));
+        }
+    }
+
+    /** Runs an animation as GeckoLib does, or holds it at one moment for a picture ({@link HeldPose}) once it has eased in. */
+    private static final class Controller extends AnimationController<BodyAnimatable> {
+        Controller(BodyAnimatable body, String name, AnimationController.AnimationStateHandler<BodyAnimatable> handler) {
+            super(body, name, 6, handler);
+        }
+
+        @Override
+        protected double adjustTick(double tick) {
+            // Always asked: it is what starts an animation's own time.
+            double running = super.adjustTick(tick);
+            HeldPose held = BodyRenderer.heldPose();
+            return held == null || getAnimationState() != State.RUNNING || getCurrentAnimation() == null ? running
+                    : held.tick(getCurrentAnimation().animation().length());
         }
     }
 
     private PlayState playLayer(int index, AnimationState<BodyAnimatable> state) {
         Entity entity = state.getData(DataTickets.ENTITY);
         BodyRenderer.Frame frame = BodyRenderer.frame();
-        if (!(entity instanceof LivingEntity wearer) || frame == null || frame.spec() == null || BodyRenderer.holdsStill()) {
+        HeldPose held = BodyRenderer.heldPose();
+        if (!(entity instanceof LivingEntity wearer) || frame == null || frame.spec() == null || held == null && BodyRenderer.holdsStill()) {
             return PlayState.STOP;
         }
         BodyLook.Pose pose = pose(wearer);
         ResourceLocation file = frame.animationResource();
-        for (String key : BodyLook.layerKeys(wearer.swinging, pose)) {
+        for (String key : held != null ? held.layerKeys() : BodyLook.layerKeys(wearer.swinging, pose)) {
             String name = frame.spec().layerAnimation(index, key);
             if (name != null && hasAnimation(file, name)) {
                 return state.setAndContinue(RawAnimation.begin().thenLoop(name));
@@ -98,7 +115,8 @@ public final class BodyAnimatable implements GeoReplacedEntity {
         }
         BodyLook.Pose pose = pose(wearer);
         AnimationController<BodyAnimatable> controller = state.getController();
-        if (BodyRenderer.holdsStill()) {
+        HeldPose held = BodyRenderer.heldPose();
+        if (held == null && BodyRenderer.holdsStill()) {
             // The idle's first frame, not the bare model: a Mech's animations fold its hammer and its thrusters' flames away, and with
             // none playing they all show. Held once it has eased in, so the easing itself is not held half way.
             String idle = animation(frame, BodyLook.fallbacks(BodyLook.Pose.IDLE));
@@ -117,7 +135,8 @@ public final class BodyAnimatable implements GeoReplacedEntity {
             controller.forceAnimationReset();
         }
         boolean layered = frame.spec() != null && frame.spec().hasLayerFor(BodyLook.MODULE_WORK);
-        String name = animation(frame, BodyLook.mainKeys(wearer.swinging, layered, seated(wearer), pose, idleTicks(wearer)));
+        String name = animation(frame, held != null ? held.mainKeys(layered)
+                : BodyLook.mainKeys(wearer.swinging, layered, seated(wearer), pose, idleTicks(wearer)));
         return name == null ? PlayState.STOP : state.setAndContinue(RawAnimation.begin().thenLoop(name));
     }
 
