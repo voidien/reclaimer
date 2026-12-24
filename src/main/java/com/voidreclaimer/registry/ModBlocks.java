@@ -547,6 +547,11 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.HullPipeBlock> HULL_PIPE = BLOCKS.registerBlock("hull_pipe",
             com.voidreclaimer.hull.HullPipeBlock::new, seeThrough(1.0f, SoundType.COPPER));
 
+    /** A thin plate with its vessel's name and number; plates side by side share one name (ship identity). */
+    public static final DeferredBlock<com.voidreclaimer.ship.identity.RegistryPlateBlock> REGISTRY_PLATE = BLOCKS.registerBlock("registry_plate",
+            com.voidreclaimer.ship.identity.RegistryPlateBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(1.0f, 6.0f)
+                    .sound(SoundType.METAL).noOcclusion());
+
     /** A steel door two blocks tall, opened by hand, redstone or a script. */
     public static final DeferredBlock<com.voidreclaimer.hull.HullDoorBlock> HULL_DOOR = BLOCKS.registerBlock("hull_door",
             p -> new com.voidreclaimer.hull.HullDoorBlock(com.voidreclaimer.hull.HullDoors.HULL, p),

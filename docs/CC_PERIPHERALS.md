@@ -210,6 +210,10 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `getSpin()` | its turning rate, degrees per second, as the pilot reads it: `{ rollRight, noseUp, yawRight }`; an idle Helm reads it too |
 | `getAttitude()` | degrees: `{ pitch, roll, heading }` (nose above the horizon, roll to the right, compass bearing of the nose) |
 | `getVesselName()` | the vessel's name, or nil; while docked still the vessel's, not the station's |
+| `getRegistryNumber()` | the vessel's registry number, such as `"VR-0412"`, or nil on a station and on no vessel |
+| `setVesselName(name)` | names the vessel, docked or not; `""` takes its name away. An error on no vessel, or for a name longer than a block's may be |
+| `isTransponderOn()`, `setTransponder(on)` | whether the vessel's name shows in others' contacts (nil on no vessel), and turning that on or off (an error on no vessel) |
+| `getLogbook()` | the vessel's log, or nil: `{ distance, jumps, crashes, builtDay }`: blocks moved (jumps not counted), jumps, crashes that damaged it, and the world's day it was built on, from 1 |
 | `isDocked()` | whether a station's Docking Clamp holds the vessel |
 | `getDockedTo()` | the name of the station holding it, or nil when not docked or the station has no name |
 | `setInput(surge, sway, heave, roll, pitch, yaw)` | flies the vessel: each axis from -1 to 1 (a value outside is held to the range; not a number is an error). Positive is forward, right, up, roll right, nose up, turn left. This computer becomes the Helm's script, in place of any other, and the input stands until it sets another, lets go, or says nothing for too long (`getScriptTimeout()`) |
@@ -654,6 +658,17 @@ A plain screen that shows a Hull Camera's picture. Screens placed side by side i
 | `getFeed()` | the id of the camera the joined screen shows, or nil when it shows none |
 | `setFeed(id)` | sets the camera the joined screen shows, by its id; nil, 0 or below clears it. The camera need not be loaded |
 | `getCameras()` | the Hull Cameras loaded now in the screen's dimension, by id: a list of tables `{id=, label=, x=, y=, z=}`, `label` nil when it has none and `x`, `y`, `z` the block the camera is in in the world (aboard a vessel, where the vessel holds it now). A camera with no id yet (set by a command) is left out |
+
+## Registry Plate (`RegistryPlatePeripheral`)
+A plate on a hull's side with its vessel's name and number in lit letters; plates side by side share one name, and any of them answers for its vessel. Its functions are the Helm's of the same names, so a vessel with no Helm has them too.
+
+| Function | Returns |
+|---|---|
+| `getRegistryNumber()` | the vessel's registry number, such as `"VR-0412"`, or nil on a station and on no vessel |
+| `getVesselName()` | the name the plate shows, or nil: its vessel's, docked too; on a station, the station's; off both, the last one it had |
+| `setVesselName(name)` | names the vessel, docked or not; `""` takes its name away. An error on no vessel, or for a name longer than a block's may be |
+| `getLogbook()` | the vessel's log, or nil: `{ distance, jumps, crashes, builtDay }`, as the Helm's |
+| `isTransponderOn()`, `setTransponder(on)` | whether the vessel's name shows in others' contacts (nil on no vessel), and turning that on or off (an error on no vessel) |
 
 ## Wired Hull Plate and Wired Conduit (`WiredPlatePeripheral`)
 A hull plate with a wire in it, and the thin conduit that is the same wire in a pipe (it is the same block entity, so one set of functions reads both): Forge Energy put into one runs on through the wired blocks it touches and into any lamp, Relay or battery that touches them. It carries power and never drains a machine.
