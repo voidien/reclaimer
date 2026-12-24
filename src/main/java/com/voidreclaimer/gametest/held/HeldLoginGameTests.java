@@ -133,7 +133,20 @@ public final class HeldLoginGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_create_seat")
     public static void aPlayerInACreateSeatThatFlewOnSitsInItAgainAtLogin(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(336_000, 230, 21_000);
+        createSeat(helper, new BlockPos(336_000, 230, 21_000), false);
+    }
+
+    /**
+     * The same for one Sable tracks to the vessel, as it does whoever stood on the deck before they sat down: it writes a place of its own
+     * into their save, which would take the seat out of it at the login. It never does here: that place is kept in the data of the level they
+     * left, and looked for in the overworld's, where every player is while their save is read.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = "held_login_load_tracked_seat")
+    public static void aPlayerWhoStoodOnTheDeckBeforeTheySatIsSeatedAgainAtLogin(GameTestHelper helper) {
+        createSeat(helper, new BlockPos(350_100, 230, 21_000), true);
+    }
+
+    private static void createSeat(GameTestHelper helper, BlockPos pos, boolean tracked) {
         BlockPos[] seat = new BlockPos[1];
         String[] pulledBack = new String[1];
         away(helper, pos, (level, top) -> level.setBlock(top, com.simibubi.create.AllBlocks.SEATS.get(net.minecraft.world.item.DyeColor.WHITE).getDefaultState(), 3), (space, deck) -> {
@@ -147,6 +160,9 @@ public final class HeldLoginGameTests {
             ServerPlayer rider = TestPlayers.survivalInDeepSpace(helper, spot.x, spot.y + 0.5, spot.z);
             com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(space, seat[0], rider);
             helper.assertTrue(rider.isPassenger() && !Ships.inPlots(space, rider.blockPosition()), "the rider is not seated in the world: " + rider.position());
+            if (tracked) {
+                ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.EntityMovementExtension) rider).sable$setTrackingSubLevel(deck.ship());
+            }
             return rider;
         }, (back, flight) -> {
             SubLevel ship = Holds.ship(flight.space, flight.ship);
