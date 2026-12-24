@@ -22,6 +22,8 @@ final class LandingSpots {
     static final int MARGIN = 2;
     /** Blocks read before the search gives up: a big hull before a rugged slope would read millions. */
     static final int MOST_READS = 250_000;
+    /** Seconds of the way another ship makes, as seen from the one set down, that are kept free too ({@link #along}). */
+    static final double AHEAD_SECONDS = 3.0;
     /** Every spot but the landing spot itself, as blocks to the right of the way the ship arrives and blocks out, nearest first; of two as near, the one less far out, then the right one. */
     private static final List<int[]> NEAREST_FIRST = nearestFirst();
 
@@ -50,6 +52,17 @@ final class LandingSpots {
         return new AABB(round.minX, onGround ? floor : Math.min(floor, turned.minY - 1.0), round.minZ, round.maxX, round.maxY, round.maxZ);
     }
 
+    /**
+     * {@code box}, a ship's, with where it comes in the next {@link #AHEAD_SECONDS} at {@code speed} (blocks a second, level) by one that is set down
+     * at {@code own}: ahead of a ship that still flies out from the gate is no clear spot for a slower one, nor behind one for a faster. At most
+     * {@link #RANGE} blocks of it.
+     */
+    static AABB along(AABB box, net.minecraft.world.phys.Vec3 speed, net.minecraft.world.phys.Vec3 own) {
+        net.minecraft.world.phys.Vec3 way = speed.subtract(own).multiply(AHEAD_SECONDS, 0, AHEAD_SECONDS);
+        double length = way.length();
+        return box.expandTowards(length > RANGE ? way.scale(RANGE / length) : way);
+    }
+
     /** Everything a search for {@code room} can touch, for asking once what lies there. */
     static AABB area(AABB room, Direction arriving) {
         Direction right = arriving.getClockWise();
@@ -58,6 +71,16 @@ final class LandingSpots {
 
     private static net.minecraft.world.phys.Vec3 at(Direction right, Direction arriving, int toTheRight, int out) {
         return net.minecraft.world.phys.Vec3.atLowerCornerOf(BlockPos.ZERO.relative(right, toTheRight).relative(arriving, out));
+    }
+
+    /**
+     * {@link #next} clear of {@code onTheirWay}, the boxes of what lies there with where it comes next; with none, clear of {@code lie}, where it
+     * is now: rather a spot another ship may drift into, as Sable pushes the two apart, than none.
+     */
+    @Nullable
+    static BlockPos next(AABB room, Direction arriving, List<AABB> onTheirWay, List<AABB> lie, Predicate<BlockPos> blocked) {
+        BlockPos clear = next(room, arriving, onTheirWay, blocked);
+        return clear != null || onTheirWay.equals(lie) ? clear : next(room, arriving, lie, blocked);
     }
 
     /**

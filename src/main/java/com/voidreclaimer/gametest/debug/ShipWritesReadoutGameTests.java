@@ -39,13 +39,15 @@ public final class ShipWritesReadoutGameTests {
             ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(level, pos, List.of(pos), new BoundingBox3i(pos, pos));
             ship.setName(NAME);
             List<String> before = lines(helper);
-            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(row(lines(helper)) != null, "never written: " + lines(helper))).thenExecute(() -> {
+            // Its ship is on the disk with the first write that names it. That write may still say it is not all written: chunks other tests' ships
+            // were made from are not written in a GameTest run, and hold the whole back.
+            helper.startSequence().thenWaitUntil(() -> helper.assertTrue(row(lines(helper)) != null && !waits(lines(helper)), "never written: " + lines(helper))).thenExecute(() -> {
                 String written = row(lines(helper));
                 List<String> after = lines(helper);
                 SubLevelContainer.getContainer(level).removeSubLevel(ship, SubLevelRemovalReason.REMOVED);
                 helper.assertTrue(before.stream().anyMatch(line -> line.startsWith("Waiting in void_reclaimer:deep_space: made ") && line.contains(NAME)), "made, it does not wait: " + before);
-                helper.assertTrue(written.matches("\\d+\\.\\d s ago, \\d+\\.\\d ms: .*"), "it was written: " + written);
-                helper.assertTrue(after.get(0).startsWith("Last ship write ") && after.stream().noneMatch(line -> line.startsWith("Waiting") && line.contains(NAME)), "written, it still waits: " + after);
+                helper.assertTrue(written.matches("\\d+\\.\\d s ago, \\d+\\.\\d ms(, NOT all written, due again)?: .*"), "it was written: " + written);
+                helper.assertTrue(after.get(0).startsWith("Last ship write ") && !waits(after), "written, it still waits: " + after);
             }).thenSucceed();
         });
     }
@@ -54,7 +56,11 @@ public final class ShipWritesReadoutGameTests {
         return TestCommands.run(helper.getLevel().getServer(), "void_reclaimer debug shipwrites");
     }
 
+    private static boolean waits(List<String> lines) {
+        return lines.stream().anyMatch(line -> line.startsWith("Waiting") && line.contains(NAME));
+    }
+
     private static String row(List<String> lines) {
-        return lines.stream().filter(line -> line.contains(" s ago, ") && line.contains("made ") && line.contains(NAME) && !line.contains("NOT all written")).findFirst().orElse(null);
+        return lines.stream().filter(line -> line.contains(" s ago, ") && line.contains("made ") && line.contains(NAME)).findFirst().orElse(null);
     }
 }

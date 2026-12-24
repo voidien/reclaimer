@@ -78,6 +78,89 @@ public final class DockRig {
         return found.getFirst();
     }
 
+    /**
+     * Gives the shuttle, still by itself, a Sticky Mechanical Piston behind its last stone that pushes a gold block up and can pull it in: its pole hangs under it, and a
+     * second stone holds it to the shuttle once the pole has gone up into it.
+     */
+    public void pistonOnTheShuttle() {
+        BlockPos last = the(shuttle, Blocks.CHEST).south();
+        space.setBlockAndUpdate(last.above(), Blocks.STONE.defaultBlockState());
+        space.setBlockAndUpdate(last.south(), com.simibubi.create.AllBlocks.PISTON_EXTENSION_POLE.getDefaultState()
+                .setValue(com.simibubi.create.content.contraptions.piston.PistonExtensionPoleBlock.FACING, Direction.UP));
+        space.setBlockAndUpdate(last.south().above(), com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState()
+                .setValue(com.simibubi.create.content.contraptions.piston.MechanicalPistonBlock.FACING, Direction.UP));
+        space.setBlockAndUpdate(last.south().above(2), Blocks.GOLD_BLOCK.defaultBlockState());
+    }
+
+    /** Has the shuttle's piston, aboard the ship named {@code name} now, push its gold block a block out: none of it is a block until it stops. */
+    public void push(String name) {
+        StationGameTests.pushOut(space, ship(name));
+        helper.assertTrue(all(name, Blocks.GOLD_BLOCK).isEmpty(), "the shuttle's piston aboard " + name + " does not push its gold block");
+    }
+
+    /** Has the shuttle's piston, a block out aboard the ship named {@code name}, stop there, as one that reaches its end does by itself. */
+    public void stopPushing(String name) {
+        BlockPos piston = the(name, com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.get());
+        ((com.simibubi.create.content.contraptions.piston.MechanicalPistonBlockEntity) space.getBlockEntity(piston)).disassemble();
+        helper.assertTrue(all(name, Blocks.GOLD_BLOCK).size() == 1, "the shuttle's piston aboard " + name + " did not set its gold block down");
+    }
+
+    /** Has the shuttle's piston, out aboard the ship named {@code name}, pull its gold block in again and stop. */
+    public void pullIn(String name) {
+        BlockPos at = the(name, com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.get());
+        var piston = (com.simibubi.create.content.contraptions.piston.MechanicalPistonBlockEntity) space.getBlockEntity(at);
+        piston.setSpeed(32);
+        try {
+            piston.assemble();
+        } catch (com.simibubi.create.content.contraptions.AssemblyException e) {
+            throw new IllegalStateException("the piston can't start: " + e.component.getString());
+        }
+        helper.assertTrue(all(name, Blocks.GOLD_BLOCK).isEmpty(), "the shuttle's piston aboard " + name + " does not pull its gold block");
+        piston.offset = 0;
+        piston.setSpeed(0);
+        stopPushing(name);
+    }
+
+    /** The whole of the shuttle's piston is aboard the shuttle, by itself now, and none of it aboard the ship named {@code from}. */
+    public void assertTookItsPiston(String from) {
+        var piston = com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.get();
+        var head = com.simibubi.create.AllBlocks.MECHANICAL_PISTON_HEAD.get();
+        var pole = com.simibubi.create.AllBlocks.PISTON_EXTENSION_POLE.get();
+        helper.assertTrue(all(shuttle, Blocks.GOLD_BLOCK).size() == 1 && all(from, Blocks.GOLD_BLOCK).isEmpty(), "the shuttle's gold block stayed with " + from);
+        helper.assertTrue(all(shuttle, piston).size() == 1 && all(from, piston).isEmpty(), "the shuttle's piston stayed with " + from);
+        // Out, the pole is in the piston and the head is a block; in, the other way round.
+        helper.assertTrue(all(shuttle, head).size() + all(shuttle, pole).size() == 1 && all(from, head).isEmpty() && all(from, pole).isEmpty(),
+                "the shuttle has " + all(shuttle, head).size() + " heads and " + all(shuttle, pole).size() + " poles of its piston, and " + from + " "
+                        + all(from, head).size() + " and " + all(from, pole).size());
+    }
+
+    /** Puts a Gantry Carriage behind the shuttle's last stone, still by itself, on two upright Gantry Shafts. */
+    public void gantryOnTheShuttle() {
+        BlockPos shaft = the(shuttle, Blocks.CHEST).south(2);
+        BlockState upright = com.simibubi.create.AllBlocks.GANTRY_SHAFT.getDefaultState()
+                .setValue(com.simibubi.create.content.kinetics.gantry.GantryShaftBlock.FACING, Direction.UP);
+        space.setBlockAndUpdate(shaft, upright);
+        space.setBlockAndUpdate(shaft.above(), upright);
+        space.setBlockAndUpdate(shaft.south(), com.simibubi.create.AllBlocks.GANTRY_CARRIAGE.getDefaultState()
+                .setValue(com.simibubi.create.content.contraptions.gantry.GantryCarriageBlock.FACING, Direction.SOUTH));
+    }
+
+    /** Has the shuttle's carriage, aboard the ship named {@code name}, on its way and a block up, as a shaft would have it. */
+    public void rideUp(String name) {
+        BlockPos at = the(name, com.simibubi.create.AllBlocks.GANTRY_CARRIAGE.get());
+        var gantry = new com.simibubi.create.content.contraptions.gantry.GantryContraption(Direction.UP);
+        try {
+            helper.assertTrue(gantry.assemble(space, at), "the carriage takes nothing up");
+        } catch (com.simibubi.create.content.contraptions.AssemblyException e) {
+            throw new IllegalStateException("the carriage can't start: " + e.component.getString());
+        }
+        gantry.removeBlocksFromWorld(space, BlockPos.ZERO);
+        var ride = com.simibubi.create.content.contraptions.gantry.GantryContraptionEntity.create(space, gantry, Direction.UP);
+        ride.setPos(at.getX(), at.getY() + 1, at.getZ());
+        space.addFreshEntity(ride);
+        helper.assertTrue(all(name, com.simibubi.create.AllBlocks.GANTRY_CARRIAGE.get()).isEmpty(), "the carriage aboard " + name + " does not ride");
+    }
+
     /** The clamp aboard {@code name} that is the station's own ({@code own}) or the freighter's, by what stands before its face. */
     public DockingClampBlockEntity clamp(String name, boolean own) {
         for (BlockPos at : all(name, ModBlocks.DOCKING_CLAMP.get())) {

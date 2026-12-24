@@ -47,6 +47,20 @@ class VesselRegisterTest {
     }
 
     @Test
+    void theUnnamedThatAreGoneAreForgottenAndNoEntryIs() {
+        VesselRegister register = new VesselRegister();
+        register.staysUnnamed(A);
+        register.staysUnnamed(B);
+        register.claim(C, 0, "Wren", ship -> true, 0, number -> "");
+        register.save(new net.minecraft.nbt.CompoundTag());
+        register.forgetUnnamed(ship -> true);
+        assertFalse(register.changed(), "none is gone, yet it is to be written");
+        register.forgetUnnamed(A::equals);
+        assertTrue(register.changed() && register.isFromBefore(A) && !register.isFromBefore(B), "only the one that is gone is forgotten");
+        assertEquals("Wren", register.of(C).name(), "a vessel set down as blocks keeps its entry");
+    }
+
+    @Test
     void aVesselBackUnderAnotherIdKeepsItsNumberNameAndLog() {
         VesselRegister register = new VesselRegister();
         VesselRegister.Entry entry = claim(register, A, 0, "");
