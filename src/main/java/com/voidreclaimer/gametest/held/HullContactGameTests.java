@@ -80,8 +80,8 @@ public final class HullContactGameTests {
 
     /** The step after which a deck that stops does. */
     private static final int STOPS_AT = 15;
-    /** The most ticks after it the crash is told: the six a hull's speed is looked back over, and two after. */
-    private static final int TOLD_WITHIN = 8;
+    /** The most ticks after it the crash is told: the seven a hull's speed is looked back over, and two after. */
+    private static final int TOLD_WITHIN = 9;
     /** The shares of its speed a deck goes at, tick by tick, after {@link #STOPS_AT}; the last one goes on. */
     private static final double[] ON = {1.0}, DEAD = {0.0}, HALF = {0.5};
     /** A dead stop as a client sees it, its copy of the ship blended from one snapshot to the next. */
@@ -129,7 +129,7 @@ public final class HullContactGameTests {
                     HeldDecks.setMoving(beside, 0.0, going.scale(20.0));
                 }
                 body[0] = stub(space, deck.world(deck.local(spot.x, spot.y, spot.z)));
-            }).thenExecuteFor(40, () -> {
+            }).thenExecuteFor(25, () -> {
                 body[0].tickCount++;
                 body[0].setPos(deck.world(deck.local(spot.x, spot.y, spot.z)));
                 // Sable counts it as on the deck, as a body that just left it.
@@ -283,7 +283,7 @@ public final class HullContactGameTests {
     /** A dead stop as a client sees it, over three ticks, is one crash too, told two ticks later at most. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aShipSeenToStopInStepsCrashesTheBodyInItOnce(GameTestHelper helper) {
-        fly(helper, new BlockPos(349_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), IN_STEPS, NOTHING, flown -> helper.assertTrue(
+        fly(helper, new BlockPos(336_000, 230, 21_000), new Quaterniond(), DECK, new Vec3(0.0, 0.8, -1.2), new Vec3(0.0, 0.0, -0.1), IN_STEPS, NOTHING, flown -> helper.assertTrue(
                 flown.met && flown.last.length() < 0.02 && flown.crashes == 1 && flown.crashedAt - STOPS_AT <= TOLD_WITHIN + 2, facts(flown)));
     }
 

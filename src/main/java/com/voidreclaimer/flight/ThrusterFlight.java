@@ -187,7 +187,7 @@ public final class ThrusterFlight {
      * three or four ticks and then flies on. At 3 such a hitch read as a ship that stopped, and a pilot who had just got up at 8 b/s lost half
      * of it on the windscreen (play run 52). A ship that really stops is felt as a crash this many ticks on, a third of a second.
      */
-    private static final int HULL_TICKS = 6;
+    private static final int HULL_TICKS = 7;
     /** The most the hull's own ticks count for over its speed read over the last 20, which a hitch of four brings down by a fifth. */
     private static final double OVER_AVERAGE = 1.25;
 
