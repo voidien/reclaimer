@@ -1,6 +1,0 @@
-## Tools: server-home, a server that stays up, with backups that read back (2026-12-23)
-- `tools/pack/server_home.py` (the owner, 2026-12-23: "make an actual server that stays up"): `setup`, `update`, `backup`, `list`, `check`, `restore`, `console`. A home comes back after a crash or a reboot, has its whitelist and online mode on, listens over IPv4 only, and keeps its console on the machine. It never accepts the EULA and never starts the server.
-- A backup holds the server's saves only while the folder is copied (0.3 s for the whole backup of a 12 MB world on btrfs), then reads every chunk back; one that does not read back is named `-BAD` and never restored. A restore moves the present world aside.
-- Tests: `tools/test_server_home.py`, 10 tests. Seen to fail with seven faults, one at a time: the restart rule, the whitelist, the world deleted instead of moved, a chunk not unpacked, the running server not seen, saves not turned on again, the port open on IPv6.
-- Tried on the play-test pack's own server in Docker with two clients in: a backup, a block changed after it, `docker kill`, the restore and a start: the block was as the backup had it, and the log had no error.
-- Known issues: none. Left: the backups are on the same disk as the world. Not seen in a client: a server tool.
