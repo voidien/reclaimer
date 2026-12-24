@@ -206,6 +206,14 @@ One private connection per player to the server of section 9f. A player reaches 
 - [ ] Take two ships through one portal, the first left lying at the gate: the second comes out beside it, with room for whoever stands on its deck.
 - [ ] Dock a ship with a piston door, open the door while docked, undock with it open: the door leaves with the ship.
 
+## 9i. Bridges for more than one, and hangar bays (2026-12-24)
+- [ ] One sits at the Helm, one at a Crew Station beside it. The second presses Take or Hand Over Controls (Enter): the one flying is asked, and hands over with the same key. The ship answers only to who has the controls.
+- [ ] The one flying gets up, dies or leaves the game: whoever sits at the Helm flies.
+- [ ] Go through the portal, dock and jump with both seated: both stay in their chairs. Then with the second standing on the deck: they stay on it, and both still see the ship on the other side.
+- [ ] Lay Hangar Cradles in a rectangle inside a big ship, a little larger than the shuttle. Fly the shuttle in slowly, stop over the pad and let go of the keys: it is turned true, drawn down and held. Fly the big ship off and turn it: the shuttle stays.
+- [ ] Hold a flight key in the parked shuttle: it leaves with a small push. Fly straight back in once it is clear.
+- [ ] A comparator on the pad, wired to sliding hatches: they open for a ship coming or going and shut on a parked one. Keep the wire off the pad's own edge, where a signal switches it off.
+
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
 
