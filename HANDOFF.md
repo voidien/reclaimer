@@ -10,14 +10,14 @@ Last updated 2026-12-23.
 
 **The Next list:**
 - **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill. Its pack, from 59246670b (12-18 evening, with the owner's patched Sable): `~/Projects/reclaimer-audit/solo-1212c/pack-1213/` (zips `void-reclaimer-0.1.0-5924667*.zip`, `-cc` with CC; `server/`). Every player needs this pack (protocol 20; main is past it: rebuild it).
-- **Next (the owner, 12-15): the parked branch:** `orbit-log` (w87; a Later); `join-on-moving-deck` and `hold-login-load` landed 12-17 (edba45864, cfa26c448). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
+- **Parked (the owner, 12-15):** `orbit-log` (w87; a Later). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - Perf asks (12-01, 12-02), left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
 - **New bodies (the owner, 12-21/22):** a gyroscope Drone, a Diver (1.2 blocks), a knight Mech (1.8); Ship, Shuttle and Titan gone, the Colossus stays (`n1222a-q-colossus` open). In main.
 - **Hulls (the owner, 12-22):** shapes, covers, carving and a new First Ship are in main. **The look is settled: andesite and brass, all art drawn by code, no Retro Diffusion** (`docs/design/art.md`).
-- **HUD Link Mk II's navigation (12-23):** in main, the lead marker, target labels and the Vessel Sensor's part too.
 - **New models (12-22):** made with the model kit (`tools/art/models`), "all the good ones in"; the owner ticks any to take out or change: https://claude.ai/artifact/PmRz9nULfmnyZFqjwAK5j1.
+- **Flying and ship building, polished (12-23):** in main; every changed number and choice is on the Running page. The play test's clips and the owner's notes on them: CLIPS_LINK.
 - **Exploration (12-19):** `docs/design/world-and-dust.md`, "Exploration: discoveries", built through item 11 (12-20); item 12 (signals, ruins) waits on the owner reading the drafts (`n1219d-q-discovery-log-text`).
 - **Logistics (the owner, 12-21: more automation, an endgame with no hand-grinding):** dust is a Create fluid (one fluid, its kind a component); drones ferry fluid; Station Cores keep their drones' chunks loaded (miners too); our fluids pour into the world (blocks, touch effects, gases shimmer, dust pools keep their kind). Its rows were answered 12-22 (any field flows, a Dust Bucket).
 - **The CC `assist` program** is built (through 27e2e597e) but untried on the real API: that needs the owner's own key.
@@ -31,7 +31,7 @@ Last updated 2026-12-23.
 
 **The wikis** (the CC wiki, Reclaimer's Handbook) are rebuilt at a stretch's end: `docs/wiki/README.md`, "Publish".
 
-**Full CI** last ran green on a805b84bc (2026-12-23, on GitHub Actions, 2657 s: batch order seed 2818947147; run 51426557029). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on 6416b017f (2026-12-23, on GitHub Actions, 2655 s: batch order seed 1679208471; run 51449580463). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
 
 What is built in an area: its design doc; older states: `docs/history.md`, `git show 17ac0bc0:HANDOFF.md`.
 
