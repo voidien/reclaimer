@@ -828,6 +828,105 @@ public final class ShipPortalGameTests {
         }).thenSucceed();
     }
 
+    /**
+     * The same, where the ship put away over the gate lies against another that reaches seven chunks off: Sable brings back neither until both
+     * can load, so the far one's chunks are held too (known issue portal-roped-ship-stays-put-away). Asked in Sable's memory and on the disk.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1200, batch = "ship_portal_put_away_joined")
+    public static void aShipPutAwayWithOneFarOffIsBroughtBackForTheNextTry(GameTestHelper helper) {
+        BlockPos origin = new BlockPos(1_827_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
+        force(space, origin);
+        forceGate(earth, true);
+        forceFar(earth, true);
+        BlockPos at = origin.east(WIDTH / 2).above(1).south(3);
+        String beside = "vr_test_" + at.getX() + "_joined", far = "vr_test_" + at.getX() + "_far";
+        String[] name = new String[1];
+        Still waits = new Still(), lies = new Still(), liesFar = new Still();
+        Runnable hold = () -> {
+            lies.hold(StationGameTests.shipNamed(earth, beside));
+            liesFar.hold(StationGameTests.shipNamed(earth, far));
+        };
+        // Over the spot a ship lands on, well under the far one.
+        net.minecraft.world.phys.AABB spot = new net.minecraft.world.phys.AABB(-4, com.voidreclaimer.earth.RuinedTerrain.BASE_Y + 2, 0, 4, com.voidreclaimer.earth.RuinedTerrain.BASE_Y + 6, 8);
+        java.util.function.Supplier<String> asked = () -> com.voidreclaimer.ship.StoredShips.touching(earth, spot).size() + " touch, "
+                + com.voidreclaimer.ship.StoredShips.comeBackWith(earth, spot).size() + " come back";
+        List<String> seen = new ArrayList<>();
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(gateTicks(earth) && earth.isPositionEntityTicking(new BlockPos(FAR_END, 80, 12)),
+                "Earth's gate does not tick")).thenExecute(() -> {
+            clearArea(server, space, origin);
+            buildFrame(space, origin);
+            helper.assertTrue(AtmosphericPortals.tryLight(space, origin.below()), "the frame did not light");
+            beams(server, earth, 6, 2);
+        }).thenIdle(2).thenExecute(() -> nameBeams(helper, server, earth, 6, 2, beside)).thenExecuteFor(5, hold).thenExecute(() -> {
+            // Over the beams, with one leg down into their box and no block of theirs touched.
+            BlockPos top = new BlockPos(20, BEAMS_Y + 3, 12);
+            command(server, earth, top, "fill 20 " + (BEAMS_Y + 3) + " 12 " + FAR_END + " " + (BEAMS_Y + 3) + " 12 minecraft:stone");
+            command(server, earth, top, "fill 20 " + (BEAMS_Y - 1) + " 12 20 " + (BEAMS_Y + 3) + " 12 minecraft:stone");
+            command(server, earth, top, "sable assemble connected 20 " + (BEAMS_Y + 3) + " 12");
+        }).thenExecuteFor(2, hold).thenExecute(() -> {
+            // By how far it reaches: its middle is too far from any of its ends for nameShip, which took the beams.
+            ServerSubLevel ship = null;
+            for (var one : dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(earth).getAllSubLevels()) {
+                if (one instanceof ServerSubLevel other && !beside.equals(other.getName()) && other.boundingBox().maxX() > FAR_END - 2 && other.boundingBox().minX() < 22) {
+                    ship = other;
+                }
+            }
+            int blocks = ship == null ? 0 : StationAssembly.blocksOf(earth, ship).size();
+            helper.assertTrue(blocks == FAR_END - 20 + 1 + 4, "the far ship is not one of 125 blocks but " + blocks);
+            ship.setName(far);
+        }).thenExecuteFor(10, hold).thenExecute(() -> {
+            forceGate(earth, false);
+            forceFar(earth, false);
+        }).thenWaitUntil(() -> {
+            hold.run();
+            helper.assertTrue(StationGameTests.shipNamed(earth, beside) == null && StationGameTests.shipNamed(earth, far) == null, "the ships beyond are not put away");
+        }).thenExecute(() -> seen.add("in memory " + asked.get())).thenWaitUntil(() -> {
+            var map = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(earth).getHoldingChunkMap();
+            map.saveAll();
+            helper.assertTrue(((com.voidreclaimer.mixin.SableHoldingChunkMapAccessor) map).void_reclaimer$held().values().stream()
+                    .noneMatch(one -> one.data().bounds().maxY() > BEAMS_Y && one.data().bounds().minX() < FAR_END && one.data().bounds().maxX() > -33),
+                    "Sable still holds the ships in memory");
+        }).thenExecute(() -> {
+            seen.add("on the disk " + asked.get());
+            slab(server, space, at);
+        }).thenIdle(2).thenExecute(() -> {
+            name[0] = send(helper, server, space, at, "_newcomer");
+            waits.mark(StationGameTests.shipNamed(space, name[0]));
+        }).thenWaitUntil(() -> {
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name[0]);
+            helper.assertTrue(ship == null || ship.getUserDataTag() != null && !ship.getUserDataTag().isEmpty(), "the newcomer has not reached the portal");
+        }).thenExecute(() -> seen.add("turned back " + (StationGameTests.shipNamed(space, name[0]) != null))).thenExecuteFor(110, () -> {
+            waits.hold(StationGameTests.shipNamed(space, name[0]));
+            hold.run();
+        }).thenExecute(() -> {
+            seen.add("loaded " + (StationGameTests.shipNamed(earth, beside) != null) + " " + (StationGameTests.shipNamed(earth, far) != null));
+            ServerSubLevel ship = StationGameTests.shipNamed(space, name[0]);
+            if (ship != null) {
+                RigidBodyHandle.of(ship).addLinearAndAngularVelocity(new Vector3d(0, 0, -3.0), new Vector3d());
+            }
+        }).thenExecuteFor(60, hold).thenExecute(() -> {
+            seen.add("crossed " + (StationGameTests.shipNamed(space, name[0]) == null && StationGameTests.shipNamed(earth, name[0]) != null));
+            removeEverywhere(server, space, earth, at, name[0], beside, far);
+            takeDownFrame(server, space, origin);
+            letFarSideGo(earth);
+            helper.assertTrue(seen.equals(List.of("in memory 1 touch, 2 come back", "on the disk 1 touch, 2 come back", "turned back true", "loaded true true", "crossed true")),
+                    "the newcomer at a ship put away with one far off: " + seen);
+        }).thenSucceed();
+    }
+
+    /** The far end of the ship that reaches away from Earth's gate, seven chunks past those {@link #forceGate} holds. */
+    private static final int FAR_END = 140;
+
+    /** Holds the chunks out to {@link #FAR_END}, or lets them go. */
+    private static void forceFar(ServerLevel earth, boolean held) {
+        for (int x = 2; x <= FAR_END >> 4; x++) {
+            earth.setChunkForced(x, 0, held);
+        }
+    }
+
     /** A passenger who hovers beside the flank that comes to lie towards the parked ship is set down clear of that one too: the spot is a block further off. */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_room_aboard")
     public static void aPassengerBesideTheHullIsNotSetDownInTheShipNextToIt(GameTestHelper helper) {
@@ -1107,7 +1206,7 @@ public final class ShipPortalGameTests {
 
     /** Lets go of what a turned-back ship keeps loaded round Earth's gate for half a minute, or the next batch's test finds the gate still ticking. */
     private static void letFarSideGo(ServerLevel earth) {
-        for (int x = -2; x <= 1; x++) {
+        for (int x = -2; x <= FAR_END >> 4; x++) {
             for (int z = -2; z <= 1; z++) {
                 for (int reach = 1; reach <= com.voidreclaimer.earth.ShipPortalTravel.MOST_FAR_CHUNKS; reach++) {
                     var chunk = new net.minecraft.world.level.ChunkPos(x, z);
