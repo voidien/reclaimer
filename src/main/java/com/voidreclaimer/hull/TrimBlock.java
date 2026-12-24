@@ -39,7 +39,7 @@ public class TrimBlock extends Block implements IWrenchable, SpecialBlockItemReq
     public static final MapCodec<TrimBlock> CODEC = simpleCodec(TrimBlock::new);
     /** Away from the face it is on. */
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
-    private static final Map<Integer, VoxelShape> SHAPES = new ConcurrentHashMap<>();
+    private final Map<Integer, VoxelShape> shapes = new ConcurrentHashMap<>();
 
     public TrimBlock(Properties properties) {
         super(properties);
@@ -127,16 +127,21 @@ public class TrimBlock extends Block implements IWrenchable, SpecialBlockItemReq
         return shape(only);
     }
 
-    static VoxelShape shape(BlockState state) {
+    /** How far a line of it stands off the face, in sixteenths. */
+    protected int height() {
+        return 1;
+    }
+
+    private VoxelShape shape(BlockState state) {
         int key = state.getValue(FACING).ordinal();
         for (TrimLine line : TrimLine.values()) {
             key = key * 2 + (state.getValue(line.property()) ? 1 : 0);
         }
-        return SHAPES.computeIfAbsent(key, k -> {
+        return shapes.computeIfAbsent(key, k -> {
             VoxelShape shape = Shapes.empty();
             for (TrimLine line : TrimLine.values()) {
                 if (state.getValue(line.property())) {
-                    shape = Shapes.or(shape, Shapes.create(OnFace.turned(state.getValue(FACING), line.floor())));
+                    shape = Shapes.or(shape, Shapes.create(OnFace.turned(state.getValue(FACING), line.floor(height()))));
                 }
             }
             return shape;

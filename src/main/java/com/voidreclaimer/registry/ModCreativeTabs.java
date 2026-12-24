@@ -197,6 +197,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.VIEWPORT_PANE.get());
                 output.accept(ModItems.DECK_GRATING.get());
                 output.accept(ModItems.DECK_GRATING_SLAB.get());
+                output.accept(ModItems.DECK_RAILING.get());
+                output.accept(ModItems.HULL_RUNGS.get());
                 output.accept(ModItems.HULL_FRAME.get());
                 output.accept(ModItems.HULL_TRUSS.get());
                 output.accept(ModItems.BRASS_TRIM_STRIP.get());

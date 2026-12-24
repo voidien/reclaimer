@@ -136,6 +136,8 @@
     "void_reclaimer:hull_grille",
     "void_reclaimer:hull_pipe",
     "void_reclaimer:registry_plate",
+    "void_reclaimer:deck_railing",
+    "void_reclaimer:hull_rungs",
     "void_reclaimer:vessel_sensor",
     "void_reclaimer:hull_door",
     "void_reclaimer:hull_hatch",

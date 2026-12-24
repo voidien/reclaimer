@@ -480,6 +480,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_TRUSS.get(), "Hull Truss");
         add(ModItems.BRASS_TRIM_STRIP.get(), "Brass Trim Strip");
         add(ModItems.COPPER_TRIM_STRIP.get(), "Copper Trim Strip");
+        add(ModItems.DECK_RAILING.get(), "Deck Railing");
+        add(ModItems.HULL_RUNGS.get(), "Hull Rungs");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
         add(ModItems.HULL_GRILLE.get(), "Hull Grille");
@@ -3755,6 +3757,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.brass_trim_strip", "Twelve brass strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.copper_trim_strip", "Twelve copper strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
+        add("replicator.void_reclaimer.description.deck_railing", "Eight railings for the edges of a deck, or across it. They stop a body and weigh little.");
+        add("replicator.void_reclaimer.description.hull_rungs", "Eight pieces of rungs for any face of a hull. A look only: nothing climbs or bumps into them.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
         add("replicator.void_reclaimer.description.hull_grille", "Eight thin panels of bars for any face. You see through them.");
@@ -3973,6 +3977,8 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it.");
         blockLine("registry_plate", "Set several side by side, or in rows, for larger letters. Use it to read the vessel's log or change its name.");
         blockLine("brass_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
+        blockLine("deck_railing", "Click a deck near its edge for a railing along that edge, or nearer the middle for one across. A block takes several; a wrench takes one off.");
+        blockLine("hull_rungs", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");
         blockLine("repair_bay", "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side.");

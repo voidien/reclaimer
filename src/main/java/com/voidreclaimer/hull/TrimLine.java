@@ -4,7 +4,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.AABB;
 
-/** A line a {@link TrimBlock} can have on a block's face, seen as if on a floor: along one of its four edges, or across its middle either way. */
+/** A line a {@link TrimBlock}, or a railing, can have on a block's face, seen as if on a floor: along one of its four edges, or across its middle either way. */
 public enum TrimLine {
     NORTH(Direction.NORTH, false, 0, 0, 16, 2),
     EAST(Direction.EAST, false, 14, 0, 16, 16),
@@ -21,7 +21,7 @@ public enum TrimLine {
     /** The edge it is on; of a middle line, a way it runs. */
     private final Direction side;
     private final boolean middle;
-    /** From x and z to x and z, in sixteenths; every line is one sixteenth high. */
+    /** From x and z to x and z, in sixteenths; {@link TrimBlock#height()} says how high it stands. */
     private final int[] box;
     private final BooleanProperty property;
 
@@ -41,8 +41,8 @@ public enum TrimLine {
         return box.clone();
     }
 
-    AABB floor() {
-        return new AABB(box[0] / 16.0, 0, box[1] / 16.0, box[2] / 16.0, 1 / 16.0, box[3] / 16.0);
+    AABB floor(int height) {
+        return new AABB(box[0] / 16.0, 0, box[1] / 16.0, box[2] / 16.0, height / 16.0, box[3] / 16.0);
     }
 
     /** The line a click at {@code x}, {@code z} on the face means: the edge it is near, or the nearer of the two middle ones. */

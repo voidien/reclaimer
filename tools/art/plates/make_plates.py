@@ -230,6 +230,24 @@ def vent():
             'hull_grille': [[bar(x, y) for x in range(16)] for y in range(16)], 'hull_pipe': solid(pipe)}
 
 
+def walkways():
+    """The Deck Railing's posts and lower rail, and the Hull Rungs: dark steel in upright pairs, lit on the left, a joint at the foot of each post;
+    the rungs are bare metal worn bright along the top, a hazard-yellow grip in the middle."""
+    iron, steel, yellow = RAMPS['iron'], RAMPS['andesite'], RAMPS['yellow']
+
+    def post(x, y):
+        if y in (7, 8):
+            return steel[4 if y == 7 else 2]
+        if y > 13:
+            return steel[(4, 2)[x % 2]] if y == 14 else iron[1]
+        return (iron[5], iron[3])[(x + 1) % 2] if (x + y * 3) % 13 else iron[4]
+
+    def rung(x, y):
+        middle = 5 <= x <= 10 or 5 <= y <= 10
+        return yellow[4 if (x + y) % 2 else 3] if middle else steel[5 if (x + y) % 5 == 0 else 4]
+    return {name: [[one(x, y) + (255,) for x in range(16)] for y in range(16)] for name, one in (('deck_railing', post), ('hull_rungs', rung))}
+
+
 def registry_plate():
     """The Registry Plate's rim, brass lit from above, and its sunk field, near black with a faint brushed grain, so lit letters stand out."""
     brass, iron = RAMPS['brass'], RAMPS['iron']
@@ -311,6 +329,7 @@ def drawn():
     out.update(engine_housing=housing(), engine_housing_end=housing_end())
     out.update(vent())
     out.update(registry_plate())
+    out.update(walkways())
     out.update(hangar_cradle())
     out.update({name: paint(True) for name, paint in looks.PAINTS.items()})
     return out

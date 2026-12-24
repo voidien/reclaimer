@@ -480,6 +480,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 modLoc("block/hull_truss"));
         trim(ModBlocks.BRASS_TRIM_STRIP.get(), "brass_trim_strip");
         trim(ModBlocks.COPPER_TRIM_STRIP.get(), "copper_trim_strip");
+        railing();
+        rungs();
         // An Engine Housing: the client cuts it to what it touches (HousingModel); the whole block stands in, and is what the item shows.
         simpleBlockWithItem(ModBlocks.ENGINE_HOUSING.get(), models().cubeColumn("engine_housing", modLoc("block/engine_housing"), modLoc("block/engine_housing_end")));
         vents();
@@ -815,6 +817,86 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             }
         }
         itemModels().basicItem(block.asItem());
+    }
+
+    /** The Deck Railing: for each line a brass top rail with the trim's own rivets, a lower rail and two posts, eight texels apart along a run of them. */
+    private void railing() {
+        var steel = modLoc("block/deck_railing");
+        var parts = getMultipartBuilder(ModBlocks.DECK_RAILING.get());
+        for (com.voidreclaimer.hull.TrimLine line : com.voidreclaimer.hull.TrimLine.values()) {
+            int[] box = line.box();
+            boolean east = box[2] - box[0] == 16;
+            var model = models().getBuilder("deck_railing_" + line.property().getName()).parent(models().getExistingFile(mcLoc("block/block")))
+                    .texture("particle", steel).texture("steel", steel).texture("rail", modLoc("block/brass_trim_strip"));
+            model.element().from(box[0], 14, box[1]).to(box[2], 16, box[3]).allFaces((side, face) -> face.texture("#rail")).end();
+            model.element().from(east ? 0 : box[0] + 0.5f, 7, east ? box[1] + 0.5f : 0).to(east ? 16 : box[2] - 0.5f, 8, east ? box[3] - 0.5f : 16)
+                    .allFaces((side, face) -> face.texture("#steel")).end();
+            for (int post : new int[] {3, 11}) {
+                model.element().from(east ? post : box[0], 0, east ? box[1] : post).to(east ? post + 2 : box[2], 14, east ? box[3] : post + 2).allFaces((side, face) -> {
+                    if (side != net.minecraft.core.Direction.UP) {
+                        face.texture("#steel");
+                    }
+                    if (side == net.minecraft.core.Direction.DOWN) {
+                        face.cullface(side);
+                    }
+                }).end();
+            }
+            onEveryFace(facing -> parts.part().modelFile(model).rotationX(tippedX(facing)).rotationY(tippedY(facing)).addModel()
+                    .condition(com.voidreclaimer.hull.TrimBlock.FACING, facing).condition(line.property(), true).end());
+        }
+        itemModels().withExistingParent("deck_railing", modLoc("block/deck_railing_across"));
+    }
+
+    private static void onEveryFace(java.util.function.Consumer<net.minecraft.core.Direction> each) {
+        for (net.minecraft.core.Direction facing : net.minecraft.core.Direction.values()) {
+            each.accept(facing);
+        }
+    }
+
+    /** How a model lying on a floor is turned to lie on the face that looks {@code facing} (hull/OnFace has the same turns for shapes and clicks). */
+    private static int tippedX(net.minecraft.core.Direction facing) {
+        return facing == net.minecraft.core.Direction.DOWN ? 180 : facing.getAxis().isHorizontal() ? 90 : 0;
+    }
+
+    private static int tippedY(net.minecraft.core.Direction facing) {
+        return facing.getAxis().isVertical() ? 0 : ((int) facing.toYRot() + 180) % 360;
+    }
+
+    /**
+     * A piece for any face with an up and a down: {@code upright} lies on a floor with its lines from north to south, {@code across} is the same
+     * from east to west (a block state can't turn a model on the face of a wall).
+     */
+    private void facePiece(com.voidreclaimer.hull.FacePieceBlock block, net.neoforged.neoforge.client.model.generators.ModelFile upright,
+            net.neoforged.neoforge.client.model.generators.ModelFile across) {
+        getVariantBuilder(block).forAllStates(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.FacePieceBlock.FACING);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                    .modelFile(state.getValue(com.voidreclaimer.hull.FacePieceBlock.ACROSS) ? across : upright).rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        });
+    }
+
+    /** Hull Rungs: four bars to a block on two feet each, evenly up a run of them. */
+    private void rungs() {
+        var steel = modLoc("block/hull_rungs");
+        var models = new net.neoforged.neoforge.client.model.generators.ModelFile[2];
+        for (boolean across : new boolean[] {false, true}) {
+            var model = models().getBuilder(across ? "hull_rungs_across" : "hull_rungs").parent(models().getExistingFile(mcLoc("block/block")))
+                    .texture("particle", steel).texture("steel", steel);
+            for (int rung = 0; rung < 4; rung++) {
+                int at = 1 + 4 * rung;
+                box(model, across, 3, 2, at, 13, 3, at + 1);
+                box(model, across, 3, 0, at, 4, 2, at + 1);
+                box(model, across, 12, 0, at, 13, 2, at + 1);
+            }
+            models[across ? 1 : 0] = model;
+        }
+        facePiece(ModBlocks.HULL_RUNGS.get(), models[0], models[1]);
+        itemModels().withExistingParent("hull_rungs", modLoc("block/hull_rungs"));
+    }
+
+    /** A box of {@code #steel}, its x and z changed over for a piece that lies across. */
+    private static void box(net.neoforged.neoforge.client.model.generators.BlockModelBuilder model, boolean across, float x, float y, float z, float toX, float toY, float toZ) {
+        model.element().from(across ? z : x, y, across ? x : z).to(across ? toZ : toX, toY, across ? toX : toZ).allFaces((side, face) -> face.texture("#steel")).end();
     }
 
     /** The Registry Plate: a sunk dark field, and a brass rim on each side where no plate joins it. As modelled it faces south. */
