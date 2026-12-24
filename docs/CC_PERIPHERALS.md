@@ -186,7 +186,7 @@ A computer sets a Chemical, Ion or RCS Thruster's or a Bio Engine's power with C
 | | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 
 ## Helm (`HelmPeripheral`)
-A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's own steering, the real thrusters, their fuel and the speed cap do the rest, so a script can never push harder than a pilot could. **The player wins:** while someone sits at the Helm the script's input is not used and not kept, and the same holds while a Docking Clamp holds the vessel; set it again after (`hasControl()`). The computer must be on the vessel, beside the Helm or on a wired modem.
+A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's own steering, the real thrusters, their fuel and the speed cap do the rest, so a script can never push harder than a pilot could. **The player wins:** while someone flies the vessel, from the Helm or from a Crew Station, the script's input is not used and not kept, and the same holds while a Docking Clamp holds the vessel; set it again after (`hasControl()`). The computer must be on the vessel, beside the Helm or on a wired modem.
 
 | Function | Returns |
 |---|---|
@@ -196,7 +196,8 @@ A computer can fly the vessel: it gives the six axes a pilot has, and the Helm's
 | `getMatchedVessel()` | the name of the vessel the Helm matches speed with (`""` for one with no name), or nil |
 | `matchNearestVessel()` | matches speed with the nearest other vessel in range (`ship.helmMatchRange`); true when there was one |
 | `clearMatchedVessel()` | ends the speed match the Helm holds (a pilot's, or the script's `matchNearestVessel()`). A `matchVelocity()` command has its own vessel and goes on: end it with `clearAutopilot()` |
-| `getPilot()` | the pilot's name, or nil |
+| `getPilot()` | the name of whoever flies, from the Helm or from a Crew Station, or nil |
+| `getCrew()` | everyone in the vessel's chairs, as a list of `{ name, seat, flies }`: `seat` is `"helm"` or `"station"`, and `flies` is true for the one who has the controls. The Helm's sitter comes first, then the Crew Stations that work with this Helm, by name |
 | `getThrusterCount()` | thrusters the Helm found on its ship |
 | `getTranslation()` | how well the ship can push each way, 0 to 1: `{ forward, back, right, left, up, down }` |
 | `getRotation()` | how well it can turn each way: `{ rollRight, rollLeft, noseUp, noseDown, yawLeft, yawRight }` |
@@ -504,6 +505,15 @@ Read-only: a link needs a player to take it.
 | `getOccupant()` | that player's name, or `""` |
 | `getFacing()` | the way it faces, as a side's name (`north`, `east`, `south`, `west`); aboard a vessel, in the vessel's own frame |
 | `isShielded()` | whether it has an Ion Shield Upgrade |
+
+## Crew Station (`CrewStationPeripheral`)
+Type `void_reclaimer:crew_station`. Read-only: only the players hand the controls about.
+
+| Function | Returns |
+|---|---|
+| `getSitter()` | the name of whoever sits here, or nil |
+| `isFlying()` | whether they have the vessel's controls |
+| `hasHelm()` | whether the station works with a Helm: the nearest of its own vessel. With none it is a seat and nothing more |
 
 ## Relay (`RelayPeripheral`)
 A Relay is a **modem** (since 2026-11-16): `peripheral.getType` answers `modem` first, so `rednet` and every script that looks for a modem work over the relay network, and `peripheral.find("void_reclaimer:relay")` and `peripheral.hasType(name, "void_reclaimer:relay")` still find it as a Relay (its second type). A script that compared `peripheral.getType(name)` to `"void_reclaimer:relay"` has to ask `hasType` instead, and on a wired network a Relay is named `modem_N`, not `void_reclaimer:relay_N`. The rest is read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.
