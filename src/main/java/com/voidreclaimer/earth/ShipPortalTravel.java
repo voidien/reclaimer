@@ -400,9 +400,15 @@ public final class ShipPortalTravel {
         net.minecraft.world.phys.AABB area = LandingSpots.area(room, arriving);
         List<net.minecraft.world.phys.AABB> stored = com.voidreclaimer.ship.StoredShips.touching(to, area);
         net.minecraft.world.phys.AABB putAway = stored.stream().filter(hull::intersects).findFirst().orElse(null);
-        if (blocked || lies != null || putAway != null) {
+        boolean full = blocked || lies != null || putAway != null;
+        // Free as the blocks are set down, but a hull that comes askew may swing its ends into what lies beside the spot.
+        // With no better spot it takes this one all the same, as nothing is lost by it: Sable pushes the two apart.
+        boolean swings = !full && !hull.inflate(0.25).minmax(swung).equals(hull.inflate(0.25))
+                && swingsInto(to, ShipGate.cellsOnceTurned(blocks, ship.logicalPose(), turn, new Relaid(centreBlock, origin, turns)),
+                        RuinedEarth.is(to) ? origin.getY() + lowest : Integer.MIN_VALUE, swung, stored);
+        if (full || swings) {
             BlockPos beside = LandingSpots.next(room, arriving, taken(to, area, stored), where -> blocked(to, where));
-            if (beside == null) {
+            if (beside == null && full) {
                 if (lies != null && lies.getName() != null && !lies.getName().isBlank()) {
                     bump(ship, crew, now, "message.void_reclaimer.ship_portal.ship_there", lies.getName());
                     return;
@@ -414,9 +420,11 @@ public final class ShipPortalTravel {
                 bump(ship, crew, now, "message.void_reclaimer.ship_portal.blocked");
                 return;
             }
-            origin = origin.offset(beside);
-            swung = swung.move(beside);
-            landing = turned.stream().map(origin::offset).toList();
+            if (beside != null) {
+                origin = origin.offset(beside);
+                swung = swung.move(beside);
+                landing = turned.stream().map(origin::offset).toList();
+            }
         }
         if (way != null) {
             to.setData(ModAttachments.PORTAL_LINKS, to.getData(ModAttachments.PORTAL_LINKS).withExit(way));
@@ -992,6 +1000,15 @@ public final class ShipPortalTravel {
     public static boolean blocked(ServerLevel to, BlockPos where) {
         BlockState there = to.getBlockState(where);
         return !there.isAir() && !there.canBeReplaced() || to.isOutsideBuildHeight(where);
+    }
+
+    /**
+     * Whether a hull that swings into {@code cells} meets a block there from the row {@code floor} up (the ground a pitched one dips into is
+     * under every spot alike), a loaded ship's block, or the box of one put away.
+     */
+    private static boolean swingsInto(ServerLevel to, java.util.Set<BlockPos> cells, int floor, net.minecraft.world.phys.AABB swung, List<net.minecraft.world.phys.AABB> stored) {
+        return stored.stream().anyMatch(swung::intersects) || cells.stream().anyMatch(cell -> cell.getY() >= floor && blocked(to, cell))
+                || shipInTheWay(to, List.copyOf(cells)) != null;
     }
 
     /**

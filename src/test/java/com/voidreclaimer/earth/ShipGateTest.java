@@ -155,4 +155,23 @@ class ShipGateTest {
             assertEquals(0.0, new Vec3(max[0], max[1], max[2]).distanceTo(new Vec3(box.maxX, box.maxY, box.maxZ)), 1e-6, facts);
         }
     }
+
+    /** A beam of seven yawed 30° reaches cells to both sides of its row, each within the box it swings into, and none when it comes square. */
+    @Test
+    void theCellsAHullSwingsIntoAreThoseOfItsTurnedBlocks() {
+        var pose = new dev.ryanhcode.sable.companion.math.Pose3d();
+        pose.position().set(3000.5, 210.5, -45.5);
+        pose.rotationPoint().set(100.5, 60.5, 203.5);
+        Relaid laid = new Relaid(new net.minecraft.core.BlockPos(100, 60, 203), new net.minecraft.core.BlockPos(4, 66, -7), 0);
+        java.util.List<net.minecraft.core.BlockPos> beam = java.util.stream.IntStream.range(0, 7).mapToObj(i -> new net.minecraft.core.BlockPos(100, 60, 200 + i)).toList();
+        java.util.Set<net.minecraft.core.BlockPos> square = new java.util.HashSet<>();
+        beam.forEach(block -> square.add(laid.block(block)));
+        assertEquals(square, ShipGate.cellsOnceTurned(beam, pose, ShipGate.turn(0), laid));
+        pose.orientation().set(new Quaterniond().rotateY(Math.toRadians(30)));
+        var cells = ShipGate.cellsOnceTurned(beam, pose, ShipGate.turn(0), laid);
+        // The end 3 blocks along lies 1.5 to the side and 2.6 along: the bow to the one side, the stern to the other.
+        assertTrue(cells.contains(new net.minecraft.core.BlockPos(6, 66, -5)) && cells.contains(new net.minecraft.core.BlockPos(2, 66, -9)), "yawed: " + cells);
+        assertTrue(!cells.contains(new net.minecraft.core.BlockPos(4, 66, -4)) && !cells.contains(new net.minecraft.core.BlockPos(4, 66, -10)), "yawed: " + cells);
+        assertTrue(cells.stream().allMatch(cell -> cell.getY() == 66), "yawed: " + cells);
+    }
 }
