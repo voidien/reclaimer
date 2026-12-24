@@ -269,7 +269,7 @@ public final class HeldLoginGameTests {
 
     /** The one contraption moving aboard {@code ship}, or null. */
     @javax.annotation.Nullable
-    private static AbstractContraptionEntity contraption(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
+    static AbstractContraptionEntity contraption(ServerLevel level, dev.ryanhcode.sable.sublevel.ServerSubLevel ship) {
         for (BlockPos block : com.voidreclaimer.station.StationAssembly.blocksOf(level, ship)) {
             if (level.getBlockEntity(block) instanceof com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity) {
                 List<AbstractContraptionEntity> found = level.getEntitiesOfClass(AbstractContraptionEntity.class, new net.minecraft.world.phys.AABB(block).inflate(3.0));
