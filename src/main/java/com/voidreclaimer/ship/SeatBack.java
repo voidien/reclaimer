@@ -1,6 +1,7 @@
 package com.voidreclaimer.ship;
 
 import com.simibubi.create.AllEntityTypes;
+import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.CrewAway;
@@ -28,8 +29,10 @@ import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -46,6 +49,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <p>The wait is {@link HelmSeat}'s: the vessel's last place held loaded ({@link LoginLoad}), for {@link SavedHold#WAIT_UNLOADED} ticks at
  * most, given up when the vessel is gone for good, when its seat is broken or taken, or when the player moves off. The player then floats
  * where they logged out. Server thread.
+ *
+ * <p>A seat that a running bearing or piston of the vessel carries is another matter: vanilla would write the whole contraption, blocks and
+ * all, into the player's own save and take it off the vessel. So its rider gets off it as they log out ({@link #onLogout}), the contraption
+ * stays aboard, and they come back beside it, where the crew ledger has them ({@link CrewAway}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class SeatBack {
@@ -111,6 +118,18 @@ public final class SeatBack {
         CompoundTag without = saved.copy();
         without.remove("RootVehicle");
         return without;
+    }
+
+    /** Last, so that the crew ledger still sees them aboard; the player's save comes right after this event. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getRootVehicle() instanceof AbstractContraptionEntity contraption
+                && Ships.inPlots(player.serverLevel(), contraption.blockPosition())) {
+            // Getting off, Create sets a rider down beside the contraption's blocks, which are in the plot: their own place is the world's.
+            Vec3 at = player.position();
+            player.stopRiding();
+            player.setPos(at);
+        }
     }
 
     @SubscribeEvent
