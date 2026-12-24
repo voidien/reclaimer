@@ -293,11 +293,12 @@ public final class ShipPortalTravel {
         MinecraftServer server = from.getServer();
         Direction leaving = rect.normal(sign);
         List<ServerPlayer> crew = crossersOf(from, ship);
-        // Those only hovering aboard, who have the ship's speed from its frame alone: given it again on the far side, once the ship has it.
-        java.util.Set<java.util.UUID> hovering = new java.util.HashSet<>();
+        // Everyone in no seat, hovering, standing or held: a client enters the far side at rest, and with no pull there nothing brings one who
+        // stood on the deck down on it again, so the ship flew on without them. Given its speed there, once the ship has it (portal-standing-crew).
+        java.util.Set<java.util.UUID> unseated = new java.util.HashSet<>();
         for (ServerPlayer player : crew) {
-            if (hovers(player, ship)) {
-                hovering.add(player.getUUID());
+            if (!player.isPassenger()) {
+                unseated.add(player.getUUID());
             }
         }
         long now = from.getGameTime();
@@ -589,7 +590,7 @@ public final class ShipPortalTravel {
                 PortalRiders.settle(to, landed, arrived, plot, before, after, turn, movingAt, spinningAt);
                 for (int i = 0; i < crew.size(); i++) {
                     ServerPlayer now2 = server.getPlayerList().getPlayer(crew.get(i).getUUID());
-                    if (now2 != null && now2.level() == to && hovering.contains(now2.getUUID())) {
+                    if (now2 != null && now2.level() == to && unseated.contains(now2.getUUID())) {
                         com.voidreclaimer.ship.motion.RejoinPlace.afterCrossing(now2, arrived.getUniqueId(), new com.voidreclaimer.ship.motion.RejoinPlace.Place(
                                 plot.point(crewLocal.get(i)), com.voidreclaimer.ship.motion.ShipKinematics.lookInHull(now2.getLookAngle(), exact)));
                     }
