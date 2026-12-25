@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.body.Bodies;
 import com.voidreclaimer.body.BodyData;
@@ -27,6 +28,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -138,6 +140,34 @@ public class SuitRackGameTests {
                 clear(level, at);
             }
             helper.succeed();
+        });
+    }
+
+    /** Set down one half after the other, as Create's contraptions do, it stands; set down with one half only it breaks a tick later and drops its set. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aSuitRackSetDownByHalvesStandsOnlyWhole(GameTestHelper helper) {
+        BlockPos whole = new BlockPos(1_691_100, 80, 0), half = whole.east(4);
+        TestAreas.inEntityTickingArea(helper, whole, 5, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockState lower = ModBlocks.SUIT_RACK.get().defaultBlockState();
+            for (BlockPos at : List.of(whole, half)) {
+                clear(level, at);
+                BlockState asked = lower.updateShape(Direction.UP, level.getBlockState(at.above()), level, at, at.above());
+                helper.assertTrue(asked == lower, "about to stand, the lower half is " + asked);
+                level.setBlock(at, asked, 2 | 16);
+                ((SuitRackBlockEntity) level.getBlockEntity(at)).hang(List.of(new ModuleSet.Piece(new BodyData.Mount("hull", ModuleKind.STORAGE, 0), new ItemStack(Items.STONE))));
+            }
+            level.setBlock(whole.above(), lower.setValue(SuitRackBlock.HALF, DoubleBlockHalf.UPPER), 2 | 16);
+            helper.runAfterDelay(5, () -> {
+                boolean stands = level.getBlockState(whole).is(ModBlocks.SUIT_RACK.get()) && level.getBlockEntity(whole) instanceof SuitRackBlockEntity rack && rack.set().size() == 1;
+                BlockState alone = level.getBlockState(half);
+                List<ItemStack> fell = level.getEntitiesOfClass(ItemEntity.class, new AABB(half).inflate(3)).stream().map(ItemEntity::getItem).toList();
+                clear(level, whole);
+                clear(level, half);
+                helper.assertTrue(stands, "whole, it does not stand with its set");
+                helper.assertTrue(alone.isAir() && fell.size() == 2 && fell.stream().anyMatch(stack -> stack.is(Items.STONE)), "one half alone is " + alone + " and dropped " + fell);
+                helper.succeed();
+            });
         });
     }
 

@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -105,7 +106,11 @@ public final class StowageGameTests {
                 for (boolean room : new boolean[] {true, false}) {
                     String what = block.getName().getString() + (room ? ", with room" : ", with none");
                     level.setBlock(bearing, AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
-                    level.setBlock(pos, block.defaultBlockState(), 3);
+                    level.setBlock(pos, block.defaultBlockState(), 2 | 16);
+                    boolean two = block == ModBlocks.SUIT_RACK.get();
+                    if (two) {
+                        level.setBlock(pos.above(), block.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER), 3);
+                    }
                     fill(level.getBlockEntity(pos), named);
                     BearingContraption contraption = new BearingContraption(false, Direction.UP);
                     try {
@@ -115,19 +120,21 @@ public final class StowageGameTests {
                     }
                     contraption.removeBlocksFromWorld(level, BlockPos.ZERO);
                     contraption.getStorage().initialize();
-                    helper.assertTrue(level.getBlockState(pos).isAir() && fell(level, pos).isEmpty(), what + ": it dropped " + fell(level, pos) + " as it was taken up");
+                    helper.assertTrue(level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir() && fell(level, pos).isEmpty(), what + ": it dropped " + fell(level, pos) + " as it was taken up");
                     if (!room) {
                         level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), 3);
                     }
                     contraption.addBlocksToWorld(level, new StructureTransform(contraption.anchor, Direction.Axis.Y, Rotation.NONE, Mirror.NONE));
                     if (room) {
-                        helper.assertTrue(level.getBlockState(pos).is(block) && fell(level, pos).isEmpty(), what + ": it dropped " + fell(level, pos));
+                        helper.assertTrue(level.getBlockState(pos).is(block) && level.getBlockState(pos.above()).is(block) == two && fell(level, pos).isEmpty(),
+                                what + ": " + level.getBlockState(pos) + " under " + level.getBlockState(pos.above()) + ", and it dropped " + fell(level, pos));
                         level.destroyBlock(pos, true);
                     }
                     List<ItemStack> fell = fell(level, pos);
                     helper.assertTrue(fell.size() == 2 && fell.stream().filter(stack -> ItemStack.matches(stack, named)).count() == 1
                             && fell.stream().filter(stack -> stack.is(block.asItem()) && stack.getCount() == 1).count() == 1, what + ": it dropped as " + fell);
                     level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4)).forEach(ItemEntity::discard);
+                    level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 2 | 16);
                     level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
                     level.setBlock(bearing, Blocks.AIR.defaultBlockState(), 3);
                 }

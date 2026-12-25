@@ -10,9 +10,11 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -123,13 +125,37 @@ public class SuitRackBlock extends FloorPieceBlock implements EntityBlock, IProx
         level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
     }
 
-    /** A half with no other half goes too; turned, it takes the other with it. */
+    /**
+     * A half with no other half goes too; turned, it takes the other with it. One that does not stand yet is being set down: Create's contraptions ask it
+     * just before, block by block, and it would go with its set as the other half comes a moment later. That one is looked at in the next tick.
+     */
     @Override
     protected BlockState updateShape(BlockState state, Direction side, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
         if (side != toOther(state)) {
             return state;
         }
-        return neighbour.is(this) && neighbour.getValue(HALF) != state.getValue(HALF) ? state.setValue(FACING, neighbour.getValue(FACING)) : Blocks.AIR.defaultBlockState();
+        if (neighbour.is(this) && neighbour.getValue(HALF) != state.getValue(HALF)) {
+            return state.setValue(FACING, neighbour.getValue(FACING));
+        }
+        if (level.getBlockState(pos).is(this)) {
+            return Blocks.AIR.defaultBlockState();
+        }
+        level.scheduleTick(pos, this, 1);
+        return state;
+    }
+
+    /** Set down with no other half, it breaks and drops what it holds. */
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        BlockState other = level.getBlockState(pos.relative(toOther(state)));
+        if (!other.is(this) || other.getValue(HALF) == state.getValue(HALF)) {
+            level.destroyBlock(pos, true);
+        }
+    }
+
+    /** Whether it goes nowhere without what is on that side of it: its other half. */
+    public static boolean holdsTo(BlockState state, Direction side) {
+        return side == toOther(state);
     }
 
     /** A creative player's break of the upper half drops nothing, as of the lower: the half with the item goes first, without it. */
