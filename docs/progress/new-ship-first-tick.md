@@ -3,4 +3,4 @@
 - Now a client believes no last pose of a ship it got within the last 10 ticks (`ShipMotion.FRESH_TICKS`): such a ship has no speed until it has been seen twice, a tick later. A ship it has had for longer, and every ship on the server, reads as before.
 - Tests: `ShipMotionTest.aShipJustSentHasNoSpeedUntilItIsSeenToMove`, `aShipHadForAWhileGoesByItsLastTick`. Faults (`tools/fault.py`): 2 of 2 caught.
 - Not fixed here: known issue `earth-passenger-starts-at-rest`.
-Client look: seen with two real clients on the test server, 2026-12-24 (run 12): 11 rounds through the portal and back, one askew, each with a quit and three with a killed server; the passenger moved 1.1 blocks on the deck at most, 0 misses.
+Client look: seen with two real clients on the test server, 2026-12-24 (run 12): 11 rounds through the portal and back, one askew, each with a quit and three with a killed server; the passenger moved 1.2 blocks on the deck at most, 0 misses.
