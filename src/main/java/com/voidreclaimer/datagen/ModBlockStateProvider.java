@@ -629,15 +629,14 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var screen = models().orientable("video_screen", modLoc("block/hull_plating"), modLoc("block/video_screen"), modLoc("block/hull_plating"));
         // A wall's picture faces FACING (the model's front is north); a floor's or a ceiling's faces up or down, its up edge (the
         // front's top) turned to FACING (cam-screen-six-faces).
-        getVariantBuilder(ModBlocks.VIDEO_SCREEN.get()).forAllStates(state -> {
-            int yaw = (int) state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACING).toYRot();
-            return switch (state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACE)) {
-                case WALL -> ConfiguredModel.builder().modelFile(screen).rotationY((yaw + 180) % 360).build();
-                case FLOOR -> ConfiguredModel.builder().modelFile(screen).rotationX(270).rotationY(yaw).build();
-                case CEILING -> ConfiguredModel.builder().modelFile(screen).rotationX(90).rotationY((yaw + 180) % 360).build();
-            };
-        });
+        hung(ModBlocks.VIDEO_SCREEN.get(), state -> screen);
         simpleBlockItem(ModBlocks.VIDEO_SCREEN.get(), screen);
+        // The Wall Screen: the same face on a panel two thick, its back to what is behind it.
+        var thinScreen = models().getBuilder("wall_screen").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", modLoc("block/hull_plating"))
+                .texture("side", modLoc("block/hull_plating")).texture("front", modLoc("block/video_screen"))
+                .element().from(0, 0, 14).to(16, 16, 16).allFaces((side, face) -> face.texture(side == net.minecraft.core.Direction.NORTH ? "#front" : "#side")).end();
+        hung(ModBlocks.WALL_SCREEN.get(), state -> thinScreen);
+        simpleBlockItem(ModBlocks.WALL_SCREEN.get(), thinScreen);
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));
@@ -1012,6 +1011,19 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockWithItem(ModBlocks.STOOL.get(), models().getExistingFile(modLoc("block/stool")));
         table();
         simpleBlockWithItem(ModBlocks.CARGO_CRATE.get(), models().getExistingFile(modLoc("block/cargo_crate")));
+    }
+
+    /** A thing with a picture on its north face as modelled, hung on a wall, a floor or a ceiling as {@code shipcam/VideoScreenBlock} is. */
+    private void hung(net.minecraft.world.level.block.Block block, java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.neoforged.neoforge.client.model.generators.ModelFile> model) {
+        getVariantBuilder(block).forAllStates(state -> {
+            int yaw = (int) state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACING).toYRot();
+            var hung = ConfiguredModel.builder().modelFile(model.apply(state));
+            return switch (state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACE)) {
+                case WALL -> hung.rotationY((yaw + 180) % 360).build();
+                case FLOOR -> hung.rotationX(270).rotationY(yaw).build();
+                case CEILING -> hung.rotationX(90).rotationY((yaw + 180) % 360).build();
+            };
+        });
     }
 
     /** The Table: its top, a rail on each side where no table joins it, and a leg at each corner with neither neighbour. */

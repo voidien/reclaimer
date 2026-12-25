@@ -613,6 +613,9 @@ public final class ModBlocks {
     /** A stool to sit on, with no controls. */
     public static final DeferredBlock<com.voidreclaimer.hull.StoolBlock> STOOL = BLOCKS.registerBlock("stool",
             com.voidreclaimer.hull.StoolBlock::new, seeThrough(1.0f, SoundType.METAL));
+    /** A Video Screen as a thin panel, with calm pictures of its own. */
+    public static final DeferredBlock<com.voidreclaimer.shipcam.WallScreenBlock> WALL_SCREEN = BLOCKS.registerBlock("wall_screen",
+            com.voidreclaimer.shipcam.WallScreenBlock::new, seeThrough(1.0f, SoundType.METAL));
     /** Bottles behind glass, for any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> MEDICINE_CABINET = BLOCKS.registerBlock("medicine_cabinet",
             of -> new com.voidreclaimer.hull.FacePieceBlock(6, of), seeThrough(1.0f, SoundType.METAL));

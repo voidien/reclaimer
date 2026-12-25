@@ -228,6 +228,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.GALLEY_COUNTER.get());
                 output.accept(ModItems.TABLE.get());
                 output.accept(ModItems.STOOL.get());
+                output.accept(ModItems.WALL_SCREEN.get());
                 output.accept(ModItems.MEDICINE_CABINET.get());
                 output.accept(ModItems.HULL_DOOR.get());
                 output.accept(ModItems.PRESSURE_DOOR.get());

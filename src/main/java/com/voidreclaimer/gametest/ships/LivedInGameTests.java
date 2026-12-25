@@ -7,6 +7,12 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.TableBlock;
 import com.voidreclaimer.hull.TableBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.shipcam.CameraRules;
+import com.voidreclaimer.shipcam.ScreenJoin;
+import com.voidreclaimer.shipcam.VideoScreenBlock;
+import com.voidreclaimer.shipcam.VideoScreenBlockEntity;
+import com.voidreclaimer.shipcam.WallPicture;
+import com.voidreclaimer.shipcam.WallScreenBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -22,6 +28,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -140,6 +147,61 @@ public class LivedInGameTests {
                     player.stopRiding();
                     level.getEntitiesOfClass(com.simibubi.create.content.contraptions.actors.seat.SeatEntity.class, new AABB(at)).forEach(net.minecraft.world.entity.Entity::discard);
                 }
+            } finally {
+                clear(level, at);
+            }
+            helper.succeed();
+        });
+    }
+
+    private static WallScreenBlockEntity screen(ServerLevel level, BlockPos at) {
+        if (!level.getBlockState(at).is(ModBlocks.WALL_SCREEN.get())) {
+            BlockState state = ModBlocks.WALL_SCREEN.get().defaultBlockState().setValue(VideoScreenBlock.FACING, Direction.SOUTH).setValue(VideoScreenBlock.FACE, AttachFace.WALL);
+            level.setBlock(at, state, 3);
+            state.getBlock().setPlacedBy(level, at, state, null, ItemStack.EMPTY);
+        }
+        return (WallScreenBlockEntity) level.getBlockEntity(at);
+    }
+
+    /**
+     * Two Wall Screens are one: an empty hand turns both to the next picture, a third joins in on it, and a save keeps it, also one this
+     * version does not know. A camera's feed comes before the picture, and sneaking an empty hand turns it off. A Video Screen never joins.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aWallScreenTurnsThroughItsPicturesAsOne(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_638_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 2.5);
+            clear(level, at);
+            try {
+                WallScreenBlockEntity one = screen(level, at), two = screen(level, at.east());
+                helper.assertTrue(one.wide() == 2 && one.picture() == WallPicture.ORBITS, "two new screens are " + one.wide() + " wide and show " + one.picture());
+                use(player, at, Direction.SOUTH, ItemStack.EMPTY);
+                helper.assertTrue(one.picture() == WallPicture.WAVES && two.picture() == WallPicture.WAVES, "turned once they show " + one.picture() + " and " + two.picture());
+                WallScreenBlockEntity three = screen(level, at.west());
+                helper.assertTrue(three.wide() == 3 && three.picture() == WallPicture.WAVES && one.picture() == WallPicture.WAVES, "a third beside them shows " + three.picture() + ", " + three.wide() + " wide");
+
+                var tag = two.saveCustomOnly(level.registryAccess());
+                WallScreenBlockEntity again = new WallScreenBlockEntity(at, level.getBlockState(at));
+                again.loadCustomOnly(tag, level.registryAccess());
+                helper.assertTrue(again.picture() == WallPicture.WAVES, "saved and loaded it shows " + again.picture());
+                tag.putString("screen_picture", "of_a_later_version");
+                again.loadCustomOnly(tag, level.registryAccess());
+                helper.assertTrue(again.picture() == WallPicture.OFF && again.saveCustomOnly(level.registryAccess()).getString("screen_picture").equals("of_a_later_version"), "an unknown picture is not kept as saved");
+
+                ScreenJoin.setFeed(one, 77);
+                use(player, at, Direction.SOUTH, ItemStack.EMPTY);
+                helper.assertTrue(one.feed() == 77 && one.picture() == WallPicture.WAVES, "with a camera on, a click left feed " + one.feed() + " and " + one.picture());
+                player.setShiftKeyDown(true);
+                use(player, at, Direction.SOUTH, ItemStack.EMPTY);
+                player.setShiftKeyDown(false);
+                helper.assertTrue(one.feed() == CameraRules.NO_ID && two.feed() == CameraRules.NO_ID && one.picture() == WallPicture.WAVES, "sneaking left feed " + one.feed() + " and " + one.picture());
+
+                BlockState plain = ModBlocks.VIDEO_SCREEN.get().defaultBlockState().setValue(VideoScreenBlock.FACING, Direction.SOUTH).setValue(VideoScreenBlock.FACE, AttachFace.WALL);
+                level.setBlock(at.above(), plain, 3);
+                plain.getBlock().setPlacedBy(level, at.above(), plain, null, ItemStack.EMPTY);
+                helper.assertTrue(one.high() == 1 && ((VideoScreenBlockEntity) level.getBlockEntity(at.above())).wide() == 1, "a Video Screen joined a Wall Screen");
             } finally {
                 clear(level, at);
             }

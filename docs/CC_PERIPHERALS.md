@@ -722,6 +722,15 @@ A plain screen that shows a Hull Camera's picture. Screens placed side by side i
 | `setFeed(id)` | sets the camera the joined screen shows, by its id; nil, 0 or below clears it. The camera need not be loaded |
 | `getCameras()` | the Hull Cameras loaded now in the screen's dimension, by id: a list of tables `{id=, label=, x=, y=, z=}`, `label` nil when it has none and `x`, `y`, `z` the block the camera is in in the world (aboard a vessel, where the vessel holds it now). A camera with no id yet (set by a command) is left out |
 
+## Wall Screen (`WallScreenPeripheral`)
+Type `void_reclaimer:wall_screen`. A Video Screen as a thin panel: it has `getFeed`, `setFeed` and `getCameras` as above and is a display in the same way (its `getType()` there is `"void_reclaimer:video_screen"`), and it joins other Wall Screens, not Video Screens. With no camera on, it shows one of a few built-in pictures, the same across the joined screen; what a program draws lies over it. For a dark ground to draw on, `setPicture("off")`.
+
+| Function | Returns |
+|---|---|
+| `getPicture()` | the name of the picture the joined screen shows while no camera is on: `"orbits"`, `"waves"`, `"stars"`, `"dawn"`, `"chart"` or `"off"` |
+| `setPicture(name)` | shows that picture on the joined screen; an unknown name is an error |
+| `getPictures()` | every name `setPicture` takes, as a list |
+
 ## Registry Plate (`RegistryPlatePeripheral`)
 A plate on a hull's side with its vessel's name and number in lit letters; plates side by side share one name, and any of them answers for its vessel. Its functions are the Helm's of the same names, so a vessel with no Helm has them too.
 

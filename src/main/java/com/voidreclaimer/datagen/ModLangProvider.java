@@ -502,6 +502,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.GALLEY_COUNTER.get(), "Galley Counter");
         add(ModItems.TABLE.get(), "Table");
         add(ModItems.STOOL.get(), "Stool");
+        add(ModItems.WALL_SCREEN.get(), "Wall Screen");
         add(ModItems.MEDICINE_CABINET.get(), "Medicine Cabinet");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
@@ -629,6 +630,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.video_screen.no_feed", "NO FEED");
         add("screen.void_reclaimer.video_screen.camera", "CAMERA %s");
         add("screen.void_reclaimer.video_screen.sensor", "SENSOR");
+        add("message.void_reclaimer.wall_screen.readout", "Screen %s by %s: %s");
+        add("goggles.void_reclaimer.wall_screen.picture", "Shows %s");
+        add("wall_picture.void_reclaimer.orbits", "Orbits");
+        add("wall_picture.void_reclaimer.waves", "Waves");
+        add("wall_picture.void_reclaimer.stars", "Stars");
+        add("wall_picture.void_reclaimer.dawn", "Dawn");
+        add("wall_picture.void_reclaimer.chart", "Chart");
+        add("wall_picture.void_reclaimer.off", "Off");
         add("message.void_reclaimer.feed_card.linked", "Feed Card linked to camera %s");
         add("message.void_reclaimer.feed_card.relinked", "Feed Card linked to camera %s, no longer camera %s");
         add("message.void_reclaimer.feed_card.same", "Feed Card already linked to camera %s");
@@ -3846,6 +3855,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. A look only: they cook nothing.");
         add("replicator.void_reclaimer.description.table", "Four tables. Lay an item on one for all to see. Side by side they are one long table.");
         add("replicator.void_reclaimer.description.stool", "Four stools to sit on, aboard a flying ship too. They have no controls.");
+        add("replicator.void_reclaimer.description.wall_screen", "A thin Video Screen: use a linked Feed Card on it for a camera's picture. With none it shows a calm picture; an empty hand changes it.");
         add("replicator.void_reclaimer.description.medicine_cabinet", "Four cabinets of bottles for any face. A look only: they hold no items.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
@@ -4085,6 +4095,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("galley_counter", "A look only: it cooks nothing. Side by side they are one worktop.");
         blockLine("table", "Use an item on its top to lay one there for all to see; an empty hand takes it back. Side by side they are one long table.");
         blockLine("stool", "Use it to sit down, aboard a flying ship too. It has no controls: a Helm or a Crew Station flies.");
+        blockLine("wall_screen", "A thin Video Screen, joined up to 8 wide and 6 high. With no camera it shows a calm picture: an empty hand changes it.");
         blockLine("medicine_cabinet", "A look only: it holds no items. Goes on any face.");
         blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");

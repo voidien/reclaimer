@@ -394,6 +394,9 @@ block('hangar_cradle_side', 'block/hangar_cradle_side.png', 'the side of the dec
 block('hangar_cradle_rim', 'block/hangar_cradle_rim.png', 'the hazard curb at the edge of a pad', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hangar_cradle_rail', 'block/hangar_cradle_rail.png', 'a brass rail with a dark rubber top', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hangar_cradle_lamp', 'block/hangar_cradle_lamp.png', 'four lamp colours side by side: off, ready, moving, parked', tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
+for _name, _what in {'orbits': 'moons on their rings round a teal planet', 'waves': 'still layered waves under a pale moon', 'stars': 'a violet band of stars', 'dawn': 'the sun over a planet\'s edge',
+                     'chart': 'a contour chart with a course across it'}.items():
+    add('Blocks', 'wall_screen_' + _name, 'screen/%s.png' % _name, '96x64', 'no', 'made in code', _what, 'Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape.')
 block('deck_railing', 'block/deck_railing.png', 'dark steel railing posts, lit on the left, with a lighter lower rail', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_rungs', 'block/hull_rungs.png', 'worn steel rungs with a yellow grip in the middle', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_grille', 'block/hull_grille.png', 'a framed panel of steel bars, open between them', tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
