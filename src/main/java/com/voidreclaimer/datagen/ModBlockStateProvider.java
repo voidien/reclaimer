@@ -636,11 +636,14 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 .texture("side", modLoc("block/hull_plating")).texture("front", modLoc("block/video_screen"))
                 .element().from(0, 0, 14).to(16, 16, 16).allFaces((side, face) -> face.texture(side == net.minecraft.core.Direction.NORTH ? "#front" : "#side")).end();
         hung(ModBlocks.WALL_SCREEN.get(), state -> thinScreen);
-        simpleBlockItem(ModBlocks.WALL_SCREEN.get(), thinScreen);
+        // In a slot the panel itself is black on black: a small picture of one, as the other panes have.
+        itemModels().withExistingParent("wall_screen", mcLoc("item/generated")).texture("layer0", modLoc("item/wall_screen"));
         // The state's model is drawn by the renderer alone (FloatingClutterRenderer), where the thing has drifted.
         getVariantBuilder(ModBlocks.FLOATING_CLUTTER.get()).forAllStates(state -> ConfiguredModel.builder().modelFile(models().getExistingFile(
                 modLoc("block/floating_clutter_" + state.getValue(com.voidreclaimer.hull.FloatingClutterBlock.LOOK).getSerializedName()))).build());
-        simpleBlockItem(ModBlocks.FLOATING_CLUTTER.get(), models().getExistingFile(modLoc("block/floating_clutter_mug")));
+        // The mug lies low and small in its block: drawn up to fill a slot.
+        itemModels().withExistingParent("floating_clutter", modLoc("block/floating_clutter_mug")).transforms()
+                .transform(net.minecraft.world.item.ItemDisplayContext.GUI).rotation(30, 225, 0).translation(1, 9.5f, 0).scale(1.9f).end().end();
         horizontalBlock(ModBlocks.PLANT_TRAY.get(), state -> models().getExistingFile(modLoc("block/plant_tray_" + state.getValue(com.voidreclaimer.hull.PlantTrayBlock.PLANTS).getSerializedName())));
         simpleBlockItem(ModBlocks.PLANT_TRAY.get(), models().getExistingFile(modLoc("block/plant_tray_greens")));
         horizontalBlock(ModBlocks.SUIT_RACK.get(), state -> models().getExistingFile(modLoc(state.getValue(com.voidreclaimer.hull.SuitRackBlock.HALF)

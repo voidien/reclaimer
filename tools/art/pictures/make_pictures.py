@@ -319,13 +319,31 @@ def chart(p):
         p.dot(x, y, '#0B1A24')
 
 
+def screen_icon():
+    """The Wall Screen in a slot: a thin steel frame with brass corners and the orbits in small. Its own model there is black on black."""
+    out = [[CLEAR] * 16 for _ in range(16)]
+    for y in range(2, 14):
+        for x in range(16):
+            edge = x in (0, 15) or y in (2, 13)
+            corner = x in (0, 15) and y in (2, 13)
+            out[y][x] = (*rgb(BRASS if corner else '#9BA1A8' if edge and (x == 0 or y == 2) else '#6B717A' if edge else NAVY), 255)
+    rows = ('...cccccc...', '.cc......co.', 'c....bb....c', 'c...blwb...c', 'c...bbbb...c', 'c....bb....c', '.mc......cc.', '...cccccc...')
+    ink = {'c': '#2FA3C4', 'b': '#3A8290', 'l': '#93CBD1', 'w': '#D9F3F5', 'o': '#D98250', 'm': '#B396BC'}
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch in ink:
+                out[4 + y][2 + x] = (*rgb(ink[ch]), 255)
+    return out
+
+
 def main(args):
     files = {'block/poster_' + n: make() for n, make in POSTERS.items()}
     files['block/poster_back'] = [[(*mix('#C9C6BC', '#A9A59A', noise(x, y, 3) * .5), 255) for x in range(16)] for y in range(16)]
+    files['item/wall_screen'] = screen_icon()
     files.update({'screen/' + n: make() for n, make in SCREENS.items()})
     if args[:1] == ['--sheet']:
         dark, rows = (40, 42, 50, 255), []
-        for group, across in (('block/', 8), ('screen/', 3)):
+        for group, across in (('block/', 8), ('item/', 8), ('screen/', 3)):
             pics = [p for n, p in files.items() if n.startswith(group) and n != 'block/poster_back']
             for at in range(0, len(pics), across):
                 line = pics[at:at + across]

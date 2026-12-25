@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 380 | 0 | 0 | 2 | 0 | 0 | 378 |
+| Blocks | 381 | 0 | 0 | 2 | 0 | 0 | 379 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -289,7 +289,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (380)
+### Blocks (381)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -393,6 +393,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | wall_screen_stars | `screen/stars.png` | 96x64 | no | made in code | a violet band of stars | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
 | wall_screen_dawn | `screen/dawn.png` | 96x64 | no | made in code | the sun over a planet's edge | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
 | wall_screen_chart | `screen/chart.png` | 96x64 | no | made in code | a contour chart with a course across it | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
+| wall_screen (item) | `item/wall_screen.png` | 16x16 | no | made in code | a thin screen with the orbits in small | Made in code: tools/art/pictures/make_pictures.py. |
 | deck_railing | `block/deck_railing.png` | 16x16 | yes | made in code | dark steel railing posts, lit on the left, with a lighter lower rail | Made in code: tools/art/plates/make_plates.py. |
 | hull_rungs | `block/hull_rungs.png` | 16x16 | yes | made in code | worn steel rungs with a yellow grip in the middle | Made in code: tools/art/plates/make_plates.py. |
 | hull_grille | `block/hull_grille.png` | 16x16 | no | made in code | a framed panel of steel bars, open between them | Made in code: tools/art/plates/make_plates.py. |

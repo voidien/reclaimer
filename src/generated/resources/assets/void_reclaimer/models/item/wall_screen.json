@@ -1,3 +1,6 @@
 {
-  "parent": "void_reclaimer:block/wall_screen"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "void_reclaimer:item/wall_screen"
+  }
 }
