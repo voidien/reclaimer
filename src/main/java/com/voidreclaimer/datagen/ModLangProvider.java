@@ -3781,9 +3781,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.grab_rail", "Eight lengths of handrail for any face. On a wall, a body with weight holds on and climbs; one that floats or flies passes through.");
         add("replicator.void_reclaimer.description.cable_tray", "Eight trays of cables for any face. A look only: they carry no power.");
         add("replicator.void_reclaimer.description.antenna_dish", "Two dishes for a hull or a station. A look only: they receive nothing.");
-        add("replicator.void_reclaimer.description.container_latch", "Eight pairs of locking rods for a container's door. A look only: they lock nothing.");
-        add("replicator.void_reclaimer.description.cargo_net", "Eight nets for any face, to lay over crates. A look only: a body floats through them.");
-        add("replicator.void_reclaimer.description.cargo_crate", "Four strapped crates for a hold. A look only: they hold no items.");
+        add("replicator.void_reclaimer.description.container_latch", "Sixteen pairs of locking rods for a container's door. A look only: they lock nothing.");
+        add("replicator.void_reclaimer.description.cargo_net", "Sixteen nets for any face, to lay over crates. A look only: a body floats through them.");
+        add("replicator.void_reclaimer.description.cargo_crate", "Eight strapped crates for a hold. A look only: they hold no items.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
         add("replicator.void_reclaimer.description.hull_grille", "Eight thin panels of bars for any face. You see through them.");
