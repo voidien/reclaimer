@@ -95,6 +95,12 @@ public final class CrewRoomExhibit implements Exhibit {
                 }
             }
         });
+        plan.then("hang a set on the rack", at -> {
+            if (at.level().getBlockEntity(at.at(RACK)) instanceof com.voidreclaimer.hull.SuitRackBlockEntity rack) {
+                rack.hang(com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DIVER, true).modules().entrySet().stream()
+                        .map(worn -> new com.voidreclaimer.body.ModuleSet.Piece(worn.getKey(), worn.getValue())).toList());
+            }
+        });
     }
 
     static List<Placed> blocks() {
@@ -166,6 +172,9 @@ public final class CrewRoomExhibit implements Exhibit {
             if (!(level.getBlockEntity(site.at(rel)) instanceof HullLinkBlockEntity link) || !link.frequency(true).is(Items.IRON_INGOT) || !link.frequency(false).is(Items.REDSTONE)) {
                 problems.add("the link at " + site.at(rel).toShortString() + " has not its two items");
             }
+        }
+        if (!(level.getBlockEntity(site.at(RACK)) instanceof com.voidreclaimer.hull.SuitRackBlockEntity rack) || rack.set().isEmpty()) {
+            problems.add("no set hangs on the rack at " + site.at(RACK).toShortString());
         }
         if (!(level.getBlockEntity(site.at(CIRCLE)) instanceof MarkingBlockEntity circle) || circle.ring().wide() != WIDE) {
             problems.add("no landing circle at " + site.at(CIRCLE).toShortString());
