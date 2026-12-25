@@ -32,6 +32,8 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Ghosts (block wear PR 6a, {@code docs/design/plans.md}, "Block wear and repair"): a block broken aboard a vessel by a crash, a debris
@@ -216,6 +218,19 @@ public final class Ghosts {
         }
         return state.hasProperty(BlockStateProperties.BED_PART) && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
                 ? pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING)) : null;
+    }
+
+    /** What a body would bump into once the ghost {@code state} is put back at {@code pos}, from that place's corner: both halves of a two-half block. */
+    public static VoxelShape wouldFill(ServerLevel level, BlockPos pos, BlockState state) {
+        VoxelShape shape = state.getCollisionShape(level, pos);
+        BlockPos second = secondHalf(pos, state);
+        if (second == null) {
+            return shape;
+        }
+        BlockState other = state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) ? state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER)
+                : state.setValue(BlockStateProperties.BED_PART, BedPart.HEAD);
+        BlockPos off = second.subtract(pos);
+        return Shapes.or(shape, other.getCollisionShape(level, second).move(off.getX(), off.getY(), off.getZ()));
     }
 
     /**

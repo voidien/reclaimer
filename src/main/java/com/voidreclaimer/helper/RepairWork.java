@@ -488,7 +488,7 @@ public final class RepairWork {
 
     /** Whether a player stands where the block would go, measured in its vessel's frame: it waits until they move. */
     private static boolean aPlayerIn(ServerLevel level, BlockPos place, BlockState want) {
-        VoxelShape shape = want.getCollisionShape(level, place);
+        VoxelShape shape = Ghosts.wouldFill(level, place, want);
         Vec3 at = Ships.worldCentre(level, place);
         if (shape.isEmpty() || at == null) {
             return false;

@@ -36,6 +36,7 @@ import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -51,6 +52,7 @@ public final class TwoHalfGhostGameTests {
      * - a repair counts and prices three blocks, and a Repair Bay whose box holds only one half of a block leaves both alone;
      * - the second half is no work of its own; the first brings both back as they stood, for one item, and no ghost is left;
      * - with a block standing in the second half's place the first waits, and that block stays;
+     * - nor does it go back on a body that is only where its second half goes;
      * - a second half's ghost whose first is no ghost and doesn't stand is dropped.
      */
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -127,6 +129,15 @@ public final class TwoHalfGhostGameTests {
                     SwarmRefill.Result blocked = SwarmRefill.fill(player, first, Direction.UP);
                     helper.assertTrue(blocked == SwarmRefill.Result.NO_GHOST && space.getBlockState(second).is(Blocks.GLASS), kind + ": over the glass it was " + blocked);
                     space.setBlock(second, Blocks.AIR.defaultBlockState(), 2);
+                    if (kind instanceof BedBlock) {
+                        // A body where only the head goes: the foot's cell is free, and the bed still waits.
+                        Vec3 inHead = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(second));
+                        Vec3 before = player.position();
+                        player.teleportTo(inHead.x, inHead.y, inHead.z);
+                        SwarmRefill.Result onBody = SwarmRefill.fill(player, first, Direction.UP);
+                        helper.assertTrue(onBody == SwarmRefill.Result.BLOCKED && space.getBlockState(first).isAir(), "a bed whose head goes where a body is was " + onBody);
+                        player.teleportTo(before.x, before.y, before.z);
+                    }
                     SwarmRefill.Result back = SwarmRefill.fill(player, first, Direction.UP);
                     helper.assertTrue(back == SwarmRefill.Result.FILLED && space.getBlockState(first) == built.get(first) && space.getBlockState(second) == built.get(second)
                             && space.getBlockState(second.above()).isAir(), kind + " came back " + back + " as " + space.getBlockState(first) + " and " + space.getBlockState(second));
