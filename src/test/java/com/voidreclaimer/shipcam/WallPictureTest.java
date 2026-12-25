@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.EnumSet;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +36,7 @@ class WallPictureTest {
     void everyPictureHasItsNameAndItsTexture() {
         for (WallPicture picture : WallPicture.values()) {
             assertSame(picture, WallPicture.of(picture.id()));
-            assertTrue(picture == WallPicture.OFF || Files.exists(Path.of("src/main/resources/assets/void_reclaimer/textures/screen/" + picture.id() + ".png")), picture.id());
+            assertTrue(picture == WallPicture.OFF || WallPictureTest.class.getResource("/assets/void_reclaimer/textures/screen/" + picture.id() + ".png") != null, picture.id());
         }
         assertNull(WallPicture.of("ORBITS"));
     }

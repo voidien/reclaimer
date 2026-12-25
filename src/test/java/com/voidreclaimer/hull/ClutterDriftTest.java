@@ -6,8 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +18,7 @@ class ClutterDriftTest {
     void nothingEverLeavesItsBlock() throws Exception {
         for (FloatingClutterBlock.Look look : FloatingClutterBlock.Look.values()) {
             float far = 0;
-            var model = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/void_reclaimer/models/block/floating_clutter_" + look.getSerializedName() + ".json"))).getAsJsonObject();
+            var model = JsonParser.parseString(new String(ClutterDriftTest.class.getResourceAsStream("/assets/void_reclaimer/models/block/floating_clutter_" + look.getSerializedName() + ".json").readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
             for (JsonElement element : model.getAsJsonArray("elements")) {
                 for (int corner = 0; corner < 8; corner++) {
                     Vector3f at = new Vector3f();
