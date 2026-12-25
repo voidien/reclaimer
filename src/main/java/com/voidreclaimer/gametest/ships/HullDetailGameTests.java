@@ -363,9 +363,9 @@ public class HullDetailGameTests {
         });
     }
 
-    /** A Cargo Crate stops a body as a whole block does, and holds one row of items, from any side. */
+    /** A Cargo Crate stops a body as a whole block does, and holds as much as a chest, from any side. */
     @GameTest(template = "empty")
-    public static void aCargoCrateIsAWholeBlockThatHoldsARow(GameTestHelper helper) {
+    public static void aCargoCrateIsAWholeBlockThatHoldsAsMuchAsAChest(GameTestHelper helper) {
         BlockPos at = new BlockPos(1, 2, 1);
         helper.setBlock(at, ModBlocks.CARGO_CRATE.get());
         BlockState crate = helper.getBlockState(at);
@@ -373,7 +373,7 @@ public class HullDetailGameTests {
         helper.assertTrue(net.minecraft.world.level.block.Block.isShapeFullBlock(crate.getCollisionShape(helper.getLevel(), there)), "a crate's box is " + crate.getCollisionShape(helper.getLevel(), there));
         for (Direction side : Direction.values()) {
             var items = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, there, side);
-            helper.assertTrue(items != null && items.getSlots() == 9, "from " + side + " a crate has " + (items == null ? "no" : items.getSlots()) + " slots");
+            helper.assertTrue(items != null && items.getSlots() == 27, "from " + side + " a crate has " + (items == null ? "no" : items.getSlots()) + " slots");
         }
         helper.succeed();
     }

@@ -24,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /** What a {@link Stowage} holds: its rows of items, and every stack of a mod that has gone, as saved. */
 public class StowageBlockEntity extends BaseContainerBlockEntity implements KeepsUnread, DropsWhole {
@@ -94,7 +95,15 @@ public class StowageBlockEntity extends BaseContainerBlockEntity implements Keep
         kept = SavedStacks.dropKept(level, worldPosition, kept, entry -> entry, "Stowage");
     }
 
-    /** What {@link Stowage#spill} leaves in the world, handed over where Create drops the block itself: Create carries none of it as storage. */
+    /** The contraption put things in it and took things out on the way. */
+    @Override
+    public void carried(IItemHandler carried) {
+        for (int slot = 0; slot < Math.min(items.size(), carried.getSlots()); slot++) {
+            items.set(slot, carried.getStackInSlot(slot).copy());
+        }
+    }
+
+    /** What {@link Stowage#spill} leaves in the world, handed over where Create drops the block itself. */
     @Override
     public void dropBeside(Consumer<ItemStack> drops) {
         items.stream().filter(stack -> !stack.isEmpty()).forEach(stack -> drops.accept(stack.copy()));

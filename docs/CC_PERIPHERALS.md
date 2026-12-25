@@ -556,29 +556,38 @@ Type `void_reclaimer:table`. Read-only: only a hand lays an item on a table or t
 | `getItem()` | what lies on this table: `{ name, displayName }`; nil when nothing does, and nil and `"unread"` when the table keeps an item of a mod that is gone. A long table is several blocks, and each has its own item |
 
 ## Intake (`IntakePeripheral`)
-Type `void_reclaimer:intake`. Read-only: an Intake scoops by being flown mouth first through a dust cloud, into a tank beside it. It looks once a second, and these say what it saw then.
+Type `void_reclaimer:intake`. Read-only: an Intake scoops by being flown mouth first through a dust cloud or a comet's tail, into a tank beside it. It looks once a second, and these say what it saw then.
 
 | Function | Returns |
 |---|---|
-| `getStatus()` | `"scooping"`, `"still"` (in a cloud, not flying mouth first), `"no_cloud"`, `"no_tank"`, `"full"` (its tank has no room) or `"covered"` (a block is in front of its mouth) |
+| `getStatus()` | `"scooping"`, `"still"` (in a cloud, not flying mouth first), `"no_cloud"` (nor a comet's tail), `"no_tank"`, `"full"` (its tank has no room) or `"covered"` (a block is in front of its mouth) |
 | `getRate()` | dust a second it puts into its tank |
 | `getKind()` | the dust kind it scoops, as an id; nil when it scoops none |
 | `hasTank()` | whether a Dust Tank or a fluid tank is beside it |
 
 ## Suit Rack (`SuitRackPeripheral`)
-Type `void_reclaimer:suit_rack`, on the rack's lower half. Read-only: only a hand changes the set, on the body of whoever clicks.
+Type `void_reclaimer:suit_rack`, on the rack's lower half. Read-only: a hand changes the set, on the body of whoever clicks, or a turtle, for a player who stands there ("The suit API", next).
 
 | Function | Returns |
 |---|---|
 | `getSet()` | the modules on the rack, a list of `{ name, displayName, socket }`, where `socket` is the part of the body it was worn on; an empty list for none |
 
+### The suit API (turtles only)
+Every turtle has a global `suit`; no other computer has it. A turtle beside a Suit Rack changes the set on it for the one worn by the player who stands before the rack, as their own empty hand would. They must be right in front of the rack and still: one who only flies past keeps what they wear. Each takes the turtle's turn and gives `true`, or `false` and why: no Suit Rack there, nobody stands before it, nothing to hang up, or nothing on it fits.
+
+| Function | Does |
+|---|---|
+| `suit.swap()` | on the rack right in front of the turtle, either half |
+| `suit.swapUp()` | on the rack above it |
+| `suit.swapDown()` | on the rack below it |
+
 ## Wall Shelf and Tool Hooks (`ShelfPeripheral`)
-Type `void_reclaimer:shelf`. Read-only, as a Table: only a hand puts a thing there or takes it. A shelf has six places and the hooks four, counted from 1 at the top left.
+Type `void_reclaimer:shelf`. Read-only, as a Table: only a hand puts a stack there or takes it. A shelf has six places and the hooks four, counted from 1 at the top left.
 
 | Function | Returns |
 |---|---|
 | `getPlaces()` | how many places it has |
-| `getItems()` | what is on each place that has something, by its number: `{ name, displayName }` |
+| `getItems()` | what is on each place that has something, by its number: `{ name, displayName, count }` |
 | `getUnread()` | how many things of a mod that is gone it keeps and can't show |
 
 ## Relay (`RelayPeripheral`)
@@ -711,6 +720,8 @@ A redstone link on Create's own network: it reaches every link with the same two
 |---|---|
 | `isReceiver()` | whether it receives; else it sends |
 | `setReceiver(receiver)` | has it receive, or send; what a script had it send is forgotten when it switches |
+| `isOwnVessel()` | whether it talks only to the Hull Redstone Links of its own vessel that are set so too |
+| `setOwnVessel(own)` | keeps it to its own vessel, or lets it talk to every link in reach |
 | `getSignal()` | the strength it sends or receives now, 0 to 15 |
 | `send(strength)` | has it send at least that much, whatever the redstone beside it says; 0 leaves it to the redstone. An error on a receiver |
 | `getFrequency()` | the ids of its two items, nil for an empty slot; nil, nil and `"unread"` when one is from a mod that is gone |

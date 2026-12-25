@@ -44,9 +44,9 @@ public final class ShelfGameTests {
         return level.getEntitiesOfClass(ItemEntity.class, new AABB(near).inflate(4)).stream().filter(drop -> drop.getItem().is(item)).mapToInt(drop -> drop.getItem().getCount()).sum();
     }
 
-    /** On each of the four walls: every place takes the one thing used on it, from the top left on; a taken place takes no more, and an empty hand has back what it points at. */
+    /** On each of the four walls: every place takes the stack used on it, from the top left on, and more of the same until it is full; it takes no other thing, and an empty hand has back all it points at. */
     @GameTest(template = "empty", timeoutTicks = 200)
-    public static void aShelfShowsOneThingAPlaceAndGivesItBack(GameTestHelper helper) {
+    public static void aShelfShowsAStackAPlaceAndGivesItBack(GameTestHelper helper) {
         BlockPos at = new BlockPos(1_737_000, 80, 0);
         TestAreas.inEntityTickingArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
@@ -65,32 +65,34 @@ public final class ShelfGameTests {
                             ItemStack stack = new ItemStack(things.get(place), Math.min(3, things.get(place).getDefaultMaxStackSize()));
                             int had = stack.getCount();
                             click(player, at, (column + 0.5) / layout.columns() - 0.5, 0.5 - (row + 0.5) / layout.rows(), stack);
-                            helper.assertTrue(shelf.item(place).is(things.get(place)) && shelf.item(place).getCount() == 1 && player.getMainHandItem().getCount() == had - 1,
+                            helper.assertTrue(shelf.item(place).is(things.get(place)) && shelf.item(place).getCount() == had && player.getMainHandItem().isEmpty(),
                                     block + " facing " + facing + " has " + shelf.item(place) + " on place " + place + " and the hand " + player.getMainHandItem());
                         }
                     }
                     click(player, at, -0.4, 0.4, new ItemStack(Items.DIRT, 2));
                     helper.assertTrue(shelf.item(0).is(Items.EMERALD) && player.getMainHandItem().getCount() == 2 && level.getBlockState(at.relative(facing)).isAir(), "a taken place took dirt, or it went before it");
+                    click(player, at, -0.4, 0.4, new ItemStack(Items.EMERALD, 64));
+                    helper.assertTrue(shelf.item(0).getCount() == 64 && player.getMainHandItem().getCount() == 3, "of 64 more emeralds on 3 the place has " + shelf.item(0) + " and the hand " + player.getMainHandItem());
 
                     ShelfBlockEntity again = new ShelfBlockEntity(at, level.getBlockState(at));
                     again.loadCustomOnly(shelf.saveCustomOnly(level.registryAccess()), level.registryAccess());
-                    helper.assertTrue(again.item(layout.places() - 1).is(things.get(layout.places() - 1)), "saved and loaded, its last place has " + again.item(layout.places() - 1));
+                    helper.assertTrue(again.item(layout.places() - 1).is(things.get(layout.places() - 1)) && again.item(0).getCount() == 64, "saved and loaded, its last place has " + again.item(layout.places() - 1));
 
                     player.getInventory().clearContent();
                     click(player, at, -0.4, 0.4, ItemStack.EMPTY);
-                    helper.assertTrue(shelf.item(0).isEmpty() && !shelf.item(1).isEmpty() && player.getInventory().countItem(Items.EMERALD) == 1,
+                    helper.assertTrue(shelf.item(0).isEmpty() && !shelf.item(1).isEmpty() && player.getInventory().countItem(Items.EMERALD) == 64,
                             "an empty hand left " + shelf.item(0) + " and has " + player.getInventory().countItem(Items.EMERALD) + " emeralds");
                     shelf.clearContent();
                 }
             }
             ShelfBlockEntity shelf = (ShelfBlockEntity) level.getBlockEntity(at);
-            shelf.slots().setStackInSlot(0, new ItemStack(Items.EMERALD));
+            shelf.slots().setStackInSlot(0, new ItemStack(Items.EMERALD, 20));
             shelf.slots().setStackInSlot(3, new ItemStack(Items.DIAMOND));
             level.destroyBlock(at, true);
             helper.runAfterDelay(2, () -> {
                 String dropped = lying(level, at, Items.EMERALD) + " emeralds, " + lying(level, at, Items.DIAMOND) + " diamonds, " + lying(level, at, ModBlocks.TOOL_HOOKS.get().asItem()) + " hooks";
                 level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(4)).forEach(ItemEntity::discard);
-                helper.assertTrue(dropped.equals("1 emeralds, 1 diamonds, 1 hooks"), "broken it dropped " + dropped);
+                helper.assertTrue(dropped.equals("20 emeralds, 1 diamonds, 1 hooks"), "broken it dropped " + dropped);
                 helper.succeed();
             });
         });

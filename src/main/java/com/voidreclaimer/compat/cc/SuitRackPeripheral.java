@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 
-/** The Suit Rack's lower half: the set of modules on it. Read-only: only the one who wears a set changes it. */
+/** The Suit Rack's lower half: the set of modules on it. Read-only: a hand changes the set, or a turtle for one who stands there ({@link SuitApi}). */
 public final class SuitRackPeripheral implements GenericPeripheral {
     @Override
     public String id() {

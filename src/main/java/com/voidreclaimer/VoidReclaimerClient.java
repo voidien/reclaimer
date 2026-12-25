@@ -54,6 +54,7 @@ public final class VoidReclaimerClient {
         modBus.addListener(VoidReclaimerClient::onRegisterClientExtensions);
         modBus.addListener(VoidReclaimerClient::onRegisterRenderers);
         com.voidreclaimer.client.render.MachineRotorRenderer.init();
+        com.voidreclaimer.client.render.SuitRackRenderer.init();
         modBus.addListener(VoidReclaimerClient::onRegisterItemColors);
         modBus.addListener(VoidReclaimerClient::onRegisterBlockColors);
         if (com.voidreclaimer.compat.cc.CCCompat.isLoaded()) {
@@ -282,6 +283,7 @@ public final class VoidReclaimerClient {
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.IRIS_HATCH.get(), com.voidreclaimer.client.render.IrisHatchRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SHELF.get(), com.voidreclaimer.client.render.ShelfRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.TABLE.get(), com.voidreclaimer.client.render.TableRenderer::new);
+        event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SUIT_RACK.get(), com.voidreclaimer.client.render.SuitRackRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.FLOATING_CLUTTER.get(), com.voidreclaimer.client.render.FloatingClutterRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.WALL_SCREEN.get(), com.voidreclaimer.client.render.VideoScreenRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.REGISTRY_PLATE.get(), com.voidreclaimer.client.render.RegistryPlateRenderer::new);

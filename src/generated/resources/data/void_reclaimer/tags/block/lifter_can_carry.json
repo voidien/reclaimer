@@ -3,6 +3,8 @@
     "minecraft:chest",
     "minecraft:trapped_chest",
     "minecraft:barrel",
+    "void_reclaimer:crew_locker",
+    "void_reclaimer:cargo_crate",
     "void_reclaimer:fabricator",
     "void_reclaimer:charging_pad",
     "void_reclaimer:electrolyzer",

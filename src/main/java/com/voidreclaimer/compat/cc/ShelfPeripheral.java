@@ -22,14 +22,14 @@ public final class ShelfPeripheral implements GenericPeripheral {
         return shelf.places();
     }
 
-    /** What it shows, by place from 1 at the top left: {@code name} and {@code displayName} each. An empty place is not in it. */
+    /** What it shows, by place from 1 at the top left: {@code name}, {@code displayName} and {@code count} each. An empty place is not in it. */
     @LuaFunction(mainThread = true)
-    public final Map<Integer, Map<String, String>> getItems(ShelfBlockEntity shelf) {
-        Map<Integer, Map<String, String>> items = new HashMap<>();
+    public final Map<Integer, Map<String, Object>> getItems(ShelfBlockEntity shelf) {
+        Map<Integer, Map<String, Object>> items = new HashMap<>();
         for (int place = 0; place < shelf.places(); place++) {
             ItemStack stack = shelf.item(place);
             if (!stack.isEmpty()) {
-                items.put(place + 1, Map.of("name", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), "displayName", stack.getHoverName().getString()));
+                items.put(place + 1, Map.of("name", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), "displayName", stack.getHoverName().getString(), "count", stack.getCount()));
             }
         }
         return items;

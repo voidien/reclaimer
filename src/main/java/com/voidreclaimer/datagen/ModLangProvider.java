@@ -577,6 +577,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_LINK.get(), "Hull Redstone Link");
         add("message.void_reclaimer.hull_link.sends", "Sends the redstone signal beside it");
         add("message.void_reclaimer.hull_link.receives", "Receives, and gives the signal out");
+        add("message.void_reclaimer.hull_link.own_vessel", "Shares only with this vessel's Hull Redstone Links that are set so too");
+        add("message.void_reclaimer.hull_link.every_link", "Shares with every link in reach");
+        add("goggles.void_reclaimer.hull_link.own_vessel", "Only links on this vessel");
         add("goggles.void_reclaimer.hull_link.sends", "Sends a signal of %s");
         add("goggles.void_reclaimer.hull_link.receives", "Receives a signal of %s");
         add("goggles.void_reclaimer.hull_link.unread", "Silent: a slot has a gone mod's item. Set it again");
@@ -3969,7 +3972,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
         add("replicator.void_reclaimer.description.engine_bell", "Four pieces of an engine's nozzle. A square of them, up to 6 by 6, is one big bell. It gives no thrust, but glows while the vessel is pushed its way.");
         add("replicator.void_reclaimer.description.strapped_fuel_tank", "Four pieces of a round tank for any fluid, eight buckets each. In a row they are one long tank, which a pipe or a bucket reaches from any piece.");
-        add("replicator.void_reclaimer.description.intake", "Four air scoops for any face of a hull, each with a grille in its mouth. A look only: they take nothing in.");
+        add("replicator.void_reclaimer.description.intake", "Four air scoops for any face of a hull. Flown mouth first through a dust cloud or a comet's tail, one fills the tank beside it.");
         add("replicator.void_reclaimer.description.tube_section", "Sixteen pieces of a round station tube three blocks across: two sections, each one block long.");
         add("replicator.void_reclaimer.description.tube_window", "Sixteen pieces of station tube with a window on each side: two sections.");
         add("replicator.void_reclaimer.description.tube_end_cap", "Sixteen pieces of the cap that closes a station tube.");
@@ -3995,7 +3998,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.antenna_dish", "Two dishes for a hull or a station. A look only: they receive nothing.");
         add("replicator.void_reclaimer.description.container_latch", "Sixteen pairs of locking rods for a container's door. A look only: they lock nothing.");
         add("replicator.void_reclaimer.description.cargo_net", "Sixteen nets for any face, to lay over crates. A look only: a body floats through them.");
-        add("replicator.void_reclaimer.description.cargo_crate", "Eight strapped crates for a hold. Each holds one row of items.");
+        add("replicator.void_reclaimer.description.cargo_crate", "Eight strapped crates for a hold. Each holds as much as a chest.");
         add("replicator.void_reclaimer.description.dock_strut", "Six lengths of strut, to reach from a dock to a parked vessel. A look only: it holds no vessel.");
         add("replicator.void_reclaimer.description.tool_rack", "Four boards of tools for a workshop's wall. A look only: the tools stay on it.");
         add("replicator.void_reclaimer.description.parts_shelf", "Four shelves of bins and spare parts. A look only: they hold no items.");
@@ -4003,8 +4006,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.bunk", "Four halves of a bunk for a crew's room, two to a bed. A look only: nobody sleeps in it.");
         add("replicator.void_reclaimer.description.crew_locker", "Four lockers for a crew's room. Each holds two rows of items.");
         add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. A look only: they cook nothing.");
-        add("replicator.void_reclaimer.description.wall_shelf", "Four wall shelves. Put up to six items on one for all to see. Side by side they are one long shelf.");
-        add("replicator.void_reclaimer.description.tool_hooks", "Four boards of hooks for a wall. Hang up to four tools or other items on one for all to see.");
+        add("replicator.void_reclaimer.description.wall_shelf", "Four wall shelves. Put up to six stacks of items on one for all to see. Side by side they are one long shelf.");
+        add("replicator.void_reclaimer.description.tool_hooks", "Four boards of hooks for a wall. Hang up to four tools or stacks of other items on one for all to see.");
         add("replicator.void_reclaimer.description.table", "Four tables. Lay an item on one for all to see. Side by side they are one long table.");
         add("replicator.void_reclaimer.description.stool", "Four stools to sit on, aboard a vessel under way too. They have no controls.");
         add("replicator.void_reclaimer.description.wall_screen", "A thin Video Screen: use a linked Feed Card on it for a camera's picture. With none it shows a calm picture; an empty hand changes it.");
@@ -4241,7 +4244,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("cable_tray", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("container_latch", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("cargo_net", "Goes on any face. Create's wrench turns it a quarter.");
-        blockLine("cargo_crate", "Holds one row of items. Right-click to open it.");
+        blockLine("cargo_crate", "Holds as much as a chest. Right-click to open it.");
         blockLine("dock_strut", "Click its end with another to make it longer. The last piece carries the pad.");
         blockLine("tool_rack", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("parts_shelf", "A look only: it holds no items. Goes on any face.");
@@ -4249,8 +4252,8 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("bunk", "A look only. Set two side by side for a bed: the pillow is on the left.");
         blockLine("crew_locker", "Holds two rows of items. Right-click to open it. Set one on another for a tall one.");
         blockLine("galley_counter", "A look only: it cooks nothing. Side by side they are one worktop.");
-        blockLine("wall_shelf", "Use an item on one of its six places to put one there for all to see; an empty hand takes it back.");
-        blockLine("tool_hooks", "Use a tool or any item on one of its four hooks to hang it there for all to see; an empty hand takes it back.");
+        blockLine("wall_shelf", "Use an item on one of its six places to put the stack there for all to see; an empty hand takes it back.");
+        blockLine("tool_hooks", "Use a tool or a stack of any item on one of its four hooks to hang it there for all to see; an empty hand takes it back.");
         blockLine("table", "Use an item on its top to lay one there for all to see; an empty hand takes it back. Side by side they are one long table.");
         blockLine("stool", "Use it to sit down, aboard a vessel under way too. It has no controls: a Helm or a Crew Station flies.");
         blockLine("wall_screen", "A thin Video Screen, joined up to 8 wide and 6 high. With no camera it shows a calm picture: an empty hand changes it.");
@@ -4271,7 +4274,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("engine_bell", "Put them side by side in a square, up to 6 by 6, and they are one bell. It pushes nothing, and glows while thrusters push the vessel its way.");
         blockLine("strapped_fuel_tank", "Holds eight buckets of any fluid. Pieces in a row are one tank: fill or drain any of them. A broken piece leaves its fluid to the rest, if they have room.");
-        blockLine("intake", "Flown mouth first through a dust cloud, scoops a little dust into a tank beside it. Create's wrench turns it.");
+        blockLine("intake", "Flown mouth first through a dust cloud or a comet's tail, scoops its dust into a tank beside it. Create's wrench turns it.");
         blockLine("engine_housing", "Put eight round a thruster and they make one eight-sided housing, copper lip at the exhaust. More rows make it longer; a wrench turns one.");
         blockLine("tube_section", "Click a wall to start a tube, or a tube to make it longer. The way inside is one block wide: a Drone fits. After a bend, sections go on slanting.");
         blockLine("tube_window", "A tube section with a window on each of its four sides. It goes on a straight end.");
@@ -4301,7 +4304,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("blast_door", "A thick panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("hangar_door", "A door that folds clear of its opening. Touching ones join, up to 16 by 16. By hand, redstone or a computer. Wrench: how it folds. Hull plate: its paint.");
         blockLine("airlock_panel", "Turns a room into an airlock: its hull doors take turns, one shut before the next opens.");
-        blockLine("hull_link", "Shares a redstone signal with every link that has the same two items in its slots, Create's too. An empty hand beside the slots switches it between sending and receiving.");
+        blockLine("hull_link", "Shares a redstone signal with every link that has the same two items in its slots, Create's too. An empty hand beside the slots switches it between sending and receiving; a sneaking one keeps it to its own vessel.");
         blockLine("sliding_hatch", "A steel panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("station_anchor", "A small starter station core. Build it into a platform and sneak-use it: the blocks connected to it become one floating station.");
         blockLine("station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station. Right-click opens its chest.");

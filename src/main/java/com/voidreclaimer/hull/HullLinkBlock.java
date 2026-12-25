@@ -22,7 +22,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * A Hull Redstone Link: Create's Redstone Link as a flat plate for a hull. It is on Create's own network, so it talks to Create's links and Linked
- * Controllers by the same two items ({@link HullLinkBlockEntity}). An empty hand beside the slots switches it between sending and receiving.
+ * Controllers by the same two items ({@link HullLinkBlockEntity}). An empty hand beside the slots switches it between sending and receiving; sneaking, it keeps the link to its own vessel.
  */
 public class HullLinkBlock extends FacePieceBlock implements EntityBlock {
     public static final MapCodec<HullLinkBlock> LINK_CODEC = simpleCodec(HullLinkBlock::new);
@@ -55,7 +55,7 @@ public class HullLinkBlock extends FacePieceBlock implements EntityBlock {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide() && level.getBlockEntity(pos) instanceof HullLinkBlockEntity link) {
-            player.displayClientMessage(link.press(), true);
+            player.displayClientMessage(player.isSecondaryUseActive() ? link.keep() : link.press(), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

@@ -8,14 +8,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * A block entity whose block drops with what it holds also where a Create contraption stops at a block it can't break, as bedrock is: Create drops the block
- * alone there ({@code mixin/CreateContraptionDropsMixin}). Only for one Create moves no storage of: what a chest holds the contraption
- * drops by itself, and it would be there twice.
+ * alone there ({@code mixin/CreateContraptionDropsMixin}).
  */
 public interface DropsWhole {
+    /** Takes what it carried when the contraption stopped, slot by slot, for one the contraption itself used on the way: what it was saved with is older. */
+    default void carried(IItemHandler carried) {
+    }
+
     /** Hands over what falls beside the block's own item, as the block's removal would drop it. */
     default void dropBeside(Consumer<ItemStack> drops) {
     }

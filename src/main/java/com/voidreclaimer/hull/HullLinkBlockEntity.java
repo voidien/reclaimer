@@ -4,6 +4,7 @@ import com.simibubi.create.Create;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.redstone.link.IRedstoneLinkable;
 import com.simibubi.create.content.redstone.link.LinkBehaviour;
+import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
@@ -13,14 +14,20 @@ import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.SavedStacks;
 import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.List;
+import net.createmod.catnip.data.Couple;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -29,6 +36,9 @@ import net.minecraft.world.phys.Vec3;
  * more; receiving, it gives out the strongest one sent on its two items, and looks again every second, since a vessel flies in and out of reach with
  * nothing changing at either end. A frequency item that can't be read whole (a gone mod's) is kept as saved, and the link is silent until it can
  * (extensibility rule 9): on what is left of its frequency it would talk to the wrong links.
+ *
+ * <p>Kept to its own vessel (the owner's answer of 2026-12-25) it is on a network of its own there: it hears and reaches only the Hull Redstone Links of the
+ * same vessel that are kept to it too, so two vessels of one build side by side do not switch each other's doors.
  */
 public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout {
     /** Ticks between two looks of a receiver at who is in reach. */
@@ -38,6 +48,7 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
     private static final String STRENGTH = "strength";
     private static final String SCRIPT = "script";
     private static final String UNREAD = "frequency_unread";
+    private static final String OWN_VESSEL = "own_vessel";
 
     private Frequency link;
     /** What it sends or gives out now. */
@@ -48,6 +59,7 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
     private int received;
     /** Whether the redstone beside it may have changed. */
     private boolean look = true;
+    private boolean ownVessel;
     /** On the client: that the server keeps a frequency item it can't read. */
     private boolean unreadSeen;
 
@@ -63,6 +75,43 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
 
         private Frequency() {
             super(HullLinkBlockEntity.this, ValueBoxTransform.Dual.makeSlots(HullLinkSlot::new));
+        }
+
+        /** Which network it is on: 0 for the one all links share, else its vessel's own. */
+        private int mark;
+
+        /** Its two items as they were put in. */
+        private Couple<RedstoneLinkNetworkHandler.Frequency> items() {
+            return super.getNetworkKey();
+        }
+
+        @Override
+        public Couple<RedstoneLinkNetworkHandler.Frequency> getNetworkKey() {
+            return mark == 0 ? items() : items().map(item -> RedstoneLinkNetworkHandler.Frequency.of(marked(item.getStack())));
+        }
+
+        /** Create tells items apart by kind and dye. With a mark for a dye, whose top bit no dye has, one equals only those of the same mark. */
+        private ItemStack marked(ItemStack item) {
+            ItemStack marked = item.isEmpty() ? new ItemStack(Items.STRUCTURE_VOID) : item.copy();
+            DyedItemColor dye = marked.get(DataComponents.DYED_COLOR);
+            marked.set(DataComponents.DYED_COLOR, new DyedItemColor(mark ^ (dye == null ? 0 : dye.rgb() & 0xFFFFFF), false));
+            return marked;
+        }
+
+        /** Goes over to the network it belongs on now, if that is another: set so, or its vessel split or joined. */
+        private void remark() {
+            int now = markNow();
+            if (now != mark) {
+                Create.REDSTONE_LINK_NETWORK_HANDLER.removeFromNetwork(getWorld(), this);
+                mark = now;
+                Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(getWorld(), this);
+            }
+        }
+
+        @Override
+        public void initialize() {
+            mark = markNow();
+            super.initialize();
         }
 
         private boolean unread() {
@@ -123,6 +172,30 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
         behaviours.add(link);
     }
 
+    private int markNow() {
+        if (!ownVessel || !(level instanceof ServerLevel server)) {
+            return 0;
+        }
+        SubLevel vessel = Ships.shipAt(server, worldPosition);
+        return Integer.MIN_VALUE | (vessel == null ? 0 : vessel.getUniqueId().hashCode());
+    }
+
+    /** Whether it talks only to the links of its own vessel that are set so too; on no vessel, to those on none. */
+    public boolean ownVessel() {
+        return ownVessel;
+    }
+
+    public void setOwnVessel(boolean own) {
+        if (level == null || level.isClientSide() || own == ownVessel) {
+            return;
+        }
+        ownVessel = own;
+        link.remark();
+        look = true;
+        setChanged();
+        sendData();
+    }
+
     public boolean isReceiver() {
         return getBlockState().getValue(HullLinkBlock.RECEIVER);
     }
@@ -134,7 +207,7 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
 
     /** The first item of its frequency, or its second; empty for none. A copy. */
     public ItemStack frequency(boolean first) {
-        return link.getNetworkKey().get(first).getStack().copy();
+        return link.items().get(first).getStack().copy();
     }
 
     /** Sets both items of its frequency, as a hand with each does; nothing is used up. */
@@ -157,6 +230,12 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
 
     void lookAgain() {
         look = true;
+    }
+
+    /** A sneaking hand on it: keeps it to its own vessel or lets it go, and says which. */
+    Component keep() {
+        setOwnVessel(!ownVessel);
+        return Component.translatable("message.void_reclaimer.hull_link." + (ownVessel ? "own_vessel" : "every_link"));
     }
 
     /** A hand on it: switches it over, and says what it does now. */
@@ -218,7 +297,11 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
     @Override
     public void lazyTick() {
         super.lazyTick();
-        if (level != null && !level.isClientSide() && isReceiver()) {
+        if (level == null || level.isClientSide()) {
+            return;
+        }
+        link.remark();
+        if (isReceiver()) {
             received = inReach();
         }
     }
@@ -246,6 +329,7 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         tag.putInt(STRENGTH, strength);
+        tag.putBoolean(OWN_VESSEL, ownVessel);
         if (clientPacket) {
             tag.putBoolean(UNREAD, link.unread());
         } else if (script > 0) {
@@ -257,6 +341,7 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         strength = Mth.clamp(tag.getInt(STRENGTH), 0, 15);
+        ownVessel = tag.getBoolean(OWN_VESSEL);
         if (clientPacket) {
             unreadSeen = tag.getBoolean(UNREAD);
         } else {
@@ -278,6 +363,9 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
             MachineGoggles.say(lines, ChatFormatting.RED, "hull_link.unread");
         } else {
             MachineGoggles.say(lines, ChatFormatting.GRAY, isReceiver() ? "hull_link.receives" : "hull_link.sends", strength);
+        }
+        if (ownVessel) {
+            MachineGoggles.say(lines, ChatFormatting.GRAY, "hull_link.own_vessel");
         }
     }
 }

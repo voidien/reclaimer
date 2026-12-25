@@ -22,7 +22,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-/** What a {@link ShelfBlock} shows: one item a place, by the block's {@link ShelfBlock.Layout}. Hands only: no hopper or funnel reaches it. */
+/** What a {@link ShelfBlock} shows: a stack a place, by the block's {@link ShelfBlock.Layout}. Hands only: no hopper or funnel reaches it. */
 public class ShelfBlockEntity extends BlockEntity implements KeepsUnread, Clearable, DropsWhole {
     private static final String SHOWN = "shown";
 
@@ -33,11 +33,6 @@ public class ShelfBlockEntity extends BlockEntity implements KeepsUnread, Cleara
     public ShelfBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SHELF.get(), pos, state);
         shown = new ItemStackHandler(state.getBlock() instanceof ShelfBlock shelf ? shelf.layout().places() : ShelfBlock.Layout.SHELF.places()) {
-            @Override
-            public int getSlotLimit(int slot) {
-                return 1;
-            }
-
             @Override
             protected void onContentsChanged(int slot) {
                 changed();

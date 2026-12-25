@@ -59,7 +59,7 @@ public final class StowageGameTests {
         TestAreas.inEntityTickingArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
-            Map<Block, Integer> rows = Map.of(ModBlocks.CREW_LOCKER.get(), 2, ModBlocks.MEDICINE_CABINET.get(), 1, ModBlocks.CARGO_CRATE.get(), 1);
+            Map<Block, Integer> rows = Map.of(ModBlocks.CREW_LOCKER.get(), 2, ModBlocks.MEDICINE_CABINET.get(), 1, ModBlocks.CARGO_CRATE.get(), 3);
             rows.forEach((block, count) -> {
                 String what = block.getName().getString();
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -92,7 +92,8 @@ public final class StowageGameTests {
 
     /**
      * Riding a Create contraption, a locker, a cabinet, a crate, a shelf and a Suit Rack go down again with all they held, and where the
-     * contraption stops at a block it can't break, as bedrock, they drop with it, once: Create carries none of it as storage.
+     * contraption stops at a block it can't break, as bedrock, they drop with it, once. The first three the contraption uses on the way as it does a
+     * barrel: what a drill put in and what was taken out is so at the end.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void onAContraptionEachKeepsWhatItHoldsAndDropsItWhereThereIsNoRoom(GameTestHelper helper) {
@@ -121,6 +122,13 @@ public final class StowageGameTests {
                     contraption.removeBlocksFromWorld(level, BlockPos.ZERO);
                     contraption.getStorage().initialize();
                     helper.assertTrue(level.getBlockState(pos).isAir() && level.getBlockState(pos.above()).isAir() && fell(level, pos).isEmpty(), what + ": it dropped " + fell(level, pos) + " as it was taken up");
+                    boolean used = block instanceof com.voidreclaimer.hull.Stowage;
+                    helper.assertTrue(contraption.getStorage().getAllItemStorages().size() == (used ? 1 : 0), what + ": the contraption uses " + contraption.getStorage().getAllItemStorages());
+                    if (used) {
+                        var stores = contraption.getStorage().getAllItems();
+                        helper.assertTrue(ItemStack.matches(stores.extractItem(4, 64, false), new ItemStack(Items.STICK, 7)), what + ": the contraption could not take the sticks out");
+                        helper.assertTrue(ItemHandlerHelper.insertItem(stores, new ItemStack(Items.DIAMOND, 5), false).isEmpty(), what + ": the contraption could not put the diamonds in");
+                    }
                     if (!room) {
                         level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), 3);
                     }
@@ -131,7 +139,8 @@ public final class StowageGameTests {
                         level.destroyBlock(pos, true);
                     }
                     List<ItemStack> fell = fell(level, pos);
-                    helper.assertTrue(fell.size() == 2 && fell.stream().filter(stack -> ItemStack.matches(stack, named)).count() == 1
+                    helper.assertTrue(fell.size() == (used ? 3 : 2) && fell.stream().filter(stack -> stack.is(Items.DIAMOND) && stack.getCount() == 5).count() == (used ? 1 : 0)
+                            && fell.stream().filter(stack -> ItemStack.matches(stack, named)).count() == 1
                             && fell.stream().filter(stack -> stack.is(block.asItem()) && stack.getCount() == 1).count() == 1, what + ": it dropped as " + fell);
                     level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4)).forEach(ItemEntity::discard);
                     level.setBlock(pos.above(), Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -145,7 +154,10 @@ public final class StowageGameTests {
 
     private static void fill(BlockEntity entity, ItemStack item) {
         switch (entity) {
-            case StowageBlockEntity stowage -> stowage.setItem(3, item.copy());
+            case StowageBlockEntity stowage -> {
+                stowage.setItem(3, item.copy());
+                stowage.setItem(4, new ItemStack(Items.STICK, 7));
+            }
             case ShelfBlockEntity shelf -> shelf.slots().setStackInSlot(0, item.copy());
             case com.voidreclaimer.hull.TableBlockEntity table -> table.slot().setStackInSlot(0, item.copy());
             case SuitRackBlockEntity rack -> rack.hang(List.of(new ModuleSet.Piece(new BodyData.Mount("hull", ModuleKind.STORAGE, 0), item.copy())));

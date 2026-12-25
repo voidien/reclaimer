@@ -31,6 +31,18 @@ public final class HullLinkPeripheral implements GenericPeripheral {
         link.setReceiver(receiver);
     }
 
+    /** Whether it talks only to the Hull Redstone Links of its own vessel that are set so too. */
+    @LuaFunction(mainThread = true)
+    public final boolean isOwnVessel(HullLinkBlockEntity link) {
+        return link.ownVessel();
+    }
+
+    /** Keeps it to its own vessel, or lets it talk to every link in reach. */
+    @LuaFunction(mainThread = true)
+    public final void setOwnVessel(HullLinkBlockEntity link, boolean own) {
+        link.setOwnVessel(own);
+    }
+
     /** The strength it sends or receives now, 0 to 15. */
     @LuaFunction(mainThread = true)
     public final int getSignal(HullLinkBlockEntity link) {
