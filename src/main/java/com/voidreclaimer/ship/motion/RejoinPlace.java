@@ -161,9 +161,33 @@ public final class RejoinPlace {
      */
     private static void say(@org.jetbrains.annotations.Nullable ServerPlayer player, Waiting waiting, String got) {
         if (player != null && waiting.atRest()) {
-            VoidReclaimer.LOGGER.info("After the crossing of the vessel {}, its passenger {} got {}", waiting.vessel(),
-                    player.getGameProfile().getName(), got);
+            VoidReclaimer.LOGGER.info("After the crossing of the vessel {}, its passenger {} got {}{}", waiting.vessel(),
+                    player.getGameProfile().getName(), got, Holds.ship(player.level(), waiting.vessel()) instanceof ServerSubLevel ship ? "; " + stance(player, ship) : "");
         }
+    }
+
+    /** How far under a passenger's feet {@link #overDeck} looks for the deck, in blocks. */
+    private static final int DECK_LOOK = 16;
+
+    /** How {@code player} is aboard {@code ship} as the server has them: flying or walking, and how far over the deck. For the log. */
+    public static String stance(ServerPlayer player, SubLevel ship) {
+        boolean flies = com.voidreclaimer.space.ZeroGravity.isZeroG(player) || com.voidreclaimer.flight.ThrusterFlight.isActive(player);
+        double over = overDeck(player.level(), ship, player.position());
+        return (flies ? "they fly" : "they walk") + (Double.isNaN(over) ? ", no deck within " + DECK_LOOK + " blocks under them"
+                : String.format(java.util.Locale.ROOT, ", %.1f blocks over the deck", Math.round(over * 10.0) / 10.0));
+    }
+
+    /** How far {@code feet}, a place in the world, is over the first block of {@code ship} straight under it, down as the ship has it; NaN for none near. */
+    private static double overDeck(net.minecraft.world.level.Level level, SubLevel ship, Vec3 feet) {
+        Vec3 at = ship.logicalPose().transformPositionInverse(feet);
+        for (int down = 0; down <= DECK_LOOK; down++) {
+            net.minecraft.core.BlockPos pos = net.minecraft.core.BlockPos.containing(at.x, at.y - down, at.z);
+            var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+            if (!shape.isEmpty()) {
+                return at.y - (pos.getY() + shape.max(net.minecraft.core.Direction.Axis.Y));
+            }
+        }
+        return Double.NaN;
     }
 
     private static void frameAlone(ServerPlayer player, UUID vessel) {
@@ -256,9 +280,9 @@ public final class RejoinPlace {
         com.voidreclaimer.flight.AddedSpeed.sent(player, perTick);
         com.voidreclaimer.flight.ShipFrame.carried(player, id, hull.scale(1 / 20.0), middle);
         CarriedResend.carried(player, level, id, ShipKinematics.inHull(at, middle, turn));
-        VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) came back to their place on it: {} blocks from where they were, going {} b/s with it",
+        VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) came back to their place on it: {} blocks from where they were, going {} b/s with it; {}",
                 player.getGameProfile().getName(), ship.getName(), id, String.format(java.util.Locale.ROOT, "%.1f", at.distanceTo(from)),
-                String.format(java.util.Locale.ROOT, "%.1f", hull.length()));
+                String.format(java.util.Locale.ROOT, "%.1f", hull.length()), stance(player, ship));
         return true;
     }
 }
