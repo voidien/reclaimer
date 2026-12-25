@@ -29,7 +29,7 @@ public record NextMarking(BlockPos pos, BlockState state, Marking marking, DyeCo
         Marking picked = MarkingChoice.of(player);
         BlockPos pos = hit.getBlockPos();
         BlockState state = level.getBlockState(pos);
-        if (!player.isSecondaryUseActive() && state.getBlock() instanceof MarkingBlock && level.getBlockEntity(pos) instanceof MarkingBlockEntity there && there.marking() != picked) {
+        if (!player.isSecondaryUseActive() && state.getBlock() instanceof MarkingBlock && level.getBlockEntity(pos) instanceof MarkingBlockEntity there && !there.marking().equals(picked)) {
             return at(level, pos, MarkingBlock.over(state, level, new UseOnContext(player, hand, hit), picked), picked, there.colorAs(picked));
         }
         NextPlaced next = NextPlaced.of(new BlockPlaceContext(player, hand, stack, hit));
@@ -37,7 +37,7 @@ public record NextMarking(BlockPos pos, BlockState state, Marking marking, DyeCo
     }
 
     private static NextMarking at(Level level, BlockPos pos, BlockState state, Marking marking, DyeColor color) {
-        MarkRing ring = marking == Marking.LANDING_CIRCLE ? MarkingBlockEntity.wouldJoin(level, pos, state) : null;
+        MarkRing ring = marking.circle() ? MarkingBlockEntity.wouldJoin(level, pos, state, marking) : null;
         return new NextMarking(pos.immutable(), state, marking, color, ring == null ? MarkRing.ALONE : ring);
     }
 }

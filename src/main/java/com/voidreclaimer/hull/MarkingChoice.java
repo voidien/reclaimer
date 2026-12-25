@@ -16,12 +16,12 @@ public final class MarkingChoice {
 
     public static Marking of(Player player) {
         Marking picked = player.level().isClientSide ? client : SERVER.get(player.getUUID());
-        return picked == null ? Marking.LINE : picked;
+        return picked == null || picked.equals(Marking.LINE) ? Marking.plainLine(player.registryAccess()) : picked;
     }
 
     /** The server's record of a player's choice. */
     public static void set(Player player, Marking marking) {
-        if (marking == Marking.LINE) {
+        if (marking.equals(Marking.LINE)) {
             SERVER.remove(player.getUUID());
         } else {
             SERVER.put(player.getUUID(), marking);

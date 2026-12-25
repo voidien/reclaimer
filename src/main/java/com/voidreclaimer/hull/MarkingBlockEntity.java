@@ -17,7 +17,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 
 /**
- * What a {@link MarkingBlock} shows, its colour, and its place in a landing circle. A marking saved under a name this version has none for is kept as it
+ * What a {@link MarkingBlock} shows, its colour, and its place in a landing circle. A marking saved under a name no datapack has now is kept as it
  * was saved and looks like a line.
  */
 public final class MarkingBlockEntity extends BlockEntity implements PartialSafeNBT {
@@ -32,7 +32,7 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
     private static final String DOWN = "ring_down";
 
     private Marking marking = Marking.LINE;
-    /** The name it was saved under when that is none of ours. */
+    /** The name it was saved under when there is no such marking. */
     @Nullable
     private String unknown;
     private DyeColor color = DyeColor.WHITE;
@@ -67,7 +67,7 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
         unknown = null;
         ring = MarkRing.ALONE;
         changed();
-        if (to == Marking.LANDING_CIRCLE && level != null && !level.isClientSide) {
+        if (to.circle() && level != null && !level.isClientSide) {
             joinRing();
         }
     }
@@ -90,27 +90,27 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
     /** The marking {@code across} to the right of this one and {@code down} from it as this one lies, if it is a landing circle's on the same side and lies the same way. */
     @Nullable
     private MarkingBlockEntity beside(int across, int down) {
-        return level == null ? null : beside(level, worldPosition, getBlockState(), across, down);
+        return level == null ? null : beside(level, worldPosition, getBlockState(), across, down, marking);
     }
 
     @Nullable
-    private static MarkingBlockEntity beside(Level level, BlockPos pos, BlockState state, int across, int down) {
+    private static MarkingBlockEntity beside(Level level, BlockPos pos, BlockState state, int across, int down, Marking like) {
         BlockPos at = pos.relative(MarkingBlock.right(state), across).relative(MarkingBlock.side(state, 2), down);
         return level.isLoaded(at) && level.getBlockState(at) == state && level.getBlockEntity(at) instanceof MarkingBlockEntity there
-                && there.marking == Marking.LANDING_CIRCLE ? there : null;
+                && like.circle() && there.marking.equals(like) ? there : null;
     }
 
     /** The place a landing circle's marking put at {@code pos} as {@code state} would take in the circle it makes there; null when it makes none. */
     @Nullable
-    static MarkRing wouldJoin(Level level, BlockPos pos, BlockState state) {
+    static MarkRing wouldJoin(Level level, BlockPos pos, BlockState state, Marking marking) {
         return MarkRing.square((across, down) -> {
-            MarkingBlockEntity there = across == 0 && down == 0 ? null : beside(level, pos, state, across, down);
+            MarkingBlockEntity there = across == 0 && down == 0 ? null : beside(level, pos, state, across, down, marking);
             return across == 0 && down == 0 ? MarkRing.ALONE : there == null ? null : there.ring;
         });
     }
 
     private void joinRing() {
-        MarkRing place = wouldJoin(level, worldPosition, getBlockState());
+        MarkRing place = wouldJoin(level, worldPosition, getBlockState(), marking);
         if (place == null) {
             return;
         }
@@ -170,11 +170,11 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         String name = tag.getString(MARKING);
-        Marking known = Marking.of(name);
-        marking = known == null ? Marking.LINE : known;
+        Marking known = Marking.of(registries, name);
+        marking = known == null ? Marking.plainLine(registries) : known;
         unknown = known == null && !name.isEmpty() ? name : null;
         color = DyeColor.byName(tag.getString(COLOR), marking.plain());
-        ring = marking == Marking.LANDING_CIRCLE ? MarkRing.of(tag.getInt(WIDE), tag.getInt(ACROSS), tag.getInt(DOWN)) : MarkRing.ALONE;
+        ring = marking.circle() ? MarkRing.of(tag.getInt(WIDE), tag.getInt(ACROSS), tag.getInt(DOWN)) : MarkRing.ALONE;
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);

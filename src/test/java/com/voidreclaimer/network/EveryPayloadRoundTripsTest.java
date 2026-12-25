@@ -139,7 +139,7 @@ class EveryPayloadRoundTripsTest {
         s.put("DampenerFrameVerdictPayload", () -> new DampenerFrameVerdictPayload(true, java.util.Optional.of(new java.util.UUID(7L, 0x0fed_cba9_8765_4321L))));
         s.put("CarveBrushPayload", () -> new CarveBrushPayload(com.voidreclaimer.hull.CarveBrush.COLUMN));
         s.put("CarvePatternPayload", () -> new CarvePatternPayload(3, 7, true));
-        s.put("MarkingPayload", () -> new MarkingPayload("landing_circle"));
+        s.put("MarkingPayload", () -> new MarkingPayload(com.voidreclaimer.VoidReclaimer.id("landing_circle")));
         s.put("PlateShapePayload", () -> new PlateShapePayload(Optional.of(com.voidreclaimer.hull.PlateShape.INNER_CORNER), Optional.of(new net.minecraft.world.phys.BlockHitResult(
                 new net.minecraft.world.phys.Vec3(7.25, 81.5, -3.75), net.minecraft.core.Direction.NORTH, new net.minecraft.core.BlockPos(7, 81, -4), false))));
         s.put("PickDampenerFramePayload", () -> new PickDampenerFramePayload(java.util.Optional.of(new java.util.UUID(0x1234_5678_9abc_def0L, 42L))));

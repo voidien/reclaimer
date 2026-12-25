@@ -51,7 +51,7 @@ public final class MarkingApi implements ILuaAPI {
     /** Every name the others take. */
     @LuaFunction
     public final List<String> list() {
-        return List.copyOf(Marking.names());
+        return Marking.names(turtle.getLevel().registryAccess());
     }
 
     /** In front: on the block behind the empty space there, or over the marking that is there. */
@@ -73,7 +73,7 @@ public final class MarkingApi implements ILuaAPI {
     }
 
     private MethodResult paint(String name, Optional<String> colour, Function<ITurtleAccess, Direction> way) throws LuaException {
-        Marking marking = MarkingPeripheral.named(name);
+        Marking marking = MarkingPeripheral.named(turtle.getLevel().registryAccess(), name);
         DyeColor dye = colour.isEmpty() ? null : MarkingPeripheral.dye(colour.get());
         return turtle.executeCommand(turtle -> paint(turtle, way.apply(turtle), marking, dye));
     }

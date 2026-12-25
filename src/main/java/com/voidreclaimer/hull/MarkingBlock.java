@@ -109,7 +109,7 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable {
             if (there == null) {
                 continue;
             }
-            if (marking == Marking.LANDING_CIRCLE && there.marking() == marking) {
+            if (marking.circle() && there.marking().equals(marking)) {
                 return state.setValue(TURN, beside.getValue(TURN)).setValue(FLIPPED, beside.getValue(FLIPPED));
             }
             boolean meets = (there.marking().arms(beside.getValue(TURN), beside.getValue(FLIPPED)) & Marking.turned(1, i + 2)) != 0;
@@ -136,7 +136,7 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable {
         if (!Block.isFaceFull(level.getBlockState(on).getShape(level, on), facing)) {
             return null;
         }
-        Marking marking = context.getPlayer() == null ? Marking.LINE : MarkingChoice.of(context.getPlayer());
+        Marking marking = context.getPlayer() == null ? Marking.plainLine(level.registryAccess()) : MarkingChoice.of(context.getPlayer());
         return joined(defaultBlockState().setValue(FACING, facing), level, pos, marking, marking.asked(facing, context.getHorizontalDirection()));
     }
 
@@ -177,7 +177,7 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable {
         }
         Direction facing = state.getValue(FACING);
         BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
-        if (marking == null || marking.marking() != to) {
+        if (marking == null || !marking.marking().equals(to)) {
             level.setBlock(pos, joined(state, level, pos, to, to.asked(facing, look)), Block.UPDATE_ALL);
         }
         // The place event asks a claim mod, over a marking that is there too: before the look changes, for that may take in a whole circle.

@@ -1511,10 +1511,10 @@ public final class CCPeripheralGameTests {
             requireMethods(helper, Lookup.of(level, pos), "Marking", "getMarking", "getMarkings", "getColor");
             helper.assertTrue(java.util.Arrays.stream(lua.getClass().getMethods()).noneMatch(method -> method.getName().startsWith("set")), "a computer can change a marking");
             helper.assertTrue("line".equals(lua.getMarking(marking)) && "white".equals(lua.getColor(marking)), "a new one is a " + lua.getColor(marking) + " " + lua.getMarking(marking));
-            marking.show(com.voidreclaimer.hull.Marking.of("a"));
+            marking.show(com.voidreclaimer.hull.Marking.of(level.registryAccess(), "a"));
             marking.dye(net.minecraft.world.item.DyeColor.LIME);
             helper.assertTrue("a".equals(lua.getMarking(marking)) && "lime".equals(lua.getColor(marking)), "made a lime a: " + lua.getColor(marking) + " " + lua.getMarking(marking));
-            helper.assertTrue(lua.getMarkings(marking).size() == com.voidreclaimer.hull.Marking.all().size(), "it lists " + lua.getMarkings(marking));
+            helper.assertTrue(lua.getMarkings(marking).size() == com.voidreclaimer.hull.Marking.all(level.registryAccess()).size(), "it lists " + lua.getMarkings(marking));
             level.removeBlock(pos, false);
             helper.succeed();
         });

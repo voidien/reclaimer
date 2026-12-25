@@ -40,7 +40,7 @@ public final class MarkingShipGameTests {
                     space.setBlock(wall, Blocks.STONE.defaultBlockState(), 3);
                     space.setBlock(wall.south(), ModBlocks.MARKING.get().defaultBlockState().setValue(MarkingBlock.FACING, Direction.SOUTH).setValue(MarkingBlock.TURN, 2), 3);
                     if (space.getBlockEntity(wall.south()) instanceof MarkingBlockEntity marking) {
-                        marking.show(Marking.LANDING_CIRCLE);
+                        marking.show(Marking.BUILT_IN.get("landing_circle"));
                         marking.dye(DyeColor.ORANGE);
                     }
                 }

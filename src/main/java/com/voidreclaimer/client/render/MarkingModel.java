@@ -1,6 +1,5 @@
 package com.voidreclaimer.client.render;
 
-import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.hull.MarkRing;
 import com.voidreclaimer.hull.Marking;
 import com.voidreclaimer.hull.MarkingBlock;
@@ -57,7 +56,7 @@ public final class MarkingModel extends BakedModelWrapper<BakedModel> {
     }
 
     private TextureAtlasSprite sprite(MarkingBlockEntity.Look look) {
-        return sprites.apply(VoidReclaimer.id(look.marking().texture(look.ring().wide())));
+        return sprites.apply(look.marking().texture(look.ring().wide()));
     }
 
     @Override

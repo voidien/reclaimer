@@ -10,6 +10,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.DyeColor;
 
 /**
@@ -27,8 +28,8 @@ public final class MarkingPeripheral implements GenericPeripheral {
     }
 
     /** The marking of that name in any case; one there is none of is an error. */
-    static Marking named(String name) throws LuaException {
-        Marking marking = Marking.of(plain(name));
+    static Marking named(HolderLookup.Provider registries, String name) throws LuaException {
+        Marking marking = Marking.of(registries, plain(name));
         if (marking == null) {
             throw new LuaException("unknown marking '" + name + "': getMarkings() lists them, and marking.list() on a turtle");
         }
@@ -44,7 +45,7 @@ public final class MarkingPeripheral implements GenericPeripheral {
         return color;
     }
 
-    /** The name of what it shows: {@code "line"}, {@code "arrow"}, {@code "7"}, {@code "a"} and so on. */
+    /** The name of what it shows: {@code "line"}, {@code "arrow"}, {@code "7"}, {@code "a"} and so on; one a datapack added by its whole id. */
     @LuaFunction(mainThread = true)
     public final String getMarking(MarkingBlockEntity marking) {
         return marking.savedName();
@@ -53,7 +54,7 @@ public final class MarkingPeripheral implements GenericPeripheral {
     /** Every name there is: what a turtle's {@code marking.place} takes ({@link MarkingApi}). */
     @LuaFunction(mainThread = true)
     public final List<String> getMarkings(MarkingBlockEntity marking) {
-        return List.copyOf(Marking.names());
+        return marking.getLevel() == null ? List.of() : Marking.names(marking.getLevel().registryAccess());
     }
 
     /** Its dye, by name; a warning sign shows none and stays yellow and black. */
