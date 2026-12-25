@@ -11,7 +11,8 @@ The owner's answers on the decoration page (`n1225d-marks`, 2026-12-25): all fiv
 - Art: `tools/art/markings/make_markings.py`, checked by `tools/verify.sh`.
 - Tests: `MarkingTest`, `MarkRingTest`, `MarkingWheelScreenTest`, `MarkingGameTests` (3), `MarkingShipGameTests` (aero), `CCPeripheralGameTests.theMarkingIsAPeripheral`, `CCRealTurtleGameTests.aTurtlePaintsAMarkingAndPaysForIt`. Faults (`tools/fault.py`): 10 of 10 caught.
 Client look: 2026-12-25, a hangar of hull plates and white concrete: landing circles 5 and 3 wide, hazard stripes along two edges, lines with a corner and a three-way, arrows, letters, numbers and all five signs in ten dyes; the same hangar as a ship, turned and tilted; a letter picked by holding the wheel's key and put down with a click; the outline and the icon in hand. All as meant.
-Not seen in a client: the see-through marking in the outline, a turtle painting.
+Client look: 2026-12-25, the see-through line in the outline on a hull wall, and the wheel with its nine lines.
+Not seen in a client: a turtle painting.
 
 ## Decided by the owner
 On the agent board, 2026-12-25: keep the markings (`n1225h-marks-keep`); any square from 2 to 9 joins, one dye for all (`-circle`); a Marking stays when its block goes (`-fall`); painting over is free (`-paint`); white, hazard stripes yellow (`-colour`); the price stays (`-price`); a datapack list (`-set`); only a turtle changes one, and it pays (`-script`, `n1225m-marks-turtle`); the outline shows the marking (`n1225h-idea-marking-outline`).

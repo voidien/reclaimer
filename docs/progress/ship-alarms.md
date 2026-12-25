@@ -6,7 +6,7 @@ The owner's briefing answer of 2026-12-25: "Alarm lights (redstone, or when the 
 - Computers: `isSounding`, `getReason`, `sound`, `silence` on the panel; the light has every ship light's functions.
 - No far screen (neither has a screen). Prices are placeholders.
 - **Tests:** `AlarmTimesTest`, `AlarmGameTests` (aboard, and off a vessel), `CCPeripheralGameTests.theAlarmPanelIsAPeripheral`.
-- Not seen in a client: yet.
+- Client look: 2026-12-25, an Alarm Light lit red by redstone, one dark, a yellow one, and the panel, on a wall. Fixed there: an iron cap hid the glass of a light on a wall from in front; two hoops guard it now, and the beam sweeps over its end.
 
 ## Decisions pending (for the owner)
 - (n1225q-alarm-power) **Does an Alarm Light need power?** Yes, Forge Energy as every ship light, and it holds enough for about three minutes of alarm with the power out (default), or none at all.

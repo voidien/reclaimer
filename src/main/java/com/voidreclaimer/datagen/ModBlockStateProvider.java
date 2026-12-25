@@ -690,7 +690,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             return ConfiguredModel.builder().modelFile(model).rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
         }, com.voidreclaimer.hull.ShipLightBlock.COLOR, com.voidreclaimer.hull.ShipLightBlock.POWERED);
         simpleBlockItem(ModBlocks.NAV_LIGHT.get(), navOn);
-        // The Alarm Light: a taller glass on the same foot, under an iron cap; the beam goes round in the lit glass's texture.
+        // The Alarm Light: a taller glass on the same foot, under two iron hoops; the beam goes round in the lit glass's texture.
         var alarm = alarmLight("alarm_light", false);
         var alarmOn = alarmLight("alarm_light_on", true);
         getVariantBuilder(ModBlocks.ALARM_LIGHT.get()).forAllStatesExcept(state -> {
@@ -831,7 +831,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         return model;
     }
 
-    /** An Alarm Light: a Nav Light's foot, a tall glass that carries tint index 0, and an iron cap. */
+    /** An Alarm Light: a Nav Light's foot and a tall glass that carries tint index 0, under two iron hoops. */
     private net.neoforged.neoforge.client.model.generators.BlockModelBuilder alarmLight(String name, boolean lit) {
         var foot = modLoc("block/nav_light_foot");
         var model = models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block")))
@@ -847,9 +847,28 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 face.emissivity(15, 15);
             }
         }
+        // Its end is what you see of one on a wall from in front: the beam sweeps across it once a round.
+        var end = glass.face(net.minecraft.core.Direction.UP).texture("#lens").tintindex(0).uvs(0, 0, 4, 5);
+        if (lit) {
+            end.emissivity(15, 15);
+        }
         (lit ? glass.shade(false) : glass).end();
-        model.element().from(5, 7, 5).to(11, 8, 11).allFaces((side, face) -> face.texture("#foot").uvs(5, 5, 11, side.getAxis().isVertical() ? 11 : 6)).end();
+        // Two iron hoops guard it, one a little under the other.
+        for (boolean along : new boolean[] {true, false}) {
+            float top = along ? 7.5f : 7.25f;
+            hoop(model, along, 5, 2, 11, 7, top);
+        }
         return model;
+    }
+
+    /** An iron hoop over a glass, a pixel wide: its two legs from {@code foot} up to {@code under}, and the bar across them to {@code top}. */
+    private static void hoop(net.neoforged.neoforge.client.model.generators.BlockModelBuilder model, boolean alongX, float from, float foot, float to, float under, float top) {
+        for (float leg : new float[] {from, to - 0.5f}) {
+            model.element().from(alongX ? leg : 7.5f, foot, alongX ? 7.5f : leg).to(alongX ? leg + 0.5f : 8.5f, under, alongX ? 8.5f : leg + 0.5f)
+                    .allFaces((side, face) -> face.texture("#foot").uvs(12, 6, 13, 11)).end();
+        }
+        model.element().from(alongX ? from : 7.5f, under, alongX ? 7.5f : from).to(alongX ? to : 8.5f, top, alongX ? 8.5f : to)
+                .allFaces((side, face) -> face.texture("#foot").uvs(8, 13, 14, 14)).end();
     }
 
     /**

@@ -7,7 +7,7 @@ The owner's briefing answer of 2026-12-25: "More futuristic redstone links".
 - An item of a gone mod in a slot is kept as saved, and the link stays silent until the slot is set again.
 - No far screen (it has no screen). Its price is a placeholder.
 - **Tests:** `HullLinkGameTests` (Create's network, reach, a kept item, from a vessel), `CCPeripheralGameTests.theHullLinkIsAPeripheral`.
-- Not seen in a client: yet.
+- Client look: 2026-12-25, links with an iron ingot and redstone in their slots, sending and receiving, upright, across and in a floor; an empty hand switched one over ("Sends the redstone signal beside it"), and the one that got its signal went dark.
 
 ## Decisions pending (for the owner)
 - (n1225q-link-network) **Whose links does it talk to?** Create's too, on the same two items (default), or only other Hull Redstone Links.
