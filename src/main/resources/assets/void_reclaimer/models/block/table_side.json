@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/table_side",
+    "particle": "void_reclaimer:block/table_side_particle"
+  },
+  "elements": [
+    {
+      "name": "side rail",
+      "from": [0.02, 14, 0.02],
+      "to": [1.02, 14.68, 15.98],
+      "faces": {
+        "north": {
+          "uv": [9, 0, 9.5, 0.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9, 0, 9.5, 0.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [1, 0, 9, 0.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [1, 0, 9, 0.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 0, 0.5, 8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0.5, 0, 1, 8],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

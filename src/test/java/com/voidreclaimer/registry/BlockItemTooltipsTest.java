@@ -24,13 +24,13 @@ class BlockItemTooltipsTest {
     /** The block items whose line this keeps: the machines, the legacy Mass Driver, the holo-display, the thrusters, hatches, sensors, the hull blocks and the machines placed by hand. */
     private static final List<String> BLOCKS = List.of("airlock_panel", "airship_envelope", "airship_propeller", "antenna_dish", "antenna_mast", "artificial_mass", "asteroid_tug", "backup_core", "bio_engine", "blast_door", "blueprint_printer", "brass_trim_strip", "bunk",
             "cable_reel", "cable_tray", "cargo_crate", "cargo_net", "cargo_railgun", "charging_pad", "chemical_thruster", "cloud_siphon", "container_latch", "copper_trim_strip", "crew_locker", "crew_station", "data_monolith", "deck_grating", "deck_railing", "dock_strut", "docking_clamp", "dust_tank",
-            "electrolyzer", "engine_housing", "fabricator", "galley_counter", "gondola_hull", "gravity_generator", "grab_rail", "greenhouse", "hangar_cradle", "hazard_plating", "heater", "helm", "holo_projector",
-            "hull_battery", "hull_camera", "hull_door", "hull_frame", "hull_hatch", "hull_lamp", "hull_pipe", "hull_plating", "hull_rungs", "hull_truss", "ion_thruster", "iris_hatch",
+            "electrolyzer", "engine_bell", "engine_housing", "fabricator", "floating_clutter", "galley_counter", "gondola_hull", "gravity_generator", "grab_rail", "greenhouse", "hangar_cradle", "hazard_plating", "heater", "helm", "holo_projector",
+            "hull_battery", "hull_camera", "hull_door", "hull_frame", "hull_hatch", "hull_lamp", "hull_pipe", "hull_plating", "hull_rungs", "hull_truss", "intake", "ion_thruster", "iris_hatch",
             "jump_drive", "kinetic_drive_base", "landing_leg", "launch_controller", "mag_clamp", "magnetic_barrel_nozzle", "matter_extractor", "medicine_cabinet", "monolith_stone", "nav_light", "parts_shelf", "payload_chamber",
-            "porthole", "portal_frame", "pressure_door", "probe_launcher", "pylon_stone", "quantum_receiver", "radiator_panel", "railgun_catcher", "rcs_thruster", "reaction_wheel_gyroscope",
+            "plant_tray", "porthole", "portal_frame", "poster", "pressure_door", "probe_launcher", "pylon_stone", "quantum_receiver", "radiator_panel", "railgun_catcher", "rcs_thruster", "reaction_wheel_gyroscope",
             "registry_plate", "relay", "repair_bay", "repair_bay_frame", "scaffold", "shield_pylon", "sky_sensor", "sliding_hatch", "solar_panel", "solar_tracker", "solar_tracker_mk2", "spinner",
-            "station_anchor", "station_core", "rich_asteroid_carbon", "rich_asteroid_ice", "rich_asteroid_metallic", "rich_asteroid_silicate", "steam_turbine", "storage_label", "storage_link_cable", "survey_scanner", "swarm_dish", "terraforming_spire", "tether_anchor", "tool_rack",
-            "uplink_seat", "vessel_sensor", "video_screen", "viewport", "wired_conduit", "wired_hull_plate");
+            "station_anchor", "station_core", "rich_asteroid_carbon", "rich_asteroid_ice", "rich_asteroid_metallic", "rich_asteroid_silicate", "steam_turbine", "stool", "storage_label", "storage_link_cable", "strapped_fuel_tank", "suit_rack", "survey_scanner", "swarm_dish", "table", "terraforming_spire", "tether_anchor", "tool_rack",
+            "uplink_seat", "vessel_sensor", "video_screen", "viewport", "wall_screen", "wired_conduit", "wired_hull_plate");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */
     private static final int MOST = 170;
     private static final String BLOCK = "block.void_reclaimer.fabricator";

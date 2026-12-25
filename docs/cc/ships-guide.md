@@ -51,6 +51,7 @@ The blocks a ship script uses:
 | Reaction Wheel Gyroscope | `void_reclaimer:gyroscope` | `setTurn(pitch, yaw, roll)` (each -1 to 1, as the Helm's axes; held from the Helm until `release()` or the computer goes or reboots; out of range is clamped), `getTurn()` and its energy |
 | Airship Propeller | `void_reclaimer:airship_propeller` | `setPower(0 to 15)`, `setPowerNormalized(0 to 1)` (its push from none to full while held, out of range clamped; full with no computer), `getPower()`, `release()`, `isActive()`, `getThrust()`, `getAirflow()` |
 | Hull Battery | `void_reclaimer:hull_battery` | `getEnergy()`, `getEnergyCapacity()`, `getTransferRate()` |
+| Strapped Fuel Tank | `void_reclaimer:strapped_fuel_tank` | `getTank()`, `getFilled()`, `getPieces()`, each for the whole tank |
 | Jump Drive | `void_reclaimer:jump_drive` | jumps to the owner's places |
 | Vessel Sensor | `void_reclaimer:vessel_sensor` | other vessels in reach, the `range()` rangefinder |
 | Sky Sensor | `void_reclaimer:sky_sensor` | `getWeather()`, `getCloud()` |

@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:poster",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.01
+  }
+}

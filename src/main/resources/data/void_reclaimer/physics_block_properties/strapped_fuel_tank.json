@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:strapped_fuel_tank",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.3
+  }
+}

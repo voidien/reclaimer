@@ -430,6 +430,7 @@ shipBlocks.massKilograms=10.0
 shipBlocks.naturalGravityMinBlocks=500
 shipBlocks.naturalGravityReach=1.5
 shipBlocks.naturalGravityStrength=0.2
+shipBlocks.strappedTankCapacity=8000
 shipBlocks.wiredPlateFeBuffer=2000
 shipBlocks.wiredPlateFePerStep=500
 ships.airshipPropellerFactor=1.5

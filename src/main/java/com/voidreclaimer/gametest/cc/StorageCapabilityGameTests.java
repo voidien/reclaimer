@@ -43,7 +43,8 @@ public final class StorageCapabilityGameTests {
 
     /** What a block entity holds for itself, with no capability on purpose: {@code "Class.field"} (or {@code "Class"} for all its fields) to why. */
     private static final Map<String, String> KEPT_INSIDE = Map.of(
-            "BlueprintPrinterBlockEntity.slot", "one schematic, loaded by hand: a hopper or funnel below would pull it out mid-print (a default taken alone, Running page row n1115b-printer-controls)");
+            "BlueprintPrinterBlockEntity.slot", "one schematic, loaded by hand: a hopper or funnel below would pull it out mid-print (a default taken alone, Running page row n1115b-printer-controls)",
+            "TableBlockEntity.lying", "what lies on a table is laid and taken by hand only (a default taken alone, agent board row n1225h-lived-table-hoppers)");
 
     private record Kind(String name, BlockCapability<?, Direction> capability, List<Class<?>> types, List<String> ccFunctions) {}
 

@@ -3,11 +3,23 @@
     "shape=corner": {
       "sable:mass": 0.1333
     },
+    "shape=high_corner": {
+      "sable:mass": 0.2667
+    },
+    "shape=high_inner_corner": {
+      "sable:mass": 0.3333
+    },
     "shape=high_slope": {
       "sable:mass": 0.3
     },
     "shape=inner_corner": {
       "sable:mass": 0.2667
+    },
+    "shape=low_corner": {
+      "sable:mass": 0.0667
+    },
+    "shape=low_inner_corner": {
+      "sable:mass": 0.1333
     },
     "shape=low_slope": {
       "sable:mass": 0.1

@@ -60,6 +60,14 @@ public final class RemovalPathsGameTests {
                 })));
     }
 
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aTableKeepsItsItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_873_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("table", () -> ModBlocks.TABLE.get().defaultBlockState(), entity -> ((com.voidreclaimer.hull.TableBlockEntity) entity).slot().setStackInSlot(0, new ItemStack(Items.DIAMOND)))
+                        .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
     /** Whole and in a shape: its cover is one item, once, however it goes, and aboard a station it still shines. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aCoverFrameKeepsItsCoverOnceThroughEveryRemoval(GameTestHelper helper) {
@@ -79,6 +87,45 @@ public final class RemovalPathsGameTests {
 
     private static void glowing(net.minecraft.world.level.block.entity.BlockEntity entity) {
         ((com.voidreclaimer.hull.CoverFrameBlockEntity) entity).cover(Blocks.GLOWSTONE.defaultBlockState(), new ItemStack(Items.GLOWSTONE));
+    }
+
+    /** Aboard a station and set down again, a Strapped Fuel Tank of three pieces has what was in it, once. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aStrappedTankKeepsItsFluidAboardAStationAndBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_882_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            var level = com.voidreclaimer.gametest.TestPlayers.deepSpace(helper);
+            String name = "Tank deck";
+            BlockPos[] put = {null};
+            var said = StationRigs.anchorStation(level.getServer(), level, pos, name, StationRigs.DECK, (space, deck) -> {
+                put[0] = deck.above().immutable();
+                for (int i = 0; i < 3; i++) {
+                    space.setBlock(put[0].above(i), ModBlocks.STRAPPED_FUEL_TANK.get().defaultBlockState(), 3);
+                }
+                ((com.voidreclaimer.hull.StrappedTankBlockEntity) space.getBlockEntity(put[0])).handler().fill(
+                        new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 10_000),
+                        net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            });
+            helper.assertTrue(said == com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED, "assembly said " + said);
+            helper.assertTrue(level.getBlockState(put[0]).isAir(), "the tank stayed behind");
+            helper.runAfterDelay(5, () -> {
+                var down = com.voidreclaimer.station.StationAssembly.disassemble(StationRigs.anchorOf(level, name));
+                helper.assertTrue(down == com.voidreclaimer.station.StationAssembly.Result.DISASSEMBLED, "setting it down said " + down);
+                helper.runAfterDelay(5, () -> {
+                    int pieces = 0, total = 0, joined = 0;
+                    for (BlockPos at : BlockPos.betweenClosed(pos.offset(-10, -10, -10), pos.offset(10, 10, 10))) {
+                        if (level.getBlockEntity(at) instanceof com.voidreclaimer.hull.StrappedTankBlockEntity tank) {
+                            pieces++;
+                            total += tank.share().getAmount();
+                            joined = tank.row().pieces().size();
+                        }
+                    }
+                    AeronauticsGameTests.clearArea(level.getServer(), level, pos);
+                    helper.assertTrue(pieces == 3 && joined == 3 && total == 10_000, "set down: " + pieces + " pieces, " + joined + " in a row, with " + total);
+                    helper.succeed();
+                });
+            });
+        });
     }
 
     /** Aboard a station and set down again, a carved block has every piece it had, and still shines. */

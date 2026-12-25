@@ -87,6 +87,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 java.util.stream.Stream.concat(componentInputs(screenTake).stream(),
                         java.util.stream.Stream.of(SizedIngredient.of(net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS_COLORLESS, 1))).toList()),
                 screenBase, screenTake), null);
+        // The Wall Screen does all the Video Screen does, so it costs the same.
+        output.accept(VoidReclaimer.id("replicator/wall_screen"), twoPrices(new ReplicatorRecipe(List.of(new ItemStack(ModItems.WALL_SCREEN.get())),
+                ComponentPrices.swap(screenBase, screenTake), 30 * 20, ReplicatorCategories.BLOCKS, Milestones.STARSHIP, Optional.empty(), Optional.empty(),
+                java.util.stream.Stream.concat(componentInputs(screenTake).stream(),
+                        java.util.stream.Stream.of(SizedIngredient.of(net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS_COLORLESS, 1))).toList()),
+                screenBase, screenTake), null);
         // The Feed Card, at the Helm's step beside the camera (cam-recipe): a circuit, at the Sensor Card's placeholder price.
         replicator(output, "feed_card", ModItems.FEED_CARD.get(), 1, DustCost.of(10, 10, 0, 5), Take.none().circuits(1), 15,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
@@ -770,12 +776,53 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.MEDICINE_CABINET.get(), 4)
                 .define('#', standard.block().get()).define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS).define('D', net.neoforged.neoforge.common.Tags.Items.DYES_GREEN).pattern("GD").pattern("##")
                 .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/medicine_cabinet"));
+        // To live in: a table from iron on plates, a stool from wool on one.
+        replicator(output, "table", ModItems.TABLE.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "stool", ModItems.STOOL.get(), 4, DustCost.of(2, 1, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.TABLE.get(), 4)
+                .define('#', standard.block().get()).define('I', net.neoforged.neoforge.common.Tags.Items.INGOTS_IRON).pattern("###").pattern("I I")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/table"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.STOOL.get(), 4)
+                .define('#', standard.block().get()).define('W', net.minecraft.tags.ItemTags.WOOL).define('C', copperSheet).pattern("W").pattern("C").pattern("#")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/stool"));
+        replicator(output, "floating_clutter", ModItems.FLOATING_CLUTTER.get(), 4, DustCost.of(2, 0, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.FLOATING_CLUTTER.get(), 4)
+                .define('#', standard.block().get()).define('N', net.neoforged.neoforge.common.Tags.Items.NUGGETS_IRON).define('P', net.minecraft.world.item.Items.PAPER).pattern("NP").pattern("# ")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/floating_clutter"));
+        replicator(output, "plant_tray", ModItems.PLANT_TRAY.get(), 4, DustCost.of(3, 0, 1, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.PLANT_TRAY.get(), 4)
+                .define('#', standard.block().get()).define('L', net.minecraft.tags.ItemTags.LEAVES).define('C', copperSheet).pattern("C").pattern("L").pattern("#")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/plant_tray"));
+        replicator(output, "suit_rack", ModItems.SUIT_RACK.get(), 4, DustCost.of(4, 0, 0, 3), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.SUIT_RACK.get(), 4)
+                .define('#', standard.block().get()).define('W', net.minecraft.tags.ItemTags.WOOL).define('I', net.neoforged.neoforge.common.Tags.Items.INGOTS_IRON).pattern("IW").pattern("#W")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/suit_rack"));
+        replicator(output, "poster", ModItems.POSTER.get(), 4, DustCost.of(2, 0, 0, 2), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.POSTER.get(), 4)
+                .define('#', standard.block().get()).define('P', net.minecraft.world.item.Items.PAPER).define('D', net.neoforged.neoforge.common.Tags.Items.DYES).pattern("PD").pattern("# ")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/poster"));
         // A ring of engine housing: as eight plates are painted, round a copper sheet for its lip.
         replicator(output, "engine_housing", ModItems.ENGINE_HOUSING.get(), 8, DustCost.of(6, 1, 0, 0), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_HOUSING.get(), 8)
                 .define('#', standard.block().get()).define('C', net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/copper")))
                 .pattern("###").pattern("#C#").pattern("###").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/engine_housing"));
+        // An Engine Bell: a copper lip and a frame round a plate, four at a time, so a big one costs as its square does.
+        replicator(output, "engine_bell", ModItems.ENGINE_BELL.get(), 4, DustCost.of(5, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_BELL.get(), 4)
+                .define('#', standard.block().get()).define('F', ModItems.HULL_FRAME.get()).define('C', copperSheet).pattern("C C").pattern("F#F")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/engine_bell"));
+        // A Strapped Fuel Tank: plates round a hollow, under a strap of brass.
+        replicator(output, "strapped_fuel_tank", ModItems.STRAPPED_FUEL_TANK.get(), 4, DustCost.of(5, 1, 0, 1), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.STRAPPED_FUEL_TANK.get(), 4)
+                .define('#', standard.block().get()).define('B', net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/brass")))
+                .pattern(" # ").pattern("#B#").pattern(" # ").unlockedBy("has_hull_plating", has(standard.block().get()))
+                .save(output, VoidReclaimer.id("hull/strapped_fuel_tank"));
+        // An Intake: a grille under a hood of plate.
+        replicator(output, "intake", ModItems.INTAKE.get(), 4, DustCost.of(5, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.INTAKE.get(), 4)
+                .define('#', standard.block().get()).define('G', ModItems.DECK_GRATING.get()).pattern("#  ").pattern("G# ").pattern("G##")
+                .unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get())).save(output, VoidReclaimer.id("hull/intake"));
         // Vents, grilles and pipes: from grating and plates, or a copper sheet either side of a plate.
         replicator(output, "hull_vent", ModItems.HULL_VENT.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_grille", ModItems.HULL_GRILLE.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);

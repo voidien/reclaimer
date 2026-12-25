@@ -72,6 +72,7 @@ word: codex  # the story's book
 !hazard_plating_shaped  # a shape of the plate, picked with the plate in hand
 !hull_lamp_shaped  # a shape of the plate, picked with the plate in hand
 !hull_plating_shaped  # a shape of the plate, picked with the plate in hand
+!heat_tile_plating_shaped  # a shape of the plate, picked with the plate in hand
 !light_alloy_plating_shaped  # a shape of the plate, picked with the plate in hand
 !light_cover_frame_shaped  # a shape of the plate, picked with the plate in hand
 !pale_hull_plating_shaped  # a shape of the plate, picked with the plate in hand

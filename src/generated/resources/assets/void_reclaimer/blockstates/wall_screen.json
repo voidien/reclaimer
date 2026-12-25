@@ -1,0 +1,57 @@
+{
+  "variants": {
+    "face=ceiling,facing=east": {
+      "model": "void_reclaimer:block/wall_screen",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=north": {
+      "model": "void_reclaimer:block/wall_screen",
+      "x": 90
+    },
+    "face=ceiling,facing=south": {
+      "model": "void_reclaimer:block/wall_screen",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=west": {
+      "model": "void_reclaimer:block/wall_screen",
+      "x": 90,
+      "y": 270
+    },
+    "face=floor,facing=east": {
+      "model": "void_reclaimer:block/wall_screen",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=north": {
+      "model": "void_reclaimer:block/wall_screen",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south": {
+      "model": "void_reclaimer:block/wall_screen",
+      "x": 270
+    },
+    "face=floor,facing=west": {
+      "model": "void_reclaimer:block/wall_screen",
+      "x": 270,
+      "y": 90
+    },
+    "face=wall,facing=east": {
+      "model": "void_reclaimer:block/wall_screen",
+      "y": 90
+    },
+    "face=wall,facing=north": {
+      "model": "void_reclaimer:block/wall_screen"
+    },
+    "face=wall,facing=south": {
+      "model": "void_reclaimer:block/wall_screen",
+      "y": 180
+    },
+    "face=wall,facing=west": {
+      "model": "void_reclaimer:block/wall_screen",
+      "y": 270
+    }
+  }
+}

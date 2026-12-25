@@ -27,12 +27,14 @@ from make_faces import FACES  # noqa: E402
 from make_icons import DUSTS, ICONS  # noqa: E402
 from plates.make_plates import PLATES, icons, pictures  # noqa: E402
 from plates.looks import PAINTS  # noqa: E402
+from pictures.make_pictures import POSTERS, SCREENS  # noqa: E402
 CODE_ART = {'block/%s.png' % name for name in (*FACES, *pictures())} | {'item/%s.png' % name for name in (*ICONS, *icons())}
+CODE_ART |= {'block/poster_%s.png' % name for name in (*POSTERS, 'back')} | {'screen/%s.png' % name for name in SCREENS}
 CODE_ART |= {'gui/sprites/hud/%s.png' % name for name in DUSTS}
 CODE_ART |= {'block/%s_sheet.png' % name for name in (*PLATES, *PAINTS)}
 # Drawn once by a script that was not kept, and good as they are.
 CODE_ART |= {'gui/sprites/kit/thin_panel.png', 'gui/sprites/icon/ai_core.png', 'holo/panel.png', 'holo/glow.png'}
-CODE_ART |= {'item/%s.png' % name for name in ('runner_pack', 'lifter_pack', 'crew_pack', 'waker_pack')}
+CODE_ART |= {'item/%s.png' % name for name in ('runner_pack', 'lifter_pack', 'crew_pack', 'waker_pack', 'wall_screen')}
 
 def full(rel):
     """A row's file: under textures/, unless the row gives a path from the repo root (the mod logo)."""
@@ -360,6 +362,7 @@ block('brass_hull_plating', 'block/brass_hull_plating.png', 'warm bronze plate w
 block('tread_plating', 'block/tread_plating.png', 'dark steel deck plate with raised slanting bars, worn bright on top', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 block('padded_plating', 'block/padded_plating.png', 'tan cushions with a brass button where four meet', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 block('container_plating', 'block/container_plating.png', "a freight container's red ribbed wall, worn to primer along its rails", tile='yes', notes='Made in code: tools/art/plates/looks.py.')
+block('heat_tile_plating', 'block/heat_tile_plating.png', 'black glassy heat-shield tiles laid as bricks with thin gaps', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 for _plate in (*PLATES, *PAINTS):
     add('Blocks', _plate + '_sheet', 'block/%s_sheet.png' % _plate, '64x64', 'yes', 'RD image',
         BLOCK + 'four by four blocks of the same plate, the seams inside each bigger panel painted over', 'Drawn over a hull by client/render/JoinedPlateModel.')
@@ -384,6 +387,13 @@ block('engine_housing', 'block/engine_housing.png', 'the side of an engine cowli
       notes='Made in code: tools/art/plates/make_plates.py. The exhaust end is up.')
 block('engine_housing_end', 'block/engine_housing_end.png', 'the end of the same cowling: dark plate with a grid of round heads', tile='no',
       notes='Made in code: tools/art/plates/make_plates.py.')
+block('strapped_fuel_tank', 'block/strapped_fuel_tank.png', 'a side of a round pale tank, a weld at each end', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('strapped_fuel_tank_end', 'block/strapped_fuel_tank_end.png', "the same tank's domed end from its steel lid out", tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
+block('strapped_fuel_tank_strap', 'block/strapped_fuel_tank_strap.png', 'a brass strap with a bolt', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('engine_bell', 'block/engine_bell.png', "a rocket nozzle's outer wall: upright steel cooling tubes, two texels each", tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('engine_bell_inside', 'block/engine_bell_inside.png', 'the same tubes burnt near-black, a few stained copper', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('engine_bell_trim', 'block/engine_bell_trim.png', "the nozzle's copper lip (top half) and brass hoops (bottom half)", tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
+block('engine_bell_mount', 'block/engine_bell_mount.png', 'the dark bolted plate the nozzle stands on', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_vent_slat', 'block/hull_vent_slat.png', 'a grey steel louvre, lit along its upper edge, a dark joint every eight pixels', tile='yes',
       notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_vent_well', 'block/hull_vent_well.png', 'the dark duct behind the louvres, a faint mesh', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
@@ -394,6 +404,13 @@ block('hangar_cradle_side', 'block/hangar_cradle_side.png', 'the side of the dec
 block('hangar_cradle_rim', 'block/hangar_cradle_rim.png', 'the hazard curb at the edge of a pad', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hangar_cradle_rail', 'block/hangar_cradle_rail.png', 'a brass rail with a dark rubber top', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hangar_cradle_lamp', 'block/hangar_cradle_lamp.png', 'four lamp colours side by side: off, ready, moving, parked', tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
+for _name, _what in {'gap': 'the sign MIND THE GAP, a foot over a gap', 'planet': 'a ringed planet', 'hold': 'HOLD ON, a hand on a rail', 'greens': 'GROW GREEN, a leafy head', 'seals': 'CHECK SEALS, a porthole',
+                     'comet': 'a comet over hills', 'quiet': 'QUIET, a crescent moon', 'up': 'THIS WAY UP, an arrow', 'back': 'the plain paper of a poster\'s back and edges'}.items():
+    add('Blocks', 'poster_' + _name, 'block/poster_%s.png' % _name, '16x16' if _name == 'back' else '32x32', 'no', 'made in code', _what, 'Made in code: tools/art/pictures/make_pictures.py.')
+for _name, _what in {'orbits': 'moons on their rings round a teal planet', 'waves': 'still layered waves under a pale moon', 'stars': 'a violet band of stars', 'dawn': 'the sun over a planet\'s edge',
+                     'chart': 'a contour chart with a course across it'}.items():
+    add('Blocks', 'wall_screen_' + _name, 'screen/%s.png' % _name, '96x64', 'no', 'made in code', _what, 'Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape.')
+add('Blocks', 'wall_screen (item)', 'item/wall_screen.png', '16x16', 'no', 'made in code', 'a thin screen with the orbits in small', 'Made in code: tools/art/pictures/make_pictures.py.')
 block('deck_railing', 'block/deck_railing.png', 'dark steel railing posts, lit on the left, with a lighter lower rail', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_rungs', 'block/hull_rungs.png', 'worn steel rungs with a yellow grip in the middle', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_grille', 'block/hull_grille.png', 'a framed panel of steel bars, open between them', tile='no', notes='Made in code: tools/art/plates/make_plates.py.')

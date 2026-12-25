@@ -204,6 +204,9 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.BRASS_TRIM_STRIP.get());
                 output.accept(ModItems.COPPER_TRIM_STRIP.get());
                 output.accept(ModItems.ENGINE_HOUSING.get());
+                output.accept(ModItems.ENGINE_BELL.get());
+                output.accept(ModItems.STRAPPED_FUEL_TANK.get());
+                output.accept(ModItems.INTAKE.get());
                 output.accept(ModItems.HULL_VENT.get());
                 output.accept(ModItems.HULL_GRILLE.get());
                 output.accept(ModItems.REGISTRY_PLATE.get());
@@ -226,6 +229,13 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.BUNK.get());
                 output.accept(ModItems.CREW_LOCKER.get());
                 output.accept(ModItems.GALLEY_COUNTER.get());
+                output.accept(ModItems.TABLE.get());
+                output.accept(ModItems.STOOL.get());
+                output.accept(ModItems.WALL_SCREEN.get());
+                output.accept(ModItems.FLOATING_CLUTTER.get());
+                output.accept(ModItems.PLANT_TRAY.get());
+                output.accept(ModItems.SUIT_RACK.get());
+                output.accept(ModItems.POSTER.get());
                 output.accept(ModItems.MEDICINE_CABINET.get());
                 output.accept(ModItems.HULL_DOOR.get());
                 output.accept(ModItems.PRESSURE_DOOR.get());

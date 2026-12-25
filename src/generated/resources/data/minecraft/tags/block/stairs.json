@@ -13,6 +13,7 @@
     "void_reclaimer:brass_hull_plating_stairs",
     "void_reclaimer:tread_plating_stairs",
     "void_reclaimer:padded_plating_stairs",
-    "void_reclaimer:container_plating_stairs"
+    "void_reclaimer:container_plating_stairs",
+    "void_reclaimer:heat_tile_plating_stairs"
   ]
 }

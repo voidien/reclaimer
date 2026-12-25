@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "void_reclaimer:block/heat_tile_plating"
+    }
+  }
+}

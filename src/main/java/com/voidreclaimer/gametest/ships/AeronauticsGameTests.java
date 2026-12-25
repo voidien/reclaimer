@@ -1726,12 +1726,21 @@ public final class AeronauticsGameTests {
     /** A passenger who gets up from a Create seat aboard keeps the ship's speed as a pilot does: vanilla zeroes any rider's speed. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPassengerGettingUpKeepsTheShipsSpeed(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(98_700, 200, 3_000);
+        gettingUpKeepsTheShipsSpeed(helper, new BlockPos(98_700, 200, 3_000), "create:white_seat");
+    }
+
+    /** The same on our own Stool. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPassengerOnAStoolIsCarriedAndKeepsTheShipsSpeed(GameTestHelper helper) {
+        gettingUpKeepsTheShipsSpeed(helper, new BlockPos(1_874_000, 200, 3_000), "void_reclaimer:stool");
+    }
+
+    private static void gettingUpKeepsTheShipsSpeed(GameTestHelper helper, BlockPos pos, String chair) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         BlockPos built = pos.offset(1, 1, 0);
         helmShip(helper, pos, false, log -> log.addAll(command(server, space, pos, "setblock " + built.getX() + " " + built.getY() + " " + built.getZ()
-                + " create:white_seat")), log -> helper.runAfterDelay(1, () -> {
+                + " " + chair)), log -> helper.runAfterDelay(1, () -> {
             nameShip(server, space, pos);
             var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
             BlockPos seat = null;
@@ -1740,7 +1749,7 @@ public final class AeronauticsGameTests {
                     seat = p.immutable();
                 }
             }
-            helper.assertTrue(seat != null, "no Create seat aboard: " + log);
+            helper.assertTrue(seat != null, "no " + chair + " aboard: " + log);
             Vec3 where = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(seat));
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x, where.y + 1, where.z);
             com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(space, seat, player);

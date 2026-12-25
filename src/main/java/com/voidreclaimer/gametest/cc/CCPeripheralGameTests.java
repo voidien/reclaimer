@@ -2976,6 +2976,48 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Table tells what lies on it, and nil for nothing. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theTableIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_871_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.TablePeripheral();
+            var table = place(level, pos, ModBlocks.TABLE.get(), com.voidreclaimer.hull.TableBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Table", "getItem");
+            helper.assertTrue(lua.getItem(table).getResult()[0] == null, "an empty table has " + Arrays.toString(lua.getItem(table).getResult()));
+            table.slot().setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
+            helper.assertTrue(java.util.Map.of("name", "minecraft:clock", "displayName", "Clock").equals(lua.getItem(table).getResult()[0]), "a table with a clock has " + Arrays.toString(lua.getItem(table).getResult()));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** A Wall Screen has a Video Screen's functions and its own: a script reads, sets and lists its pictures, and a name it does not have is an error. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theWallScreenIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_871_050, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.WallScreenPeripheral();
+            var screen = place(level, pos, ModBlocks.WALL_SCREEN.get(), com.voidreclaimer.shipcam.WallScreenBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Wall Screen", "getPicture", "setPicture", "getPictures", "getFeed", "setFeed", "getCameras");
+            try {
+                for (String name : lua.getPictures(screen)) {
+                    lua.setPicture(screen, name);
+                    helper.assertTrue(name.equals(lua.getPicture(screen)), "set to " + name + " it shows " + lua.getPicture(screen));
+                }
+                lua.setPicture(screen, "chart");
+                lua.setPicture(screen, "no such picture");
+                helper.fail("a picture it does not have was taken");
+            } catch (dan200.computercraft.api.lua.LuaException expected) {
+                helper.assertTrue("chart".equals(lua.getPicture(screen)), "after an error it shows " + lua.getPicture(screen) + ": " + expected.getMessage());
+            }
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHelmIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_600, 80, 0);
@@ -3131,6 +3173,31 @@ public final class CCPeripheralGameTests {
                 return;
             }
             level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /** Any piece of a Strapped Fuel Tank answers for the whole of it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theStrappedTankIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_880_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.StrappedTankPeripheral();
+            var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            level.setBlock(pos, air, 3);
+            level.setBlock(pos.above(), air, 3);
+            var tank = place(level, pos, ModBlocks.STRAPPED_FUEL_TANK.get(), com.voidreclaimer.hull.StrappedTankBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Strapped Fuel Tank", "getTank", "getFilled", "getPieces");
+            helper.assertTrue(lua.getTank(tank).equals(java.util.Map.of("name", "minecraft:empty", "amount", 0, "capacity", 8000)) && lua.getPieces(tank) == 1,
+                    "a new tank reads " + lua.getTank(tank));
+            var upper = place(level, pos.above(), ModBlocks.STRAPPED_FUEL_TANK.get(), com.voidreclaimer.hull.StrappedTankBlockEntity.class);
+            upper.handler().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 4000),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue(lua.getTank(tank).equals(java.util.Map.of("name", "minecraft:water", "amount", 4000, "capacity", 16_000)) && lua.getPieces(tank) == 2 && lua.getPieces(upper) == 2
+                    && lua.getFilled(tank) == 0.25, "two pieces with four buckets read " + lua.getTank(tank) + ", " + lua.getFilled(tank));
+            level.setBlock(pos, air, 3);
+            level.setBlock(pos.above(), air, 3);
             helper.succeed();
         });
     }

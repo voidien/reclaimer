@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "void_reclaimer:hull_plating"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "pattern": [
+    "W",
+    "C",
+    "#"
+  ],
+  "result": {
+    "count": 4,
+    "id": "void_reclaimer:stool"
+  }
+}

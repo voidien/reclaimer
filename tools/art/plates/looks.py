@@ -17,6 +17,7 @@ METALS = {
                'a': '#5A3C0E #865C16 #B78322 #DFA934 #F4CB62 #FFEBA8'},
     'container': {'s': '#3A1612 #59241C #7C3427 #9A4632 #B45E45 #CE8467', 'x': '#1F1512 #3A2620 #57392C #75503C #94694F #B58B6C',
                   'd': '#120D0A #1E1611 #2D221B #3F3128 #554438 #6F5C4D'},
+    'heat_tile': {'s': '#07080A #101216 #1B1E24 #282C34 #3A404A #59616D', 'w': '#1E1C1B #33302E #4B4744 #68635E #878178 #A8A196'},
 }
 METALS = {look: {k: [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in v.split()] for k, v in metals.items()} for look, metals in METALS.items()}
 # Panels on a sheet, in blocks: (across, down, wide, high). One that leaves the sheet comes back in on the other side.
@@ -230,6 +231,34 @@ def container(alone):
     return p.rows()
 
 
+def heat_tile(alone):
+    """A heat shield: black glassy tiles eight texels across, laid as bricks with thin gaps, some newer than others and a few baked pale."""
+    p = Picture(METALS['heat_tile'], 16 if alone else 64, 2)
+    for v in range(p.size):
+        for u in range(p.size):
+            row = v // 8
+            x, y = (u + 4 * (row % 2)) % p.size, v % 8
+            tile = x // 8
+            x %= 8
+            # Alone, the same four tiles lie on every block, so they are nearly of one tone and none is baked.
+            tone = chance(tile, row, 31)
+            metal, light = 's', 2.2 + (tone - .5) * (.5 if alone else 1.3)
+            if not alone and tone > .93:
+                metal, light = 'w', 1.5
+            if x == 0 or y == 0:
+                metal, light = 's', .15
+            elif y == 1:
+                light += 1.1 if x < 7 else .5
+            elif x == 1:
+                light += .6
+            elif y == 7 or x == 7:
+                light -= .6
+            p.put(u, v, metal, light)
+    p.blotch(.35, 11, 5)
+    p.grain(.18, 6)
+    return p.rows()
+
+
 LONG = ((0, 0, 3, 1), (3, 0, 1, 1), (0, 1, 1, 1), (1, 1, 3, 1), (0, 2, 2, 1), (2, 2, 2, 1), (0, 3, 1, 1), (1, 3, 3, 1))
 SQUARE = ((0, 0, 2, 2), (2, 0, 2, 2), (1, 2, 2, 2), (3, 2, 2, 2))
 
@@ -298,4 +327,5 @@ def armour(ramp, alone):
     return p.rows()
 
 
-PAINTS = {'steel_hull_plating': steel, 'freighter_hull_plating': freighter, 'brass_hull_plating': brass, 'tread_plating': tread, 'padded_plating': padded, 'container_plating': container}
+PAINTS = {'steel_hull_plating': steel, 'freighter_hull_plating': freighter, 'brass_hull_plating': brass, 'tread_plating': tread, 'padded_plating': padded, 'container_plating': container,
+          'heat_tile_plating': heat_tile}
