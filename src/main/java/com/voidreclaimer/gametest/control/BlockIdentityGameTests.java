@@ -3,6 +3,7 @@ package com.voidreclaimer.gametest.control;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.control.BlockFinder;
 import com.voidreclaimer.control.BlockIdentity;
+import com.voidreclaimer.control.SetDowns;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.registry.ModAttachments;
@@ -11,6 +12,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import com.voidreclaimer.ship.Ships;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -186,5 +189,37 @@ public final class BlockIdentityGameTests {
             helper.assertTrue(found.isPresent() && found.get().place().equals(RESTART_SPOT), "the chest was not found by its id after the restart: " + found);
             helper.assertTrue(secondId.isPresent(), "the second chest lost its id over the restart");
         }).thenSucceed();
+    }
+
+    /** Where {@link #aSetDownBlocksPlaceOutlivesARestartBeforeRestart}'s ship is said to have been set down: never loaded. */
+    private static final BlockPos LANDED = new BlockPos(854_008, 80, 7_410_008);
+    private static final UUID LANDED_ID = new UUID(46L, 855L);
+
+    /** A place in the last plot of the level's grid, which no test's ship gets to. */
+    private static BlockPos freePlot(ServerLevel space) {
+        SubLevelContainer container = SubLevelContainer.getContainer((net.minecraft.world.level.Level) space);
+        int last = (1 << container.getLogSideLength()) - 1;
+        int blocks = 16 << container.getLogPlotSize();
+        return new BlockPos((container.getOrigin().x() + last) * blocks + 8, 100, (container.getOrigin().y() + last) * blocks + 8);
+    }
+
+    /** Before: a block with an id is noted as set down from a plot that is empty now (set-downs-saved). */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aSetDownBlocksPlaceOutlivesARestartBeforeRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos plot = freePlot(space);
+        helper.assertTrue(Ships.removedPlot(space, plot), plot + " is no empty plot");
+        SetDowns.note(space, LANDED_ID, plot, LANDED);
+        helper.assertTrue(LANDED.equals(SetDowns.landed(space, LANDED_ID, plot)), "it landed at " + SetDowns.landed(space, LANDED_ID, plot));
+        helper.succeed();
+    }
+
+    /** After: a player who was away all the while still has their pin taken to the place it was set down at. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aSetDownBlocksPlaceOutlivesARestartAfterRestart(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos now = SetDowns.landed(space, LANDED_ID, freePlot(space));
+        helper.assertTrue(LANDED.equals(now), "after the restart it landed at " + now);
+        helper.succeed();
     }
 }
