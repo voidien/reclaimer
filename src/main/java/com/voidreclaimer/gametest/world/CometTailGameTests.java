@@ -32,7 +32,6 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
-import org.joml.Vector3dc;
 
 /**
  * A comet's tail (exploration phase, comet-tail): while a comet passes, a body behind its head, away from the sun, gathers Comet Dust as in
@@ -42,8 +41,8 @@ import org.joml.Vector3dc;
 @PrefixGameTestTemplate(false)
 public final class CometTailGameTests {
     private static final int FLOWN = 70;
-    /** Ticks the ship stands ahead of the tail before it flies: over a second, so the Intake has looked since it was put there. */
-    private static final int LED = 22;
+    /** Ticks from where the comet's way is known to the ship's start: it is built where the tail will be then, and has this long to be ready. */
+    private static final int LED = 200;
     private static final ResourceLocation COMET = VoidReclaimer.id("comet");
 
     private CometTailGameTests() {}
@@ -101,7 +100,7 @@ public final class CometTailGameTests {
     }
 
     /** An Intake aboard a vessel that flies along in the tail, mouth first, puts Comet Dust in its tank (the owner's answer of 2026-12-25). */
-    @GameTest(template = "empty", timeoutTicks = 400, batch = "comet_tail_intake")
+    @GameTest(template = "empty", timeoutTicks = 500, batch = "comet_tail_intake")
     public static void anIntakeScoopsCometDustInTheTail(GameTestHelper helper) {
         ServerLevel space = TestPlayers.deepSpace(helper);
         DiscoveryTicker.endAll(space);
@@ -110,26 +109,25 @@ public final class CometTailGameTests {
         helper.runAfterDelay(40, () -> {
             Vec3 speed = head(helper, space).subtract(from).scale(0.5);
             helper.assertTrue(speed.length() > 5, "in two seconds the comet went from " + from + " to " + head(helper, space));
-            // The middle of the ship's way: it starts about half a second from now and flies for two and a half.
-            TestAreas.inEntityTickingArea(helper, BlockPos.containing(head(helper, space).subtract(tail).add(speed.scale(1.75))), 6, () -> {
-                BlockPos behind = BlockPos.containing(head(helper, space).subtract(tail));
+            long start = space.getGameTime() + LED;
+            Vec3 there = head(helper, space).subtract(tail).add(speed.scale(LED / 20.0));
+            // The middle of the ship's way, 3.5 seconds long: only the chunks round it are held.
+            TestAreas.inEntityTickingArea(helper, BlockPos.containing(there.add(speed.scale(FLOWN / 40.0))), 6, () -> {
+                BlockPos behind = BlockPos.containing(there);
                 HeldDecks.Deck deck = HeldDecks.build(space, behind, 1, new Quaterniond().rotationTo(new Vector3d(0, 0, -1), new Vector3d(speed.x, speed.y, speed.z)), (level, above) -> {
                     level.setBlock(above, ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
                     level.setBlock(above.above(), IntakeBlock.looking(ModBlocks.INTAKE.get().defaultBlockState(), Direction.UP, Direction.NORTH), 3);
                 });
                 PlotTicks.whenAboardTicks(helper, deck::ship, 2, () -> {
-                    // However long that took, it goes where the tail will be in LED ticks and stands there, and the Intake's look past the move is over before it flies.
                     BlockPos tank = BlockPos.containing(deck.local(0, 0.5, 0));
-                    Vec3 shift = head(helper, space).subtract(tail).add(speed.scale(LED / 20.0)).subtract(Ships.worldCentre(space, tank.above()));
-                    Vector3dc now = deck.ship().logicalPose().position();
-                    RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(now.x() + shift.x, now.y() + shift.y, now.z() + shift.z), new Quaterniond(deck.ship().logicalPose().orientation()));
-                    helper.runAfterDelay(LED, () -> {
+                    int left = (int) (start - space.getGameTime());
+                    helper.assertTrue(left > 0, "the ship was ready " + -left + " ticks after the tail came by");
+                    helper.runAfterDelay(left, () -> {
                         RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(speed.x, speed.y, speed.z), new Vector3d());
-                        float before = cometIn(space, tank);
                         // What was to be scooped by each tick, by the ship's own way and the tail where it was.
                         double[] sum = new double[FLOWN + 1];
                         follow(helper, space, tank.above(), Ships.worldCentre(space, tank.above()), sum, 1, () -> {
-                            float held = cometIn(space, tank) - before;
+                            float held = space.getBlockEntity(tank) instanceof DustTankBlockEntity dust ? dust.held().get(DustKinds.COMET) : -1;
                             String says = space.getBlockEntity(tank.above()) instanceof IntakeBlockEntity intake ? intake.status() + " " + intake.kind() : "gone";
                             deck.remove(space);
                             DiscoveryTicker.endAll(space);
@@ -143,10 +141,6 @@ public final class CometTailGameTests {
                 });
             });
         });
-    }
-
-    private static float cometIn(ServerLevel space, BlockPos tank) {
-        return space.getBlockEntity(tank) instanceof DustTankBlockEntity dust ? dust.held().get(DustKinds.COMET) : -1;
     }
 
     /** Adds up, tick by tick, what an Intake at {@code pos} aboard was to scoop in the tail, and runs {@code then} after {@link #FLOWN} ticks. */
