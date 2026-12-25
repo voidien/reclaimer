@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:plant_tray",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.1
+  }
+}

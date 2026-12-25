@@ -1,0 +1,1042 @@
+{
+  "parent": "minecraft:block/block",
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [0, -3.4, 0],
+      "scale": [0.42, 0.42, 0.42]
+    },
+    "ground": {
+      "translation": [0, 1, 0],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    "fixed": {
+      "translation": [0, -4, 0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "thirdperson_righthand": {
+      "rotation": [75, 45, 0],
+      "translation": [0, 1, 0],
+      "scale": [0.28, 0.28, 0.28]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, 45, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.28, 0.28, 0.28]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 225, 0],
+      "translation": [0, 0, 0],
+      "scale": [0.28, 0.28, 0.28]
+    }
+  },
+  "textures": {
+    "all": "void_reclaimer:block/suit_rack_whole",
+    "particle": "void_reclaimer:block/suit_rack_whole_particle"
+  },
+  "elements": [
+    {
+      "name": "back plate",
+      "from": [0, 0, 14],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 4, 4],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4, 0, 8, 4],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [12, 0, 12.5, 4],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [12, 0, 12.5, 4],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "down": {
+          "uv": [0, 7.5, 4, 8],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "grating",
+      "from": [0.05, 0.05, 4],
+      "to": [15.95, 1.05, 14.1],
+      "faces": {
+        "north": {
+          "uv": [8.25, 8, 12.25, 8.25],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.25, 8, 14.75, 8.25],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12.25, 8, 14.75, 8.25],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 4, 4, 6.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [4, 4, 8, 6.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "boot",
+      "from": [3.6, 0.9, 5.6],
+      "to": [7.2, 3.1, 11.6],
+      "faces": {
+        "north": {
+          "uv": [6.25, 8, 7.25, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [6.25, 8, 7.25, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [2.25, 8, 3.75, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [2.25, 8, 3.75, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14.5, 4, 15.5, 5.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "cuff",
+      "from": [3.45, 3, 7.85],
+      "to": [7.35, 4, 11.75],
+      "faces": {
+        "north": {
+          "uv": [10, 8.5, 11, 8.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [10, 8.5, 11, 8.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10, 8.5, 11, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10, 8.5, 11, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [3.5, 6.5, 4.5, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [4.5, 6.5, 5.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "leg",
+      "from": [3.65, 3.7, 8.05],
+      "to": [7.15, 16.1, 11.55],
+      "faces": {
+        "north": {
+          "uv": [12.5, 0, 13.5, 3],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13.5, 0, 14.5, 3],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [13.5, 0, 14.5, 3],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [13.5, 0, 14.5, 3],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [5.5, 6.5, 6.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "knee pad",
+      "from": [4.3, 8.4, 7.7],
+      "to": [6.5, 10.8, 8.3],
+      "faces": {
+        "north": {
+          "uv": [7.25, 8, 7.75, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [7.75, 8, 8, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7.75, 8, 8, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.5, 8.5, 13, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12.5, 8.5, 13, 8.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "bracket",
+      "from": [4.9, 7.5, 11.3],
+      "to": [5.9, 8.5, 14.3],
+      "faces": {
+        "east": {
+          "uv": [11, 8.5, 11.75, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11, 8.5, 11.75, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14.25, 6.75, 14.5, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14.25, 6.75, 14.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "boot",
+      "from": [8.8, 0.9, 5.6],
+      "to": [12.4, 3.1, 11.6],
+      "faces": {
+        "north": {
+          "uv": [6.25, 8, 7.25, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [6.25, 8, 7.25, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [2.25, 8, 3.75, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [2.25, 8, 3.75, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14.5, 4, 15.5, 5.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "cuff",
+      "from": [8.65, 3, 7.85],
+      "to": [12.55, 4, 11.75],
+      "faces": {
+        "north": {
+          "uv": [10, 8.5, 11, 8.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [10, 8.5, 11, 8.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10, 8.5, 11, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10, 8.5, 11, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [3.5, 6.5, 4.5, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [4.5, 6.5, 5.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "leg",
+      "from": [8.85, 3.7, 8.05],
+      "to": [12.35, 16.1, 11.55],
+      "faces": {
+        "north": {
+          "uv": [12.5, 0, 13.5, 3],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13.5, 0, 14.5, 3],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [13.5, 0, 14.5, 3],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [13.5, 0, 14.5, 3],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [5.5, 6.5, 6.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "knee pad",
+      "from": [9.5, 8.4, 7.7],
+      "to": [11.7, 10.8, 8.3],
+      "faces": {
+        "north": {
+          "uv": [7.25, 8, 7.75, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [7.75, 8, 8, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7.75, 8, 8, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.5, 8.5, 13, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12.5, 8.5, 13, 8.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "bracket",
+      "from": [10.1, 7.5, 11.3],
+      "to": [11.1, 8.5, 14.3],
+      "faces": {
+        "east": {
+          "uv": [11, 8.5, 11.75, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11, 8.5, 11.75, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14.25, 6.75, 14.5, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14.25, 6.75, 14.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "hose.1",
+      "from": [14.55, 0.35, 12.55],
+      "to": [15.45, 6.45, 13.45],
+      "faces": {
+        "north": {
+          "uv": [12.25, 4, 12.5, 5.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12.25, 4, 12.5, 5.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.25, 4, 12.5, 5.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12.25, 4, 12.5, 5.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [15, 8.5, 15.25, 8.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "hose.2",
+      "from": [13.03, 5.59, 12.59],
+      "to": [15.37, 6.41, 13.41],
+      "faces": {
+        "north": {
+          "uv": [13, 8.5, 13.5, 8.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 8.5, 13.5, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [13.5, 8.5, 14, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13.5, 8.5, 14, 8.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "hose.3",
+      "from": [12.95, 5.55, 12.55],
+      "to": [13.85, 15.95, 13.45],
+      "faces": {
+        "north": {
+          "uv": [14.5, 0, 14.75, 2.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 0, 14.75, 2.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 0, 14.75, 2.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 0, 14.75, 2.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [15, 8.5, 15.25, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [15, 8.5, 15.25, 8.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "back plate",
+      "from": [0, 16, 14],
+      "to": [16, 32, 16],
+      "faces": {
+        "north": {
+          "uv": [8, 0, 12, 4],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [4, 0, 8, 4],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [12, 0, 12.5, 4],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [12, 0, 12.5, 4],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [4, 7.5, 8, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "hanger rail",
+      "from": [0.05, 30.9, 12.6],
+      "to": [15.95, 31.9, 14.2],
+      "faces": {
+        "north": {
+          "uv": [8.25, 8.25, 12.25, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14, 8.5, 14.5, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14, 8.5, 14.5, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [8, 7.5, 12, 8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12, 7.5, 16, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "hips",
+      "from": [3.7, 15.95, 7.6],
+      "to": [12.3, 17.65, 12],
+      "faces": {
+        "north": {
+          "uv": [0, 8, 2.25, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 8, 2.25, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [6.25, 8, 7.25, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [6.25, 8, 7.25, 8.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0, 6.5, 2.25, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "belt",
+      "from": [3.5, 17.5, 7.4],
+      "to": [12.5, 18.3, 12.2],
+      "faces": {
+        "north": {
+          "uv": [12.25, 8.25, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12.25, 8.25, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 8.5, 1.25, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 8.5, 1.25, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [8, 5.5, 10.25, 6.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [10.25, 5.5, 12.5, 6.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "torso",
+      "from": [3.8, 18, 7.5],
+      "to": [12.2, 24.4, 12.1],
+      "faces": {
+        "north": {
+          "uv": [12.5, 3, 14.5, 4.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12.5, 3, 14.5, 4.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [11, 4, 12.25, 5.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11, 4, 12.25, 5.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.5, 4.5, 14.5, 5.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "chest pack",
+      "from": [5.7, 19.6, 6.4],
+      "to": [10.3, 22.8, 7.8],
+      "faces": {
+        "north": {
+          "uv": [7.5, 6.75, 8.75, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 6.75, 14.75, 7.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 6.75, 14.75, 7.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1.25, 8.5, 2.5, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [1.25, 8.5, 2.5, 8.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "life support",
+      "from": [5.5, 18.9, 11.9],
+      "to": [10.5, 23.9, 14.3],
+      "faces": {
+        "east": {
+          "uv": [13.75, 5.75, 14.25, 7],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [13.75, 5.75, 14.25, 7],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [3.75, 8, 5, 8.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5, 8, 6.25, 8.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "shoulder",
+      "from": [2.3, 21.9, 7.9],
+      "to": [3.9, 24.5, 11.7],
+      "faces": {
+        "north": {
+          "uv": [10.5, 6.75, 11, 7.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [10.5, 6.75, 11, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8.75, 6.75, 9.75, 7.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8.75, 6.75, 9.75, 7.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [6.5, 6.5, 7, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [7, 6.5, 7.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "arm",
+      "from": [0.8, 16.8, 8.3],
+      "to": [3.2, 24, 11.3],
+      "faces": {
+        "north": {
+          "uv": [15.5, 0, 16, 1.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [15.5, 0, 16, 1.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.75, 0, 15.5, 1.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.75, 0, 15.5, 1.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11, 6.75, 11.5, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [11.5, 6.75, 12, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "wrist ring",
+      "from": [0.65, 16.95, 8.15],
+      "to": [3.35, 17.85, 11.45],
+      "faces": {
+        "north": {
+          "uv": [11.75, 8.5, 12.5, 8.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [11.75, 8.5, 12.5, 8.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [11.75, 8.5, 12.5, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11.75, 8.5, 12.5, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [9.75, 6.75, 10.5, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [9.75, 6.75, 10.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "glove",
+      "from": [1, 15.9, 8.4],
+      "to": [3, 17, 11],
+      "faces": {
+        "north": {
+          "uv": [14.5, 8.5, 15, 8.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 8.5, 15, 8.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [11, 8.5, 11.75, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11, 8.5, 11.75, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12, 6.75, 12.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "shoulder",
+      "from": [12.1, 21.9, 7.9],
+      "to": [13.7, 24.5, 11.7],
+      "faces": {
+        "north": {
+          "uv": [10.5, 6.75, 11, 7.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [10.5, 6.75, 11, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8.75, 6.75, 9.75, 7.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8.75, 6.75, 9.75, 7.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [6.5, 6.5, 7, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [7, 6.5, 7.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "arm",
+      "from": [12.8, 16.8, 8.3],
+      "to": [15.2, 24, 11.3],
+      "faces": {
+        "north": {
+          "uv": [15.5, 0, 16, 1.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [15.5, 0, 16, 1.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.75, 0, 15.5, 1.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.75, 0, 15.5, 1.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11, 6.75, 11.5, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [11.5, 6.75, 12, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "wrist ring",
+      "from": [12.65, 16.95, 8.15],
+      "to": [15.35, 17.85, 11.45],
+      "faces": {
+        "north": {
+          "uv": [11.75, 8.5, 12.5, 8.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [11.75, 8.5, 12.5, 8.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [11.75, 8.5, 12.5, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11.75, 8.5, 12.5, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [9.75, 6.75, 10.5, 7.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [9.75, 6.75, 10.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "glove",
+      "from": [13, 15.9, 8.4],
+      "to": [15, 17, 11],
+      "faces": {
+        "north": {
+          "uv": [14.5, 8.5, 15, 8.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 8.5, 15, 8.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [11, 8.5, 11.75, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [11, 8.5, 11.75, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12, 6.75, 12.5, 7.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "neck ring",
+      "from": [5.2, 24.2, 7.4],
+      "to": [10.8, 25, 12.2],
+      "faces": {
+        "north": {
+          "uv": [14.5, 8.25, 16, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 8.25, 16, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [2.5, 8.5, 3.75, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [2.5, 8.5, 3.75, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14.5, 5.5, 16, 6.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "helmet",
+      "from": [4.8, 24.8, 6.8],
+      "to": [11.2, 30.4, 12.8],
+      "faces": {
+        "north": {
+          "uv": [14.5, 2.5, 16, 4],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 2.5, 16, 4],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 2.5, 16, 4],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 2.5, 16, 4],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [8, 4, 9.5, 5.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [9.5, 4, 11, 5.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "crown",
+      "from": [5.6, 30.15, 7.5],
+      "to": [10.4, 30.85, 12.1],
+      "faces": {
+        "north": {
+          "uv": [3.75, 8.5, 5, 8.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [3.75, 8.5, 5, 8.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [3.75, 8.5, 5, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [3.75, 8.5, 5, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.5, 5.75, 13.75, 7],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "visor",
+      "from": [5.5, 25.8, 6.35],
+      "to": [10.5, 29.4, 7.05],
+      "faces": {
+        "north": {
+          "uv": [2.25, 6.5, 3.5, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.25, 5.75, 14.5, 6.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.25, 5.75, 14.5, 6.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [5, 8.5, 6.25, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [6.25, 8.5, 7.5, 8.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "brow",
+      "from": [5.3, 29.45, 6.25],
+      "to": [10.7, 30.15, 7.05],
+      "faces": {
+        "north": {
+          "uv": [0, 8.5, 1.25, 8.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [15.25, 8.5, 15.5, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [15.25, 8.5, 15.5, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [7.5, 8.5, 8.75, 8.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8.75, 8.5, 10, 8.75],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "hook",
+      "from": [7.3, 27.7, 12.5],
+      "to": [8.7, 29.1, 14.1],
+      "faces": {
+        "east": {
+          "uv": [14.5, 8.5, 15, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 8.5, 15, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [8, 8, 8.25, 8.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8, 8, 8.25, 8.5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

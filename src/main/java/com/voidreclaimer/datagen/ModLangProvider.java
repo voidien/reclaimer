@@ -504,6 +504,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STOOL.get(), "Stool");
         add(ModItems.WALL_SCREEN.get(), "Wall Screen");
         add(ModItems.FLOATING_CLUTTER.get(), "Floating Clutter");
+        add(ModItems.PLANT_TRAY.get(), "Plant Tray");
+        add(ModItems.SUIT_RACK.get(), "Suit Rack");
         add(ModItems.MEDICINE_CABINET.get(), "Medicine Cabinet");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
@@ -3858,6 +3860,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.stool", "Four stools to sit on, aboard a flying ship too. They have no controls.");
         add("replicator.void_reclaimer.description.wall_screen", "A thin Video Screen: use a linked Feed Card on it for a camera's picture. With none it shows a calm picture; an empty hand changes it.");
         add("replicator.void_reclaimer.description.floating_clutter", "Four small things a crew left loose. They drift in place where there is no gravity. A look only.");
+        add("replicator.void_reclaimer.description.plant_tray", "Four trays of green under a grow light, for a room that needs some life. A look only: nothing grows.");
+        add("replicator.void_reclaimer.description.suit_rack", "Four racks two blocks high, each with a pressure suit. A look only: nobody wears it.");
         add("replicator.void_reclaimer.description.medicine_cabinet", "Four cabinets of bottles for any face. A look only: they hold no items.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
@@ -4099,6 +4103,8 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("stool", "Use it to sit down, aboard a flying ship too. It has no controls: a Helm or a Crew Station flies.");
         blockLine("wall_screen", "A thin Video Screen, joined up to 8 wide and 6 high. With no camera it shows a calm picture: an empty hand changes it.");
         blockLine("floating_clutter", "A mug, a spanner, a notebook or a pouch: an empty hand changes it. Drifts in place in zero-G and lies still in gravity.");
+        blockLine("plant_tray", "A look only: nothing grows in it. An empty hand changes what is planted. Its lamp gives a little light.");
+        blockLine("suit_rack", "Two blocks high. A look only: the suit stays on it.");
         blockLine("medicine_cabinet", "A look only: it holds no items. Goes on any face.");
         blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");

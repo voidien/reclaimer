@@ -641,6 +641,11 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         getVariantBuilder(ModBlocks.FLOATING_CLUTTER.get()).forAllStates(state -> ConfiguredModel.builder().modelFile(models().getExistingFile(
                 modLoc("block/floating_clutter_" + state.getValue(com.voidreclaimer.hull.FloatingClutterBlock.LOOK).getSerializedName()))).build());
         simpleBlockItem(ModBlocks.FLOATING_CLUTTER.get(), models().getExistingFile(modLoc("block/floating_clutter_mug")));
+        horizontalBlock(ModBlocks.PLANT_TRAY.get(), state -> models().getExistingFile(modLoc("block/plant_tray_" + state.getValue(com.voidreclaimer.hull.PlantTrayBlock.PLANTS).getSerializedName())));
+        simpleBlockItem(ModBlocks.PLANT_TRAY.get(), models().getExistingFile(modLoc("block/plant_tray_greens")));
+        horizontalBlock(ModBlocks.SUIT_RACK.get(), state -> models().getExistingFile(modLoc(state.getValue(com.voidreclaimer.hull.SuitRackBlock.HALF)
+                == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER ? "block/suit_rack_upper" : "block/suit_rack")));
+        simpleBlockItem(ModBlocks.SUIT_RACK.get(), models().getExistingFile(modLoc("block/suit_rack_whole")));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));

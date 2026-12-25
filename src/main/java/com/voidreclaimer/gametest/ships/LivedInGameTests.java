@@ -5,6 +5,8 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.FloatingClutterBlock;
+import com.voidreclaimer.hull.PlantTrayBlock;
+import com.voidreclaimer.hull.SuitRackBlock;
 import com.voidreclaimer.hull.TableBlock;
 import com.voidreclaimer.hull.TableBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
@@ -238,5 +240,76 @@ public class LivedInGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    private static void assertRacks(GameTestHelper helper, ServerLevel level, BlockPos at, int expected, String how) {
+        int racks = lying(level, at, ModBlocks.SUIT_RACK.get().asItem());
+        helper.assertTrue(level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir() && racks == expected,
+                how + " left " + level.getBlockState(at) + " under " + level.getBlockState(at.above()) + " and " + racks + " racks");
+        clear(level, at);
+    }
+
+    /**
+     * The two halves of a Suit Rack are one: it needs room for both, breaks whole by either for one item, for none in creative, and Create's
+     * wrench turns and takes both. The Plant Tray beside it changes for an empty hand and keeps the way it faces.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aSuitRackIsOnePieceAndAPlantTrayIsReplanted(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_869_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, at);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 1.5);
+            Block rack = ModBlocks.SUIT_RACK.get();
+            BlockPos floor = at.below(), top = at.above();
+            try {
+                level.setBlock(floor, Blocks.STONE.defaultBlockState(), 3);
+                level.setBlock(top, Blocks.STONE.defaultBlockState(), 3);
+                use(player, floor, Direction.UP, new ItemStack(rack));
+                helper.assertTrue(level.getBlockState(at).isAir(), "a rack went under a ceiling one block up");
+                for (BlockPos half : new BlockPos[] {at, top}) {
+                    stand(level, player, floor, at);
+                    level.destroyBlock(half, true, player);
+                    assertRacks(helper, level, at, 1, "broken by " + (half == at ? "the lower half" : "the upper half"));
+                    stand(level, player, floor, at);
+                    player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    player.gameMode.destroyBlock(half);
+                    player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    assertRacks(helper, level, at, 0, "broken in creative by " + (half == at ? "the lower half" : "the upper half"));
+                }
+                stand(level, player, floor, at);
+                Direction was = level.getBlockState(at).getValue(SuitRackBlock.FACING);
+                ItemStack wrench = new ItemStack(com.simibubi.create.AllItems.WRENCH.get());
+                use(player, top, Direction.UP, wrench);
+                helper.assertTrue(level.getBlockState(top).is(rack) && level.getBlockState(top).getValue(SuitRackBlock.FACING) != was
+                        && level.getBlockState(at).getValue(SuitRackBlock.FACING) == level.getBlockState(top).getValue(SuitRackBlock.FACING), "a wrench on the upper half left " + level.getBlockState(at) + " under " + level.getBlockState(top));
+                player.getInventory().clearContent();
+                player.setShiftKeyDown(true);
+                use(player, top, Direction.UP, wrench);
+                player.setShiftKeyDown(false);
+                helper.assertTrue(level.getBlockState(at).isAir() && level.getBlockState(top).isAir() && player.getInventory().countItem(rack.asItem()) == 1,
+                        "a sneaking wrench on the upper half left " + level.getBlockState(at) + " and gave " + player.getInventory().countItem(rack.asItem()));
+
+                clear(level, at);
+                BlockState tray = ModBlocks.PLANT_TRAY.get().defaultBlockState().setValue(PlantTrayBlock.FACING, Direction.EAST);
+                level.setBlock(at, tray, 3);
+                use(player, at, Direction.NORTH, ItemStack.EMPTY);
+                helper.assertTrue(level.getBlockState(at) == tray.setValue(PlantTrayBlock.PLANTS, PlantTrayBlock.Plants.TOMATOES), "replanted it is " + level.getBlockState(at));
+            } finally {
+                clear(level, at);
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void stand(ServerLevel level, ServerPlayer player, BlockPos floor, BlockPos at) {
+        clear(level, at);
+        level.setBlock(floor, Blocks.STONE.defaultBlockState(), 3);
+        use(player, floor, Direction.UP, new ItemStack(ModBlocks.SUIT_RACK.get()));
+        level.setBlock(floor, Blocks.AIR.defaultBlockState(), 3);
+        if (!level.getBlockState(at).is(ModBlocks.SUIT_RACK.get()) || !level.getBlockState(at.above()).is(ModBlocks.SUIT_RACK.get())) {
+            throw new net.minecraft.gametest.framework.GameTestAssertException("a rack set down is " + level.getBlockState(at) + " under " + level.getBlockState(at.above()));
+        }
     }
 }
