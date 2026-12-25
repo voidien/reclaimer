@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The marking wheel, on the shape wheel's key (the owner's answer n1225d-marks-pick, 2026-12-25): hold it with a Marking in hand. The inner ring is the
+ * The marking wheel, on the shape wheel's key (the owner's answer n1225d-marks-pick, 2026-12-25): hold it with a Marking or a Stencil in hand. The inner ring is the
  * kinds of marking, and pointing at one lays its markings out in the outer ring; point at one there and release (or click) to have the next ones go on as
  * it. Moving on out from a kind, and round the outer ring, keeps that kind. Doesn't pause the game.
  */

@@ -20,21 +20,22 @@ import net.minecraft.world.level.block.state.properties.SlabType;
  *               breaks into that: one plate's worth, for stairs cost a plate or more and no recipe takes them back
  * @param slab   the crafted slab a plain plate goes in as when a slab is picked, or null for a family whose slab is a shape like the others. It is half a
  *               plate and an item of its own: whoever cuts one from a plate gets the other half back as a second one ({@link PlateSplit})
+ * @param stenciled the whole plate with markings painted into its sides ({@link StenciledPlateBlock}), or null for a family without; a shape has no paintings
  */
 public record PlateFamily(Supplier<? extends Block> block, Supplier<? extends Block> shaped, @Nullable Supplier<? extends Block> stairs,
-                          @Nullable Supplier<? extends Block> slab, List<PlateShape> shapes) {
-    public static final PlateFamily WIRED_PLATE = new PlateFamily(ModBlocks.WIRED_HULL_PLATE, ModBlocks.WIRED_HULL_PLATE_SHAPED, null, null, PlateShape.CUT);
-    public static final PlateFamily LAMP = new PlateFamily(ModBlocks.HULL_LAMP, ModBlocks.HULL_LAMP_SHAPED, null, null, PlateShape.SLOPING);
-    public static final PlateFamily VIEWPORT = new PlateFamily(ModBlocks.VIEWPORT, ModBlocks.VIEWPORT_SHAPED, null, null, PlateShape.SLOPING);
+                          @Nullable Supplier<? extends Block> slab, @Nullable Supplier<? extends Block> stenciled, List<PlateShape> shapes) {
+    public static final PlateFamily WIRED_PLATE = new PlateFamily(ModBlocks.WIRED_HULL_PLATE, ModBlocks.WIRED_HULL_PLATE_SHAPED, null, null, null, PlateShape.CUT);
+    public static final PlateFamily LAMP = new PlateFamily(ModBlocks.HULL_LAMP, ModBlocks.HULL_LAMP_SHAPED, null, null, null, PlateShape.SLOPING);
+    public static final PlateFamily VIEWPORT = new PlateFamily(ModBlocks.VIEWPORT, ModBlocks.VIEWPORT_SHAPED, null, null, null, PlateShape.SLOPING);
 
     /** A grade or paint of plain plate, in every shape. */
     public static PlateFamily of(ModBlocks.HullSet set) {
-        return new PlateFamily(set.block(), set.shaped(), set.stairs(), set.slab(), PlateShape.PLATE);
+        return new PlateFamily(set.block(), set.shaped(), set.stairs(), set.slab(), set.stenciled(), PlateShape.PLATE);
     }
 
     /** A grade of Cover Frame, in every shape but stairs. */
     public static PlateFamily of(ModBlocks.FrameSet set) {
-        return new PlateFamily(set.block(), set.shaped(), null, null, PlateShape.CUT);
+        return new PlateFamily(set.block(), set.shaped(), null, null, null, PlateShape.CUT);
     }
 
     /** The family {@code state} is of, whole, shaped, or as stairs or crafted slabs; null for any other block. */
@@ -48,7 +49,8 @@ public record PlateFamily(Supplier<? extends Block> block, Supplier<? extends Bl
             }
             return null;
         }
-        return state.getBlock().asItem() instanceof PlateItem item && (state.is(item.family().block().get()) || state.is(item.family().shaped().get())) ? item.family() : null;
+        return state.getBlock().asItem() instanceof PlateItem item && (state.is(item.family().block().get()) || state.is(item.family().shaped().get())
+                || state.getBlock() instanceof StenciledPlateBlock) ? item.family() : null;
     }
 
     /** Whether it comes in {@code shape}; null is the whole block, which every family has. */

@@ -1,6 +1,8 @@
 package com.voidreclaimer.hull;
 
 import com.mojang.serialization.MapCodec;
+import com.simibubi.create.api.contraption.transformable.TransformableBlock;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import java.util.EnumMap;
 import java.util.Map;
@@ -46,7 +48,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * away from whoever puts it on, and on a ceiling as they read it looking up. A line goes on from the ones beside it ({@link Marking#join}). Like trim, it stays where it is when the
  * block it is on goes: nothing pops off into space.
  */
-public class MarkingBlock extends BaseEntityBlock implements IWrenchable {
+public class MarkingBlock extends BaseEntityBlock implements IWrenchable, TransformableBlock {
     public static final MapCodec<MarkingBlock> CODEC = simpleCodec(MarkingBlock::new);
     /** Away from the face it is on. */
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
@@ -79,12 +81,12 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable {
 
     /** Where {@code side}, a quarter turn a step clockwise from its top, points in the world. */
     public static Direction side(BlockState state, int side) {
-        return OnFace.world(state.getValue(FACING), OnFace.SIDES[side + state.getValue(TURN) & 3]);
+        return Lying.of(state).side(side);
     }
 
     /** The way to the right of what it shows, as its texture has it: a flipped one's is its left. */
     public static Direction right(BlockState state) {
-        return side(state, state.getValue(FLIPPED) ? 3 : 1);
+        return Lying.of(state).right();
     }
 
     @Nullable
@@ -92,26 +94,15 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable {
         return level.getBlockEntity(pos) instanceof MarkingBlockEntity marking ? marking : null;
     }
 
-    /** {@code marking} on the face {@code facing} at {@code pos}, joined to its like beside it, else turned as {@code asked}. */
-    static BlockState joined(BlockState state, BlockGetter level, BlockPos pos, Marking marking, int asked) {
+    /** The sheets that face {@code facing}, for {@link PaintedFace}. */
+    static PaintedFace.Near near(Level level, Direction facing) {
+        return pos -> level.isLoaded(pos) && at(level, pos) instanceof MarkingBlockEntity there && there.lies().facing() == facing ? there : null;
+    }
+
+    /** {@code marking} on the face {@code state} is on at {@code pos}, joined to its like beside it, else turned as {@code asked}. */
+    static BlockState joined(BlockState state, Level level, BlockPos pos, Marking marking, int asked) {
         Direction facing = state.getValue(FACING);
-        int open = 0;
-        for (int i = 0; i < 4; i++) {
-            Direction way = OnFace.world(facing, OnFace.SIDES[i]);
-            BlockState beside = level.getBlockState(pos.relative(way));
-            MarkingBlockEntity there = beside.getBlock() instanceof MarkingBlock && beside.getValue(FACING) == facing ? at(level, pos.relative(way)) : null;
-            if (there == null) {
-                continue;
-            }
-            if (marking == Marking.LANDING_CIRCLE && there.marking() == marking) {
-                return state.setValue(TURN, beside.getValue(TURN)).setValue(FLIPPED, beside.getValue(FLIPPED));
-            }
-            boolean meets = (there.marking().arms(beside.getValue(TURN), beside.getValue(FLIPPED)) & Marking.turned(1, i + 2)) != 0;
-            if (!marking.line().isEmpty() && there.marking().line().equals(marking.line()) && meets) {
-                open |= 1 << i;
-            }
-        }
-        return state.setValue(TURN, marking.join(asked, open)).setValue(FLIPPED, false);
+        return PaintedFace.lie(pos, facing, marking, asked, near(level, facing)).in(state);
     }
 
     /** On the flat side of a block, the whole of it; null on any other. */
@@ -178,7 +169,8 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable {
         return state.cycle(TURN);
     }
 
-    private static BlockState moved(BlockState state, UnaryOperator<Direction> move) {
+    /** {@code state}, of a block with these properties, with all its ways turned by {@code move}. */
+    static BlockState moved(BlockState state, UnaryOperator<Direction> move) {
         Direction facing = move.apply(state.getValue(FACING));
         return state.setValue(FACING, facing).setValue(TURN, OnFace.turnTo(facing, move.apply(side(state, 0))));
     }
@@ -188,9 +180,24 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable {
         return moved(state, rotation::rotate);
     }
 
+    static BlockState mirrored(BlockState state, Mirror mirror) {
+        return mirror == Mirror.NONE ? state : moved(state, mirror::mirror).cycle(FLIPPED);
+    }
+
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return mirror == Mirror.NONE ? state : moved(state, mirror::mirror).cycle(FLIPPED);
+        return mirrored(state, mirror);
+    }
+
+    /** As a contraption leaves it that stops turned, tipped over too: Create by itself would turn the face it is on, and not which way up it lies there. */
+    static BlockState transformed(BlockState state, StructureTransform transform) {
+        BlockState now = transform.mirror == null ? state : mirrored(state, transform.mirror);
+        return transform.rotationAxis == null ? now : moved(now, transform::rotateFacing);
+    }
+
+    @Override
+    public BlockState transform(BlockState state, StructureTransform transform) {
+        return transformed(state, transform);
     }
 
     @Override

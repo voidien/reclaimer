@@ -82,4 +82,9 @@ public record HullGrade(String name, String title, MapColor color, float hardnes
     public String shaped() {
         return name + "_shaped";
     }
+
+    /** The block it is once a marking is painted into one of its sides ({@link StenciledPlateBlock}). */
+    public String stenciled() {
+        return name + "_stenciled";
+    }
 }

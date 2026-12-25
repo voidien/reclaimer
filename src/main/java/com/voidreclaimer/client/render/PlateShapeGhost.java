@@ -135,6 +135,9 @@ public final class PlateShapeGhost {
                 || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             return;
         }
+        if (stencil(event, mc, hit)) {
+            return;
+        }
         InteractionHand hand = Block.byItem(mc.player.getMainHandItem().getItem()) instanceof TrimBlock ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         if (!(Block.byItem(mc.player.getItemInHand(hand).getItem()) instanceof TrimBlock trim)) {
             part(event, mc, hit);
@@ -146,6 +149,20 @@ public final class PlateShapeGhost {
             BlockState there = mc.level.getBlockState(context.getClickedPos());
             outline(event, mc, context.getClickedPos(), STRIPS.computeIfAbsent(trim.next(state, there), PlateShapeGhost::edges), RED, GREEN, BLUE);
         }
+    }
+
+    /** With a Stencil in hand: the side of a hull plate a click would paint or wipe, outlined as a Marking put there would be. Returns whether one is held. */
+    private static boolean stencil(RenderLevelStageEvent event, Minecraft mc, BlockHitResult hit) {
+        ItemStack main = mc.player.getMainHandItem();
+        if (!((main.isEmpty() ? mc.player.getOffhandItem() : main).getItem() instanceof com.voidreclaimer.hull.StencilItem)) {
+            return false;
+        }
+        if (com.voidreclaimer.hull.StencilItem.takes(mc.player, hit.getBlockPos())) {
+            BlockPos sheet = hit.getBlockPos().relative(hit.getDirection());
+            BlockState state = com.voidreclaimer.registry.ModBlocks.MARKING.get().defaultBlockState().setValue(com.voidreclaimer.hull.MarkingBlock.FACING, hit.getDirection());
+            outline(event, mc, sheet, STRIPS.computeIfAbsent(state.getShape(mc.level, sheet), PlateShapeGhost::edges), RED, GREEN, BLUE);
+        }
+        return true;
     }
 
     /** The last part outlined, and its edges: made again when it would go in elsewhere or another way round. */

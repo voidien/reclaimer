@@ -118,6 +118,7 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
         @SubscribeEvent
         static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
             TextureAtlasSprite[] cracks = IntStream.rangeClosed(1, 3).mapToObj(stage -> sprite(event, "block/wear_crack_" + stage)).toArray(TextureAtlasSprite[]::new);
+            var stencils = StenciledPlateModel.cache();
             ModBlocks.HULL.values().forEach(set -> {
                 TextureAtlasSprite plate = sprite(event, "block/" + set.grade().name());
                 TextureAtlasSprite sheet = sprite(event, "block/" + set.grade().name() + "_sheet");
@@ -129,6 +130,11 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
                     }
                 }
                 shaped(event, set.shaped().get(), new JoinedPlateModel(new ShapedPlateModel(plate, cracks), plate, sheet, joined));
+                // The plate with markings painted into its sides: joined as any other, with the paint over it.
+                for (BlockState state : set.stenciled().get().getStateDefinition().getPossibleStates()) {
+                    event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (location, model) -> model instanceof StenciledPlateModel ? model
+                            : new StenciledPlateModel(new JoinedPlateModel(model, plate, sheet, joined), id -> event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS, id)), stencils));
+                }
             });
             // A Carved Block: its pieces' own looks (CarvedModel), and the same for its item.
             for (BlockState state : ModBlocks.CARVED_BLOCK.get().getStateDefinition().getPossibleStates()) {
