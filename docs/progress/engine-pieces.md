@@ -1,0 +1,18 @@
+## 2026-12-25: an Engine Bell, an Intake, a Strapped Fuel Tank and Heat Tiles (`engine-pieces`)
+The owner's picks for a vessel's engines (`n1225d-engines`, `-engine-size`: "Go up to 6x6", `-engine-glow`: when the ship thrusts that way, `-prices`: as the pieces so far). Art made in code.
+- **Engine Bell** (`hull/EngineBellBlock`): one block, or a square of up to 6 by 6 that becomes one round bell, with ribs outside and a dark inside. An unfinished square shows the smaller bells that fit. It glows inside while the vessel's own thrusters push the way the bell would, stronger with more thrust, and gives no thrust.
+- **Strapped Fuel Tank** (`hull/StrappedTankBlock`): round, lying or standing; pieces in a line are one tank with domed ends and brass straps, 8 buckets a piece. Any piece takes a pipe or a bucket; what is in it is kept when the row is cut, saved, and carried aboard a vessel. Peripheral `strapped_fuel_tank` (`getTank`, `getFilled`, `getPieces`).
+- **Intake** (`hull/IntakeBlock`): a scoop with a grille in its mouth, on any face, turned by a wrench. Looks only.
+- **Heat Tile Plate:** a paint (blue dye) of black tiles, in every shape a Hull Plate has.
+- From the Replicator at First Structure and by crafting, 4 at a time.
+- Tests: `EnginePiecesGameTests`, `RemovalPathsGameTests.aStrappedTankKeepsItsFluidAboardAStationAndBack` (aero), `CCPeripheralGameTests.theStrappedTankIsAPeripheral`, `BellSquaresTest`, `BellShapeTest`, `BellThrustTest`, `BellMeshTest`, `TankSharesTest`, `IntakeLaidTest`. TESTLINE
+LOOKLINE
+
+### Decisions pending (for the owner)
+- **What should the heat tiles be?** A paint of the Hull Plate with blue dye, so it has slopes, slabs and wear at once (taken) / a thin covering for one face of any block / both.
+- **How much does a piece of the Strapped Fuel Tank hold?** 8 buckets, as Create's Fluid Tank (taken; `shipBlocks.strappedTankCapacity`) / 16 / 4.
+- **A tank piece is broken and the rest of the row is full: what of its share?** It is lost, as a Create tank's is (taken) / it stays in the dropped piece / the piece can't be broken until it is emptied.
+- **How far does a big bell stand out?** About three quarters of its width, so a 6 by 6 stands out nearly five blocks, and shorter where something is behind it (taken) / half its width / never past its own block. Only the bell's own row stops a body.
+- **When does a bell glow?** From 5% of the thrust that way, less what pushes back, in one orange (taken) / at any thrust / the colour of the strongest thruster.
+- **Which way does an Intake look when it is put down?** To the player, and a wrench turns it a quarter (taken) / away from the player, as air would come in at the bow.
+- **What do they cost?** 4 at a time at First Structure, by the Replicator or by hand (taken, as the pieces so far) / dearer for the tank, since it holds fluid.

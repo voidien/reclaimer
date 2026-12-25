@@ -107,9 +107,10 @@ public class EnginePiecesGameTests {
                         TestPlayers.remove(player);
                     }
                     helper.runAfterDelay(4, () -> {
-                        BellSquares.Place is = place(level, corner.offset(2, 2, 0));
+                        // The lowest square of two that is left: the two on the bottom row and the two over them.
+                        BellSquares.Place is = place(level, corner.offset(2, 1, 0));
                         BlockPos.betweenClosed(corner, corner.offset(2, 2, 0)).forEach(at -> level.removeBlock(at, false));
-                        helper.assertTrue(is != null && is.size() == 2, "the others, once one of them looks away: " + is);
+                        helper.assertTrue(new BellSquares.Place(2, 1, 1).equals(is), "the others, once one of them looks away: " + is);
                         helper.succeed();
                     });
                 });
