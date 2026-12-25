@@ -3152,7 +3152,7 @@ public final class CCPeripheralGameTests {
             var upper = place(level, pos.above(), ModBlocks.STRAPPED_FUEL_TANK.get(), com.voidreclaimer.hull.StrappedTankBlockEntity.class);
             upper.handler().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 4000),
                     net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
-            helper.assertTrue(lua.getTank(tank).equals(java.util.Map.of("name", "minecraft:water", "amount", 4000, "capacity", 16_000)) && lua.getPieces(tank) == 2
+            helper.assertTrue(lua.getTank(tank).equals(java.util.Map.of("name", "minecraft:water", "amount", 4000, "capacity", 16_000)) && lua.getPieces(tank) == 2 && lua.getPieces(upper) == 2
                     && lua.getFilled(tank) == 0.25, "two pieces with four buckets read " + lua.getTank(tank) + ", " + lua.getFilled(tank));
             level.setBlock(pos, air, 3);
             level.setBlock(pos.above(), air, 3);
