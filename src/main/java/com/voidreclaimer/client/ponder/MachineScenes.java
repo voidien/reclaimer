@@ -1,10 +1,12 @@
 package com.voidreclaimer.client.ponder;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+import com.voidreclaimer.station.HangarCradleBlock;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.registry.ModEntities;
 import net.createmod.ponder.api.element.ElementLink;
+import net.createmod.ponder.api.element.WorldSectionElement;
 import net.createmod.ponder.api.element.EntityElement;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
@@ -1513,6 +1515,302 @@ final class MachineScenes {
         scene.overlay().showText(70).text("Power off, or sneak-use again, and it goes free as its own vessel").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(clamp, Direction.EAST));
         scene.idle(80);
+    }
+
+    /**
+     * Structure {@code ponder/hangar_cradle.nbt}: a pad of nine Hangar Cradles, a comparator west of it pointing away to a Hull Lamp, a lever
+     * north of it and a small ship over it. Its lines are "Hangar bays" in {@code docs/design/ships-and-stations.md}.
+     */
+    static void hangarCradle(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("hangar_cradle", "Parking a Vessel on Hangar Cradles");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection pad = util.select().fromTo(2, 1, 1, 4, 1, 3);
+        BlockPos front = util.grid().at(2, 1, 1);
+        BlockPos comparator = util.grid().at(1, 1, 2);
+        BlockPos lamp = util.grid().at(0, 1, 2);
+        BlockPos lever = util.grid().at(3, 1, 0);
+        for (int x = 2; x <= 4; x++) {
+            scene.world().showSection(util.select().fromTo(x, 1, 1, x, 1, 3), Direction.DOWN);
+            scene.idle(5);
+        }
+        scene.idle(5);
+        scene.overlay().showText(90).text("Lay Hangar Cradles in a full rectangle, inside a big vessel or a station, and they are one pad")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(front));
+        scene.idle(100);
+
+        ElementLink<WorldSectionElement> ship = scene.world().showIndependentSection(util.select().fromTo(2, 5, 1, 4, 6, 3), Direction.DOWN);
+        scene.idle(20);
+        scene.overlay().showText(80).text("A smaller vessel that stops over it, level and square, is drawn down onto it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().of(2, 4, 2.5));
+        padLight(scene, pad, HangarCradleBlock.Light.MOVING);
+        scene.world().moveSection(ship, new Vec3(0, -3, 0), 50);
+        scene.idle(50);
+        padLight(scene, pad, HangarCradleBlock.Light.PARKED);
+        scene.idle(40);
+        scene.overlay().showText(90).text("Parked, it is held there and moves with whatever the pad is built into")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().of(2, 2.5, 2.5));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().fromTo(lamp, comparator), Direction.EAST);
+        scene.idle(10);
+        lampAt(scene, util, comparator, lamp, true);
+        scene.overlay().showText(110).text("A comparator reads about half while a vessel comes or goes, and full while one is parked: use it for a lamp, or for the hangar's doors")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(comparator));
+        scene.idle(120);
+
+        scene.overlay().showControls(util.vector().topOf(front), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick();
+        scene.idle(10);
+        padLight(scene, pad, HangarCradleBlock.Light.MOVING);
+        scene.world().moveSection(ship, new Vec3(0, 3, 0), 50);
+        scene.overlay().showText(90).text("Use the pad with empty hands, or hold a flight key at the parked vessel's Helm, and it is let go")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(front));
+        scene.idle(50);
+        scene.world().hideIndependentSection(ship, Direction.UP);
+        scene.idle(10);
+        padLight(scene, pad, HangarCradleBlock.Light.EMPTY);
+        lampAt(scene, util, comparator, lamp, false);
+        scene.idle(40);
+
+        scene.world().showSection(util.select().position(lever), Direction.SOUTH);
+        scene.idle(15);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        padLight(scene, pad, HangarCradleBlock.Light.OFF);
+        scene.overlay().showText(110).text("A redstone signal at any cradle switches the whole pad off, so point the comparator away from it. A parked vessel stays parked")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(lever));
+        scene.idle(120);
+    }
+
+    private static void padLight(CreateSceneBuilder scene, Selection pad, HangarCradleBlock.Light light) {
+        scene.world().modifyBlocks(pad, state -> state.setValue(HangarCradleBlock.LIGHT, light), false);
+    }
+
+    private static void lampAt(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos comparator, BlockPos lamp, boolean lit) {
+        scene.world().modifyBlock(comparator, state -> state.setValue(net.minecraft.world.level.block.ComparatorBlock.POWERED, lit), false);
+        scene.world().modifyBlock(lamp, state -> state.setValue(com.voidreclaimer.hull.ShipLightBlock.LIT, lit), false);
+    }
+
+    /**
+     * Structure {@code ponder/jump_drive.nbt}: a small vessel with a Helm at its bow, a Jump Drive amidships and two Ion Thrusters astern, facing
+     * west on a base plate of 7 by 7. The jump is the vessel gone from one end of the plate and there at the other.
+     */
+    static void jumpDrive(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("jump_drive", "Jumping a Vessel with a Jump Drive");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos drive = util.grid().at(5, 3, 3);
+        BlockPos helm = util.grid().at(4, 3, 3);
+        Selection hull = util.select().fromTo(4, 2, 2, 6, 3, 4);
+        ElementLink<WorldSectionElement> ship = scene.world().showIndependentSection(hull, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("A Jump Drive moves its vessel, and everything aboard, to a place far off in deep space")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(drive));
+        scene.idle(100);
+
+        scene.overlay().showText(110).text("It charges on Forge Energy. A heavier vessel and a longer way take more, and the drives aboard one vessel add their charge together")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(drive));
+        scene.idle(120);
+
+        scene.overlay().showControls(util.vector().topOf(drive), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(120).text("Right-click it for the places it can reach: stations and Relays you have been near, your own Backup Cores, and spots you marked from the list")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(drive, Direction.NORTH));
+        scene.idle(130);
+
+        scene.overlay().showText(90).text("Sit at the Helm to jump: press %1$s there for the same list, and click a place to start the drive",
+                        boundKeys(ModKeyMappings.JUMP_LIST)).attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(helm));
+        scene.idle(100);
+
+        scene.effects().indicateSuccess(drive);
+        scene.idle(30);
+        scene.effects().indicateSuccess(drive);
+        scene.idle(30);
+        scene.world().moveSection(ship, new Vec3(-4, 0, 0), 0);
+        scene.effects().indicateSuccess(drive.west(4));
+        scene.overlay().showText(100).text("A few seconds later the vessel is there, in a clear spot, turned and moving as it was")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(drive.west(4)));
+        scene.idle(110);
+
+        scene.overlay().showText(100).text("No jump starts or ends in a black hole's pull, and none starts while a clamp or a tug holds something")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(drive.west(4)));
+        scene.idle(110);
+    }
+
+    /**
+     * Structure {@code ponder/matter_extractor.nbt}: the 3 by 3 by 3 casing of Scaffold with Portal Frame at its corners, the Matter Extractor in the
+     * middle of its north face, and a Hull Battery with a Wired Conduit up to it.
+     */
+    static void matterExtractor(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("matter_extractor", "Drawing Matter from a Black Hole");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos extractor = util.grid().at(2, 2, 1);
+        Vec3 face = util.vector().blockSurface(extractor, Direction.NORTH);
+        for (int z = 3; z >= 1; z--) {
+            scene.world().showSection(util.select().fromTo(1, 1, z, 3, 3, z), Direction.DOWN);
+            scene.idle(8);
+        }
+        scene.idle(10);
+        scene.overlay().showText(120).text("Build a cube of Scaffold or Portal Frame, 3 blocks a side and filled in the middle, with the Matter Extractor in the centre of one face")
+                .attachKeyFrame().placeNearTarget().pointAt(face);
+        scene.idle(130);
+
+        scene.overlay().showControls(face, net.createmod.catnip.math.Pointing.RIGHT, 50).rightClick().whileSneaking();
+        scene.idle(10);
+        scene.effects().indicateSuccess(extractor);
+        scene.overlay().showText(90).text("Sneak and right-click the extractor with an empty hand to form it, or to be told which block is missing")
+                .attachKeyFrame().placeNearTarget().pointAt(face);
+        scene.idle(100);
+
+        scene.world().showSection(util.select().fromTo(2, 1, 0, 2, 2, 0), Direction.SOUTH);
+        scene.idle(15);
+        scene.overlay().showText(80).text("It runs on Forge Energy, and works slower on less than it needs")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 1, 0), Direction.NORTH));
+        scene.idle(90);
+
+        scene.overlay().showText(120).text("It must be aboard a vessel in orbit round a black hole, or a station its Station Anchor holds near one. In orbit it draws more")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 3, 2)));
+        scene.idle(130);
+        scene.overlay().showText(110).text("The nearer the black hole, the more it draws, right up to where the pull breaks hull blocks")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 3, 2)));
+        scene.idle(120);
+
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(2, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 90)
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.EXOTIC_MATTER.get()));
+        scene.overlay().showText(110).text("Right-click it for what it drew: materials, and dust a Fabricator can use. When it is full it waits until you empty it")
+                .attachKeyFrame().placeNearTarget().pointAt(face);
+        scene.idle(120);
+    }
+
+    /**
+     * Structure {@code ponder/mag_clamp.nbt}: a small vessel with a Mag Clamp facing east and a lever that switches it, and a wreck's hull two
+     * blocks before its face. Its lines are "The Mag Clamp and the Helm's holds" in {@code docs/design/ships-and-stations.md}.
+     */
+    static void magClamp(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("mag_clamp", "Pulling a Vessel in with a Mag Clamp");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos clamp = util.grid().at(1, 2, 2);
+        Selection lever = util.select().position(0, 3, 2);
+        ElementLink<WorldSectionElement> ship = scene.world().showIndependentSection(util.select().fromTo(0, 2, 1, 1, 3, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("Build a Mag Clamp into a vessel or a station, its face outward")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(clamp));
+        scene.idle(90);
+
+        ElementLink<WorldSectionElement> wreck = scene.world().showIndependentSection(util.select().fromTo(4, 2, 1, 4, 3, 3), Direction.WEST);
+        scene.idle(20);
+        scene.world().toggleRedstonePower(lever);
+        scene.effects().indicateRedstone(util.grid().at(0, 3, 2));
+        scene.overlay().showText(100).text("Switch it on with redstone, a computer or %1$s at the Helm. It pulls in a vessel up to four blocks before its face, on Forge Energy",
+                        boundKeys(ModKeyMappings.TOGGLE_MAG_CLAMPS)).attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(clamp, Direction.EAST));
+        scene.idle(30);
+        scene.world().moveSection(wreck, new Vec3(-2, 0, 0), 50);
+        scene.idle(80);
+
+        scene.effects().indicateSuccess(clamp);
+        scene.overlay().showText(90).text("Once they touch it locks. The two move as one, and holding takes no energy")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(clamp));
+        scene.idle(20);
+        Vec3 along = new Vec3(0, 0.75, 0);
+        scene.world().moveSection(ship, along, 30);
+        scene.world().moveSection(wreck, along, 30);
+        scene.idle(40);
+        scene.world().moveSection(ship, along.scale(-1), 30);
+        scene.world().moveSection(wreck, along.scale(-1), 30);
+        scene.idle(40);
+
+        scene.world().toggleRedstonePower(lever);
+        scene.effects().indicateRedstone(util.grid().at(0, 3, 2));
+        scene.world().moveSection(wreck, new Vec3(1.5, 0, 0), 80);
+        scene.overlay().showText(80).text("Switched off, it lets go, and the other drifts on as it was")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(clamp, Direction.EAST));
+        scene.idle(90);
+    }
+
+    /**
+     * Structure {@code ponder/repair_bay.nbt}: a Repair Bay's frame of five a side with its block on the front edge, a chest on that and a Dust
+     * Tank behind it, and a small ship with a hull plate that is taken away until the bay puts it back. Its lines are "The Repair Bay" in
+     * {@code docs/design/ships-and-stations.md}.
+     */
+    static void repairBay(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("repair_bay", "Mending a Vessel in a Repair Bay");
+        scene.configureBasePlate(0, 0, 5);
+        scene.scaleSceneView(0.8f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos bay = util.grid().at(2, 1, 0);
+        BlockPos chest = util.grid().at(2, 2, 0);
+        BlockPos tank = util.grid().at(2, 1, 1);
+        BlockPos cracked = util.grid().at(2, 3, 1);
+        BlockPos lost = util.grid().at(1, 3, 2);
+        Selection vessel = util.select().fromTo(1, 3, 1, 3, 4, 3);
+        scene.world().setBlock(lost, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), false);
+        Selection stores = util.select().position(chest).add(util.select().position(tank));
+        for (int y = 1; y <= 5; y++) {
+            scene.world().showSection(util.select().fromTo(0, y, 0, 4, y, 4).substract(vessel).substract(stores), Direction.DOWN);
+            scene.idle(4);
+        }
+        scene.idle(10);
+        scene.overlay().showText(110).text("Put a Repair Bay on one edge of a box and build Repair Bay Frame along all 12 edges, from 3 to 256 blocks a side")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(bay, Direction.NORTH));
+        scene.idle(120);
+
+        scene.overlay().showControls(util.vector().blockSurface(bay, Direction.NORTH), net.createmod.catnip.math.Pointing.RIGHT, 50).rightClick();
+        scene.effects().indicateSuccess(bay);
+        scene.overlay().showText(90).text("The bay forms when the edges close. Use it with empty hands to see whether it has, and why not")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(bay, Direction.NORTH));
+        scene.idle(100);
+
+        scene.world().showSection(stores, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("It pays from the storage and Dust Tanks beside it, and runs on Forge Energy")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(chest, Direction.NORTH));
+        scene.idle(100);
+
+        ElementLink<WorldSectionElement> ship = scene.world().showIndependentSection(vessel, Direction.DOWN);
+        scene.world().moveSection(ship, new Vec3(0, 4, 0), 0);
+        for (int i = 0; i < 6; i++) {
+            scene.world().incrementBlockBreakingProgress(cracked);
+        }
+        scene.idle(15);
+        scene.world().moveSection(ship, new Vec3(0, -4, 0), 50);
+        scene.overlay().showText(90).text("Fly a damaged vessel slowly in, until all of it is inside, and the bay holds it still")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().centerOf(1, 5, 0));
+        scene.idle(100);
+
+        scene.overlay().showText(110).text("It mends cracked blocks with dust, and puts back lost ones from the storage")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(lost, Direction.WEST));
+        scene.idle(30);
+        for (int i = 0; i < 4; i++) {
+            scene.world().incrementBlockBreakingProgress(cracked);
+        }
+        scene.world().restoreBlocks(util.select().position(cracked));
+        scene.effects().indicateSuccess(cracked);
+        scene.idle(25);
+        scene.world().restoreBlocks(util.select().position(lost));
+        scene.effects().indicateSuccess(lost);
+        scene.idle(65);
+
+        scene.world().moveSection(ship, new Vec3(0, 4, 0), 60);
+        scene.overlay().showText(110).text("When the work is done it lets the vessel go. A flight key held at the Helm, or Let go on the bay's screen, frees it sooner")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(bay, Direction.NORTH));
+        scene.idle(120);
     }
 
     /**

@@ -1,7 +1,7 @@
 ## 2026-12-24: a bunk, a crew locker, a galley counter and a medicine cabinet for the rooms of a ship or station (`hull-rooms`)
-The eighth step of the owner's "more building blocks for ships and stations": the last family of the row n1224k-next ("Station rooms"); looks only, and off `main` until the owner's Keep.
+The eighth step of the owner's "more building blocks for ships and stations": the last family of the row n1224k-next ("Station rooms"); looks only. The owner's answer on the board (`n1224q-rooms`, 2026-12-24): **Keep**.
 - **Bunk** (`hull/BunkBlock`): half a bed. The first one set down is a head with a pillow and a reading lamp; one to its right is its foot, and the next is a head again, so a row is a row of beds. Nobody sleeps in it.
 - **Crew Locker** and **Galley Counter** (`hull/FloorPieceBlock`): their backs to a wall and their fronts to whoever sets them down. **Medicine Cabinet** (`hull/FacePieceBlock`): for any face, a green cross on one door and bottles behind glass in the other. None of them holds or cooks anything, as their texts say.
-- From the Replicator at First Structure and by crafting; prices and weights are first guesses (rows for the owner).
+- From the Replicator at First Structure and by crafting; prices and weights stay (`n1224q-rooms-prices`: "Right as they are").
 - Tests: `HullDetailGameTests.bunksPairIntoBeds`, `aRoomsPieceFacesWhoSetItDown`, and the cabinet in `fittingsGoOnAnyFace`. Faults (`tools/fault.py`): 4 of 4 caught.
 Client look: 2026-12-24, three rooms side by side: bunks that pair into beds, two in a row and one hung over them; lockers stacked and in a row over a galley of four counters; the cabinet upright, turned a quarter and on the floor; the four icons, and the bunk in the hand. All as meant.

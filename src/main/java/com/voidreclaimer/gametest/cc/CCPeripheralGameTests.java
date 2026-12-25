@@ -1134,6 +1134,37 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** An Airlock Panel as a script sees it: its doors counted from 1, one asked for by its number, a door that isn't there or is open already refused, and what its lamp shows. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theAirlockPanelIsAPeripheral(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(1_799_800, 80, 0);
+        TestAreas.inEntityTickingArea(helper, floor.east(), 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos at = com.voidreclaimer.gametest.ships.AirlockRooms.build(level, floor);
+            var panel = (com.voidreclaimer.hull.AirlockPanelBlockEntity) level.getBlockEntity(at);
+            var lua = new com.voidreclaimer.compat.cc.AirlockPanelPeripheral();
+            for (String name : List.of("getDoorCount", "getOpenDoor", "getState", "cycle", "openDoor")) {
+                requireLuaFunction(helper, com.voidreclaimer.compat.cc.AirlockPanelPeripheral.class, name);
+            }
+            helper.runAfterDelay(5, () -> {
+                helper.assertTrue(lua.getDoorCount(panel) == 2 && lua.getOpenDoor(panel) == null && lua.getState(panel).equals("ready"),
+                        "a new airlock reads " + lua.getDoorCount(panel) + " doors, open " + lua.getOpenDoor(panel) + ", " + lua.getState(panel));
+                helper.assertTrue(!lua.openDoor(panel, 0) && !lua.openDoor(panel, 3), "a door that isn't there is opened");
+                helper.assertTrue(lua.openDoor(panel, 2) && !lua.cycle(panel), "door 2 isn't opened, or it cycles again on its way");
+                helper.runAfterDelay(60, () -> {
+                    helper.assertTrue(com.voidreclaimer.hull.HullDoors.isOpen(level, floor.east(3)) && Integer.valueOf(2).equals(lua.getOpenDoor(panel)) && !lua.openDoor(panel, 2),
+                            "openDoor(2) opened door " + lua.getOpenDoor(panel));
+                    helper.assertTrue(lua.cycle(panel), "cycle() is refused with door 2 open");
+                    helper.runAfterDelay(60, () -> {
+                        helper.assertTrue(Integer.valueOf(1).equals(lua.getOpenDoor(panel)), "cycle() after door 2 opened door " + lua.getOpenDoor(panel));
+                        com.voidreclaimer.gametest.ships.AirlockRooms.clear(level, floor);
+                        helper.succeed();
+                    });
+                });
+            });
+        });
+    }
+
     /** A 2 x 2 Iris Hatch is one peripheral: its size, partway, a speed kept in range, and open and shut. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theIrisHatchIsAPeripheral(GameTestHelper helper) {

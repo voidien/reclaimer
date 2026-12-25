@@ -1,0 +1,3 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+
+A passenger who comes out of the portal on Earth may still slide a little aft, about 2 blocks at most, when the server counts them as on the deck and gives them nothing ("on the deck already" in its log) while their own client has them float up to 0.9 blocks over it. 8 of the 20 arrivals of the two-player runs 11 and 12 (2026-12-24) took that way. Nobody was hurt or left behind by it. One the server counts as in the air is given the ship's speed since `earth-float-speed`. Found by the two-player run 11. (new-ship-first-tick, 2026-12-24; narrowed the same day)

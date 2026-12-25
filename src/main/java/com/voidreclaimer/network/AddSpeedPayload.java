@@ -33,16 +33,29 @@ public record AddSpeedPayload(double x, double y, double z, Optional<Frame> fram
     /**
      * The vessel whose frame the player keeps, where its middle was at the carry, in the world, and the hull's speed then, blocks a tick: the
      * client's coast starts from it, not from the body's own speed once the kick is added, which carries whatever the client had that the
-     * server did not know of (1.6 b/s upward in the LAN look of rejoin-drift-cause, a guest coming out of the Helm's seat).
+     * server did not know of (1.6 b/s upward in the LAN look of rejoin-drift-cause, a guest coming out of the Helm's seat). {@code coasts}
+     * false: the frame alone, read off the vessel from the first tick, as once a crossing's coast ends, or for one who stood on its deck
+     * through a portal and walks beyond.
      */
-    public record Frame(UUID vessel, Vec3 middle, Vec3 hull) {
+    public record Frame(UUID vessel, Vec3 middle, Vec3 hull, boolean coasts) {
         public static final StreamCodec<ByteBuf, Frame> STREAM_CODEC = StreamCodec.composite(
                 UUIDUtil.STREAM_CODEC, Frame::vessel,
                 ByteBufCodecs.DOUBLE, frame -> frame.middle().x,
                 ByteBufCodecs.DOUBLE, frame -> frame.middle().y,
                 ByteBufCodecs.DOUBLE, frame -> frame.middle().z,
                 VEC3, Frame::hull,
-                (vessel, x, y, z, hull) -> new Frame(vessel, new Vec3(x, y, z), hull));
+                ByteBufCodecs.BOOL, Frame::coasts,
+                (vessel, x, y, z, hull, coasts) -> new Frame(vessel, new Vec3(x, y, z), hull, coasts));
+
+        /** A frame that coasts at first, as a catch-up's carry gives. */
+        public Frame(UUID vessel, Vec3 middle, Vec3 hull) {
+            this(vessel, middle, hull, true);
+        }
+
+        /** The frame of {@code vessel} alone: no speed, no coast. */
+        public static Frame alone(UUID vessel) {
+            return new Frame(vessel, Vec3.ZERO, Vec3.ZERO, false);
+        }
 
         /** The middle, or null where it is not a finite place (the coast then falls by the pull where the body is). */
         @javax.annotation.Nullable

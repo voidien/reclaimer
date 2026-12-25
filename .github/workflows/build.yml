@@ -134,6 +134,7 @@ jobs:
           python3 tools/test_reachability.py
           python3 tools/test_pace.py
           python3 tools/test_run_log.py
+          python3 tools/test_stall.py
           python3 tools/test_verify_order.py
           python3 tools/decision-page/test_build.py
           python3 tools/progression.py --check
@@ -264,6 +265,7 @@ jobs:
           - aNamedBlockKeepsItsNameOverARestart
           - aRenamedOtherModsBlockKeepsItsNameOverARestart
           - aBlockIdOutlivesARestart
+          - aSetDownBlocksPlaceOutlivesARestart
           - aPinListOutlivesARestart
           - aFarRowsIdAndNameOutliveARestart
           - aKeptItemThatCantBeReadOutlivesARestart

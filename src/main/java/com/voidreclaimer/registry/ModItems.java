@@ -389,6 +389,10 @@ public final class ModItems {
     public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> HULL_DOOR = ITEMS.register("hull_door",
             () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.HULL_DOOR.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> HULL_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_HATCH);
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> PRESSURE_DOOR = ITEMS.register("pressure_door",
+            () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.PRESSURE_DOOR.get(), new Item.Properties()));
+    public static final DeferredItem<BlockItem> BLAST_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.BLAST_DOOR);
+    public static final DeferredItem<BlockItem> AIRLOCK_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.AIRLOCK_PANEL);
     public static final DeferredItem<BlockItem> SLIDING_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.SLIDING_HATCH);
     public static final DeferredItem<BlockItem> IRIS_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.IRIS_HATCH);
     public static final DeferredItem<BlockItem> HULL_LAMP = ITEMS.registerItem("hull_lamp", p -> new com.voidreclaimer.hull.PlateItem(com.voidreclaimer.hull.PlateFamily.LAMP, p));

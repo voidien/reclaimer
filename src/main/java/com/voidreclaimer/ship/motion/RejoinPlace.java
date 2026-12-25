@@ -59,28 +59,42 @@ public final class RejoinPlace {
 
     /**
      * A guest waiting for their client to confirm where it is before {@link #put}: their vessel, their place on it, the tick they came, and
-     * whether their client is known to be at rest ({@link #afterCrossing}).
+     * whether their client is known to be at rest, and whether they stood on the deck or were held to it before ({@link #afterCrossing}).
      */
-    private record Waiting(UUID vessel, Place place, int since, boolean atRest) {}
+    private record Waiting(UUID vessel, Place place, int since, boolean atRest, boolean stood) {}
 
     /* Side: server, on its thread only (the login event and the server's tick). */
     private static final Map<UUID, Waiting> WAITING = new HashMap<>();
+    /** Passengers a crossing gave their vessel's speed, still coasting on it, and that vessel ({@link #followsAgain}). Server thread only. */
+    private static final Map<UUID, UUID> CROSSED = new HashMap<>();
+    /** Ticks after a crossing before a coast may end early: a client's copy of the arrived hull is off by up to 0.3 blocks for its first ten. */
+    static final int CROSSED_SETTLES = 10;
+    /** How far the hull's speed may part from the coast's, in blocks a second, before the coast ends: well under the speed a hit harms from. */
+    static final double PARTED = 1.0;
 
     /**
      * Puts {@code player}, just logged in, at {@code place} on the vessel {@code vessel} once their client has confirmed where it is, or once
      * {@code ship.catchUpWaitTicks} have passed ({@link #put}); nothing if they log out again or the vessel is gone or unloaded by then.
      */
     public static void later(ServerPlayer player, UUID vessel, Place place) {
-        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), false));
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), false, false));
     }
 
     /**
      * As {@link #later}, for a passenger a portal crossing has just set down: a client enters another world at rest, so the hull's whole speed
      * is sent. How far the server saw it go is no speed here: a body set down against the hull is pushed clear of it, about a block in one
      * tick, and that push read as a speed was sent back as a kick of 20 blocks a second (hover-crew-crosses, seen in the client on 2026-12-24).
+     * One the deck carries again by the time their client answers, as Earth's pull may have it, is given nothing: the speed on top slid them
+     * off as the pilot braked (portal-stand-earth). Whoever floats over it gets the speed on Earth too (earth-float-speed, the owner's answer
+     * of 2026-12-24): with the frame alone they came out at rest and slid up to three blocks aft, and the coast ends once the ship brakes.
+     *
+     * <p>{@code stood}: they stood on the deck or were held to it before. Such a one gets the speed only if they fly beyond, on thrusters or
+     * with nothing pulling them down. One who walks there, as a Diver or a Mech does on Earth, is on the deck again within a tick or two, but
+     * the server knows that only from their client's own moves, which may come after its answer: the deck would carry them and the speed drive
+     * them on, at twice its pace. They keep the frame alone, for when they take off.
      */
-    public static void afterCrossing(ServerPlayer player, UUID vessel, Place place) {
-        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true));
+    public static void afterCrossing(ServerPlayer player, UUID vessel, Place place, boolean stood) {
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true, stood));
     }
 
     /** The vessel {@code player} waits to be put back on, and their place on it ({@link #later}): written down for them meanwhile ({@code CrewAway}). */
@@ -95,6 +109,9 @@ public final class RejoinPlace {
 
     @SubscribeEvent
     static void afterServerTick(ServerTickEvent.Post event) {
+        if (!CROSSED.isEmpty()) {
+            CROSSED.entrySet().removeIf(entry -> followsAgain(event.getServer().getPlayerList().getPlayer(entry.getKey()), entry.getValue()));
+        }
         if (WAITING.isEmpty()) {
             return;
         }
@@ -105,26 +122,89 @@ public final class RejoinPlace {
             Waiting waiting = entry.getValue();
             if (player == null || !(Holds.ship(player.level(), waiting.vessel()) instanceof ServerSubLevel ship)) {
                 it.remove();
+                say(player, waiting, "nothing: the vessel is gone from their world");
                 continue;
             }
-            boolean unconfirmed = ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection)
-                    .void_reclaimer$awaitingPosition() != null;
-            if (unconfirmed && server.getTickCount() - waiting.since() < com.voidreclaimer.Config.SHIP_CATCH_UP_WAIT_TICKS.get()) {
+            if (unconfirmed(player) && server.getTickCount() - waiting.since() < com.voidreclaimer.Config.SHIP_CATCH_UP_WAIT_TICKS.get()) {
                 continue;
             }
             it.remove();
             if (waiting.atRest() && dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player) == ship) {
                 // Back on the deck by itself (Earth pulls it down): Sable carries it already, and the hull's speed on top would throw it off.
+                say(player, waiting, "nothing: on the deck already, which carries them");
                 continue;
             }
-            put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion());
+            if (waiting.stood() && !com.voidreclaimer.space.ZeroGravity.isZeroG(player) && !com.voidreclaimer.flight.ThrusterFlight.isActive(player)) {
+                boolean movable = Jumps.movable(player);
+                if (movable) {
+                    frameAlone(player, waiting.vessel());
+                }
+                say(player, waiting, movable ? "the vessel's frame alone: they walk here" : "nothing: something else carries them");
+                continue;
+            }
+            if (!put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion())) {
+                say(player, waiting, "nothing: something else carries them");
+            } else if (waiting.atRest()) {
+                CROSSED.put(player.getUUID(), waiting.vessel());
+            }
         }
+    }
+
+    /** Whether {@code player}'s client has not yet answered the last teleport the server sent it. */
+    private static boolean unconfirmed(ServerPlayer player) {
+        return ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$awaitingPosition() != null;
+    }
+
+    /**
+     * One log line on what a crossing's passenger got, the ways {@link #put} does not log itself: a report of someone left behind or thrown
+     * off after a portal names its case with it. Nothing for a login ({@link #later}), or once the player is gone.
+     */
+    private static void say(@org.jetbrains.annotations.Nullable ServerPlayer player, Waiting waiting, String got) {
+        if (player != null && waiting.atRest()) {
+            VoidReclaimer.LOGGER.info("After the crossing of the vessel {}, its passenger {} got {}", waiting.vessel(),
+                    player.getGameProfile().getName(), got);
+        }
+    }
+
+    private static void frameAlone(ServerPlayer player, UUID vessel) {
+        PacketDistributor.sendToPlayer(player, AddSpeedPayload.of(Vec3.ZERO, Optional.of(AddSpeedPayload.Frame.alone(vessel))));
+        com.voidreclaimer.flight.ShipFrame.keep(player, vessel);
+    }
+
+    /**
+     * Whether {@code player}, whom a crossing gave the speed of {@code vessel}, needs no more watching: gone, their coast over, or ended here.
+     * A coast holds the hull's speed as it was for three seconds. One whose pilot braked, or that touched the ground, stopped in that time
+     * while the passenger's dampener drove them on into its wall at the old speed, and the hits killed them (crossing-coast-ends, a two-player
+     * run of 2026-12-24). So once the hull's speed parts from the coast's, the frame reads the hull as it is. Not after an orbit catch-up:
+     * there a client's copy of the hull glides for two seconds, and its poses read hundreds of blocks a second. Nor while their client has a
+     * teleport to answer: one that stalled takes the coast, its end and vanilla's absolute resend in one go, and needs the coast to catch up
+     * with the hull (coast-waits-for-client).
+     */
+    private static boolean followsAgain(@org.jetbrains.annotations.Nullable ServerPlayer player, UUID vessel) {
+        Vec3 coast = player == null ? null : com.voidreclaimer.flight.ShipFrame.coastFor(player, vessel);
+        if (coast == null || !(Holds.ship(player.level(), vessel) instanceof ServerSubLevel ship)) {
+            return true;
+        }
+        if (unconfirmed(player) || !parted(com.voidreclaimer.flight.ShipFrame.SETTLE_TICKS - com.voidreclaimer.flight.ShipFrame.coastLeft(player), coast.scale(20.0),
+                ShipHistory.pointVelocity(ship, player.position()))) {
+            return false;
+        }
+        frameAlone(player, vessel);
+        VoidReclaimer.LOGGER.info("The vessel {} changed speed soon after its crossing: the frame of its passenger {} follows it again", vessel,
+                player.getGameProfile().getName());
+        return true;
+    }
+
+    /** Whether a coast {@code age} ticks old, at {@code coast} blocks a second, has parted from its hull, which goes {@code hull}: pure. */
+    static boolean parted(int age, Vec3 coast, Vec3 hull) {
+        return age >= CROSSED_SETTLES && coast.distanceToSqr(hull) > PARTED * PARTED;
     }
 
     /** Forgets every waiting guest as the server stops. */
     @SubscribeEvent
     static void serverStopped(ServerStoppedEvent event) {
         WAITING.clear();
+        CROSSED.clear();
     }
 
     /**
@@ -176,7 +256,7 @@ public final class RejoinPlace {
         com.voidreclaimer.flight.AddedSpeed.sent(player, perTick);
         com.voidreclaimer.flight.ShipFrame.carried(player, id, hull.scale(1 / 20.0), middle);
         CarriedResend.carried(player, level, id, ShipKinematics.inHull(at, middle, turn));
-        VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) came back to their place on it: {} blocks from where they logged out, going {} b/s with it",
+        VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) came back to their place on it: {} blocks from where they were, going {} b/s with it",
                 player.getGameProfile().getName(), ship.getName(), id, String.format(java.util.Locale.ROOT, "%.1f", at.distanceTo(from)),
                 String.format(java.util.Locale.ROOT, "%.1f", hull.length()));
         return true;

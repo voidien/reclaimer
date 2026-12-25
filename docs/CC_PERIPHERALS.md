@@ -629,8 +629,8 @@ It has mass while it has power and no redstone signal switches it off: gravity f
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick it runs, for its mass as set now (config `massFeBase` plus the set share of `massFePerMass`) |
 
-## Hull Door and Hull Hatch (`DoorPeripheral`)
-A plain block, found through the peripheral capability; a door answers from either half. A script moves it as a hand would, but never against a redstone signal that holds it.
+## Hull Door, Pressure Door and Hull Hatch (`DoorPeripheral`)
+A plain block (a Pressure Door is a Hull Door by another look, and its type is `void_reclaimer:hull_door` too), found through the peripheral capability; a door answers from either half. A script moves it as a hand would, but never against a redstone signal that holds it.
 
 | Function | Returns |
 |---|---|
@@ -646,8 +646,8 @@ The door of a locked room in a wreck, a plain block found through the peripheral
 |---|---|
 | `isOpen()` | whether it is open; once open it stays open |
 
-## Sliding Hatch (`SlidingHatchPeripheral`, a `MovingDoorPeripheral`)
-A plain block, found through the peripheral capability. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
+## Sliding Hatch and Blast Door (`SlidingHatchPeripheral`, a `MovingDoorPeripheral`)
+A plain block, found through the peripheral capability; a Blast Door joins only Blast Doors, and its type is `void_reclaimer:sliding_hatch` too. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
 
 | Function | Returns |
 |---|---|
@@ -659,6 +659,17 @@ A plain block, found through the peripheral capability. Every call moves the who
 | `isMoving()` | whether its panels are still on their way |
 | `getSpeed()`, `setSpeed(speed)` | its speed as a share of the usual, from 0.25 to 4, kept with the door; `setSpeed` returns what it was set to |
 | `getSize()` | `{blocks, travel}`: how many hatches the door joins, and how many blocks its panels slide to clear it |
+
+## Airlock Panel (`AirlockPanelPeripheral`)
+Found on its block entity. It keeps all but one of its room's hull doors shut; a script asks it for a door as a hand on the panel does. A computer that opens a door itself is treated as a hand at that door: the panel shuts both, then opens the one asked for.
+
+| Function | Returns |
+|---|---|
+| `getDoorCount()` | how many doors its room has, touching doors counted as one; 0 if the room is no airlock |
+| `getOpenDoor()` | the door that stands open, counted from 1 (the nearest to the panel), or nil |
+| `getState()` | what its lamp shows: `"off"` (no airlock), `"ready"`, `"cycling"` or `"held"` (redstone holds a door open) |
+| `cycle()` | shuts the open door and opens the next one; false if it can't: no airlock, on its way already, or redstone holds a door |
+| `openDoor(door)` | opens that door once the others are shut; false if it can't, if it is the one open already, or if redstone holds it shut |
 
 ## Iris Hatch (`IrisHatchPeripheral`)
 The same functions as the Sliding Hatch (both extend `MovingDoorPeripheral`), for the whole iris: touching segments across the same axis, 1 x 1 up to 16 x 16. Partway, the segments the round opening covers let things through, from the middle out; fully open, every segment is clear. `getSize()` is `{blocks, width, height}`.

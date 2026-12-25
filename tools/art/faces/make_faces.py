@@ -405,6 +405,74 @@ def door_top(name):
     return f
 
 
+@face('pressure_door_bottom')
+def pressure_bottom(name):
+    """A heavy door's foot: the lower half of its wheel at the top, two dogs a side."""
+    f = Face(name, 'andesite', 2.6)
+    f.raised()
+    f.sunk((2, 0, 13, 13), 'andesite', 2, .3)
+    for y in (4, 11):
+        for x0 in (0, 13):
+            f.plate((x0, y, x0 + 2, y + 1), 'brass', 3.2, .1, .8)
+    f.plate((4, 9, 11, 12), 'iron', 2.6)
+    for x in range(4, 12):
+        f.put(x, 11, 'yellow' if (x // 2) % 2 else 'black', 3.2 if (x // 2) % 2 else 1.4)
+    f.ring(7.5, -.5, 3.3, 4.4, 'brass', 3.8)
+    for y in range(0, 3):
+        f.put(7, y, 'brass', 3.4)
+        f.put(8, y, 'brass', 2.6)
+    for x in (4, 5, 10, 11):
+        f.put(x, 0, 'brass', 2.8)
+    f.bolts(((1, 14), (14, 14)))
+    return f
+
+
+@face('pressure_door_top')
+def pressure_top(name):
+    """Its head: a round window in a bolted ring, and the upper half of the wheel."""
+    f = Face(name, 'andesite', 2.6)
+    f.raised()
+    f.sunk((2, 2, 13, 15), 'andesite', 2, .3)
+    for y in (4, 11):
+        for x0 in (0, 13):
+            f.plate((x0, y, x0 + 2, y + 1), 'brass', 3.2, .1, .8)
+    f.ring(7.5, 5.5, 2, 3.9, 'iron', 3)
+    for x, y in ((7, 2), (8, 2), (4, 5), (4, 6), (11, 5), (11, 6), (7, 9), (8, 9)):
+        f.put(x, y, 'brass', 4)
+    f.clear((6, 4, 9, 7))
+    f.ring(7.5, 15.5, 3.3, 4.4, 'brass', 3.8)
+    for y in range(13, 16):
+        f.put(7, y, 'brass', 3.8)
+        f.put(8, y, 'brass', 3)
+    for x in (4, 5, 10, 11):
+        f.put(x, 15, 'brass', 3.6)
+    for x in (6, 9):
+        f.put(x, 15, 'brass', 3.2)
+    f.bolts(((1, 1), (14, 1)))
+    return f
+
+
+@face('blast_door')
+def blast(name):
+    """A blast door's armour: two heavy ribs across that run on into the next block's, a hazard band between them."""
+    f = Face(name, 'andesite', 2.2)
+    for y0 in (1, 10):
+        for x in range(16):
+            for k, v in enumerate((4, 3.2, 3, 2.8, 1.5)):
+                f.put(x, y0 + k, 'andesite', v)
+        for x in (3, 12):
+            f.put(x, y0 + 2, 'brass', 4)
+            f.put(x, y0 + 3, 'iron', 1.4)
+    for y in (7, 8):
+        for x in range(16):
+            striped = (x + y) % 8 < 4
+            f.put(x, y, 'yellow' if striped else 'black', (3.4 if y == 7 else 2.6) if striped else 1.4)
+    for y in (0, 6, 9, 15):
+        for x in range(16):
+            f.light(x, y, -.7)
+    return f
+
+
 @face('hull_hatch')
 def hatch(name):
     f = casing(name, v=2.9, deep=2.2)

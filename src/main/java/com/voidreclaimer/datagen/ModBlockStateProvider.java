@@ -489,6 +489,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         // Doors and hatches, cut out for the window.
         doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");
         itemModels().basicItem(ModItems.HULL_DOOR.get());
+        doorBlockWithRenderType(ModBlocks.PRESSURE_DOOR.get(), modLoc("block/pressure_door_bottom"), modLoc("block/pressure_door_top"), "cutout");
+        itemModels().basicItem(ModItems.PRESSURE_DOOR.get());
         // The hatch: one 3 px panel, turned to lie on whichever face it is against, its side when closed and its hinge when open.
         var hatch = models().getBuilder("hull_hatch").parent(models().getExistingFile(mcLoc("block/block")))
                 .texture("particle", modLoc("block/hull_hatch")).texture("panel", modLoc("block/hull_hatch")).texture("edge", modLoc("block/hull_plating"))
@@ -528,6 +530,45 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationX(axis == net.minecraft.core.Direction.Axis.Y ? 90 : 0).rotationY(axis == net.minecraft.core.Direction.Axis.X ? 90 : 0).build();
         });
         simpleBlockItem(ModBlocks.SLIDING_HATCH.get(), sliding);
+        // The blast door: ten texels thick, its two ribs a texel prouder than the rest, drawn as the sliding hatch is.
+        var blast = models().getBuilder("blast_door").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/blast_door")).texture("panel", modLoc("block/blast_door")).texture("edge", modLoc("block/hull_plating"))
+                .ao(false).renderType("cutout");
+        for (int[] part : new int[][] {{0, 16, 4}, {10, 15, 3}, {1, 6, 3}}) {
+            int bottom = part[0];
+            int top = part[1];
+            int from = part[2];
+            blast.element().from(0, bottom, from).to(16, top, 16 - from).shade(false).allFaces((direction, face) -> {
+                boolean flat = direction.getAxis() == net.minecraft.core.Direction.Axis.Z;
+                face.texture(flat ? "#panel" : "#edge");
+                if (flat) {
+                    face.uvs(0, 16 - top, 16, 16 - bottom);
+                } else if (direction.getAxis() == net.minecraft.core.Direction.Axis.X) {
+                    face.uvs(from, 16 - top, 16 - from, 16 - bottom).cullface(direction);
+                } else {
+                    face.uvs(0, from, 16, 16 - from);
+                    if (from == 4) {
+                        face.cullface(direction);
+                    }
+                }
+            }).end();
+        }
+        getVariantBuilder(ModBlocks.BLAST_DOOR.get()).forAllStates(state -> {
+            var axis = state.getValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(blast)
+                    .rotationX(axis == net.minecraft.core.Direction.Axis.Y ? 90 : 0).rotationY(axis == net.minecraft.core.Direction.Axis.X ? 90 : 0).build();
+        });
+        simpleBlockItem(ModBlocks.BLAST_DOOR.get(), blast);
+        // The airlock's panel: one model a lamp, upright and across.
+        getVariantBuilder(ModBlocks.AIRLOCK_PANEL.get()).forAllStatesExcept(state -> {
+            var look = state.getValue(com.voidreclaimer.hull.AirlockPanelBlock.LOOK);
+            var facing = state.getValue(com.voidreclaimer.hull.FacePieceBlock.FACING);
+            String model = "block/airlock_panel" + (look == com.voidreclaimer.hull.AirlockCycle.Look.OFF ? "" : "_" + look.getSerializedName())
+                    + (state.getValue(com.voidreclaimer.hull.FacePieceBlock.ACROSS) ? "_across" : "");
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(models().getExistingFile(modLoc(model)))
+                    .rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        }, com.voidreclaimer.hull.AirlockPanelBlock.POWERED);
+        simpleBlockItem(ModBlocks.AIRLOCK_PANEL.get(), models().getExistingFile(modLoc("block/airlock_panel_ready")));
         // The iris: its block entity draws the blades; the model is for the item, the particles and the block's own breaking.
         var iris = models().getBuilder("iris_hatch").parent(models().getExistingFile(mcLoc("block/block")))
                 .texture("particle", modLoc("block/iris_hatch")).texture("panel", modLoc("block/iris_hatch")).texture("edge", modLoc("block/hull_plating"))
