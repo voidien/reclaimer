@@ -4,3 +4,6 @@ Fixes the known issue `waker-painted-plate`, which named the painted plate; wind
 - A click near a Nanite Swarm ghost is as before.
 - Test: `WakerGameTests.whatTheUseKeyDoesAlreadyComesFirst`.
 - Not seen in a client: the rule is asked by the client as the test asks it.
+
+## Decisions pending (for the owner)
+- (n1225q-waker-tag) **Is it a tag other mods can fill?** Yes, `used_with_items_only` (default), or a list of our own blocks in the code.
