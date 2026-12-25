@@ -555,6 +555,13 @@ Type `void_reclaimer:table`. Read-only: only a hand lays an item on a table or t
 |---|---|
 | `getItem()` | what lies on this table: `{ name, displayName }`; nil when nothing does, and nil and `"unread"` when the table keeps an item of a mod that is gone. A long table is several blocks, and each has its own item |
 
+## Suit Rack (`SuitRackPeripheral`)
+Type `void_reclaimer:suit_rack`, on the rack's lower half. Read-only: only a hand changes the set, on the body of whoever clicks.
+
+| Function | Returns |
+|---|---|
+| `getSet()` | the modules on the rack, a list of `{ name, displayName, socket }`, where `socket` is the part of the body it was worn on; an empty list for none |
+
 ## Relay (`RelayPeripheral`)
 A Relay is a **modem** (since 2026-11-16): `peripheral.getType` answers `modem` first, so `rednet` and every script that looks for a modem work over the relay network, and `peripheral.find("void_reclaimer:relay")` and `peripheral.hasType(name, "void_reclaimer:relay")` still find it as a Relay (its second type). A script that compared `peripheral.getType(name)` to `"void_reclaimer:relay"` has to ask `hasType` instead, and on a wired network a Relay is named `modem_N`, not `void_reclaimer:relay_N`. The rest is read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.
 

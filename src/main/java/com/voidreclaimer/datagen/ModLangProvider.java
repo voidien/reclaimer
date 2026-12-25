@@ -506,6 +506,13 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.FLOATING_CLUTTER.get(), "Floating Clutter");
         add(ModItems.PLANT_TRAY.get(), "Plant Tray");
         add(ModItems.SUIT_RACK.get(), "Suit Rack");
+        add("goggles.void_reclaimer.suit_rack.empty", "No set on it");
+        add("goggles.void_reclaimer.suit_rack.set", "A set of %s");
+        add("goggles.void_reclaimer.suit_rack.more", "and %s more");
+        add("message.void_reclaimer.suit_rack.nothing", "You wear no module to hang up.");
+        add("message.void_reclaimer.suit_rack.none_fits", "This body can wear none of the set on the rack.");
+        add("message.void_reclaimer.suit_rack.changed", "Set changed: %s on, %s off");
+        add("message.void_reclaimer.suit_rack.changed_some", "Set changed: %s on, %s off. %s don't fit and stay on the rack");
         add(ModItems.POSTER.get(), "Poster");
         add(ModItems.MEDICINE_CABINET.get(), "Medicine Cabinet");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
@@ -3920,7 +3927,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wall_screen", "A thin Video Screen: use a linked Feed Card on it for a camera's picture. With none it shows a calm picture; an empty hand changes it.");
         add("replicator.void_reclaimer.description.floating_clutter", "Four small things a crew left loose. They drift in place where there is no gravity. A look only.");
         add("replicator.void_reclaimer.description.plant_tray", "Four trays of green under a grow light, for a room that needs some life. A look only: nothing grows.");
-        add("replicator.void_reclaimer.description.suit_rack", "Four racks two blocks high, each with a pressure suit. A look only: nobody wears it.");
+        add("replicator.void_reclaimer.description.suit_rack", "Four racks two blocks high. Each keeps a whole set of modules, and swaps it for the set you wear in one step.");
         add("replicator.void_reclaimer.description.poster", "Four posters for a cabin or a corridor, each with eight pictures to pick from.");
         add("replicator.void_reclaimer.description.medicine_cabinet", "Four cabinets of bottles for any face. A look only: they hold no items.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
@@ -4164,7 +4171,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("wall_screen", "A thin Video Screen, joined up to 8 wide and 6 high. With no camera it shows a calm picture: an empty hand changes it.");
         blockLine("floating_clutter", "A mug, a spanner, a notebook or a pouch: an empty hand changes it. Drifts in place in zero-G and lies still in gravity.");
         blockLine("plant_tray", "A look only: nothing grows in it. An empty hand changes what is planted. Its lamp gives a little light.");
-        blockLine("suit_rack", "Two blocks high. A look only: the suit stays on it.");
+        blockLine("suit_rack", "Two blocks high. An empty hand hangs up every module you wear and puts on the set that hung there. A module that does not fit stays on the rack.");
         blockLine("poster", "Goes flat on any face. An empty hand or a wrench changes the picture.");
         blockLine("medicine_cabinet", "A look only: it holds no items. Goes on any face.");
         blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");

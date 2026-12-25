@@ -68,6 +68,20 @@ public final class RemovalPathsGameTests {
                         .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
     }
 
+    /** Its lower half has the set; the upper one stands on it, and goes with it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSuitRackKeepsItsSetOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_692_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("suit rack", () -> ModBlocks.SUIT_RACK.get().defaultBlockState(), entity -> {
+                    entity.getLevel().setBlock(entity.getBlockPos().above(), entity.getBlockState().setValue(com.voidreclaimer.hull.SuitRackBlock.HALF,
+                            net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+                    var mount = new com.voidreclaimer.body.BodyData.Mount("core", com.voidreclaimer.api.body.ModuleKind.STORAGE, 0);
+                    ((com.voidreclaimer.hull.SuitRackBlockEntity) entity).hang(java.util.List.of(new com.voidreclaimer.body.ModuleSet.Piece(mount, new ItemStack(Items.DIAMOND)),
+                            new com.voidreclaimer.body.ModuleSet.Piece(mount, new ItemStack(Items.EMERALD))));
+                }).skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
     /** Whole and in a shape: its cover is one item, once, however it goes, and aboard a station it still shines. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aCoverFrameKeepsItsCoverOnceThroughEveryRemoval(GameTestHelper helper) {

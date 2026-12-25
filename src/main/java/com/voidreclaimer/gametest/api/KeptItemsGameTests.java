@@ -795,6 +795,25 @@ public class KeptItemsGameTests {
                 List.of("minecraft:iron_ingot"), KeptItemsGameTests::shieldIds, KeptItemsGameTests::shieldIds);
     }
 
+    /** The same for a Suit Rack: a module of a gone mod, with the mount it was worn on. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSuitRackItemCarriesAModuleItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(1_693_000, 80, 0), ModBlocks.SUIT_RACK.get().defaultBlockState(), registries -> {
+            CompoundTag mount = new CompoundTag();
+            mount.putString("socket", "core");
+            mount.putString("kind", "thruster");
+            mount.putInt("index", 0);
+            CompoundTag gone = new CompoundTag();
+            gone.put("mount", mount);
+            gone.put("item", gone("gone_mod:part"));
+            ListTag set = new ListTag();
+            set.add(gone);
+            CompoundTag tag = new CompoundTag();
+            tag.put("set", set);
+            return tag;
+        }, List.of("gone_mod:part"), tag -> ids(tag.getList("set", Tag.TAG_COMPOUND), entry -> entry.getCompound("item")), tag -> ids(tag.getList("set", Tag.TAG_COMPOUND), entry -> entry.getCompound("item")));
+    }
+
     /** The same for a Blueprint Printer and the schematic it kept: it holds one, saved under {@code schematic}, so set down it holds that one. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aBlueprintPrinterItemCarriesASchematicItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
