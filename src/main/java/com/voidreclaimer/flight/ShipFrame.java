@@ -583,6 +583,18 @@ public final class ShipFrame {
     }
 
     /**
+     * {@code player} keeps the frame of {@code vessel} from now until they first steer, as one carried does, but read off the vessel at once,
+     * with no coast: for one who comes through a portal standing on its deck and floats over it beyond, where Sable counts them on nothing
+     * until they touch it (crossing-keeps-frame). On the server and, by {@code AddSpeedPayload}, on their client.
+     */
+    public static void keep(Player player, UUID vessel) {
+        carried(player, vessel, Vec3.ZERO, null);
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        frame.coastLeft = 0;
+        frame.coasting = null;
+    }
+
+    /**
      * As {@link #carried(Player, UUID, Vec3)}, with where the hull's middle was at the carry ({@code middle}, null for not known), so the
      * coast falls by the pull there, as the hull does, rather than by the pull where the body is (rejoin-coast-jump).
      */
