@@ -7,6 +7,7 @@
     "void_reclaimer:hull_truss",
     "void_reclaimer:hull_hatch",
     "void_reclaimer:sliding_hatch",
+    "void_reclaimer:blast_door",
     "void_reclaimer:iris_hatch",
     "void_reclaimer:engine_housing",
     "void_reclaimer:hull_vent",

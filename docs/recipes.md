@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-222 rows, with the 16 envelope colours as one and shells at the default price. 133 open in survival today.
+225 rows, with the 16 envelope colours as one and shells at the default price. 136 open in survival today.
 
 ## Replicator
 
@@ -78,6 +78,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `hull_vent` | Hull Vent x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `landing_leg` | Landing Leg x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `porthole` | Porthole x4 | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
+| `pressure_door` | Pressure Door | blocks | 3 / 1 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 5 / 1 / 0 / 0 |  |  |
 | `radiator_panel` | Radiator Panel x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
 | `registry_plate` | Registry Plate x4 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
 | `station_anchor` | Station Anchor | blocks | 22 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 20 |  |  |
@@ -104,6 +105,8 @@ Gather two kinds of dust
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
 |---|---|---|---|---|---|---|---|---|
+| `airlock_panel` | Airlock Panel | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
+| `blast_door` | Blast Door x2 | blocks | 2 / 1 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate | 6 / 1 / 0 / 1 |  |  |
 | `cloud_siphon` | Cloud Siphon (needs rotation or Forge Energy) | blocks | 27 / 17 / 20 / 25 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 35 / 25 / 20 / 25 |  |  |
 | `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 22 / 12 / 10 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 10 |  |  |
 | `holo_projector` | Holo Projector | blocks | 22 / 24 / 10 / 20 | 60 s | 2 #void_reclaimer:components/circuit | 30 / 40 / 10 / 20 |  |  |

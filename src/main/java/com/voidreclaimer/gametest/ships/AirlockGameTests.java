@@ -62,6 +62,15 @@ public class AirlockGameTests {
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void onlyOneDoorOfAnAirlockStandsOpen(GameTestHelper helper) {
         BlockPos floor = new BlockPos(1_799_000, 80, 0);
+        AtomicInteger both = new AtomicInteger();
+        java.util.concurrent.atomic.AtomicBoolean built = new java.util.concurrent.atomic.AtomicBoolean();
+        // Set up before anything waits: it adds an entry for every tick of the test, which from inside a waiting callback breaks the server's own walk of them.
+        helper.onEachTick(() -> {
+            if (built.get()) {
+                ServerLevel level = TestPlayers.deepSpace(helper);
+                both.addAndGet(HullDoors.isOpen(level, floor.west()) && HullDoors.isOpen(level, floor.east(3)) ? 1 : 0);
+            }
+        });
         TestAreas.inEntityTickingArea(helper, floor.east(), 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, floor.getX() + 1.5, floor.getY() + 0.2, floor.getZ() + 0.5);
@@ -69,8 +78,7 @@ public class AirlockGameTests {
             BlockPos west = floor.west();
             BlockPos east = floor.east(3);
             AirlockPanelBlockEntity panel = (AirlockPanelBlockEntity) level.getBlockEntity(at);
-            AtomicInteger both = new AtomicInteger();
-            helper.onEachTick(() -> both.addAndGet(HullDoors.isOpen(level, west) && HullDoors.isOpen(level, east) ? 1 : 0));
+            built.set(true);
             Runnable press = () -> level.getBlockState(at).useWithoutItem(level, player, new BlockHitResult(at.getCenter(), Direction.SOUTH, at, false));
             java.util.function.BiConsumer<String, List<Object>> now = (when, want) -> {
                 List<Object> is = List.of(HullDoors.isOpen(level, west), HullDoors.isOpen(level, east), panel.look());
@@ -177,6 +185,15 @@ public class AirlockGameTests {
             helper.assertTrue(AirlockRoom.around(level, panel).ways().size() == 3, "with a hatch in the roof the room is " + AirlockRoom.around(level, panel));
             level.setBlock(floor.offset(3, 0, 2), ModBlocks.DECK_GRATING_SLAB.get().defaultBlockState(), 3);
             helper.assertTrue(!AirlockRoom.around(level, panel).closed(), "half a wall closes the room");
+            AirlockRooms.clear(level, floor);
+            // A passage one block wide: the only way to the hatch in its roof is the block whose far wall a radiator lines.
+            AirlockRooms.shell(level, floor, 3, 1, 1);
+            level.setBlock(floor.west(), ModBlocks.SLIDING_HATCH.get().defaultBlockState().setValue(SlidingHatchBlock.AXIS, Direction.Axis.X), 3);
+            level.setBlock(floor.offset(2, 1, 0), ModBlocks.HULL_HATCH.get().defaultBlockState().setValue(HullHatchBlock.SIDE, Direction.DOWN), 3);
+            level.setBlock(floor.offset(2, 0, 0), ModBlocks.RADIATOR_PANEL.get().defaultBlockState().setValue(FacePieceBlock.FACING, Direction.WEST), 3);
+            level.setBlock(floor, ModBlocks.AIRLOCK_PANEL.get().defaultBlockState().setValue(FacePieceBlock.FACING, Direction.SOUTH), 3);
+            helper.assertTrue(level.getBlockState(floor.offset(2, 0, 0)).is(ModBlocks.RADIATOR_PANEL.get()), "the radiator does not stand");
+            helper.assertTrue(AirlockRoom.around(level, floor).isAirlock(), "past a radiator on the end wall the room is " + AirlockRoom.around(level, floor));
             AirlockRooms.clear(level, floor);
             helper.succeed();
         });

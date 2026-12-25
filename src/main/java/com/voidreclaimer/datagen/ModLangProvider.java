@@ -4036,7 +4036,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("sky_sensor", "For computers, no power needed. A CC: Tweaked program beside it reads the dust cloud, the space weather and the Dyson Sphere's growth.");
         blockLine("pressure_door", "A steel door two blocks tall, with a wheel. It opens by hand, by redstone, or from a computer.");
         blockLine("blast_door", "A thick panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
-        blockLine("airlock_panel", "Put it up inside a closed room with two hull doors or more. Only one stands open: open another, and the first shuts before it.");
+        blockLine("airlock_panel", "Turns a room into an airlock: its hull doors take turns, one shut before the next opens.");
         blockLine("sliding_hatch", "A steel panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("station_anchor", "A small starter station core. Build it into a platform and sneak-use it: the blocks connected to it become one floating station.");
         blockLine("station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station. Right-click opens its chest.");
