@@ -124,6 +124,7 @@ public final class RejoinPlace {
             Waiting waiting = entry.getValue();
             if (player == null || !(Holds.ship(player.level(), waiting.vessel()) instanceof ServerSubLevel ship)) {
                 it.remove();
+                say(player, waiting, "nothing: the vessel is gone from their world");
                 continue;
             }
             boolean unconfirmed = ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection)
@@ -134,17 +135,31 @@ public final class RejoinPlace {
             it.remove();
             if (waiting.atRest() && dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player) == ship) {
                 // Back on the deck by itself (Earth pulls it down): Sable carries it already, and the hull's speed on top would throw it off.
+                say(player, waiting, "nothing: on the deck already, which carries them");
                 continue;
             }
             if (waiting.frameAlone()) {
-                if (Jumps.movable(player)) {
+                boolean movable = Jumps.movable(player);
+                if (movable) {
                     frameAlone(player, waiting.vessel());
                 }
+                say(player, waiting, movable ? "the vessel's frame alone" : "nothing: something else carries them");
                 continue;
             }
             if (put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion()) && waiting.atRest()) {
                 CROSSED.put(player.getUUID(), waiting.vessel());
             }
+        }
+    }
+
+    /**
+     * One log line on what a crossing's passenger got, the ways {@link #put} does not log itself: a report of someone left behind or thrown
+     * off after a portal names its case with it. Nothing for a login ({@link #later}), or once the player is gone.
+     */
+    private static void say(@org.jetbrains.annotations.Nullable ServerPlayer player, Waiting waiting, String got) {
+        if (player != null && waiting.atRest()) {
+            VoidReclaimer.LOGGER.info("After the crossing of the vessel {}, its passenger {} got {}", waiting.vessel(),
+                    player.getGameProfile().getName(), got);
         }
     }
 
@@ -170,6 +185,8 @@ public final class RejoinPlace {
             return false;
         }
         frameAlone(player, vessel);
+        VoidReclaimer.LOGGER.info("The vessel {} changed speed soon after its crossing: the frame of its passenger {} follows it again", vessel,
+                player.getGameProfile().getName());
         return true;
     }
 
@@ -234,7 +251,7 @@ public final class RejoinPlace {
         com.voidreclaimer.flight.AddedSpeed.sent(player, perTick);
         com.voidreclaimer.flight.ShipFrame.carried(player, id, hull.scale(1 / 20.0), middle);
         CarriedResend.carried(player, level, id, ShipKinematics.inHull(at, middle, turn));
-        VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) came back to their place on it: {} blocks from where they logged out, going {} b/s with it",
+        VoidReclaimer.LOGGER.info("The guest {} of the vessel {} ({}) came back to their place on it: {} blocks from where they were, going {} b/s with it",
                 player.getGameProfile().getName(), ship.getName(), id, String.format(java.util.Locale.ROOT, "%.1f", at.distanceTo(from)),
                 String.format(java.util.Locale.ROOT, "%.1f", hull.length()));
         return true;
