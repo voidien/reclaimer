@@ -43,7 +43,9 @@ public record HullGrade(String name, String title, MapColor color, float hardnes
     public static final HullGrade PADDED = paint("padded_plating", "Padded Plate", MapColor.COLOR_BROWN);
     /** A freight container's ribbed wall. */
     public static final HullGrade CONTAINER = paint("container_plating", "Container Plate", MapColor.COLOR_RED);
-    public static final List<HullGrade> PAINTS = List.of(PLUM, CYAN, PALE, DARK, HAZARD, STEEL, FREIGHTER, BRASS, TREAD, PADDED, CONTAINER);
+    /** A heat shield's black tiles, for a belly or a nose. */
+    public static final HullGrade HEAT_TILE = paint("heat_tile_plating", "Heat Tile Plate", MapColor.COLOR_BLACK);
+    public static final List<HullGrade> PAINTS = List.of(PLUM, CYAN, PALE, DARK, HAZARD, STEEL, FREIGHTER, BRASS, TREAD, PADDED, CONTAINER, HEAT_TILE);
 
     /** The grades and the paints: every set of plate blocks. */
     public static final List<HullGrade> EVERY = java.util.stream.Stream.concat(ALL.stream(), PAINTS.stream()).toList();
@@ -66,6 +68,7 @@ public record HullGrade(String name, String title, MapColor color, float hardnes
             case "tread_plating" -> net.minecraft.world.item.DyeColor.GRAY;
             case "padded_plating" -> net.minecraft.world.item.DyeColor.BROWN;
             case "container_plating" -> net.minecraft.world.item.DyeColor.RED;
+            case "heat_tile_plating" -> net.minecraft.world.item.DyeColor.BLUE;
             default -> null;
         });
     }
