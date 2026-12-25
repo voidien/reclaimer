@@ -103,7 +103,7 @@ public class WindowGameTests {
     /** A room is closed by a wide window, by a canopy of slopes and by a dome, and open once one block of any is gone. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void windowsCanopiesAndDomesCloseARoom(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_875_000, 80, 0);
+        BlockPos pos = new BlockPos(1_894_000, 80, 0);
         TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockState plate = ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name()).block().get().defaultBlockState();
@@ -181,7 +181,7 @@ public class WindowGameTests {
     /** A dome stands whole for just its glass, on any side of a block, or not at all and for nothing; a hole in one is filled for what is missing. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aDomeGoesUpWholeOrNotAtAll(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_877_000, 80, 0);
+        BlockPos pos = new BlockPos(1_896_000, 80, 0);
         TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 12.5, pos.getZ() + 0.5);
@@ -266,7 +266,7 @@ public class WindowGameTests {
     /** A dome turned or tipped over, block by block as Create does it, is a whole dome still: each block is the one that belongs where it now stands. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void aDomeTurnedOverIsStillWhole(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_879_000, 80, 0);
+        BlockPos pos = new BlockPos(1_898_000, 80, 0);
         TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             try {
