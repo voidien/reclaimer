@@ -58,6 +58,8 @@ public final class ShipFrame {
      */
     @Nullable
     private Vec3 coastFall;
+    /** How far the jump the frame coasts from went, blocks, until this client's copy of the hull is through it ({@link #through}); 0 for no jump. */
+    private double jumpLeft;
     /**
      * Ticks the carried frame still coasts, counted down once a {@link #tick}: not read off the game clock, which a client's time packet
      * sets outright every 20 server ticks, so a client a few ticks ahead of a slow host would see its clock go back past the carry.
@@ -267,9 +269,13 @@ public final class ShipFrame {
             // body is carried by the difference, so it keeps its place on that copy. Only the copy's place is read, not its speed, which
             // reads hundreds of b/s while it glides from the carry (rejoin-drift-cause).
             SubLevel copy = level.isClientSide() ? frame.held(level) : null;
-            double pace = level.isClientSide() ? pace(paceTo(frame.coast, frame.coastMiddle,
-                    copy == null ? null : new Vec3(copy.logicalPose().position().x(), copy.logicalPose().position().y(),
-                            copy.logicalPose().position().z()))) : 1.0;
+            Vec3 copyAt = copy == null ? null : middleOf(copy);
+            if (frame.jumpLeft > 0.0 && copyAt != null && through(copyAt, frame.coastMiddle, frame.jumpLeft)) {
+                frame.jumpLeft = 0.0;
+            }
+            // A copy still on the far side of a jump says nothing of the pace: hundreds of blocks ahead on the path, as when a ship jumps
+            // back the way it came, it threw the body on at MOST_PACE.
+            double pace = level.isClientSide() && frame.jumpLeft == 0.0 ? pace(paceTo(frame.coast, frame.coastMiddle, copyAt)) : 1.0;
             CoastStep step = coastStep(frame.coast, frame.coastMiddle, frame.coastPull(player), frame.coastLeft == SETTLE_TICKS, pace);
             frame.coast = step.coast();
             frame.coastMiddle = step.middle();
@@ -629,6 +635,7 @@ public final class ShipFrame {
     public static void carried(Player player, UUID vessel, Vec3 hullPerTick, @Nullable Vec3 middle) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
         frame.coastMiddle = middle;
+        frame.jumpLeft = 0.0;
         frame.carried = vessel;
         frame.ship = vessel;
         frame.carriedEnd = "";
@@ -637,6 +644,56 @@ public final class ShipFrame {
         frame.coast = hullPerTick;
         frame.speed = hullPerTick;
         com.voidreclaimer.debug.CarriedTrace.carried(player);
+    }
+
+    /**
+     * As {@link #carried(Player, UUID, Vec3, Vec3)}, for one who jumped with {@code vessel} ({@code ship.jump.JumpedCrew}), the hull and the body
+     * both moved by {@code by} (zero: no jump, the same as that). A client's body keeps its place on this client's copy of the hull, which is
+     * two or three ticks behind the server's, so its coast starts from that copy's middle moved by the jump: from the server's, the body was
+     * drawn back by those ticks' way once the copy arrived, half a block at 6 b/s and seven at 60. A pick still settling ends.
+     */
+    public static void jumped(Player player, UUID vessel, Vec3 hullPerTick, @Nullable Vec3 middle, Vec3 by) {
+        carried(player, vessel, hullPerTick, middle);
+        if (by.equals(Vec3.ZERO)) {
+            return;
+        }
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        frame.easing = false;
+        SubLevel copy = player.level().isClientSide() ? frame.held(player.level()) : null;
+        if (copy != null && middle != null) {
+            frame.coastMiddle = jumpedCopy(middleOf(copy), middle, by);
+        }
+        frame.jumpLeft = by.length();
+    }
+
+    /** Where {@code copy}, a client's copy of a hull's middle, is once it went the jump {@code by} to about {@code middle}: itself if it is there by now. Pure. */
+    static Vec3 jumpedCopy(Vec3 copy, Vec3 middle, Vec3 by) {
+        Vec3 moved = copy.add(by);
+        return copy.distanceToSqr(middle) < moved.distanceToSqr(middle) ? copy : moved;
+    }
+
+    /** Whether a client's copy of a hull's middle is through a jump of {@code jump} blocks to about {@code middle}: within a quarter of it. Pure. */
+    static boolean through(Vec3 copy, @Nullable Vec3 middle, double jump) {
+        return middle == null || copy.distanceTo(middle) <= Math.max(PACE_OFF_PATH, jump / 4.0);
+    }
+
+    private static Vec3 middleOf(SubLevel vessel) {
+        var at = vessel.logicalPose().position();
+        return new Vec3(at.x(), at.y(), at.z());
+    }
+
+    /**
+     * The hull of {@code vessel} goes {@code hullPerTick} now, and the frame of {@code player} that coasts for it takes that speed, with its
+     * place and the ticks it has to go left as they are: a pilot who steers within a jump's coast ({@code ship.jump.JumpedCrew}). Its place
+     * kept, a client's coast also catches up what the hull went before the word came ({@link #paceTo}). Nothing once the coast is over: the
+     * frame reads the vessel by itself then. On the server and, by {@code AddSpeedPayload}, on their client.
+     */
+    public static void follow(Player player, UUID vessel, Vec3 hullPerTick) {
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        if (coasts(frame.coastLeft, frame.coasting, vessel)) {
+            frame.coast = hullPerTick;
+            frame.speed = hullPerTick;
+        }
     }
 
     /**
