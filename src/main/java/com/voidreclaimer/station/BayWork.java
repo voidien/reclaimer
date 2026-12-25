@@ -229,7 +229,7 @@ public final class BayWork {
         });
         can.removeIf(place -> {
             BlockPos second = Ghosts.secondHalf(place, ghosts.get(place));
-            return second != null && ghosts.containsKey(second) && !can.contains(second);
+            return second != null && (ghosts.containsKey(second) ? !can.contains(second) : landsWrong.test(second));
         });
         Set<BlockPos> reached = new HashSet<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();

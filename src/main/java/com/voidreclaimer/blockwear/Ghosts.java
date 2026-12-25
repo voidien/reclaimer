@@ -179,8 +179,10 @@ public final class Ghosts {
             leave(level, vessel, pos, BlockWear.whole(state), data);
             // A block that lost its support with it leaves its ghost too, so the hull's ghosts and the Swarm put it back (L170). Only one
             // that could not stand there now: a block gone for another reason (a part split off to a vessel of its own) leaves none.
+            // The second half of a two-half block goes with its first, whatever it says it could stand on.
+            BlockPos second = secondHalf(pos, state);
             around.forEach((next, there) -> {
-                if (level.getBlockState(next).isAir() && !there.canSurvive(level, next)) {
+                if (level.getBlockState(next).isAir() && (next.equals(second) || !there.canSurvive(level, next))) {
                     leave(level, vessel, next, BlockWear.whole(there));
                 }
             });
