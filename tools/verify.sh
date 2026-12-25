@@ -144,6 +144,9 @@ fi
 if every_tool || touches '^tools/(client-test/lagproxy|client-test/mp\.sh|test_lagproxy)'; then
     side lag-proxy python3 tools/test_lagproxy.py
 fi
+if every_tool || touches '^tools/(client-test/stall|client-test/mp\.sh|test_stall)'; then
+    side stall python3 tools/test_stall.py
+fi
 if every_tool || touches '^tools/(client-test/check_held|client-test/mp\.sh|test_check_held)'; then
     side check-held python3 tools/test_check_held.py
 fi

@@ -12,6 +12,7 @@
 #   tools/client-test/mp.sh second start [NAME]  a second client as NAME (Tester2) on display :98, folder run-2/, joins the server
 #   tools/client-test/mp.sh second cmd "/x"  a command or chat line from the second player (its debug/commands.txt)
 #   tools/client-test/mp.sh second shot NAME its screen, to build/client-shots/NAME.png
+#   tools/client-test/mp.sh second stall MS  freeze the second client for MS ms (20000 at most), then let it go on: a machine that hangs
 #   tools/client-test/mp.sh second stop      close the second client
 #   tools/client-test/mp.sh lag MS [JITTER]  real lag: a proxy on port 25571 holds every byte MS ms back each way (+ up to JITTER ms);
 #                                             join and second start go through it while it runs (a player already in rejoins)
@@ -166,6 +167,11 @@ case "${1:-} ${2:-}" in
 "second shot")
     mkdir -p build/client-shots
     DISPLAY=$SECOND_DISPLAY import -window root "build/client-shots/${3:?a name}.png" && echo "build/client-shots/$3.png"
+    ;;
+"second stall")
+    p=$(second_pid)
+    [ -n "$p" ] || { echo "no second client: mp.sh second start first" >&2; exit 1; }
+    exec python3 tools/client-test/stall.py "$p" "${3:?how many ms}"
     ;;
 "second stop")
     p=$(second_pid)
