@@ -33,7 +33,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /**
@@ -173,22 +172,9 @@ public class IntakeBlockEntity extends BlockEntity implements IHaveGoggleInforma
         if (tank.dust != null) {
             return tank.dust.give(Map.of(found, dust), false) ? dust : 0f;
         }
-        float all = dust + (found.equals(kind) ? crumb : 0f);
-        FluidStack stack = DustFluid.stack(found, all);
-        if (stack.isEmpty()) {
-            FluidStack least = DustFluid.stack(found, DustFluid.dust(1) * 1.5f);
-            if (tank.fluid.fill(least, IFluidHandler.FluidAction.SIMULATE) <= 0) {
-                return 0f;
-            }
-            crumb = all;
-            return dust;
-        }
-        int filled = tank.fluid.fill(stack, IFluidHandler.FluidAction.EXECUTE);
-        if (filled <= 0) {
-            return 0f;
-        }
-        crumb = filled == stack.getAmount() ? all - DustFluid.dust(filled) : 0f;
-        return Math.min(dust, DustFluid.dust(filled) + crumb);
+        IntakeScoop.Put put = IntakeScoop.fill(tank.fluid, found, dust, found.equals(kind) ? crumb : 0f);
+        crumb = put.crumb();
+        return put.in();
     }
 
     /** Keeps what it does now, and sends it to the clients when its goggles would say something else. */

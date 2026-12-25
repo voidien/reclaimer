@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.dust.DustCloud;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustFluid;
+import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.dust.DustTankBlockEntity;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.PlotTicks;
@@ -13,6 +14,7 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.world.DustGameTests;
 import com.voidreclaimer.hull.IntakeBlock;
 import com.voidreclaimer.hull.IntakeBlockEntity;
+import com.voidreclaimer.hull.IntakeScoop;
 import com.voidreclaimer.hull.StrappedTankBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
@@ -25,7 +27,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
@@ -146,5 +152,27 @@ public final class IntakeGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /** Less than a millibucket at a time still adds up in a fluid tank, and one that holds something else takes nothing of it. */
+    @GameTest(template = "empty")
+    public static void aLittleDustAtATimeStillFillsAFluidTank(GameTestHelper helper) {
+        float least = DustFluid.dust(1);
+        FluidTank tank = new FluidTank(1000);
+        float in = 0f;
+        float crumb = 0f;
+        for (int time = 1; time <= 10; time++) {
+            IntakeScoop.Put put = IntakeScoop.fill(tank, DustKinds.METALLIC, least * 0.4f, crumb);
+            in += put.in();
+            crumb = put.crumb();
+            float held = DustFluid.dust(tank.getFluidAmount()) + crumb;
+            helper.assertTrue(Math.abs(held - in) < least / 100 && crumb < least * 1.01f, "after " + time + " times " + in + " dust went in, and the tank and the crumb have " + held);
+        }
+        helper.assertTrue(tank.getFluidAmount() >= 3 && Math.abs(in - least * 4) < least / 100, "of 4 millibuckets the tank has " + tank.getFluidAmount() + " and " + in + " dust went in");
+        FluidTank water = new FluidTank(1000);
+        water.fill(new FluidStack(Fluids.WATER, 100), IFluidHandler.FluidAction.EXECUTE);
+        IntakeScoop.Put refused = IntakeScoop.fill(water, DustKinds.METALLIC, least * 0.4f, 0f);
+        helper.assertTrue(refused.in() == 0f && refused.crumb() == 0f, "a tank of water took " + refused);
+        helper.succeed();
     }
 }
