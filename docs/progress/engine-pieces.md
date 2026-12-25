@@ -5,8 +5,8 @@ The owner's picks for a vessel's engines (`n1225d-engines`, `-engine-size`: "Go 
 - **Intake** (`hull/IntakeBlock`): a scoop with a grille in its mouth, on any face, turned by a wrench. Looks only.
 - **Heat Tile Plate:** a paint (blue dye) of black tiles, in every shape a Hull Plate has.
 - From the Replicator at First Structure and by crafting, 4 at a time.
-- Tests: `EnginePiecesGameTests`, `RemovalPathsGameTests.aStrappedTankKeepsItsFluidAboardAStationAndBack` (aero), `CCPeripheralGameTests.theStrappedTankIsAPeripheral`, `BellSquaresTest`, `BellShapeTest`, `BellThrustTest`, `BellMeshTest`, `TankSharesTest`, `IntakeLaidTest`. TESTLINE
-LOOKLINE
+- Tests: `EnginePiecesGameTests`, `RemovalPathsGameTests.aStrappedTankKeepsItsFluidAboardAStationAndBack` (aero), `CCPeripheralGameTests.theStrappedTankIsAPeripheral`, `BellSquaresTest`, `BellShapeTest`, `BellThrustTest`, `BellMeshTest`, `TankSharesTest`, `IntakeLaidTest`. Faults (`tools/fault.py`): 12 of 12 caught.
+Client look: 2026-12-25, a vessel's back with bells of 1, 2, 3 and 6 and an unfinished square, cold and lit by three Ion Thrusters; a bell cut short by glass behind it; tanks of 1, 3 and 5 lying and standing; intakes on a deck and a wall, each way; heat tiles as slopes, a slab and stairs; the four icons. The first look showed dark lines between the rings of the glow and a hard edge in its haze; both are gone in the second.
 
 ### Decisions pending (for the owner)
 - **What should the heat tiles be?** A paint of the Hull Plate with blue dye, so it has slopes, slabs and wear at once (taken) / a thin covering for one face of any block / both.
