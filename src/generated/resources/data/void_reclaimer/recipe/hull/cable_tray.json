@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "void_reclaimer:hull_plating"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    }
+  },
+  "pattern": [
+    "CCC",
+    " # "
+  ],
+  "result": {
+    "count": 8,
+    "id": "void_reclaimer:cable_tray"
+  }
+}

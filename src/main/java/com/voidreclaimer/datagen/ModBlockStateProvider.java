@@ -944,6 +944,11 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var radiator = models().getExistingFile(modLoc("block/radiator_panel"));
         facePiece(ModBlocks.RADIATOR_PANEL.get(), radiator, models().getExistingFile(modLoc("block/radiator_panel_across")));
         simpleBlockItem(ModBlocks.RADIATOR_PANEL.get(), radiator);
+        for (var piece : java.util.List.of(ModBlocks.GRAB_RAIL, ModBlocks.CABLE_TRAY, ModBlocks.ANTENNA_DISH)) {
+            var upright = models().getExistingFile(modLoc("block/" + piece.getId().getPath()));
+            facePiece(piece.get(), upright, models().getExistingFile(modLoc("block/" + piece.getId().getPath() + "_across")));
+            simpleBlockItem(piece.get(), upright);
+        }
         var porthole = models().getExistingFile(modLoc("block/porthole"));
         getVariantBuilder(ModBlocks.PORTHOLE.get()).forAllStates(state -> {
             var axis = state.getValue(com.voidreclaimer.hull.PortholeBlock.AXIS);

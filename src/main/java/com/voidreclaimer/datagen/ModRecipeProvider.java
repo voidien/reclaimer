@@ -710,6 +710,19 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.BRIDGE_CONSOLE.get(), 2)
                 .define('#', standard.block().get()).define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS).define('B', rim).pattern(" G").pattern("B#")
                 .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/bridge_console"));
+        // Fittings: a handrail from brass on a frame, a tray of cables from copper on a plate, a dish from copper on a truss.
+        replicator(output, "grab_rail", ModItems.GRAB_RAIL.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "cable_tray", ModItems.CABLE_TRAY.get(), 8, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "antenna_dish", ModItems.ANTENNA_DISH.get(), 2, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.GRAB_RAIL.get(), 8)
+                .define('B', rim).define('F', ModItems.HULL_FRAME.get()).pattern("BB").pattern("F ")
+                .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/grab_rail"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.CABLE_TRAY.get(), 8)
+                .define('C', copperSheet).define('#', standard.block().get()).pattern("CCC").pattern(" # ")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/cable_tray"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ANTENNA_DISH.get(), 2)
+                .define('C', copperSheet).define('T', ModItems.HULL_TRUSS.get()).pattern("C C").pattern(" C ").pattern(" T ")
+                .unlockedBy("has_hull_truss", has(ModItems.HULL_TRUSS.get())).save(output, VoidReclaimer.id("hull/antenna_dish"));
         // A ring of engine housing: as eight plates are painted, round a copper sheet for its lip.
         replicator(output, "engine_housing", ModItems.ENGINE_HOUSING.get(), 8, DustCost.of(6, 1, 0, 0), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_HOUSING.get(), 8)

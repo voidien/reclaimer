@@ -1,0 +1,152 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/grab_rail",
+    "particle": "void_reclaimer:block/grab_rail_particle"
+  },
+  "elements": [
+    {
+      "name": "foot",
+      "from": [6.5, 0, 2.5],
+      "to": [9.5, 0.5, 4.5],
+      "faces": {
+        "north": {
+          "uv": [13, 0, 14.5, 0.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 0, 14.5, 0.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 0, 15.5, 0.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 0, 15.5, 0.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10, 0, 11.5, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [10, 0, 11.5, 1],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "bracket",
+      "from": [7.5, 0.5, 3],
+      "to": [8.5, 2, 4],
+      "faces": {
+        "north": {
+          "uv": [12.5, 0, 13, 1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12.5, 0, 13, 1],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.5, 0, 13, 1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12.5, 0, 13, 1],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "foot",
+      "from": [6.5, 0, 11.5],
+      "to": [9.5, 0.5, 13.5],
+      "faces": {
+        "north": {
+          "uv": [13, 0, 14.5, 0.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 0, 14.5, 0.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 0, 15.5, 0.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 0, 15.5, 0.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10, 0, 11.5, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [10, 0, 11.5, 1],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "bracket",
+      "from": [7.5, 0.5, 12],
+      "to": [8.5, 2, 13],
+      "faces": {
+        "north": {
+          "uv": [12.5, 0, 13, 1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12.5, 0, 13, 1],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.5, 0, 13, 1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12.5, 0, 13, 1],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "bar",
+      "from": [7.25, 2, 0],
+      "to": [8.75, 3.5, 16],
+      "faces": {
+        "north": {
+          "uv": [11.5, 0, 12.5, 1],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [11.5, 0, 12.5, 1],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [2, 0, 10, 1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [2, 0, 10, 1],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 0, 1, 8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [1, 0, 2, 8],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

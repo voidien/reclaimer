@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:grab_rail",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.05
+  }
+}
