@@ -109,7 +109,7 @@ public final class CoverFrameBlockEntity extends BlockEntity implements KeepsUnr
             drops.accept(item.copy());
         }
         if (level != null) {
-            kept.forEach(entry -> SavedStacks.readWhole(level.registryAccess(), entry.getCompound(ITEM)).ifPresent(drops));
+            SavedStacks.readable(kept, entry -> entry.getCompound(ITEM), level.registryAccess()).forEach(drops);
         }
     }
 

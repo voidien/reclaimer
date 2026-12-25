@@ -192,6 +192,11 @@ public final class SavedStacks {
         return List.copyOf(unread);
     }
 
+    /** Of {@code kept}, those that can be read now, as {@link #dropKept} would drop them. */
+    public static List<ItemStack> readable(List<CompoundTag> kept, Function<CompoundTag, Tag> stackOf, HolderLookup.Provider registries) {
+        return kept.stream().flatMap(entry -> readWhole(registries, stackOf.apply(entry)).stream()).toList();
+    }
+
     /** Of {@code kept}, those that can't be read now, as saved; none without a level to read them by. */
     public static List<CompoundTag> unreadable(List<CompoundTag> kept, Function<CompoundTag, Tag> stackOf, @Nullable HolderLookup.Provider registries) {
         return registries == null ? List.of() : kept.stream().filter(entry -> readWhole(registries, stackOf.apply(entry)).isEmpty()).map(CompoundTag::copy).toList();
