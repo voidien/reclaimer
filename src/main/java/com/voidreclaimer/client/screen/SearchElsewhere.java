@@ -14,8 +14,8 @@ final class SearchElsewhere {
     /** A text line's height, and the gap to the next. */
     static final int LINE = 9;
     static final int STEP = LINE + 2;
-    /** Where the first line starts under an empty list: below "No known design here matches.", which stands 6 px down. */
-    static final int UNDER_NO_MATCH = 6 + STEP;
+    /** How far down "No known design here matches." stands in an empty list. */
+    static final int NO_MATCH_TOP = 6;
     /** The gap between the last shown row and the first line. */
     static final int UNDER_ROWS = 3;
 
@@ -26,11 +26,12 @@ final class SearchElsewhere {
 
     /**
      * The lines for a list showing {@code shownRows} rows of {@code rowHeight}, in a box {@code visibleRows} rows high.
-     * {@code counts} holds what the search finds in each category, by chip; the {@code open} one is the list itself and gets no line.
+     * {@code counts} holds what the search finds in each category, by chip; the {@code open} one is the list itself and gets no line. Under an
+     * empty list they start below its sentence, which is {@code noMatchLines} lines long once wrapped to the list's width.
      */
-    static List<Line> lines(int shownRows, int rowHeight, int visibleRows, int[] counts, int open) {
+    static List<Line> lines(int shownRows, int rowHeight, int visibleRows, int[] counts, int open, int noMatchLines) {
         List<Line> lines = new ArrayList<>();
-        int y = shownRows == 0 ? UNDER_NO_MATCH : shownRows * rowHeight + UNDER_ROWS;
+        int y = shownRows == 0 ? NO_MATCH_TOP + noMatchLines * LINE + 2 : shownRows * rowHeight + UNDER_ROWS;
         for (int tab = 0; tab < counts.length; tab++) {
             if (tab == open || counts[tab] <= 0) {
                 continue;

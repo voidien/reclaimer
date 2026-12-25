@@ -769,8 +769,8 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
         int x = left + zones.listX();
         int y = top + zones.listTop();
         if (recipes.isEmpty()) {
-            graphics.drawString(font, Component.translatable(searching() ? "replicator.void_reclaimer.no_match" : "replicator.void_reclaimer.empty_tab"),
-                    x + 6, y + 6, Kit.DIM, false);
+            // Wrapped to the list's width: on one line it ran out over the next pane, as the Fabricator's did.
+            graphics.drawWordWrap(font, emptyText(), x + 6, y + SearchElsewhere.NO_MATCH_TOP, zones.listWidth() - 12, Kit.DIM);
         }
         // The search looks through the open category only: under the rows, each other category with a match, and a click opens it.
         List<SearchElsewhere.Line> elsewhere = elsewhere(data, recipes.size());
@@ -2025,7 +2025,13 @@ public final class ReplicatorScreen extends Screen implements com.voidreclaimer.
             countedData = data;
             countedFor = typed;
         }
-        return SearchElsewhere.lines(Math.max(0, Math.min(listed - scroll, zones.rows())), ROW, zones.rows(), elsewhereCounts, tab);
+        return SearchElsewhere.lines(Math.max(0, Math.min(listed - scroll, zones.rows())), ROW, zones.rows(), elsewhereCounts, tab,
+                font.split(emptyText(), zones.listWidth() - 12).size());
+    }
+
+    /** What an empty list says: nothing matches the search, or the category has no designs yet. */
+    private Component emptyText() {
+        return Component.translatable(searching() ? "replicator.void_reclaimer.no_match" : "replicator.void_reclaimer.empty_tab");
     }
 
     /** One line's words: "1 more in Parts", cut to the list's width. */
