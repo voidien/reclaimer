@@ -3264,7 +3264,7 @@
   "replicator.void_reclaimer.description.storage_mk2": "A larger storage pod with more inventory rows and dust capacity.",
   "replicator.void_reclaimer.description.storm_scanner": "A sensor that sees weather coming: an early warning, how strong a storm is, and where its rocks come from. Needs a Core Mk II.",
   "replicator.void_reclaimer.description.strapped_fuel_tank": "Four pieces of a round tank for any fluid, eight buckets each. In a row they are one long tank, which a pipe or a bucket reaches from any piece.",
-  "replicator.void_reclaimer.description.suit_rack": "Four racks two blocks high. Each keeps a whole set of modules, and swaps it for the set you wear in one step.",
+  "replicator.void_reclaimer.description.suit_rack": "Keeps a whole set of modules, and swaps it for the set you wear in one step. Four to a batch.",
   "replicator.void_reclaimer.description.survey_probe": "A probe payload that feels for mass where it lands: every black hole within 10,000 blocks is marked for good. It is used up.",
   "replicator.void_reclaimer.description.survey_scanner": "A block for computers, with no power or setup. A program on a CC: Tweaked computer beside it, or on a wired modem, can ask it for the ore around it: every ore and rich rock block in reach through any rock, nearest first. Unlike the Ore Prospector, which marks the nearest block of each ore, it lists them all.",
   "replicator.void_reclaimer.description.swarm_dish": "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches.",

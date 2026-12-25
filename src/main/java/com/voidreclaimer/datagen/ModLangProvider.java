@@ -3952,7 +3952,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wall_screen", "A thin Video Screen: use a linked Feed Card on it for a camera's picture. With none it shows a calm picture; an empty hand changes it.");
         add("replicator.void_reclaimer.description.floating_clutter", "Four small things a crew left loose. They drift in place where there is no gravity. A look only.");
         add("replicator.void_reclaimer.description.plant_tray", "Four trays of green under a grow light, for a room that needs some life. A look only: nothing grows.");
-        add("replicator.void_reclaimer.description.suit_rack", "Four racks two blocks high. Each keeps a whole set of modules, and swaps it for the set you wear in one step.");
+        add("replicator.void_reclaimer.description.suit_rack", "Keeps a whole set of modules, and swaps it for the set you wear in one step. Four to a batch.");
         add("replicator.void_reclaimer.description.poster", "Four posters for a cabin or a corridor, each with eight pictures to pick from.");
         add("replicator.void_reclaimer.description.medicine_cabinet", "Four cabinets of bottles for any face. Each holds one row of items.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
