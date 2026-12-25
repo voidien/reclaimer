@@ -53,6 +53,8 @@ public final class FlightTracker {
     record Moved(Vec3 lately, Vec3 second) {
         static final Moved NONE = new Moved(Vec3.ZERO, Vec3.ZERO);
     }
+    /** How many of relief's looks in a row found the body only behind its ship ({@code BodyHarm.behind}); {@link #clear} keeps it. */
+    private int behindLooks;
     /** Whether the click being told round now is a flying wrench's sneaking one ({@link WrenchInFlight}). */
     boolean wrenchSneaks;
 
@@ -277,6 +279,17 @@ public final class FlightTracker {
     /** Where the body was last clear, or null if this {@code chassis} hasn't been: nothing says a body fitted in a tunnel got in by cheating. */
     Vec3 lastClear(Chassis chassis) {
         return chassis.equals(clearChassis) ? clearAt : null;
+    }
+
+    /** Counts one of relief's looks: the looks in a row that found the body only behind its ship, this one included, or 0 when it is not. */
+    public int behindLooks(boolean behind) {
+        behindLooks = behind ? behindLooks + 1 : 0;
+        return behindLooks;
+    }
+
+    /** The count {@link #behindLooks(boolean)} keeps, not counting a look. */
+    public int behindLooks() {
+        return behindLooks;
     }
 
     public void clear() {

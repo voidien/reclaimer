@@ -156,7 +156,9 @@ public final class ClientFlightController {
      */
     public static void onAddedSpeed(net.minecraft.world.phys.Vec3 speed, java.util.Optional<com.voidreclaimer.network.AddSpeedPayload.Frame> frame) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player != null) {
+        if (player != null && frame.isPresent() && !frame.get().coasts()) {
+            com.voidreclaimer.flight.ShipFrame.keep(player, frame.get().vessel());
+        } else if (player != null) {
             player.addDeltaMovement(speed);
             // The coast starts from the hull's speed the server sent, not the body's own once the kick is added: that carries whatever this
             // client had that the server did not know of (rejoin-drift-cause).
