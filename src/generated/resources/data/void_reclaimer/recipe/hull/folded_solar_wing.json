@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": {
+      "item": "void_reclaimer:hull_plating"
+    },
+    "S": {
+      "item": "void_reclaimer:solar_panel"
+    }
+  },
+  "pattern": [
+    "SSS",
+    "S#S",
+    "SSS"
+  ],
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:folded_solar_wing"
+  }
+}

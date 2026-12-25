@@ -99,6 +99,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SOLAR_TRACKER_MK2.get());
                 output.accept(ModItems.STEAM_TURBINE.get());
                 output.accept(ModItems.SOLAR_PANEL.get());
+                output.accept(ModItems.SOLAR_WING.get());
                 output.accept(ModItems.SWARM_DISH.get());
                 output.accept(ModItems.GREENHOUSE.get());
                 output.accept(ModItems.MECHANICAL_DRILL.get());
@@ -207,6 +208,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.ENGINE_BELL.get());
                 output.accept(ModItems.STRAPPED_FUEL_TANK.get());
                 output.accept(ModItems.INTAKE.get());
+                ModItems.TUBES.values().forEach(item -> output.accept(item.get()));
                 output.accept(ModItems.HULL_VENT.get());
                 output.accept(ModItems.HULL_GRILLE.get());
                 output.accept(ModItems.REGISTRY_PLATE.get());
@@ -242,6 +244,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HULL_HATCH.get());
                 output.accept(ModItems.SLIDING_HATCH.get());
                 output.accept(ModItems.BLAST_DOOR.get());
+                output.accept(ModItems.HANGAR_DOOR.get());
                 output.accept(ModItems.AIRLOCK_PANEL.get());
                 output.accept(ModItems.IRIS_HATCH.get());
                 output.accept(ModItems.HULL_LAMP.get());

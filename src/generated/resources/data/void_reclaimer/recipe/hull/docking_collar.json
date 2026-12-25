@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "#": {
+      "item": "void_reclaimer:tube_section"
+    },
+    "C": {
+      "item": "void_reclaimer:docking_clamp"
+    }
+  },
+  "pattern": [
+    "###",
+    "#C#",
+    "###"
+  ],
+  "result": {
+    "count": 8,
+    "id": "void_reclaimer:docking_collar"
+  }
+}

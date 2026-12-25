@@ -36,7 +36,17 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
     private int sent = -1;
 
     public SolarPanelBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.SOLAR_PANEL.get(), pos, state);
+        this(ModBlockEntities.SOLAR_PANEL.get(), pos, state);
+    }
+
+    /** For a block that makes power as a panel does over more sheet than its own top ({@link SolarWingBlockEntity}). */
+    protected SolarPanelBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    /** The light it is shown to work by, when that is not the light on its own top. */
+    protected final void lit(int light) {
+        this.light = light;
     }
 
     /** Forge Energy out: cables can pull it; nothing goes in. */
@@ -101,7 +111,7 @@ public class SolarPanelBlockEntity extends BlockEntity implements com.simibubi.c
             panel.setChanged();
         }
         if (look) {
-            int shown = java.util.Objects.hash(panel.light(), Math.round(panel.facing * 100f), panel.stored / 100);
+            int shown = java.util.Objects.hash(panel.light(), Math.round(panel.facing * 100f), panel.stored / 100, panel.generation());
             if (shown != panel.sent) {
                 panel.sent = shown;
                 level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);

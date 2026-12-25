@@ -443,6 +443,12 @@ jobs:
       - name: A ship just parked in a hangar outlives a crash
         run: tools/restart-test.sh aero aShipJustParkedOutlivesACrash
 
+      - name: A ship docked at a Docking Collar outlives a restart
+        run: tools/restart-test.sh aero aShipAtACollarOutlivesARestart
+
+      - name: A ship just docked at a Docking Collar outlives a crash
+        run: tools/restart-test.sh aero aShipJustDockedAtACollarOutlivesACrash
+
       - name: A Hull Camera's id outlives its ship's assembly and a restart
         run: tools/restart-test.sh aero aCameraIdOutlivesAssemblyAndARestart
 

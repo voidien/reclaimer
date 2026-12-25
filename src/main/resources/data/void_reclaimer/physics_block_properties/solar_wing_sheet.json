@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:solar_wing_sheet",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.1
+  }
+}

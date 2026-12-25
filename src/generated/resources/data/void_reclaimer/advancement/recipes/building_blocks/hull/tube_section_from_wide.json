@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "void_reclaimer:hull/tube_section_from_wide"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_wide_tube_section": {
+      "conditions": {
+        "items": [
+          {
+            "items": "void_reclaimer:wide_tube_section"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_wide_tube_section"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "void_reclaimer:hull/tube_section_from_wide"
+    ]
+  }
+}

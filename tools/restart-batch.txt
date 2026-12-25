@@ -48,3 +48,4 @@ aero aCameraIdOutlivesAssemblyAndARestart
 aero aScreenKeepsItsFeedAndJoinThroughAssemblyAndARestart
 aero aVesselsNameAndLogOutliveARestart
 aero aParkedShipOutlivesARestart
+aero aShipAtACollarOutlivesARestart

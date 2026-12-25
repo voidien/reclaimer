@@ -9,6 +9,7 @@ import com.voidreclaimer.body.ToolModules;
 import com.voidreclaimer.body.part.ModuleItem;
 import com.voidreclaimer.body.part.SectionItem;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
@@ -393,6 +394,24 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ENGINE_BELL = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_BELL);
     public static final DeferredItem<BlockItem> STRAPPED_FUEL_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.STRAPPED_FUEL_TANK);
     public static final DeferredItem<BlockItem> INTAKE = ITEMS.registerSimpleBlockItem(ModBlocks.INTAKE);
+    /** The pieces of a station tube, by the id of the block each is named after. */
+    public static final Map<String, DeferredItem<com.voidreclaimer.hull.tube.TubeItem>> TUBES = tubes();
+
+    private static Map<String, DeferredItem<com.voidreclaimer.hull.tube.TubeItem>> tubes() {
+        Map<String, DeferredItem<com.voidreclaimer.hull.tube.TubeItem>> tubes = new java.util.LinkedHashMap<>();
+        for (int width : new int[] {3, 5}) {
+            for (var kind : List.of(com.voidreclaimer.hull.tube.TubeKind.SECTION, com.voidreclaimer.hull.tube.TubeKind.WINDOW, com.voidreclaimer.hull.tube.TubeKind.CAP,
+                    com.voidreclaimer.hull.tube.TubeKind.CROSSING, com.voidreclaimer.hull.tube.TubeKind.BEND, com.voidreclaimer.hull.tube.TubeKind.COLLAR)) {
+                if (kind == com.voidreclaimer.hull.tube.TubeKind.COLLAR && width != 3) {
+                    continue;
+                }
+                String name = ModBlocks.tube(kind, width);
+                tubes.put(name, ITEMS.registerItem(name, p -> new com.voidreclaimer.hull.tube.TubeItem(kind, made -> ModBlocks.TUBES.get(ModBlocks.tube(made, width)).get(), p)));
+            }
+        }
+        return java.util.Collections.unmodifiableMap(tubes);
+    }
+
     public static final DeferredItem<BlockItem> HULL_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_VENT);
     public static final DeferredItem<BlockItem> HULL_GRILLE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_GRILLE);
     public static final DeferredItem<BlockItem> HULL_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_PIPE);
@@ -402,6 +421,7 @@ public final class ModItems {
     public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> PRESSURE_DOOR = ITEMS.register("pressure_door",
             () -> new net.minecraft.world.item.DoubleHighBlockItem(ModBlocks.PRESSURE_DOOR.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> BLAST_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.BLAST_DOOR);
+    public static final DeferredItem<BlockItem> HANGAR_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.HANGAR_DOOR);
     public static final DeferredItem<BlockItem> AIRLOCK_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.AIRLOCK_PANEL);
     public static final DeferredItem<BlockItem> SLIDING_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.SLIDING_HATCH);
     public static final DeferredItem<BlockItem> IRIS_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.IRIS_HATCH);
@@ -467,6 +487,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> SOLAR_TRACKER = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_TRACKER);
     public static final DeferredItem<BlockItem> SOLAR_TRACKER_MK2 = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_TRACKER_MK2);
     public static final DeferredItem<BlockItem> STEAM_TURBINE = ITEMS.registerSimpleBlockItem(ModBlocks.STEAM_TURBINE);
+    public static final DeferredItem<BlockItem> SOLAR_WING = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_WING);
     public static final DeferredItem<BlockItem> SOLAR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.SOLAR_PANEL);
     public static final DeferredItem<BlockItem> SWARM_DISH = ITEMS.registerSimpleBlockItem(ModBlocks.SWARM_DISH);
     public static final DeferredItem<BlockItem> GREENHOUSE = ITEMS.registerSimpleBlockItem(ModBlocks.GREENHOUSE);

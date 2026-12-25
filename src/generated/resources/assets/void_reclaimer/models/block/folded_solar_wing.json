@@ -1,0 +1,171 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "texture": "#back"
+        },
+        "east": {
+          "texture": "#back"
+        },
+        "north": {
+          "texture": "#back"
+        },
+        "south": {
+          "texture": "#back"
+        },
+        "up": {
+          "texture": "#back"
+        },
+        "west": {
+          "texture": "#back"
+        }
+      },
+      "from": [
+        0,
+        3,
+        0
+      ],
+      "to": [
+        16,
+        13,
+        2
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#root"
+        },
+        "east": {
+          "texture": "#root"
+        },
+        "north": {
+          "texture": "#root"
+        },
+        "south": {
+          "texture": "#root"
+        },
+        "up": {
+          "texture": "#root"
+        },
+        "west": {
+          "texture": "#root"
+        }
+      },
+      "from": [
+        1,
+        4,
+        2
+      ],
+      "to": [
+        15,
+        12,
+        5
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#root"
+        },
+        "east": {
+          "texture": "#root"
+        },
+        "north": {
+          "texture": "#root"
+        },
+        "south": {
+          "texture": "#root"
+        },
+        "up": {
+          "texture": "#root"
+        },
+        "west": {
+          "texture": "#root"
+        }
+      },
+      "from": [
+        0,
+        5,
+        2
+      ],
+      "to": [
+        1,
+        11,
+        8
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#root"
+        },
+        "east": {
+          "texture": "#root"
+        },
+        "north": {
+          "texture": "#root"
+        },
+        "south": {
+          "texture": "#root"
+        },
+        "up": {
+          "texture": "#root"
+        },
+        "west": {
+          "texture": "#root"
+        }
+      },
+      "from": [
+        15,
+        5,
+        2
+      ],
+      "to": [
+        16,
+        11,
+        8
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#back"
+        },
+        "east": {
+          "texture": "#back"
+        },
+        "north": {
+          "texture": "#back"
+        },
+        "south": {
+          "texture": "#back"
+        },
+        "up": {
+          "texture": "#back"
+        },
+        "west": {
+          "texture": "#back"
+        }
+      },
+      "from": [
+        5,
+        2,
+        1
+      ],
+      "to": [
+        11,
+        5,
+        7
+      ]
+    }
+  ],
+  "textures": {
+    "back": "void_reclaimer:block/solar_wing_back",
+    "cells": "void_reclaimer:block/solar_wing_cells",
+    "particle": "void_reclaimer:block/solar_wing_root",
+    "root": "void_reclaimer:block/solar_wing_root"
+  }
+}

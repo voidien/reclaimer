@@ -4616,6 +4616,45 @@ public final class AeronauticsGameTests {
     }
 
     /**
+     * The rig with a Docking Collar on the station in its clamp's place and one on the vessel's bow: the command brings opening to opening, and the
+     * vessel is taken, told once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockBringsCollarToCollar(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_885_700, 200, 3_000);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        String[] built = {"not built"};
+        approachDock(helper, pos, true, 600, station -> {
+            BlockPos clamp = StationGameTests.clampOf(space, station.getName()).getBlockPos();
+            var ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().stream()
+                    .filter(ship -> !ship.isRemoved() && ship != station && new Vec3(ship.logicalPose().position().x(), ship.logicalPose().position().y(),
+                            ship.logicalPose().position().z()).distanceTo(Vec3.atCenterOf(pos)) < 16).toList();
+            helper.assertTrue(ships.size() == 1, ships.size() + " vessels beside the station, not one");
+            var blocks = com.voidreclaimer.station.StationAssembly.blocksOf(space, ships.getFirst());
+            BlockPos bow = blocks.stream().min(java.util.Comparator.comparingInt(net.minecraft.core.Vec3i::getZ)).orElseThrow();
+            // Each ring hangs on its ship by one block, over the one behind its opening.
+            space.setBlockAndUpdate(clamp.north().above(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            space.setBlockAndUpdate(clamp, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            CollarRig.put(space, clamp, com.voidreclaimer.hull.tube.TubeKind.COLLAR, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.DOWN);
+            space.setBlockAndUpdate(clamp.above(2), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+            space.setBlockAndUpdate(bow.above(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            CollarRig.put(space, bow.north(), com.voidreclaimer.hull.tube.TubeKind.COLLAR, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.DOWN);
+            built[0] = "a collar at " + clamp.toShortString() + " and one at " + bow.north().toShortString() + ", " + blocks.size() + " blocks before it";
+        }, said, kept, null, (docked, ended) -> {
+            VoidReclaimer.LOGGER.info("Collar to collar: {}; ended {}; {}", built[0], ended, said[1]);
+            if (!kept[1]) {
+                helper.fail("approachDock was not kept with a collar in range (" + built[0] + "); " + said[1]);
+            } else if (!ended.equals(List.of("approachDock docked"))) {
+                helper.fail("collar to collar the game bus was told " + ended + " (" + built[0] + "); " + said[1]);
+            } else {
+                helper.succeed();
+            }
+        });
+    }
+
+    /**
      * The same with the station drifting north, away from the vessel, at 2 blocks a second from before the watch, the in-game check
      * owed by "CC: {@code approachDock()}": the vessel keeps up with the clamp as it flies in, and the clamp takes it. Fast enough that
      * a hold blind to the clamp's own velocity would trail the cell by about 2 blocks ({@code ship.helmHoldClosing} is 1 a block) and

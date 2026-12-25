@@ -72,11 +72,15 @@ public class DockingClampBlock extends BaseEntityBlock {
     /** A clamp that goes while it holds a ship lets the ship go: nothing else could, and it would stay part of the station. */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        letGoAsItGoes(state, level, pos, newState, movedByPiston);
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    static void letGoAsItGoes(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !movedByPiston && level instanceof ServerLevel server
                 && level.getBlockEntity(pos) instanceof DockingClampBlockEntity clamp) {
             clamp.releaseAsItGoes(server);
         }
-        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Nullable
@@ -93,9 +97,11 @@ public class DockingClampBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!(level.getBlockEntity(pos) instanceof DockingClampBlockEntity clamp)) {
-            return InteractionResult.PASS;
-        }
+        return level.getBlockEntity(pos) instanceof DockingClampBlockEntity clamp ? use(clamp, level, player) : InteractionResult.PASS;
+    }
+
+    /** A right-click with no item for it: sneaking, it docks or lets go; else, with empty hands, it changes what is done with rocks. */
+    static InteractionResult use(DockingClampBlockEntity clamp, Level level, Player player) {
         if (!player.isShiftKeyDown()) {
             // With both hands empty only: this is also called for a main hand holding a block, and when the main hand passes the off hand's
             // block is placed against the clamp; both must still work.
@@ -113,7 +119,7 @@ public class DockingClampBlock extends BaseEntityBlock {
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
-        DockingClampBlockEntity.Status status = clamp.isHolding() ? clamp.release() : clamp.dock();
+        DockingClampBlockEntity.Status status = clamp.isHolding() || clamp.isHeld() ? clamp.release() : clamp.dock();
         boolean good = status == DockingClampBlockEntity.Status.DOCKED || status == DockingClampBlockEntity.Status.KEPT
                 || status == DockingClampBlockEntity.Status.RELEASED;
         player.displayClientMessage(Component.translatable("message.void_reclaimer.clamp." + status.name().toLowerCase(java.util.Locale.ROOT))
