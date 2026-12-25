@@ -59,9 +59,9 @@ public final class RejoinPlace {
 
     /**
      * A guest waiting for their client to confirm where it is before {@link #put}: their vessel, their place on it, the tick they came, and
-     * whether their client is known to be at rest ({@link #afterCrossing}), and whether they get the vessel's frame alone ({@link #frameAfterCrossing}).
+     * whether their client is known to be at rest, and whether they stood on the deck or were held to it before ({@link #afterCrossing}).
      */
-    private record Waiting(UUID vessel, Place place, int since, boolean atRest, boolean frameAlone) {}
+    private record Waiting(UUID vessel, Place place, int since, boolean atRest, boolean stood) {}
 
     /* Side: server, on its thread only (the login event and the server's tick). */
     private static final Map<UUID, Waiting> WAITING = new HashMap<>();
@@ -84,19 +84,17 @@ public final class RejoinPlace {
      * As {@link #later}, for a passenger a portal crossing has just set down: a client enters another world at rest, so the hull's whole speed
      * is sent. How far the server saw it go is no speed here: a body set down against the hull is pushed clear of it, about a block in one
      * tick, and that push read as a speed was sent back as a kick of 20 blocks a second (hover-crew-crosses, seen in the client on 2026-12-24).
+     * One the deck carries again by the time their client answers, as Earth's pull may have it, is given nothing: the speed on top slid them
+     * off as the pilot braked (portal-stand-earth). Whoever floats over it gets the speed on Earth too (earth-float-speed, the owner's answer
+     * of 2026-12-24): with the frame alone they came out at rest and slid up to three blocks aft, and the coast ends once the ship brakes.
+     *
+     * <p>{@code stood}: they stood on the deck or were held to it before. Such a one gets the speed only if they fly beyond, on thrusters or
+     * with nothing pulling them down. One who walks there, as a Diver or a Mech does on Earth, is on the deck again within a tick or two, but
+     * the server knows that only from their client's own moves, which may come after its answer: the deck would carry them and the speed drive
+     * them on, at twice its pace. They keep the frame alone, for when they take off.
      */
-    public static void afterCrossing(ServerPlayer player, UUID vessel, Place place) {
-        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true, false));
-    }
-
-    /**
-     * As {@link #afterCrossing}, for a passenger who stood on the deck and comes out where something pulls them down on it again, as on Earth:
-     * the vessel's frame alone ({@link com.voidreclaimer.flight.ShipFrame#keep}). Its speed on top slid them off as the pilot braked
-     * (portal-stand-earth); with nothing at all, one whose thrusters hold them a hand over the deck was in no frame there, and the ship flew
-     * on without them (crossing-keeps-frame, the two-player runs of 2026-12-24).
-     */
-    public static void frameAfterCrossing(ServerPlayer player, UUID vessel, Place place) {
-        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true, true));
+    public static void afterCrossing(ServerPlayer player, UUID vessel, Place place, boolean stood) {
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true, stood));
     }
 
     /** The vessel {@code player} waits to be put back on, and their place on it ({@link #later}): written down for them meanwhile ({@code CrewAway}). */
@@ -136,12 +134,12 @@ public final class RejoinPlace {
                 say(player, waiting, "nothing: on the deck already, which carries them");
                 continue;
             }
-            if (waiting.frameAlone()) {
+            if (waiting.stood() && !com.voidreclaimer.space.ZeroGravity.isZeroG(player) && !com.voidreclaimer.flight.ThrusterFlight.isActive(player)) {
                 boolean movable = Jumps.movable(player);
                 if (movable) {
                     frameAlone(player, waiting.vessel());
                 }
-                say(player, waiting, movable ? "the vessel's frame alone" : "nothing: something else carries them");
+                say(player, waiting, movable ? "the vessel's frame alone: they walk here" : "nothing: something else carries them");
                 continue;
             }
             if (!put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion())) {
