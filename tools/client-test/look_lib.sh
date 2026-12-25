@@ -94,9 +94,17 @@ look_keep() {
 # look_start: the client, then the usual setup: survival, a Drone body (locked inventory slots), a cleared inventory.
 look_start() {
     local jei=$LOOK_ROOT/run/config/jei/client/default/jei-client.ini
-    if [ -n "${LOOK_NOJEI:-}" ] && [ -f "$jei" ]; then
-        look_keep "$jei"
-        sed -i 's/^\(\s*overlaysEnabled = \).*/\1false/' "$jei"
+    if [ -n "${LOOK_NOJEI:-}" ]; then
+        # A worktree whose client never ran has no such file, and JEI then starts with its list on: 112 of 142 looks "changed" by it
+        # (2026-12-25). JEI fills in the rest of a file that names this one value; look_done takes it away again.
+        if [ -f "$jei" ]; then
+            look_keep "$jei"
+            sed -i 's/^\(\s*overlaysEnabled = \).*/\1false/' "$jei"
+        else
+            mkdir -p "$(dirname "$jei")"
+            LOOK_JEI_MADE=$jei
+            printf '[ingredientList]\n\toverlaysEnabled = false\n' > "$jei"
+        fi
     fi
     $Q start || return 1
     look_sleep 15
@@ -323,6 +331,8 @@ look_done() {
     look_sleep 2
     local i
     for i in "${!LOOK_KEPT[@]}"; do cp -a "$LOOK_TMP/keep$i" "${LOOK_KEPT[$i]}"; done
+    [ -z "${LOOK_JEI_MADE:-}" ] || rm -f "$LOOK_JEI_MADE"
+    LOOK_JEI_MADE=""
     [ -z "${LOOK_GOGGLES_KEPT:-}" ] || cp -a "$LOOK_TMP/goggles-toml" "$LOOK_GOGGLES_KEPT"
     LOOK_GOGGLES_KEPT=""
     # Absolute paths: an exit trap can run after the caller's own cd.
