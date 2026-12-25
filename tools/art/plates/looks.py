@@ -1,5 +1,5 @@
 """The hull plates' painters. make_plates.py writes what they draw: each a 16 x 16 face for a block alone and a sheet of 4 x 4 blocks for
-joined plates. Three are the paints after the looks the owner liked in the style test of 2026-12-22 (Working steel, Worn freighter, Brass
+joined plates. The three called steel, freighter and brass are the paints after the looks the owner liked in the style test of 2026-12-22 (Working steel, Worn freighter, Brass
 age), with metals of their own; alloy, plate and armour draw every other plate, in the metal they are given (make_plates.py, RAMPS).
 
 A picture is made of light: every texel names a metal of its look and a place along that metal's six steps, and only the last step turns
@@ -12,6 +12,9 @@ METALS = {
                   'c': '#4A3A26 #665236 #846C49 #A2885F #BFA67C #D8C49F', 'x': '#33160C #552615 #7C3A1E #A4522B #C27143 #DD9A6E'},
     'brass': {'s': '#3A2412 #57391C #7A5228 #9E6E38 #C08F4E #E0B878', 'd': '#120D0A #1E1611 #2D221B #3F3128 #554438 #6F5C4D',
               'a': '#5A3C0E #865C16 #B78322 #DFA934 #F4CB62 #FFEBA8'},
+    'tread': {'s': '#1C1F23 #2A2E33 #3C4147 #535960 #737A81 #9AA1A7', 'a': '#4A3209 #7A5711 #AF801A #DDA728 #EFC24A #FAE08C'},
+    'padded': {'s': '#4A3828 #6A5238 #8C6F4D #AD8F69 #C9AE88 #E2CDAA', 'd': '#120D0A #1E1611 #2D221B #3F3128 #554438 #6F5C4D',
+               'a': '#5A3C0E #865C16 #B78322 #DFA934 #F4CB62 #FFEBA8'},
 }
 METALS = {look: {k: [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in v.split()] for k, v in metals.items()} for look, metals in METALS.items()}
 # Panels on a sheet, in blocks: (across, down, wide, high). One that leaves the sheet comes back in on the other side.
@@ -167,6 +170,44 @@ def brass(alone):
     return p.rows()
 
 
+def tread(alone):
+    """A deck's floor: dark plate with raised bars, two one way and two the other, worn bright on top; seams every other block."""
+    p = Picture(METALS['tread'], 16 if alone else 64, 2.1)
+    p.blotch(.3, 12, 4, 's')
+    for v in range(p.size):
+        for u in range(p.size):
+            # A cell of eight holds one slanting bar, five long and two wide; the next cell's slants the other way.
+            x, y, other = u % 8, v % 8, (u // 8 + v // 8) % 2
+            along, across = (x + y - 7, x - y) if other else (x - y, x + y - 7)
+            if abs(along) <= 4 and across in (0, 1):
+                p.put(u, v, 's', 4.5 if across == 0 else 3.6)
+            elif abs(along - 1) <= 4 and across == 2:
+                p.put(u, v, 's', .7)
+    for _, u, v, w, h in panels(ALONE if alone else SQUARE):
+        p.seam(u, v, w, h, 's', .5)
+        p.bevel(u + 1, v + 1, w - 1, h - 1, 0, .9, -.6)
+    return p.rows()
+
+
+def padded(alone):
+    """A cabin's wall: tan cushions, eight texels each, a brass button where four meet, a dark frame round a panel."""
+    p = Picture(METALS['padded'], 16 if alone else 64, 3)
+    for v in range(p.size):
+        for u in range(p.size):
+            x, y = u % 8, v % 8
+            edge = min(x, y, 7 - x, 7 - y)
+            p.add(u, v, (-1.3 if edge == 0 else 0 if edge == 1 else .5) + (.7 if y in (1, 2) else -.4 if y == 6 else 0) * (edge > 0))
+    p.blotch(.25, 10, 4)
+    for _, u, v, w, h in panels(ALONE if alone else SQUARE):
+        p.seam(u, v, w, h, 'd', 1.6)
+        p.bevel(u + 1, v + 1, w - 1, h - 1, 0, .5, -.4)
+        for y in range(v + 8, v + h, 8):
+            for x in range(u + 8, u + w, 8):
+                for i, j, metal, light in ((-1, -1, 'a', 4.6), (0, -1, 'a', 3), (-1, 0, 'a', 2.6), (0, 0, 'd', 1.6)):
+                    p.put(x + i, y + j, metal, light)
+    return p.rows()
+
+
 LONG = ((0, 0, 3, 1), (3, 0, 1, 1), (0, 1, 1, 1), (1, 1, 3, 1), (0, 2, 2, 1), (2, 2, 2, 1), (0, 3, 1, 1), (1, 3, 3, 1))
 SQUARE = ((0, 0, 2, 2), (2, 0, 2, 2), (1, 2, 2, 2), (3, 2, 2, 2))
 
@@ -235,4 +276,4 @@ def armour(ramp, alone):
     return p.rows()
 
 
-PAINTS = {'steel_hull_plating': steel, 'freighter_hull_plating': freighter, 'brass_hull_plating': brass}
+PAINTS = {'steel_hull_plating': steel, 'freighter_hull_plating': freighter, 'brass_hull_plating': brass, 'tread_plating': tread, 'padded_plating': padded}

@@ -108,6 +108,6 @@ class PlateStairsWorthTest {
                 made.add(plate);
             }
         }
-        assertEquals(22, made.size(), "each grade's and paint's slab is crafted and cut: " + made);
+        assertEquals(26, made.size(), "each grade's and paint's slab is crafted and cut: " + made);
     }
 }

@@ -356,6 +356,8 @@ block('hazard_plating', 'block/hazard_plating.png', 'the Hull Plate painted in s
 block('steel_hull_plating', 'block/steel_hull_plating.png', 'broad plain blue-grey steel with a crisp bevel and a bolt near each corner', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 block('freighter_hull_plating', 'block/freighter_hull_plating.png', 'old olive paint chipped to primer and rust, dark seams, stained bolts', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 block('brass_hull_plating', 'block/brass_hull_plating.png', 'warm bronze plate with dark seams and rows of bright brass rivets', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
+block('tread_plating', 'block/tread_plating.png', 'dark steel deck plate with raised slanting bars, worn bright on top', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
+block('padded_plating', 'block/padded_plating.png', 'tan cushions with a brass button where four meet', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 for _plate in (*PLATES, *PAINTS):
     add('Blocks', _plate + '_sheet', 'block/%s_sheet.png' % _plate, '64x64', 'yes', 'RD image',
         BLOCK + 'four by four blocks of the same plate, the seams inside each bigger panel painted over', 'Drawn over a hull by client/render/JoinedPlateModel.')

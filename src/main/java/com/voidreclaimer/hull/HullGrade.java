@@ -38,7 +38,10 @@ public record HullGrade(String name, String title, MapColor color, float hardnes
     public static final HullGrade STEEL = paint("steel_hull_plating", "Steel Hull Plate", MapColor.METAL);
     public static final HullGrade FREIGHTER = paint("freighter_hull_plating", "Freighter Hull Plate", MapColor.TERRACOTTA_GREEN);
     public static final HullGrade BRASS = paint("brass_hull_plating", "Brass Hull Plate", MapColor.TERRACOTTA_YELLOW);
-    public static final List<HullGrade> PAINTS = List.of(PLUM, CYAN, PALE, DARK, HAZARD, STEEL, FREIGHTER, BRASS);
+    /** Two for the rooms inside: a floor of raised bars and a cushioned wall. */
+    public static final HullGrade TREAD = paint("tread_plating", "Tread Plate", MapColor.COLOR_GRAY);
+    public static final HullGrade PADDED = paint("padded_plating", "Padded Plate", MapColor.COLOR_BROWN);
+    public static final List<HullGrade> PAINTS = List.of(PLUM, CYAN, PALE, DARK, HAZARD, STEEL, FREIGHTER, BRASS, TREAD, PADDED);
 
     /** The grades and the paints: every set of plate blocks. */
     public static final List<HullGrade> EVERY = java.util.stream.Stream.concat(ALL.stream(), PAINTS.stream()).toList();
@@ -58,6 +61,8 @@ public record HullGrade(String name, String title, MapColor color, float hardnes
             case "steel_hull_plating" -> net.minecraft.world.item.DyeColor.LIGHT_GRAY;
             case "freighter_hull_plating" -> net.minecraft.world.item.DyeColor.GREEN;
             case "brass_hull_plating" -> net.minecraft.world.item.DyeColor.ORANGE;
+            case "tread_plating" -> net.minecraft.world.item.DyeColor.GRAY;
+            case "padded_plating" -> net.minecraft.world.item.DyeColor.BROWN;
             default -> null;
         });
     }

@@ -563,6 +563,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.PortholeBlock> PORTHOLE = BLOCKS.registerBlock("porthole",
             com.voidreclaimer.hull.PortholeBlock::new, seeThrough(1.2f, SoundType.METAL));
 
+    /** A desk for a bridge or a control room that does nothing. */
+    public static final DeferredBlock<com.voidreclaimer.hull.BridgeConsoleBlock> BRIDGE_CONSOLE = BLOCKS.registerBlock("bridge_console",
+            com.voidreclaimer.hull.BridgeConsoleBlock::new, seeThrough(1.0f, SoundType.METAL));
+
     /** A cowling round a thruster: eight in a ring make one eight-sided housing. A look and no more. */
     public static final DeferredBlock<com.voidreclaimer.hull.EngineHousingBlock> ENGINE_HOUSING = BLOCKS.registerBlock("engine_housing",
             com.voidreclaimer.hull.EngineHousingBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL)

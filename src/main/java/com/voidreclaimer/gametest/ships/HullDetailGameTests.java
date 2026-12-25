@@ -12,6 +12,7 @@ import com.voidreclaimer.hull.HousingShape;
 import com.voidreclaimer.hull.HullPipeBlock;
 import com.voidreclaimer.hull.OnFace;
 import com.voidreclaimer.hull.PortholeBlock;
+import com.voidreclaimer.hull.BridgeConsoleBlock;
 import com.voidreclaimer.hull.TrimBlock;
 import com.voidreclaimer.hull.TrimLine;
 import com.voidreclaimer.hull.Turns;
@@ -402,6 +403,7 @@ public class HullDetailGameTests {
                 for (float[] look : new float[][] {{0, 0, 2}, {90, 0, 0}, {180, 10, 2}, {0, 80, 1}, {90, -80, 1}}) {
                     level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
                     player.setYRot(look[0]);
+                    player.setYHeadRot(look[0]); // a player looks by the head, which a real one turns with the body each tick
                     player.setXRot(look[1]);
                     player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.PORTHOLE.get()));
                     click(player, hull, Direction.UP, 0.5, 0.5);
@@ -413,6 +415,37 @@ public class HullDetailGameTests {
                 }
             } finally {
                 clear(level, hull);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A console's keys are toward whoever sets it down, with its screen on the far side; turned with a ship, its metal goes along. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aConsoleFacesWhoSetItDown(GameTestHelper helper) {
+        BlockPos deck = new BlockPos(1_789_000, 80, 0);
+        TestAreas.inLoadedArea(helper, deck, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, deck.getX() + 0.5, deck.getY() + 0.5, deck.getZ() - 2.5);
+            Block console = ModBlocks.BRIDGE_CONSOLE.get();
+            try {
+                level.setBlock(deck, Blocks.STONE.defaultBlockState(), 3);
+                for (Direction look : Direction.Plane.HORIZONTAL) {
+                    player.setYRot(look.toYRot());
+                    player.setXRot(20);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(console));
+                    click(player, deck, Direction.UP, 0.5, 0.5);
+                    BlockState state = level.getBlockState(deck.above());
+                    Vec3 screen = new Vec3(0.5, 0.95, 0.5).add(Vec3.atLowerCornerOf(look.getNormal()).scale(0.4));
+                    Vec3 keys = new Vec3(0.5, 0.95, 0.5).subtract(Vec3.atLowerCornerOf(look.getNormal()).scale(0.4));
+                    var shape = state.getShape(level, deck.above());
+                    helper.assertTrue(state.is(console) && state.getValue(BridgeConsoleBlock.FACING) == look.getOpposite() && inside(shape, screen) && !inside(shape, keys),
+                            "looking " + look + " a console went in as " + state);
+                    level.removeBlock(deck.above(), false);
+                }
+                turnsWithAShip(helper, level, deck, console);
+            } finally {
+                clear(level, deck);
             }
             helper.succeed();
         });
