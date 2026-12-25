@@ -1,6 +1,7 @@
 ## 2026-12-25: a cabin someone lives in: table, stool, wall screen, clutter, plants, suits and posters (`lived-in`)
 The owner's answers `n1225d-lived` (all six), `n1225d-lived-do` ("Stools sit, and a table shows an item you put on it"), `n1225d-clutter` ("Drifts slowly in place") and `n1225d-prices` ("The same as the pieces so far").
 
+- **Kept by the owner on the agent board, 2026-12-25:** `n1225h-lived-keep`, with the prices, posters, names, the Wall Screen as it is and tables for hands only. Landed with the two other families kept that morning (`keep-stack`).
 - **Table** (`table`): side by side they are one long table. Use an item on its top and one of it lies there; an empty hand takes it back; a broken table drops it. Sneak to set a block on it. A script reads what lies there (`getItem`).
 - **Stool** (`stool`): sit on it, aboard a vessel under way too. Create's own seat underneath, so being carried, a crash and getting up work as on any seat. No controls.
 - **Wall Screen** (`wall_screen`): a Video Screen two sixteenths thick, on the same code. It joins its own kind up to 8 by 6, takes a Feed Card, and a CC program draws on it. With no camera on, it shows a calm picture (orbits, waves, stars, dawn, chart, or off) that an empty hand or a script (`setPicture`) changes for the whole screen.

@@ -1,5 +1,6 @@
 ## 2026-12-25: an Engine Bell, an Intake, a Strapped Fuel Tank and Heat Tiles (`engine-pieces`)
 The owner's picks for a vessel's engines (`n1225d-engines`, `-engine-size`: "Go up to 6x6", `-engine-glow`: when the ship thrusts that way, `-prices`: as the pieces so far). Art made in code.
+- **Kept by the owner on the agent board, 2026-12-25:** `n1225h-engines-keep`. Landed with the two other families kept that morning (`keep-stack`).
 - **Engine Bell** (`hull/EngineBellBlock`): one block, or a square of up to 6 by 6 that becomes one round bell, with ribs outside and a dark inside. An unfinished square shows the smaller bells that fit. It glows inside while the vessel's own thrusters push the way the bell would, stronger with more thrust, and gives no thrust.
 - **Strapped Fuel Tank** (`hull/StrappedTankBlock`): round, lying or standing; pieces in a line are one tank with domed ends and brass straps, 8 buckets a piece. Any piece takes a pipe or a bucket; what is in it is kept when the row is cut, saved, and carried aboard a vessel. Peripheral `strapped_fuel_tank` (`getTank`, `getFilled`, `getPieces`).
 - **Intake** (`hull/IntakeBlock`): a scoop with a grille in its mouth, on any face, turned by a wrench. Looks only.

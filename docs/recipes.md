@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-239 rows, with the 16 envelope colours as one and shells at the default price. 150 open in survival today.
+246 rows, with the 16 envelope colours as one and shells at the default price. 156 open in survival today.
 
 ## Replicator
 
@@ -73,6 +73,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `dock_strut` | Dock Strut x6 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
 | `engine_bell` | Engine Bell x4 | blocks | 3 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 5 / 1 / 0 / 0 |  |  |
 | `engine_housing` | Engine Housing x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 6 / 1 / 0 / 0 |  |  |
+| `floating_clutter` | Floating Clutter x4 | blocks | 0 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 1 |  |  |
 | `galley_counter` | Galley Counter x4 | blocks | 1 / 1 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 1 |  |  |
 | `grab_rail` | Grab Rail x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
 | `hazard_plating` | Hazard Plate x8 | blocks | 2 / 2 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate | 6 / 2 / 0 / 1 |  |  |
@@ -89,12 +90,17 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `landing_leg` | Landing Leg x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `medicine_cabinet` | Medicine Cabinet x4 | blocks | 1 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 2 / 0 / 0 |  |  |
 | `parts_shelf` | Parts Shelf x4 | blocks | 1 / 0 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 2 |  |  |
+| `plant_tray` | Plant Tray x4 | blocks | 1 / 0 / 1 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 1 / 1 |  |  |
 | `porthole` | Porthole x4 | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
+| `poster` | Poster x4 | blocks | 0 / 0 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 2 |  |  |
 | `pressure_door` | Pressure Door | blocks | 3 / 1 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 5 / 1 / 0 / 0 |  |  |
 | `radiator_panel` | Radiator Panel x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
 | `registry_plate` | Registry Plate x4 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
 | `station_anchor` | Station Anchor | blocks | 22 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 20 |  |  |
+| `stool` | Stool x4 | blocks | 0 / 1 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 2 / 1 / 0 / 1 |  |  |
 | `strapped_fuel_tank` | Strapped Fuel Tank x4 | blocks | 1 / 1 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate | 5 / 1 / 0 / 1 |  |  |
+| `suit_rack` | Suit Rack x4 | blocks | 2 / 0 / 0 / 3 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 3 |  |  |
+| `table` | Table x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `tether_anchor` | Tether Anchor | blocks | 11 / 5 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 15 / 5 / 0 / 0 |  |  |
 | `tool_rack` | Tool Rack x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `vessel_sensor` | Vessel Sensor | blocks | 22 / 4 / 10 / 20 | 50 s | 2 #void_reclaimer:components/circuit | 30 / 20 / 10 / 20 |  |  |
@@ -267,6 +273,7 @@ Reach Expansion, make a Fabricator at the Replicator and a Mechanical Press and 
 | `survey_probe` | Survey Probe | blocks | 32 / 52 / 10 / 30 | 45 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 40 / 60 / 10 / 30 |  |  |
 | `terraforming_spire` | Terraforming Spire | blocks | 24 / 34 / 40 / 30 | 60 s | 2 #void_reclaimer:components/power_cell | 60 / 50 / 40 / 50 |  |  |
 | `video_screen` | Video Screen | blocks | 22 / 4 / 10 / 20 | 30 s | 2 #void_reclaimer:components/circuit, 1 #c:glass_blocks/colorless | 30 / 20 / 10 / 20 |  |  |
+| `wall_screen` | Wall Screen | blocks | 22 / 4 / 10 / 20 | 30 s | 2 #void_reclaimer:components/circuit, 1 #c:glass_blocks/colorless | 30 / 20 / 10 / 20 |  |  |
 | `gravimeter` | Gravimeter | modules | 80 / 100 / 40 / 80 | 150 s | 2 Void Alloy |  | 1 |  |
 | `ion_drive` | Ion Drive | modules | 36 / 24 / 30 / 30 | 120 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 90 / 70 / 50 / 60 | 3 | Colossus up |
 | `light_ion_drive` | Light Ion Drive | modules | 6 / 0 / 20 / 5 | 90 s | 1 #void_reclaimer:components/motor, 1 #void_reclaimer:components/superconductor | 60 / 46 / 40 / 35 | 3 | Mech up |

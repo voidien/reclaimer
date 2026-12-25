@@ -1,5 +1,6 @@
 ## 2026-12-25: ten more shapes for every hull plate, and a shape wheel with two rings (`more-shapes`)
 The owner's answers n1225d-shapes ("all six"), n1225d-round ("Eight-sided") and n1225d-wheel ("Two rings").
+- **Kept by the owner on the agent board, 2026-12-25:** `n1225h-shapes-keep`, with the upright round edge, the curved hollow and long corners for windows only. Landed with the two other families kept that morning (`keep-stack`).
 - **Long slope corners:** an outer and an inner one, each a low and a high half, so a roof of long slopes turns either way.
 - **Steep slope:** two blocks high over one deep, in a low and a high half.
 - **Round edge, round corner, upright round edge:** two flats round the quarter turn, as the Round Pillar has. The corner joins two edges and caps an upright one.
