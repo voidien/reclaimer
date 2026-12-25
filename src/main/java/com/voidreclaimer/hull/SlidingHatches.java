@@ -124,6 +124,18 @@ public final class SlidingHatches {
         }
     }
 
+    /** How many blocks of its own door lie between the hatch at {@code pos} and the frame it slides into, in its own row. */
+    public static int beyond(Level level, BlockPos pos, BlockState state) {
+        Direction slide = state.getValue(SlidingHatchBlock.SLIDE);
+        BlockPos.MutableBlockPos next = pos.mutable().move(slide);
+        int count = 0;
+        while (count < DoorGroups.MOST && level.isLoaded(next) && joins(level.getBlockState(next), state.getBlock(), state.getValue(SlidingHatchBlock.AXIS), slide)) {
+            count++;
+            next.move(slide);
+        }
+        return count;
+    }
+
     /** A block's place along the way the door slides: larger nearer the wall it slides into. */
     private static int along(BlockPos pos, Direction slide) {
         return pos.getX() * slide.getStepX() + pos.getY() * slide.getStepY() + pos.getZ() * slide.getStepZ();
