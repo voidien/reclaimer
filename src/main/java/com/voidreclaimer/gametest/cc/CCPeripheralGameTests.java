@@ -3045,6 +3045,28 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** An Intake tells what it does, how fast and into what: with no tank beside it, and then with one. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theIntakeIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_871_100, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.IntakePeripheral();
+            var intake = place(level, pos, ModBlocks.INTAKE.get(), com.voidreclaimer.hull.IntakeBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Intake", "getStatus", "getRate", "getKind", "hasTank");
+            helper.assertTrue(!lua.hasTank(intake) && lua.getRate(intake) == 0 && lua.getKind(intake).getResult()[0] == null, "an Intake alone reads as scooping");
+            level.setBlock(pos.below(), ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+            helper.assertTrue(lua.hasTank(intake), "an Intake on a Dust Tank says it has no tank");
+            helper.runAfterDelay(25, () -> {
+                String status = lua.getStatus(intake);
+                helper.assertTrue(status.equals("no_cloud") || status.equals("still"), "an Intake that stands still on a tank is " + status);
+                level.removeBlock(pos, false);
+                level.removeBlock(pos.below(), false);
+                helper.succeed();
+            });
+        });
+    }
+
     /** A Wall Screen has a Video Screen's functions and its own: a script reads, sets and lists its pictures, and a name it does not have is an error. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theWallScreenIsAPeripheral(GameTestHelper helper) {

@@ -88,6 +88,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue DUST_TANK_CAPACITY;
     public static final ModConfigSpec.DoubleValue DUST_TRICKLE;
     public static final ModConfigSpec.DoubleValue DUST_SCOOP;
+    public static final ModConfigSpec.DoubleValue INTAKE_SCOOP;
     public static final ModConfigSpec.DoubleValue DUST_COLLECTOR_TURTLE_SCOOP;
     public static final ModConfigSpec.IntValue DUST_COLLECTOR_TURTLE_FUEL;
     public static final ModConfigSpec.DoubleValue DUST_SPILL_RADIUS;
@@ -681,6 +682,10 @@ public final class Config {
         DUST_SCOOP = BUILDER
                 .comment("Dust per block travelled at full density (flying through a cloud scoops dust).")
                 .defineInRange("scoop", 0.1, 0.0, 1000.0);
+        // An Intake on a ship (the owner's answer of 2026-12-25: "low rate"): a fifth of what a body gathers over the same way.
+        INTAKE_SCOOP = BUILDER
+                .comment("Dust an Intake on a vessel scoops into a tank beside it per block flown mouth first, at full density; less in a thinner cloud.")
+                .defineInRange("intakeScoop", 0.02, 0.0, 1000.0);
         // The Dust Collecting Turtle (CC track, item 3; the owner's answer of 2026-11-16, Running page row n1116d-numbers: ".4 dust and 1 fuel"): an
         // attack takes a turtle about 0.4 seconds, so 0.4 at full density is a dust a second, as much as a body flying at 10 blocks a second (1).
         DUST_COLLECTOR_TURTLE_SCOOP = BUILDER
