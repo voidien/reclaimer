@@ -2,6 +2,14 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-24: 5 answers from the agent board, late
+
+- `n1224n-airlocks` Keep the Airlock Panel, Blast Door and Pressure Door?: **Keep** Built in `hull-airlocks`.
+- `n1224n-airlock-hand` What should the panel do when someone opens the second door by hand?: **Shut the first, then open theirs** As built.
+- `n1224n-airlock-prices` Are the airlock blocks' prices, weights and tiers right?: **Right as they are**
+- `n1224n-airlock-cc` Are these the right computer functions for the Airlock Panel?: **Keep** As built.
+- `n1224p-earth-slide` Should a floating passenger get the ship's speed when it comes out on Earth?: **Give it to people in the air only** Built in `earth-float-speed`.
+
 ## Moved 2026-12-24: 12 answers from the agent board
 
 - `n1224k-walkways` The railing and the rungs: **Keep** On `main` since 12-24.
