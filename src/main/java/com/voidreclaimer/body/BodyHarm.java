@@ -63,6 +63,13 @@ public final class BodyHarm {
      * 2026-12-03 on L32): a spot it cannot leave is taken only when there is no other within {@link #RELIEF_RADIUS}.
      */
     public static final double LEAVE = 1.0;
+    /**
+     * How many ticks behind its true place aboard a moving ship the server may have a passenger ({@link #behind}). A client sees the ship some ticks
+     * late and stands on what it sees, so while the ship gets going the server has the passenger that far aft, in the wall behind them.
+     */
+    public static final int BEHIND_TICKS = 6;
+    /** How many looks in a row relief waits for a body that seems only behind its ship: one still in its blocks then is taken for stuck. */
+    public static final int BEHIND_LOOKS = 4;
     /** The 26 directions a spot is left along, up first (a let-go's way out, most often), each a unit vector. */
     static final List<Vec3> DIRECTIONS = directions();
 
@@ -119,14 +126,21 @@ public final class BodyHarm {
      * Moves a body that is stuck in blocks to the nearest spot where it fits, holds no liquid and that it can leave ({@link #spot}); where there is
      * none it stays, unharmed. Only when suffocation is harmless to bodies (the tag still says so), the body is not creative, spectating, seated,
      * carried, held in a ship's frame or carried back aboard by a catch-up whose coast still runs, and it really is stuck ({@link #stuck}). A spot it is moved to is clear of the world's blocks and vessels'.
+     * A passenger who is only behind their ship ({@link #behind}) is left alone for {@link #BEHIND_LOOKS} looks: lifted a block off the deck, as the
+     * two-player run of 2026-12-24 had it, they were left at rest while the ship flew on. The count starts again once relief has moved them and
+     * wherever it does not look, so nobody brings old looks out of a seat or a portal.
      */
     public static void relieve(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         if (skipped(player) != null) {
+            player.getData(ModAttachments.FLIGHT_TRACKER).behindLooks(false);
             return;
         }
         AABB box = player.getBoundingBox();
-        if (!stuck(level, player, box)) {
+        boolean inWorld = inWorld(level, player, box);
+        boolean behind = !inWorld && behind(level, player);
+        int looks = player.getData(ModAttachments.FLIGHT_TRACKER).behindLooks(behind);
+        if (behind ? looks <= BEHIND_LOOKS : !inWorld && !inVessel(level, eyes(player))) {
             return;
         }
         spot(level, player, box, wide(player.tickCount)).ifPresent(pick -> {
@@ -134,6 +148,7 @@ public final class BodyHarm {
             player.teleportTo(level, player.getX() + offset.getX(), player.getY() + offset.getY(), player.getZ() + offset.getZ(), player.getYRot(), player.getXRot());
             // A move the server made is no flight: the speed check would otherwise pull the body back to where it was stuck.
             player.getData(ModAttachments.FLIGHT_TRACKER).clear();
+            player.getData(ModAttachments.FLIGHT_TRACKER).behindLooks(false);
         });
     }
 
@@ -170,7 +185,33 @@ public final class BodyHarm {
      * it, a body grown bigger) puts it deeper.
      */
     static boolean stuck(Level level, Player player, AABB box) {
-        return (player.isInWall() && !level.noCollision(player, box)) || inWorldBlocks(level, player, box) || inVessel(level, eyes(player));
+        return inWorld(level, player, box) || inVessel(level, eyes(player));
+    }
+
+    /** The part of {@link #stuck} the world's own blocks decide. */
+    private static boolean inWorld(Level level, Player player, AABB box) {
+        return (player.isInWall() && !level.noCollision(player, box)) || inWorldBlocks(level, player, box);
+    }
+
+    /**
+     * Whether {@code player}'s eyes are in a vessel's blocks only because the server has the body behind its place aboard: moved on by the speed of
+     * the ship it flies with, up to {@link #BEHIND_TICKS} ticks of it, they are clear. Never with no ship's frame, or in that of a ship at rest.
+     */
+    static boolean behind(Level level, Player player) {
+        AABB eyes = eyes(player);
+        if (!inVessel(level, eyes)) {
+            return false;
+        }
+        Vec3 perTick = com.voidreclaimer.flight.ShipFrame.speed(player);
+        if (perTick.lengthSqr() == 0.0) {
+            return false;
+        }
+        for (int ticks = 1; ticks <= BEHIND_TICKS; ticks++) {
+            if (!inVessel(level, eyes.move(perTick.scale(ticks)))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -279,6 +320,10 @@ public final class BodyHarm {
         lines.add(String.format(Locale.ROOT, "%s: %s; eyes in the world's blocks %s, box deeper than %.3f in them %s, eyes in a vessel's %s, so %s",
                 name, skipped == null ? "relief looks at it" : "relief leaves it alone: " + skipped, yes(eyesInBlocks), IN_BLOCKS, yes(boxInBlocks),
                 yes(eyesInVessel), eyesInBlocks || boxInBlocks || eyesInVessel ? "stuck" : "not stuck"));
+        if (!eyesInBlocks && !boxInBlocks && behind(level, player)) {
+            lines.add(String.format(Locale.ROOT, "  its eyes are clear within %d ticks of its ship's way: taken as only behind the ship, so relief waits %d looks (%d so far)",
+                    BEHIND_TICKS, BEHIND_LOOKS, player.getData(ModAttachments.FLIGHT_TRACKER).behindLooks()));
+        }
         lines.add(String.format(Locale.ROOT, "  from here it can move %.2f blocks at most along the 26 directions (it can leave a spot from %.2f)",
                 farthest(level, player, box, 2.0 * LEAVE), LEAVE));
         // Four looks in five are near ones, which take the first spot it can leave within NEAR_RADIUS, not the wide look's nearest.

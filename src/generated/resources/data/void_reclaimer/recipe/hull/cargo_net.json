@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "F": {
+      "item": "void_reclaimer:hull_frame"
+    },
+    "S": {
+      "tag": "c:strings"
+    }
+  },
+  "pattern": [
+    "S S",
+    " F ",
+    "S S"
+  ],
+  "result": {
+    "count": 16,
+    "id": "void_reclaimer:cargo_net"
+  }
+}

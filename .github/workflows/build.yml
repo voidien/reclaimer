@@ -264,6 +264,7 @@ jobs:
           - aNamedBlockKeepsItsNameOverARestart
           - aRenamedOtherModsBlockKeepsItsNameOverARestart
           - aBlockIdOutlivesARestart
+          - aSetDownBlocksPlaceOutlivesARestart
           - aPinListOutlivesARestart
           - aFarRowsIdAndNameOutliveARestart
           - aKeptItemThatCantBeReadOutlivesARestart
