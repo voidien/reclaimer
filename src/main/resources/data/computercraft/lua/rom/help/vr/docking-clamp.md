@@ -1,6 +1,6 @@
 # Docking Clamp
 
-What sneak-use and redstone do.
+What sneak-use and redstone do. A Docking Collar has the same functions and events, at the piece of its ring with the brass box; `getStatus()` is `failed` while a piece of the ring is missing, and `release()` at a collar docked to another collar lets go whichever of the two holds.
 
 - `isDocked()`: whether a ship is docked
 - `getDockedName()`: the docked ship's name, or `""`

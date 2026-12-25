@@ -1,0 +1,7 @@
+{
+  "selector": "#void_reclaimer:tube_pieces",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.3
+  }
+}

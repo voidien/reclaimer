@@ -1,6 +1,6 @@
-# Sliding Hatch and Blast Door
+# Sliding Hatch, Blast Door and Hangar Door
 
-A plain block, found through the peripheral capability; a Blast Door joins only Blast Doors, and its type is `void_reclaimer:sliding_hatch` too. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed; a redstone signal at any block of the door holds it fully open, and a script can't move it then.
+A plain block, found through the peripheral capability; a Blast Door joins only Blast Doors and a Hangar Door only its own kind, and the type of all three is `void_reclaimer:sliding_hatch`. A Hangar Door clears its whole opening too, whichever way it folds. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed; a redstone signal at any block of the door holds it fully open, and a script can't move it then.
 
 - `isOpen()`: whether the door is open at all, partway or more
 - `open()`, `close()`, `toggle()`: moves it fully open or shut; false if it was so already or redstone holds it

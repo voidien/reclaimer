@@ -8,6 +8,7 @@
     "void_reclaimer:hull_hatch",
     "void_reclaimer:sliding_hatch",
     "void_reclaimer:blast_door",
+    "void_reclaimer:hangar_door",
     "void_reclaimer:iris_hatch",
     "void_reclaimer:engine_housing",
     "void_reclaimer:engine_bell",
@@ -783,6 +784,21 @@
     {
       "id": "create:weathered_iron_block",
       "required": false
-    }
+    },
+    "void_reclaimer:tube_section",
+    "void_reclaimer:tube_window",
+    "void_reclaimer:tube_end_cap",
+    "void_reclaimer:tube_crossing",
+    "void_reclaimer:tube_bend",
+    "void_reclaimer:tube_bend_long",
+    "void_reclaimer:tube_diagonal",
+    "void_reclaimer:docking_collar",
+    "void_reclaimer:wide_tube_section",
+    "void_reclaimer:wide_tube_window",
+    "void_reclaimer:wide_tube_end_cap",
+    "void_reclaimer:wide_tube_crossing",
+    "void_reclaimer:wide_tube_bend",
+    "void_reclaimer:wide_tube_bend_long",
+    "void_reclaimer:wide_tube_diagonal"
   ]
 }

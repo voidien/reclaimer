@@ -52,7 +52,7 @@ public class SlidingHatchRenderer implements BlockEntityRenderer<SlidingHatchBlo
         FrameCost.end(FrameCost.SLIDING_HATCH, started);
     }
 
-    private void renderTimed(SlidingHatchBlockEntity hatch, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+    protected final void renderTimed(SlidingHatchBlockEntity hatch, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         Level level = hatch.getLevel();
         if (level == null) {
             return;
@@ -68,10 +68,15 @@ public class SlidingHatchRenderer implements BlockEntityRenderer<SlidingHatchBlo
         if (mesh.hidden(frame)) {
             return;
         }
+        draw(hatch, hatch.opennessAfter(elapsed), hatch.beyond(tick), pose, buffers, light, overlay);
+    }
+
+    /** Draws its panel with the door {@code openness} open. {@code beyond}: the blocks of its door between it and the frame. */
+    protected void draw(SlidingHatchBlockEntity hatch, float openness, int beyond, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         BlockState state = hatch.getBlockState();
         // A sixteenth past the door's width, so a fully open panel is wholly past the frame.
-        float slid = hatch.opennessAfter(elapsed) * (hatch.travel() + OVERSHOOT);
-        float left = slid <= 0f ? 1f : PanelCut.left(hatch.beyond(tick), slid);
+        float slid = openness * (hatch.travel() + OVERSHOOT);
+        float left = slid <= 0f ? 1f : PanelCut.left(beyond, slid);
         if (left <= 0f) {
             return;
         }

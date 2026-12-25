@@ -164,7 +164,12 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     }
 
     public DockingClampBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.DOCKING_CLAMP.get(), pos, state);
+        this(ModBlockEntities.DOCKING_CLAMP.get(), pos, state);
+    }
+
+    /** For a holder of another shape ({@link DockingCollarBlockEntity}). */
+    protected DockingClampBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     @Override
@@ -311,20 +316,40 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
 
     /** The cell in front of the clamp's face, in the clamp's own (plot) coordinates. */
     public BlockPos front() {
-        return worldPosition.relative(getBlockState().getValue(DockingClampBlock.FACING));
+        return worldPosition.relative(facing());
+    }
+
+    /** The way its face looks, in its own plot. */
+    public Direction facing() {
+        return getBlockState().getValue(DockingClampBlock.FACING);
+    }
+
+    /** The cells a visitor is taken by when a block of it is in one. */
+    protected List<BlockPos> face() {
+        return List.of(front());
+    }
+
+    /** Whether nothing of its own ship stands before its face. */
+    public boolean faceClear() {
+        return level != null && face().stream().allMatch(cell -> level.getBlockState(cell).isAir());
+    }
+
+    /** Whether a redstone signal reaches it. */
+    public boolean powered() {
+        return level != null && cells().stream().anyMatch(level::hasNeighborSignal);
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, DockingClampBlockEntity clamp) {
         if (!(level instanceof ServerLevel server) || level.getGameTime() % LOOK_TICKS != 0) {
             return;
         }
-        boolean powered = level.hasNeighborSignal(pos);
+        boolean powered = clamp.powered();
         if (clamp.isHolding()) {
             if (clamp.keptRock != null && (clamp.keptElsewhere() || TowedRocks.gone(clamp.keptRock))) {
                 // The kept rock's ship was removed for good, by a command or an addon: it will never load again.
                 clamp.forgetRock(RockKeptEvent.LetGo.Reason.LOST);
                 clamp.set(Status.LOST);
-            } else if (!powered && clamp.dockedByPower) {
+            } else if (clamp.dockedByPower && !clamp.powerHolds()) {
                 clamp.release();
             } else if (clamp.keptRock != null && !clamp.rockJointHolds()) {
                 clamp.keepAgain(server);
@@ -336,10 +361,9 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
                 clamp.holdOff(false);
             }
         } else {
-            Status took = clamp.dock();
+            Status took = clamp.dockByPower();
             if (took == Status.DOCKED || took == Status.KEPT) {
-                clamp.dockedByPower = true;
-                clamp.setChanged();
+                clamp.tookByPower();
             }
         }
         if (level.getGameTime() % 20 == 0) {
@@ -352,6 +376,17 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
                 level.sendBlockUpdated(pos, state, state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    /** What it holds was taken by power, and goes free once {@link #powerHolds} is over. */
+    protected void tookByPower() {
+        dockedByPower = true;
+        setChanged();
+    }
+
+    /** Whether the power that took a ship still holds it. */
+    protected boolean powerHolds() {
+        return powered();
     }
 
     /** Whether a release while powered keeps the power from taking the ship again ({@link #heldOff}). */
@@ -367,7 +402,7 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
         holdOff(false);
     }
 
-    private void holdOff(boolean off) {
+    protected void holdOff(boolean off) {
         if (heldOff != off) {
             heldOff = off;
             setChanged();
@@ -378,11 +413,27 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     @Nullable
     private ServerSubLevel visitorAtFace(ServerLevel server) {
         ServerSubLevel station = Ships.shipAt(server, worldPosition);
-        return station == null ? null : visitorAt(server, station, front());
+        Touching found = station == null ? null : touching(server, station);
+        return found == null ? null : found.ship();
     }
 
-    /** {@link #visitorAt}'s ship and the block of it that touches the face. */
-    private record Touching(ServerSubLevel ship, BlockPos block) {}
+    /**
+     * A ship at the face, the block of it that touches there and the cell it touches, where that block is set down; and whether it lies well enough
+     * for that, its angles apart.
+     */
+    protected record Touching(ServerSubLevel ship, BlockPos block, BlockPos cell, boolean fits) {}
+
+    /** What is at the face, or null. */
+    @Nullable
+    protected Touching touching(ServerLevel server, ServerSubLevel station) {
+        for (BlockPos cell : face()) {
+            Touching found = touching(server, station, cell);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
+    }
 
     @Nullable
     private static Touching touching(ServerLevel server, ServerSubLevel station, BlockPos front) {
@@ -395,16 +446,20 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
             BlockPos candidate = BlockPos.containing(local);
             // From far away a ship's coordinates run on past its plot, and a block found there is another ship's.
             if (Ships.shipAt(server, candidate) == ship && !server.getBlockState(candidate).isAir()) {
-                return new Touching(ship, candidate);
+                return new Touching(ship, candidate, front, true);
             }
         }
         return null;
     }
 
-    @Nullable
-    private static ServerSubLevel visitorAt(ServerLevel server, ServerSubLevel station, BlockPos front) {
-        Touching t = touching(server, station, front);
-        return t == null ? null : t.ship();
+    /** Whether a release asked of it lets its own ship go from the holder it is docked to. */
+    public boolean isHeld() {
+        return false;
+    }
+
+    /** {@link #dock} as its power does it. */
+    protected Status dockByPower() {
+        return dock();
     }
 
     /** Docks the ship whose block sits in front of the clamp, if there is one and it is aligned. Asked for, it ends a {@link #heldOff}. */
@@ -423,13 +478,11 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
         if (station == null) {
             return set(Status.NOT_ON_SHIP);
         }
-        BlockPos front = front();
-        if (!server.getBlockState(front).isAir()) {
+        if (!faceClear()) {
             return set(Status.BLOCKED);
         }
-        Touching found = touching(server, station, front);
+        Touching found = touching(server, station);
         ServerSubLevel visitor = found == null ? null : found.ship();
-        BlockPos touching = found == null ? null : found.block();
         if (visitor == null) {
             return set(Status.NO_VISITOR);
         }
@@ -437,10 +490,10 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
             return keep(server, station, visitor);
         }
         Quaterniond relative = new Quaterniond(station.logicalPose().orientation()).conjugate().mul(new Quaterniond(visitor.logicalPose().orientation()));
-        if (!StationMath.isLevel(relative, ALIGN_DEGREES) || StationMath.yawResidualDegrees(relative) > ALIGN_DEGREES) {
+        if (!found.fits() || !StationMath.isLevel(relative, ALIGN_DEGREES) || StationMath.yawResidualDegrees(relative) > ALIGN_DEGREES) {
             return refuse(visitor, Status.MISALIGNED);
         }
-        Status took = docked.take(server, station, visitor, touching, front, StationMath.quarterTurns(relative));
+        Status took = docked.take(server, station, visitor, found.block(), found.cell(), StationMath.quarterTurns(relative));
         return took == Status.BLOCKED ? refuse(visitor, took) : set(took);
     }
 
@@ -519,7 +572,7 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
      */
     public Status release() {
         Status status = releaseNow();
-        if (status == Status.RELEASED && level != null && level.hasNeighborSignal(worldPosition)) {
+        if (status == Status.RELEASED && powered()) {
             holdOff(true);
         }
         return status;
@@ -552,7 +605,7 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
         docked.releaseAsItGoes(server);
     }
 
-    private Status set(Status status) {
+    protected Status set(Status status) {
         this.status = status;
         return status;
     }
@@ -567,6 +620,12 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     @Override
     public void addMachineLines(List<net.minecraft.network.chat.Component> lines) {
         goggles().lines(lines);
+    }
+
+    /** Whether its goggles tell of something it holds. */
+    protected boolean showsHeld() {
+        Goggles now = goggles();
+        return now.held() > 0 || now.kept() > 0;
     }
 
     private Goggles goggles() {

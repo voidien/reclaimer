@@ -65,7 +65,7 @@ public class SlidingHatchBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected MapCodec<SlidingHatchBlock> codec() {
+    protected MapCodec<? extends SlidingHatchBlock> codec() {
         return CODEC;
     }
 
@@ -73,6 +73,13 @@ public class SlidingHatchBlock extends BaseEntityBlock {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(AXIS, SLIDE, OPEN, POWERED);
     }
+
+    /**
+     * Its door, all of {@code door}, is about to set off or was changed: for a kind that has something to look up first.
+     *
+     * @param fromShut whether it was shut and still until now
+     */
+    void settingOff(Level level, java.util.List<BlockPos> door, boolean fromShut) {}
 
     /** A thin panel shut: 4 px across the middle. */
     public static VoxelShape panel(Direction.Axis axis) {

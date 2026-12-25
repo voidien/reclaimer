@@ -63,7 +63,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .add(ModBlocks.HEATER.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.FABRICATOR.get(), ModBlocks.DUST_TANK.get(), ModBlocks.STORAGE_LINK_CABLE.get(), ModBlocks.STORAGE_LABEL.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SWARM_DISH.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get(), ModBlocks.GREENHOUSE.get(), ModBlocks.SOLAR_PANEL.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get(), ModBlocks.GREENHOUSE.get(), ModBlocks.SOLAR_PANEL.get(),
+                ModBlocks.SOLAR_WING.get(), ModBlocks.SOLAR_WING_SHEET.get());
         // Hull plating: a pickaxe's, slabs and stairs as vanilla's are, and by grade for Sable's mass (data/void_reclaimer/physics_block_properties).
         // A whole Carved Block weighs as a Hull Plate does (its cuts, and a shape's: ModShapeWeightProvider).
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.CARVED_BLOCK.get());
@@ -100,7 +101,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.CARGO_CRATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.CARGO_CRATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VESSEL_SENSOR.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.PRESSURE_DOOR.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.AIRLOCK_PANEL.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.PRESSURE_DOOR.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.HANGAR_DOOR.get(), ModBlocks.AIRLOCK_PANEL.get());
         tag(net.minecraft.tags.BlockTags.DOORS).add(ModBlocks.HULL_DOOR.get(), ModBlocks.PRESSURE_DOOR.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.DATA_MONOLITH.get(), ModBlocks.MONOLITH_STONE.get(), ModBlocks.SHIELD_PYLON.get(), ModBlocks.PYLON_STONE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.AIRSHIP_PROPELLER.get(), ModBlocks.BIO_ENGINE.get());
@@ -111,7 +112,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // What Mag Boots hold to (held bodies plan step 4.1; the owner's answer of 2026-11-10: hull, metal, Create's casings, wrecks; not rock or ice).
         var magnetic = tag(com.voidreclaimer.registry.ModTags.MAGNETIC).addTag(com.voidreclaimer.registry.ModTags.HULL_PLATING)
                 .add(ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get(), ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(),
-                        ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.ENGINE_HOUSING.get(), ModBlocks.ENGINE_BELL.get(), ModBlocks.STRAPPED_FUEL_TANK.get(), ModBlocks.INTAKE.get(),
+                        ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.HANGAR_DOOR.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.ENGINE_HOUSING.get(), ModBlocks.ENGINE_BELL.get(), ModBlocks.STRAPPED_FUEL_TANK.get(), ModBlocks.INTAKE.get(),
                         ModBlocks.HULL_VENT.get(), ModBlocks.HULL_GRILLE.get(), ModBlocks.HULL_PIPE.get(), ModBlocks.REGISTRY_PLATE.get(), ModBlocks.PORTHOLE.get())
                 .add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.PORTAL_FRAME.get())
                 .add(Blocks.IRON_BLOCK,
@@ -180,6 +181,11 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         for (String block : com.voidreclaimer.body.CrashRules.HOLDS_A_CONSTRAINT) {
             crashProof.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("simulated", block));
         }
+        ModBlocks.TUBES.values().forEach(block -> {
+            tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(block.get());
+            magnetic.add(block.get());
+            tag(ModBlocks.TUBE_PIECES).add(block.get());
+        });
         // Create's wrench picks these up whole.
         tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "wrench_pickup")))
                 .add(ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
@@ -187,7 +193,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                         ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.SOLAR_TRACKER.get(), ModBlocks.SOLAR_TRACKER_MK2.get(), ModBlocks.STEAM_TURBINE.get());
         // Blocks an empty-hand sneaking use is for: the click goes to them, not to the body's active tool, in flight too.
         tag(ModBlocks.SNEAK_USE).add(ModBlocks.WALL_SCREEN.get(), ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
-                ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.HANGAR_CRADLE.get(), ModBlocks.HELM.get(),
+                ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.TUBES.get("docking_collar").get(), ModBlocks.HANGAR_CRADLE.get(), ModBlocks.HELM.get(),
                 ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.MATTER_EXTRACTOR.get());
         // What a Lifter carries whole (the owner's answer of 2026-12-22): chests, barrels and our one-block machines. The Dust Tank and the
         // Blueprint Printer answer the same sneaking click themselves, so they are not in it.
@@ -197,7 +203,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));
         // What is found by its place, or is a vessel's or a station's own: never carried, whatever a pack adds above.
         tag(ModBlocks.LIFTER_NEVER_CARRIES).add(ModBlocks.HELM.get(), ModBlocks.HELM_TOP.get(), ModBlocks.CREW_STATION.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
-                ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.DATA_MONOLITH.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.HANGAR_CRADLE.get(),
+                ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.DATA_MONOLITH.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.TUBES.get("docking_collar").get(), ModBlocks.HANGAR_CRADLE.get(),
                 ModBlocks.BACKUP_CORE.get(), ModBlocks.JUMP_DRIVE.get());
         // The launch complex's ring: our frame blocks, and Create's sturdier casings when Create is there.
         tag(ModBlocks.LAUNCH_FRAME).add(ModBlocks.SCAFFOLD.get(), ModBlocks.PORTAL_FRAME.get())
@@ -242,7 +248,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlockEntities.CLOUD_SIPHON, ModBlockEntities.CHEMICAL_THRUSTER, ModBlockEntities.BIO_ENGINE, ModBlockEntities.ION_THRUSTER,
                 ModBlockEntities.RCS_THRUSTER, ModBlockEntities.GYROSCOPE, ModBlockEntities.RELAY, ModBlockEntities.GRAVITY_GENERATOR,
                 ModBlockEntities.ARTIFICIAL_MASS, ModBlockEntities.SHIP_LIGHT, ModBlockEntities.WIRED_PLATE, ModBlockEntities.HULL_BATTERY, ModBlockEntities.STRAPPED_FUEL_TANK, ModBlockEntities.CARGO_RAILGUN,
-                ModBlockEntities.RAILGUN_CATCHER, ModBlockEntities.CHARGING_PAD, ModBlockEntities.HEATER, ModBlockEntities.SOLAR_PANEL, ModBlockEntities.SWARM_DISH,
+                ModBlockEntities.RAILGUN_CATCHER, ModBlockEntities.CHARGING_PAD, ModBlockEntities.HEATER, ModBlockEntities.SOLAR_PANEL, ModBlockEntities.SOLAR_WING, ModBlockEntities.SWARM_DISH,
                 ModBlockEntities.FABRICATOR, ModBlockEntities.BLUEPRINT_PRINTER, ModBlockEntities.GREENHOUSE, ModBlockEntities.JUMP_DRIVE,
                 ModBlockEntities.MATTER_EXTRACTOR, ModBlockEntities.REPAIR_BAY);
         ModBlocks.BLOCKS.getEntries().forEach(entry -> {

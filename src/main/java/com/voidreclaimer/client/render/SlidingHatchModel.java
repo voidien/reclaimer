@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.model.data.ModelData;
  * reads it says so with the frame ({@link HatchMesh.Snapshot#built}), for the renderer to know when that mesh is on screen. The quads
  * are the block's own, shared and never changed (FerriteCore); the renderer draws the model inside ({@link #unwrap}).
  */
-public final class SlidingHatchModel extends BakedModelWrapper<BakedModel> {
+public class SlidingHatchModel extends BakedModelWrapper<BakedModel> {
     SlidingHatchModel(BakedModel model) {
         super(model);
     }

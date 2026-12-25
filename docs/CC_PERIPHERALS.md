@@ -441,7 +441,7 @@ print(clamp.isLocked() and "Locked on" or clamp.getStatus())
 ```
 
 ## Docking Clamp (`DockingClampPeripheral`)
-What sneak-use and redstone do.
+What sneak-use and redstone do. A **Docking Collar** has the same functions and events, at the piece of its ring with the brass box; `getStatus()` is `failed` while a piece of the ring is missing, and `release()` at a collar docked to another collar lets go whichever of the two holds.
 
 | Function | Returns |
 |---|---|
@@ -653,8 +653,8 @@ The door of a locked room in a wreck, a plain block found through the peripheral
 |---|---|
 | `isOpen()` | whether it is open; once open it stays open |
 
-## Sliding Hatch and Blast Door (`SlidingHatchPeripheral`, a `MovingDoorPeripheral`)
-A plain block, found through the peripheral capability; a Blast Door joins only Blast Doors, and its type is `void_reclaimer:sliding_hatch` too. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
+## Sliding Hatch, Blast Door and Hangar Door (`SlidingHatchPeripheral`, a `MovingDoorPeripheral`)
+A plain block, found through the peripheral capability; a Blast Door joins only Blast Doors and a Hangar Door only its own kind, and the type of all three is `void_reclaimer:sliding_hatch`. A Hangar Door clears its whole opening too, whichever way it folds. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
 
 | Function | Returns |
 |---|---|
@@ -1000,6 +1000,17 @@ Read-only: sunlight sets what it makes.
 | `getSunlight()` | the effective sky light it makes energy by, 0 to 15; deep space's sun is 10, full output |
 | `getFacing()` | how much its top faces the sky, 0 to 1: 1 off a ship, less as its ship turns away |
 | `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
+
+## Folded Solar Wing (`SolarWingPeripheral`)
+Every Solar Panel function reads it too, for all its sheets together: `getGeneration()` is 0 until it is all the way out.
+
+| Function | Returns |
+|---|---|
+| `isOpen()` | whether it is out, or on its way out |
+| `getOpenness()` | how far out it is now, 0 folded to 1 all the way |
+| `setOpen(open)` | unfolds (`true`) or folds (`false`) it and the wings beside it that open the same way; an error naming what is in its own way when it has no room |
+| `hasRoom()` | whether it has the room to unfold; `true` when it is out |
+| `getWings()` | how many wings move as one with it, itself among them |
 
 ## Swarm Dish (`SwarmDishPeripheral`)
 The swarm and the sky set what it takes; the mapping split is set at any dish, one for the whole swarm.

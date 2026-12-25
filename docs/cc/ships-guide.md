@@ -56,7 +56,7 @@ The blocks a ship script uses:
 | Vessel Sensor | `void_reclaimer:vessel_sensor` | other vessels in reach, the `range()` rangefinder |
 | Sky Sensor | `void_reclaimer:sky_sensor` | `getWeather()`, `getCloud()` |
 | Mag Clamp, Asteroid Tug | `void_reclaimer:mag_clamp`, `asteroid_tug` | holding another ship, towing a rock |
-| Hull Door and Pressure Door, Sliding Hatch and Blast Door, Iris Hatch | `void_reclaimer:hull_door`, `sliding_hatch`, `iris_hatch` | doors |
+| Hull Door and Pressure Door, Sliding Hatch, Blast Door and Hangar Door, Iris Hatch | `void_reclaimer:hull_door`, `sliding_hatch`, `iris_hatch` | doors |
 | Airlock Panel | `void_reclaimer:airlock_panel` | `cycle()`, `openDoor(door)`, `getState()`: a room whose doors open one at a time |
 | Hull Lamp, Light Strip, Nav Light | `void_reclaimer:ship_light` | lights |
 
