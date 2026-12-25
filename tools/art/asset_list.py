@@ -30,7 +30,7 @@ from plates.looks import PAINTS  # noqa: E402
 from markings.make_markings import pictures as marking_pictures  # noqa: E402
 CODE_ART = {'block/%s.png' % name for name in (*FACES, *pictures())} | {'item/%s.png' % name for name in (*ICONS, *icons())}
 CODE_ART |= {'gui/sprites/hud/%s.png' % name for name in DUSTS}
-CODE_ART |= {'item/marking.png'} | {'block/marking/%s.png' % name for name in marking_pictures()}
+CODE_ART |= {'item/marking.png', 'item/stencil.png'} | {'block/marking/%s.png' % name for name in marking_pictures()}
 CODE_ART |= {'block/%s_sheet.png' % name for name in (*PLATES, *PAINTS)}
 # Drawn once by a script that was not kept, and good as they are.
 CODE_ART |= {'gui/sprites/kit/thin_panel.png', 'gui/sprites/icon/ai_core.png', 'holo/panel.png', 'holo/glow.png'}
@@ -128,6 +128,8 @@ item(G, 'copper_trim_strip', 'two slanting copper strips side by side with small
      notes='Made in code: tools/art/plates/make_plates.py.')
 item(G, 'marking', 'a thin sheet with a white painted arrow and a yellow and black hazard edge',
      notes='Made in code: tools/art/markings/make_markings.py.')
+item(G, 'stencil', 'a square brass stencil card with an arrow cut through it, on a short dark grip',
+     notes='Made in code: tools/art/plates/make_plates.py.')
 item(G, 'plate_carver', 'a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge',
      notes='Placeholder: made in code (tools/art/plates/make_plates.py).')
 item(G, 'feed_card', 'a flat dark card with a small camera lens printed on it and a brass contact strip',

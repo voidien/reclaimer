@@ -19,8 +19,24 @@ public final class MarkingPeripheral implements GenericPeripheral {
         return VoidReclaimer.id("marking").toString();
     }
 
-    private static String plain(String name) {
+    static String plain(String name) {
         return name.strip().toLowerCase(Locale.ROOT);
+    }
+
+    static Marking marking(String name) throws LuaException {
+        Marking marking = Marking.of(plain(name));
+        if (marking == null) {
+            throw new LuaException("unknown marking '" + name + "': getMarkings() lists them");
+        }
+        return marking;
+    }
+
+    static DyeColor dye(String name) throws LuaException {
+        DyeColor color = DyeColor.byName(plain(name), null);
+        if (color == null) {
+            throw new LuaException("unknown color '" + name + "': one of " + Arrays.stream(DyeColor.values()).map(DyeColor::getName).collect(Collectors.joining(", ")));
+        }
+        return color;
     }
 
     /** The name of what it shows: {@code "line"}, {@code "arrow"}, {@code "7"}, {@code "a"} and so on. */
@@ -32,10 +48,7 @@ public final class MarkingPeripheral implements GenericPeripheral {
     /** Shows another, by its name in any case; it lies as it did. */
     @LuaFunction(mainThread = true)
     public final void setMarking(MarkingBlockEntity marking, String name) throws LuaException {
-        Marking to = Marking.of(plain(name));
-        if (to == null) {
-            throw new LuaException("unknown marking '" + name + "': getMarkings() lists them");
-        }
+        Marking to = marking(name);
         if (to != marking.marking()) {
             marking.show(to);
         }
@@ -56,10 +69,6 @@ public final class MarkingPeripheral implements GenericPeripheral {
     /** Dyes it, as a dye does but free, and all of the landing circle it is in: one of the sixteen dye names. */
     @LuaFunction(mainThread = true)
     public final void setColor(MarkingBlockEntity marking, String name) throws LuaException {
-        DyeColor color = DyeColor.byName(plain(name), null);
-        if (color == null) {
-            throw new LuaException("unknown color '" + name + "': one of " + Arrays.stream(DyeColor.values()).map(DyeColor::getName).collect(Collectors.joining(", ")));
-        }
-        marking.dye(color);
+        marking.dye(dye(name));
     }
 }

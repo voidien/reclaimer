@@ -455,6 +455,7 @@ public final class ModLangProvider extends LanguageProvider {
             add(ModItems.HULL.get(grade.slab()).get(), grade.title() + " Slab");
             add(ModItems.HULL.get(grade.stairs()).get(), grade.title() + " Stairs");
             add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).shaped().get(), "Shaped " + grade.title());
+            add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).stenciled().get(), "Stenciled " + grade.title());
         });
         add(com.voidreclaimer.registry.ModBlocks.CARVED_BLOCK.get(), "Carved Block");
         com.voidreclaimer.registry.ModBlocks.COVER_FRAMES.values().forEach(set -> {
@@ -3727,6 +3728,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.gone", "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s");
         add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
+        add(ModItems.STENCIL.get(), "Stencil");
+        add("tooltip.void_reclaimer.stencil", "Click a full hull plate to paint a marking into its side");
+        add("tooltip.void_reclaimer.stencil.wipe", "Sneak and click to wipe the side clean");
+        add("message.void_reclaimer.stencil.not_this", "%s can't be painted: the Stencil works on full hull plates");
+        add("message.void_reclaimer.stencil.nothing", "Nothing is painted on this side");
         add(ModItems.PLATE_CARVER.get(), "Plate Carver");
         add("tooltip.void_reclaimer.plate_carver", "Click a full block to cut pieces out of it; 128 make a block");
         add("tooltip.void_reclaimer.plate_carver.fill", "Sneak and click to fill pieces in: the block in your other hand, or the last one used");
@@ -3753,7 +3759,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("carve_brush.void_reclaimer.column", "a row up and down");
         add("carve_brush.void_reclaimer.layer", "a whole layer");
         add("screen.void_reclaimer.carve_wheel", "Plate Carver");
-        add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window, Marking or Plate Carver)");
+        add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window, Marking, Stencil or Plate Carver)");
         add("marking.void_reclaimer.line", "Line");
         add("marking.void_reclaimer.dashed_line", "Dashed Line");
         add("marking.void_reclaimer.line_corner", "Corner Line");

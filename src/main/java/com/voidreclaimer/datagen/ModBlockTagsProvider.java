@@ -80,14 +80,14 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 .addTag(net.minecraft.tags.BlockTags.NEEDS_DIAMOND_TOOL).addTag(ModBlocks.HEAVY_SALVAGE).addTag(ModBlocks.RELIC_PROPS).add(Blocks.BUDDING_AMETHYST, Blocks.REINFORCED_DEEPSLATE, Blocks.INFESTED_STONE, Blocks.INFESTED_COBBLESTONE,
                         Blocks.INFESTED_STONE_BRICKS, Blocks.INFESTED_CRACKED_STONE_BRICKS, Blocks.INFESTED_MOSSY_STONE_BRICKS, Blocks.INFESTED_CHISELED_STONE_BRICKS, Blocks.INFESTED_DEEPSLATE);
         ModBlocks.HULL.values().forEach(set -> {
-            tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get(), set.shaped().get());
+            tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(set.block().get(), set.slab().get(), set.stairs().get(), set.shaped().get(), set.stenciled().get());
             tag(net.minecraft.tags.BlockTags.SLABS).add(set.slab().get());
             tag(net.minecraft.tags.BlockTags.STAIRS).add(set.stairs().get());
-            tag(com.voidreclaimer.registry.ModTags.HULL_PLATING).add(set.block().get(), set.slab().get(), set.stairs().get(), set.shaped().get());
-            tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().name()))).add(set.block().get(), set.stairs().get(), set.shaped().get());
+            tag(com.voidreclaimer.registry.ModTags.HULL_PLATING).add(set.block().get(), set.slab().get(), set.stairs().get(), set.shaped().get(), set.stenciled().get());
+            tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().name()))).add(set.block().get(), set.stairs().get(), set.shaped().get(), set.stenciled().get());
             tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/" + set.grade().slab()))).add(set.slab().get());
             if (set.grade().paintDye().isPresent()) {
-                tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/painted"))).add(set.block().get(), set.stairs().get(), set.shaped().get());
+                tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/painted"))).add(set.block().get(), set.stairs().get(), set.shaped().get(), set.stenciled().get());
                 tag(net.minecraft.tags.BlockTags.create(com.voidreclaimer.VoidReclaimer.id("hull/painted_slab"))).add(set.slab().get());
             }
         });

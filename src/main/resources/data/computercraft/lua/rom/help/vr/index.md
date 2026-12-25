@@ -372,6 +372,14 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setColor(name: string): Dyes it, as a dye does but free, and all of the landing circle it is in
 - setMarking(name: string): Shows another, by its name in any case; it lies as it did
 
+## stenciled-plate: Stenciled plate (void_reclaimer:hull)
+- getColor(side: string) -> string or nil: The dye of what `side` shows, or nil for a bare one
+- getMarking(side: string) -> string or nil: The name of what `side` shows, or nil for a bare one
+- getMarkings() -> list: Every name `setMarking` takes
+- getSides() -> list: The painted sides, by the way each faces
+- setColor(side: string, name: string): Dyes a painted side, free, and all of the landing circle it is in
+- setMarking(side: string, name: string): Shows another on a painted side, by its name in any case; it lies as it...
+
 ## hull-battery: Hull Battery (void_reclaimer:hull_battery)
 - getEnergy() -> number: Forge Energy stored
 - getEnergyCapacity() -> number: The most it stores

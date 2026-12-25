@@ -441,6 +441,12 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             var texture = modLoc("block/" + set.grade().name());
             var full = models().cubeAll(set.grade().name(), texture);
             wearingCube(set.block().get(), full, texture);
+            // The same with markings painted into its sides: client/render/StenciledPlateModel draws those over it.
+            getVariantBuilder(set.stenciled().get()).forAllStatesExcept(state -> {
+                int stage = state.getValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE);
+                return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                        .modelFile(stage == 0 ? full : models().getExistingFile(modLoc("block/" + set.grade().name() + "_wear_" + stage))).build();
+            }, com.voidreclaimer.hull.MarkingBlock.FACING, com.voidreclaimer.hull.MarkingBlock.TURN, com.voidreclaimer.hull.MarkingBlock.FLIPPED);
             String slab = set.grade().slab();
             wearingSlab(set.slab().get(), models().slab(slab, texture, texture, texture), models().slabTop(slab + "_top", texture, texture, texture),
                     set.grade().name(), texture);

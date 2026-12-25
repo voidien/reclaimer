@@ -83,8 +83,9 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
             wearing(set.block().get(), 0.25f);
             wearingSlab(set.slab().get(), 0.125f);
             wearing(set.stairs().get(), 0.25f);
-            // Any other shape is one plate: its item is the plate's.
+            // Any other shape is one plate: its item is the plate's. So is one with markings painted into it.
             wearing(set.shaped().get(), 0.25f);
+            wearing(set.stenciled().get(), 0.25f);
         });
         // A Carved Block's item carries its pieces (hull/CarvedBlockEntity), those it can't read too.
         add(ModBlocks.CARVED_BLOCK.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f))

@@ -74,6 +74,26 @@ CARVER = '''
 ................
 '''.split()
 
+# The Stencil's: a brass card with an arrow cut right through it, on a dark grip.
+STENCIL = '''
+....kkkkkkkkkkkk
+....kzzzzzzzzzyk
+....kzyyy..yyyxk
+....kzyy....yyxk
+....kzy......yxk
+....kzyyy..yyyxk
+....kzyyy..yyyxk
+....kzyyy..yyyxk
+....kzyyyyyyyyxk
+....kyxxxxxxxxxk
+...kkkkkkkkkkkkk
+..khgk..........
+.khgk...........
+khgk............
+kgk.............
+.k..............
+'''.split()
+
 # Trims, drawn here: strips two texels wide along the four edges and through the middle, each where the block's six models have it (TrimLine).
 TRIMS = {'brass_trim_strip': 'brass', 'copper_trim_strip': 'copper'}
 
@@ -337,7 +357,8 @@ def drawn():
 
 def icons():
     out = {name: trim_icon(RAMPS[ramp]) for name, ramp in TRIMS.items()}
-    out['plate_carver'] = [[(0, 0, 0, 0) if c == '.' else RAMPS[INK[c][0]][INK[c][1]] + (255,) for c in row] for row in CARVER]
+    for name, rows in (('plate_carver', CARVER), ('stencil', STENCIL)):
+        out[name] = [[(0, 0, 0, 0) if c == '.' else RAMPS[INK[c][0]][INK[c][1]] + (255,) for c in row] for row in rows]
     return out
 
 

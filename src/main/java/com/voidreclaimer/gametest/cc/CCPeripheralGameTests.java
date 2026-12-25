@@ -1529,6 +1529,42 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A stenciled plate's painted sides are read, repainted and dyed one at a time; a bare side reads nil and is refused. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theStenciledPlateIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_891_500, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.StenciledPlatePeripheral();
+            var plate = place(level, pos, ModBlocks.HULL.get("hull_plating").stenciled().get(), com.voidreclaimer.hull.StenciledPlateBlockEntity.class);
+            for (Direction side : new Direction[] {Direction.UP, Direction.EAST}) {
+                com.voidreclaimer.hull.StenciledPlateBlock.paint(level, pos, side, com.voidreclaimer.hull.Marking.of("line"), Direction.NORTH);
+            }
+            requireMethods(helper, Lookup.of(level, pos), "Stenciled plate", "getSides", "getMarking", "setMarking", "getMarkings", "getColor", "setColor");
+            try {
+                helper.assertTrue(lua.getSides(plate).equals(List.of("up", "east")), "its painted sides are " + lua.getSides(plate));
+                lua.setMarking(plate, "East", "A");
+                lua.setColor(plate, "east", "Lime");
+                helper.assertTrue("a".equals(lua.getMarking(plate, "east")) && "lime".equals(lua.getColor(plate, "east")), "set to a lime a: " + lua.getColor(plate, "east") + " " + lua.getMarking(plate, "east"));
+                helper.assertTrue("line".equals(lua.getMarking(plate, "up")) && "white".equals(lua.getColor(plate, "up")), "the other side changed too: " + lua.getColor(plate, "up") + " " + lua.getMarking(plate, "up"));
+                helper.assertTrue(lua.getMarking(plate, "down") == null && lua.getColor(plate, "down") == null, "a bare side reads " + lua.getMarking(plate, "down"));
+                helper.assertTrue(lua.getMarkings(plate).size() == com.voidreclaimer.hull.Marking.all().size(), "it lists " + lua.getMarkings(plate));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("refused: " + e.getMessage());
+            }
+            for (String[] bad : new String[][] {{"down", "a"}, {"left", "a"}, {"east", "pentagram"}}) {
+                try {
+                    lua.setMarking(plate, bad[0], bad[1]);
+                    helper.fail("it painted " + bad[1] + " on the side " + bad[0]);
+                } catch (dan200.computercraft.api.lua.LuaException expected) {
+                    helper.assertTrue(plate.sides().size() == 2, "a refused call changed it");
+                }
+            }
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A wired hull plate reads its power. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theWiredHullPlateIsAPeripheral(GameTestHelper helper) {
