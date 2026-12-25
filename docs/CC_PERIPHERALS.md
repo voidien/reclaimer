@@ -1548,6 +1548,7 @@ entity type's id.
 
 - **Dense Core** (`dense_core`): it keeps nothing of its own. Every Dense Core pulls the same, always on, by the config (`gravity.denseCoreRadius`, `gravity.denseCoreStrength`), so it has nothing to read that a turtle can't already learn by finding the block.
 - **Dust** (`dust`): a pool of poured dust; it keeps only its kind, which shows in its colour, and holds one bucket always; a computer moves dust through a pump into a Dust Tank, whose peripheral reads it (row `n1221i-dust-pour-cc`).
+- **Floating Clutter** (`floating_clutter`): a small thing to look at; it keeps nothing, and its block entity is only there to be drawn.
 - **Relic Core** (`relic_core`): it keeps which kind of logs its wreck holds, and nothing shows that until a log is decoded; a computer that read it would tell the wreck's story before the player had found it.
 - **Relic Locker** (`relic_locker`): a chest of the wreck's finds, so CC's own inventory functions (`list`, `pushItems`, `pullItems`) already reach it, and it has nothing else to read or set.
 

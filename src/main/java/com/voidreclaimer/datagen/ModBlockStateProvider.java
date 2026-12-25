@@ -637,6 +637,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 .element().from(0, 0, 14).to(16, 16, 16).allFaces((side, face) -> face.texture(side == net.minecraft.core.Direction.NORTH ? "#front" : "#side")).end();
         hung(ModBlocks.WALL_SCREEN.get(), state -> thinScreen);
         simpleBlockItem(ModBlocks.WALL_SCREEN.get(), thinScreen);
+        // The state's model is drawn by the renderer alone (FloatingClutterRenderer), where the thing has drifted.
+        getVariantBuilder(ModBlocks.FLOATING_CLUTTER.get()).forAllStates(state -> ConfiguredModel.builder().modelFile(models().getExistingFile(
+                modLoc("block/floating_clutter_" + state.getValue(com.voidreclaimer.hull.FloatingClutterBlock.LOOK).getSerializedName()))).build());
+        simpleBlockItem(ModBlocks.FLOATING_CLUTTER.get(), models().getExistingFile(modLoc("block/floating_clutter_mug")));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));

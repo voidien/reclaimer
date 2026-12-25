@@ -616,6 +616,9 @@ public final class ModBlocks {
     /** A Video Screen as a thin panel, with calm pictures of its own. */
     public static final DeferredBlock<com.voidreclaimer.shipcam.WallScreenBlock> WALL_SCREEN = BLOCKS.registerBlock("wall_screen",
             com.voidreclaimer.shipcam.WallScreenBlock::new, seeThrough(1.0f, SoundType.METAL));
+    /** A mug, a spanner, a notebook or a pouch adrift in its block. A look and no more. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FloatingClutterBlock> FLOATING_CLUTTER = BLOCKS.registerBlock("floating_clutter",
+            com.voidreclaimer.hull.FloatingClutterBlock::new, seeThrough(0.2f, SoundType.WOOL).noCollission());
     /** Bottles behind glass, for any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> MEDICINE_CABINET = BLOCKS.registerBlock("medicine_cabinet",
             of -> new com.voidreclaimer.hull.FacePieceBlock(6, of), seeThrough(1.0f, SoundType.METAL));

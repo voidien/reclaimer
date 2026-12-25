@@ -171,6 +171,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.TableBlockEntity::new, ModBlocks.TABLE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.WallScreenBlockEntity>> WALL_SCREEN = BLOCK_ENTITIES.register("wall_screen",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.shipcam.WallScreenBlockEntity::new, ModBlocks.WALL_SCREEN.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.FloatingClutterBlockEntity>> FLOATING_CLUTTER = BLOCK_ENTITIES.register("floating_clutter",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.FloatingClutterBlockEntity::new, ModBlocks.FLOATING_CLUTTER.get()).build(null));
 
     private ModBlockEntities() {}
 }

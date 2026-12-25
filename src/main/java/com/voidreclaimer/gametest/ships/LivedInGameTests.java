@@ -4,6 +4,7 @@ import com.simibubi.create.content.contraptions.actors.seat.SeatBlock;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.hull.FloatingClutterBlock;
 import com.voidreclaimer.hull.TableBlock;
 import com.voidreclaimer.hull.TableBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
@@ -206,6 +207,36 @@ public class LivedInGameTests {
                 clear(level, at);
             }
             helper.succeed();
+        });
+    }
+
+    /** An empty hand makes it the next thing, a full one does what it holds; nothing bumps into it, and it comes back as one item whatever it is. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void clutterIsTurnedThroughByAnEmptyHandAndBumpsNobody(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_639_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, at);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 1.5);
+            level.setBlock(at, ModBlocks.FLOATING_CLUTTER.get().defaultBlockState(), 3);
+            var met = java.util.EnumSet.noneOf(FloatingClutterBlock.Look.class);
+            for (int i = 0; i < FloatingClutterBlock.Look.values().length; i++) {
+                met.add(level.getBlockState(at).getValue(FloatingClutterBlock.LOOK));
+                use(player, at, Direction.NORTH, ItemStack.EMPTY);
+            }
+            helper.assertTrue(met.size() == FloatingClutterBlock.Look.values().length && level.getBlockState(at).getValue(FloatingClutterBlock.LOOK) == FloatingClutterBlock.Look.MUG,
+                    "an empty hand met " + met + " and came round to " + level.getBlockState(at));
+            use(player, at, Direction.NORTH, new ItemStack(Items.STONE));
+            helper.assertTrue(level.getBlockState(at).getValue(FloatingClutterBlock.LOOK) == FloatingClutterBlock.Look.MUG && level.getBlockState(at.north()).is(Blocks.STONE), "a stone in hand changed the clutter, or did not go down beside it");
+            helper.assertTrue(level.getBlockState(at).getCollisionShape(level, at).isEmpty(), "the clutter can be bumped into");
+            helper.assertTrue(level.getBlockState(at).getShape(level, at).min(Direction.Axis.Y) > 0, "in zero-G a hand finds it on the floor of its block");
+            level.destroyBlock(at, true);
+            helper.runAfterDelay(2, () -> {
+                int clutter = lying(level, at, ModBlocks.FLOATING_CLUTTER.get().asItem());
+                clear(level, at);
+                helper.assertTrue(clutter == 1, "broken it dropped " + clutter);
+                helper.succeed();
+            });
         });
     }
 }

@@ -27,7 +27,9 @@ from make_faces import FACES  # noqa: E402
 from make_icons import DUSTS, ICONS  # noqa: E402
 from plates.make_plates import PLATES, icons, pictures  # noqa: E402
 from plates.looks import PAINTS  # noqa: E402
+from pictures.make_pictures import POSTERS, SCREENS  # noqa: E402
 CODE_ART = {'block/%s.png' % name for name in (*FACES, *pictures())} | {'item/%s.png' % name for name in (*ICONS, *icons())}
+CODE_ART |= {'block/poster_%s.png' % name for name in (*POSTERS, 'back')} | {'screen/%s.png' % name for name in SCREENS}
 CODE_ART |= {'gui/sprites/hud/%s.png' % name for name in DUSTS}
 CODE_ART |= {'block/%s_sheet.png' % name for name in (*PLATES, *PAINTS)}
 # Drawn once by a script that was not kept, and good as they are.

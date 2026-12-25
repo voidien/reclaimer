@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 371 | 5 | 0 | 2 | 0 | 0 | 364 |
+| Blocks | 371 | 0 | 0 | 2 | 0 | 0 | 369 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -379,11 +379,11 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hangar_cradle_rim | `block/hangar_cradle_rim.png` | 16x16 | yes | made in code | the hazard curb at the edge of a pad | Made in code: tools/art/plates/make_plates.py. |
 | hangar_cradle_rail | `block/hangar_cradle_rail.png` | 16x16 | yes | made in code | a brass rail with a dark rubber top | Made in code: tools/art/plates/make_plates.py. |
 | hangar_cradle_lamp | `block/hangar_cradle_lamp.png` | 16x16 | no | made in code | four lamp colours side by side: off, ready, moving, parked | Made in code: tools/art/plates/make_plates.py. |
-| wall_screen_orbits | `screen/orbits.png` | 96x64 | no | placeholder | moons on their rings round a teal planet | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
-| wall_screen_waves | `screen/waves.png` | 96x64 | no | placeholder | still layered waves under a pale moon | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
-| wall_screen_stars | `screen/stars.png` | 96x64 | no | placeholder | a violet band of stars | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
-| wall_screen_dawn | `screen/dawn.png` | 96x64 | no | placeholder | the sun over a planet's edge | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
-| wall_screen_chart | `screen/chart.png` | 96x64 | no | placeholder | a contour chart with a course across it | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
+| wall_screen_orbits | `screen/orbits.png` | 96x64 | no | made in code | moons on their rings round a teal planet | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
+| wall_screen_waves | `screen/waves.png` | 96x64 | no | made in code | still layered waves under a pale moon | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
+| wall_screen_stars | `screen/stars.png` | 96x64 | no | made in code | a violet band of stars | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
+| wall_screen_dawn | `screen/dawn.png` | 96x64 | no | made in code | the sun over a planet's edge | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
+| wall_screen_chart | `screen/chart.png` | 96x64 | no | made in code | a contour chart with a course across it | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
 | deck_railing | `block/deck_railing.png` | 16x16 | yes | made in code | dark steel railing posts, lit on the left, with a lighter lower rail | Made in code: tools/art/plates/make_plates.py. |
 | hull_rungs | `block/hull_rungs.png` | 16x16 | yes | made in code | worn steel rungs with a yellow grip in the middle | Made in code: tools/art/plates/make_plates.py. |
 | hull_grille | `block/hull_grille.png` | 16x16 | no | made in code | a framed panel of steel bars, open between them | Made in code: tools/art/plates/make_plates.py. |
@@ -558,14 +558,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | electrolyzer_particle | `block/electrolyzer_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of electrolyzer | Change the spec in tools/art/models/specs/block, not the picture. |
 | fabricator | `block/fabricator.png` | 64x64 | no | made in code (model kit) | an open machine bench: cabinet, iron bed, four posts and a frame, a copper gantry with a print and press head over a half-made plate | Change the spec in tools/art/models/specs/block, not the picture. Whole, for the baked model |
 | fabricator_particle | `block/fabricator_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of fabricator | Change the spec in tools/art/models/specs/block, not the picture. |
-| floating_clutter_mug | `block/floating_clutter_mug.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| floating_clutter_mug_particle | `block/floating_clutter_mug_particle.png` | None | no | made in code (model kit) | the metal of the break dust of floating_clutter_mug | Change the spec in tools/art/models/specs/block, not the picture. |
-| floating_clutter_notebook | `block/floating_clutter_notebook.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| floating_clutter_notebook_particle | `block/floating_clutter_notebook_particle.png` | None | no | made in code (model kit) | the metal of the break dust of floating_clutter_notebook | Change the spec in tools/art/models/specs/block, not the picture. |
-| floating_clutter_pouch | `block/floating_clutter_pouch.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| floating_clutter_pouch_particle | `block/floating_clutter_pouch_particle.png` | None | no | made in code (model kit) | the metal of the break dust of floating_clutter_pouch | Change the spec in tools/art/models/specs/block, not the picture. |
-| floating_clutter_spanner | `block/floating_clutter_spanner.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
-| floating_clutter_spanner_particle | `block/floating_clutter_spanner_particle.png` | None | no | made in code (model kit) | the metal of the break dust of floating_clutter_spanner | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_mug | `block/floating_clutter_mug.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_mug_particle | `block/floating_clutter_mug_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of floating_clutter_mug | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_notebook | `block/floating_clutter_notebook.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_notebook_particle | `block/floating_clutter_notebook_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of floating_clutter_notebook | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_pouch | `block/floating_clutter_pouch.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_pouch_particle | `block/floating_clutter_pouch_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of floating_clutter_pouch | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_spanner | `block/floating_clutter_spanner.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_spanner_particle | `block/floating_clutter_spanner_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of floating_clutter_spanner | Change the spec in tools/art/models/specs/block, not the picture. |
 | galley_counter | `block/galley_counter.png` | 64x64 | no | made in code (model kit) | a galley counter: cupboards, a hob with a pot and a sink with a tap | Change the spec in tools/art/models/specs/block, not the picture. |
 | galley_counter_particle | `block/galley_counter_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of galley_counter | Change the spec in tools/art/models/specs/block, not the picture. |
 | grab_rail | `block/grab_rail.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
