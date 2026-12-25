@@ -107,6 +107,14 @@ public final class ShipFrame {
      * empty, and one zeroes the speed.
      */
     static final int UP_TICKS = 20;
+    /**
+     * Where the body was as this last ran, and the furthest from it, in blocks, a server's move may set it down for the body to keep the
+     * vessel's speed ({@link #serverMoved}): relief's few blocks and vanilla's correction of a refused move, with the way a fast ship goes
+     * while the word travels. An admin's /tp or a chorus fruit goes further, and one that does not leaves the body by its own ship.
+     */
+    @Nullable
+    private Vec3 lastAt;
+    static final double SHORT_MOVE = 8.0;
 
     /** The least a picked frame settles by, blocks a tick each tick, for a body whose brake is weak or none: it settles in the end. */
     static final double LEAST_EASE = 0.005;
@@ -161,6 +169,7 @@ public final class ShipFrame {
     public static void tick(Player player, boolean own) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
         UUID seat = frame.seatedOn;
+        frame.lastAt = player.position();
         work(player, frame);
         // A rider of any other seat aboard (Create's) is on the ship by Sable's own count.
         SubLevel at = player.isPassenger() ? Aboard.shipOf(player) : null;
@@ -476,11 +485,13 @@ public final class ShipFrame {
      * {@code flight.shipFrameRange} of the coast's middle while the frame coasts, of the vessel's box after ({@link #frameOff}). In the LAN look a teleport in the coast (vanilla's resend of
      * one the client had not answered yet, 20 ticks after the carry; a relief) left the guest at rest in the world, and the dampener took
      * 25 ticks to win the hull's speed back, by when the tide flung the guest off the deck (rejoin-drift-cause, the fourth cause).
-     * A pilot who just got up ({@link #UP_TICKS}) keeps it the same way.
+     * A pilot who just got up ({@link #UP_TICKS}) keeps it the same way, and so does any body flying in a vessel's frame that the server
+     * moved a short way ({@link #SHORT_MOVE}): relief clearing one that a hitch put in the ship's blocks left it at rest in the world, and
+     * the ship's wall hit it at the ship's speed or, with the dampener off, the ship flew on without it (moved-clear-keeps-speed).
      */
     public static void serverMoved(Player player, boolean relativeX, boolean relativeY, boolean relativeZ) {
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
-        if (frame.carried == null && !settling(frame.coastLeft) && !keepsAfterSeat(player, frame)) {
+        if (frame.carried == null && !settling(frame.coastLeft) && !keepsAfterSeat(player, frame) && !movedAShortWay(player, frame)) {
             return;
         }
         // Only a teleport that leaves the body in the frame keeps its speed: one away from it (an admin /tp, a debug scene's, chorus fruit)
@@ -491,6 +502,21 @@ public final class ShipFrame {
         if (off <= Config.SHIP_FRAME_RANGE.get()) {
             player.setDeltaMovement(keptInFrame(player.getDeltaMovement(), frame.speed, relativeX, relativeY, relativeZ));
         }
+    }
+
+    /**
+     * Whether {@code player} flies or drifts in a vessel's frame and the server's move set it down near where it was: not one standing on
+     * something, whom Sable carries at the deck's speed already where they are pulled down on it.
+     */
+    private static boolean movedAShortWay(Player player, ShipFrame frame) {
+        return (ThrusterFlight.isActive(player) || com.voidreclaimer.space.hold.Drift.isDrifting(player)) && !player.isPassenger()
+                && !com.voidreclaimer.space.hold.Holds.isHeld(player) && !player.onGround()
+                && frame.held(player.level()) != null && shortMove(frame.lastAt, player.position());
+    }
+
+    /** Whether a move from {@code from} (null for not known) to {@code to} is no more than {@link #SHORT_MOVE}. Pure. */
+    static boolean shortMove(@Nullable Vec3 from, Vec3 to) {
+        return from != null && from.distanceToSqr(to) <= SHORT_MOVE * SHORT_MOVE;
     }
 
     /** Whether {@code player} got up from a seat moments ago and still goes by its own speed in the world: not held, seated again or walking. */
