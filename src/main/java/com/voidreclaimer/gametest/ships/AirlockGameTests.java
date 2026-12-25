@@ -1,7 +1,6 @@
 package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.gametest.AirlockRooms;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.AirlockCycle;
@@ -9,6 +8,7 @@ import com.voidreclaimer.hull.AirlockPanelBlockEntity;
 import com.voidreclaimer.hull.AirlockRoom;
 import com.voidreclaimer.hull.FacePieceBlock;
 import com.voidreclaimer.hull.HullDoors;
+import com.voidreclaimer.hull.HullGrade;
 import com.voidreclaimer.hull.HullHatchBlock;
 import com.voidreclaimer.hull.SlidingHatchBlock;
 import com.voidreclaimer.registry.ModBlocks;
@@ -111,9 +111,9 @@ public class AirlockGameTests {
                     }),
                     new Do(6, () -> {
                         now.accept("with a hole in the roof", List.of(false, false, AirlockCycle.Look.OFF));
-                        level.setBlock(floor.offset(1, 2, 0), com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name()).block().get().defaultBlockState(), 3);
-                        level.setBlock(east, com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name()).block().get().defaultBlockState(), 3);
-                        level.setBlock(east.above(), com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name()).block().get().defaultBlockState(), 3);
+                        level.setBlock(floor.offset(1, 2, 0), ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState(), 3);
+                        level.setBlock(east, ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState(), 3);
+                        level.setBlock(east.above(), ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState(), 3);
                         helper.assertTrue(key(panel.press()).equals("few_doors"), "with one door a press says " + key(panel.press()));
                         TestPlayers.remove(player);
                         AirlockRooms.clear(level, floor);
@@ -135,7 +135,7 @@ public class AirlockGameTests {
             run(helper, List.of(
                     new Do(2 * CYCLE, () -> {
                         helper.assertTrue(HullDoors.isOpen(level, west) && !HullDoors.isOpen(level, east), "one signal opened west " + HullDoors.isOpen(level, west) + ", east " + HullDoors.isOpen(level, east));
-                        level.setBlock(at.above(), com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name()).block().get().defaultBlockState(), 3);
+                        level.setBlock(at.above(), ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState(), 3);
                     }),
                     new Do(CYCLE, () -> {
                         helper.assertTrue(HullDoors.isOpen(level, west), "a signal that goes off moved the doors");

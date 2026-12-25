@@ -369,6 +369,7 @@ An addon compiles against the api jar alone, so whatever the api package names o
 ## Fixed sets (enums by design)
 
 An enum is allowed only for a set listed here (`CLAUDE.md`, "Extensibility", rule 2). Moved from `CLAUDE.md` on 2026-11-06.
+- `AirlockCycle.Look` (`hull`; OFF, READY, CYCLING, HELD): what an Airlock Panel's lamp shows (hull-airlocks, 2026-12-24). It is a block state property with a model each, and the four are all the states its rule has.
 - `Controls.Did` (`ship`; TOOK, ASKED, ANOTHER_ASKS, HANDED, GAVE_BACK, LET_GO, NOTHING): what a press of the controls key did on a vessel with Crew Stations, each with its own line for the players; the rule of who flies is one pure function, and an addon hears of the change by `HelmPilotEvent` (crew-stations).
 - `CarveBrush` (`hull`; PIECE, QUARTER, HALF, ROW, COLUMN, LAYER, COPY, STAMP): how much a Plate Carver cuts at a click, and its two settings for a whole carved block (plate-carver and carver-stamp, 2026-12-22): the even parts a block of 4 x 4 x 8 pieces falls into, each with its own rule in code, its picture on the wheel and its place in a saved item.
 - `TrimLine` (`hull`; NORTH, EAST, SOUTH, WEST, ACROSS, ALONG): the six places a strip of trim can lie on a face (hull-trim, 2026-12-22): its four edges and the two lines through its middle, each a yes-or-no state of the block, so an addon's own trim is another `TrimBlock` and no new line.

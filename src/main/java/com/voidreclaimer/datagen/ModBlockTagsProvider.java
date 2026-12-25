@@ -109,7 +109,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // What Mag Boots hold to (held bodies plan step 4.1; the owner's answer of 2026-11-10: hull, metal, Create's casings, wrecks; not rock or ice).
         var magnetic = tag(com.voidreclaimer.registry.ModTags.MAGNETIC).addTag(com.voidreclaimer.registry.ModTags.HULL_PLATING)
                 .add(ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get(), ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(),
-                        ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.ENGINE_HOUSING.get(),
+                        ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.ENGINE_HOUSING.get(),
                         ModBlocks.HULL_VENT.get(), ModBlocks.HULL_GRILLE.get(), ModBlocks.HULL_PIPE.get(), ModBlocks.REGISTRY_PLATE.get(), ModBlocks.PORTHOLE.get())
                 .add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.PORTAL_FRAME.get())
                 .add(Blocks.IRON_BLOCK,

@@ -1,6 +1,7 @@
-package com.voidreclaimer.gametest;
+package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.hull.FacePieceBlock;
+import com.voidreclaimer.hull.HullGrade;
 import com.voidreclaimer.hull.SlidingHatchBlock;
 import com.voidreclaimer.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -32,7 +33,7 @@ public final class AirlockRooms {
         for (BlockPos at : BlockPos.betweenClosed(floor.offset(-1, -1, -1), floor.offset(x, y, z))) {
             boolean inside = at.getX() >= floor.getX() && at.getX() < floor.getX() + x && at.getY() >= floor.getY() && at.getY() < floor.getY() + y
                     && at.getZ() >= floor.getZ() && at.getZ() < floor.getZ() + z;
-            level.setBlock(at, (inside ? Blocks.AIR : com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name()).block().get()).defaultBlockState(), 3);
+            level.setBlock(at, (inside ? Blocks.AIR : ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get()).defaultBlockState(), 3);
         }
     }
 
