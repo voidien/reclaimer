@@ -3048,7 +3048,7 @@ public final class CCPeripheralGameTests {
     /** A Suit Rack lists the set on it, by its lower half. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSuitRackIsAPeripheral(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_694_000, 80, 0);
+        BlockPos pos = new BlockPos(1_731_000, 80, 0);
         TestAreas.inLoadedArea(helper, pos, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.SuitRackPeripheral();

@@ -71,7 +71,7 @@ public final class RemovalPathsGameTests {
     /** Its lower half has the set; the upper one stands on it, and goes with it. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aSuitRackKeepsItsSetOnceThroughEveryRemoval(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(1_692_000, 200, 3_000);
+        BlockPos pos = new BlockPos(1_729_000, 200, 3_000);
         TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
                 Subject.of("suit rack", () -> ModBlocks.SUIT_RACK.get().defaultBlockState(), entity -> {
                     entity.getLevel().setBlock(entity.getBlockPos().above(), entity.getBlockState().setValue(com.voidreclaimer.hull.SuitRackBlock.HALF,

@@ -798,7 +798,7 @@ public class KeptItemsGameTests {
     /** The same for a Suit Rack: a module of a gone mod, with the mount it was worn on. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aSuitRackItemCarriesAModuleItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
-        carriedAndSetDown(helper, new BlockPos(1_693_000, 80, 0), ModBlocks.SUIT_RACK.get().defaultBlockState(), registries -> {
+        carriedAndSetDown(helper, new BlockPos(1_730_000, 80, 0), ModBlocks.SUIT_RACK.get().defaultBlockState(), registries -> {
             CompoundTag mount = new CompoundTag();
             mount.putString("socket", "core");
             mount.putString("kind", "thruster");
