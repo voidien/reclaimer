@@ -5,6 +5,7 @@ import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.SavedStacks;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -22,7 +23,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 /** What lies on a {@link TableBlock}: one item, and which way up it was laid. Hands only: no hopper or funnel reaches it. */
-public class TableBlockEntity extends BlockEntity implements KeepsUnread, Clearable {
+public class TableBlockEntity extends BlockEntity implements KeepsUnread, Clearable, DropsWhole {
     private static final String LYING = "lying";
     private static final String TURN = "item_turn";
     /** The ways an item can lie, round the compass. */
@@ -106,6 +107,17 @@ public class TableBlockEntity extends BlockEntity implements KeepsUnread, Cleara
     /** As it breaks: drops what it kept as saved that can be read now; the rest goes with its item. */
     void dropKept(Level level) {
         kept = SavedStacks.dropKept(level, worldPosition, kept, entry -> entry, "A Table");
+    }
+
+    /** What its removal leaves in the world, handed over where Create drops the block itself: Create carries none of it as storage. */
+    @Override
+    public void dropBeside(Consumer<ItemStack> drops) {
+        if (!item().isEmpty()) {
+            drops.accept(item().copy());
+        }
+        if (level != null) {
+            SavedStacks.readable(kept, entry -> entry, level.registryAccess()).forEach(drops);
+        }
     }
 
     @Override

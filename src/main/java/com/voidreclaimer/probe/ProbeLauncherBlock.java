@@ -2,11 +2,14 @@ package com.voidreclaimer.probe;
 
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
+import com.voidreclaimer.hull.ShapedBlock;
 import com.voidreclaimer.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -54,6 +57,12 @@ public class ProbeLauncherBlock extends HorizontalKineticBlock implements IBE<Pr
         if (placer != null && !(placer instanceof net.neoforged.neoforge.common.util.FakePlayer) && level.getBlockEntity(pos) instanceof ProbeLauncherBlockEntity launcher) {
             launcher.setOwner(placer.getUUID());
         }
+    }
+
+    /** Create's wrench turns it, where any other click opens it. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return ShapedBlock.wrench(stack) ? ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.voidreclaimer.shield;
 
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
+import com.voidreclaimer.hull.ShapedBlock;
 import com.voidreclaimer.monolith.MonolithList;
 import com.voidreclaimer.registry.ModBlockEntities;
 import net.minecraft.ChatFormatting;
@@ -82,6 +83,9 @@ public class PylonBlock extends HorizontalKineticBlock implements IBE<PylonBlock
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (ShapedBlock.wrench(stack)) {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // it turns the shaft's way, and reads nothing out
+        }
         if (level.getBlockEntity(pos) instanceof PylonBlockEntity pylon && Pylons.feed(pylon, stack, player)) {
             return ItemInteractionResult.sidedSuccess(level.isClientSide());
         }

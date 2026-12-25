@@ -1194,7 +1194,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var link = place(level, at, ModBlocks.HULL_LINK.get(), com.voidreclaimer.hull.HullLinkBlockEntity.class);
             var lua = new com.voidreclaimer.compat.cc.HullLinkPeripheral();
-            for (String name : List.of("isReceiver", "setReceiver", "getSignal", "send", "getFrequency", "setFrequency")) {
+            for (String name : List.of("isReceiver", "setReceiver", "getSignal", "send", "getFrequency", "setFrequency", "isOwnVessel", "setOwnVessel")) {
                 requireLuaFunction(helper, com.voidreclaimer.compat.cc.HullLinkPeripheral.class, name);
             }
             try {
@@ -1212,6 +1212,10 @@ public final class CCPeripheralGameTests {
                 lua.setReceiver(link, true);
                 helper.assertTrue(lua.isReceiver(link) && lua.getSignal(link) == 0, "switched over it reads " + lua.getSignal(link));
                 refused(helper, "sending from a receiver", () -> lua.send(link, 5));
+                lua.setOwnVessel(link, true);
+                boolean kept = lua.isOwnVessel(link) && link.ownVessel();
+                lua.setOwnVessel(link, false);
+                helper.assertTrue(kept && !lua.isOwnVessel(link) && !link.ownVessel(), "kept to its vessel it reads " + kept + ", let go " + lua.isOwnVessel(link));
                 level.removeBlock(at, false);
                 helper.succeed();
             });
@@ -1441,7 +1445,7 @@ public final class CCPeripheralGameTests {
             var plate = (com.voidreclaimer.ship.identity.RegistryPlateBlockEntity) level.getBlockEntity(pos);
             requireMethods(helper, Lookup.of(level, pos), "Registry Plate", "getRegistryNumber", "getVesselName", "setVesselName", "getLogbook", "isTransponderOn", "setTransponder");
             boolean nothing = lua.getRegistryNumber(plate) == null && lua.getVesselName(plate) == null && lua.getLogbook(plate) == null && lua.isTransponderOn(plate) == null;
-            boolean named = (null == refusal(() -> lua.setVesselName(plate, "Heron"))), tooLong = (null == refusal(() -> lua.setVesselName(plate, "x".repeat(200))));
+            boolean named = (null == refusal(() -> lua.setVesselName(plate, "Test Heron"))), tooLong = (null == refusal(() -> lua.setVesselName(plate, "x".repeat(200))));
             boolean switched = (null == refusal(() -> lua.setTransponder(plate, false)));
             level.removeBlock(pos, false);
             helper.assertTrue(nothing, "off any vessel it reads something");
@@ -3153,8 +3157,8 @@ public final class CCPeripheralGameTests {
                 var shelf = place(level, pos, block, com.voidreclaimer.hull.ShelfBlockEntity.class);
                 requireMethods(helper, Lookup.of(level, pos), "Shelf", "getPlaces", "getItems", "getUnread");
                 helper.assertTrue(lua.getPlaces(shelf) == block.layout().places() && lua.getItems(shelf).isEmpty() && lua.getUnread(shelf) == 0, "an empty one has " + lua.getItems(shelf));
-                shelf.slots().setStackInSlot(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
-                helper.assertTrue(java.util.Map.of(4, java.util.Map.of("name", "minecraft:clock", "displayName", "Clock")).equals(lua.getItems(shelf)), "with a clock on the fourth place it has " + lua.getItems(shelf));
+                shelf.slots().setStackInSlot(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK, 9));
+                helper.assertTrue(java.util.Map.of(4, java.util.Map.of("name", "minecraft:clock", "displayName", "Clock", "count", 9)).equals(lua.getItems(shelf)), "with a clock on the fourth place it has " + lua.getItems(shelf));
                 shelf.clearContent();
                 level.removeBlock(pos, false);
             }

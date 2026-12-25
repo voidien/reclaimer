@@ -5,6 +5,7 @@ import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.SavedStacks;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -21,8 +22,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
-/** What a {@link ShelfBlock} shows: one item a place, by the block's {@link ShelfBlock.Layout}. Hands only: no hopper or funnel reaches it. */
-public class ShelfBlockEntity extends BlockEntity implements KeepsUnread, Clearable {
+/** What a {@link ShelfBlock} shows: a stack a place, by the block's {@link ShelfBlock.Layout}. Hands only: no hopper or funnel reaches it. */
+public class ShelfBlockEntity extends BlockEntity implements KeepsUnread, Clearable, DropsWhole {
     private static final String SHOWN = "shown";
 
     private final ItemStackHandler shown;
@@ -32,11 +33,6 @@ public class ShelfBlockEntity extends BlockEntity implements KeepsUnread, Cleara
     public ShelfBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.SHELF.get(), pos, state);
         shown = new ItemStackHandler(state.getBlock() instanceof ShelfBlock shelf ? shelf.layout().places() : ShelfBlock.Layout.SHELF.places()) {
-            @Override
-            public int getSlotLimit(int slot) {
-                return 1;
-            }
-
             @Override
             protected void onContentsChanged(int slot) {
                 changed();
@@ -109,6 +105,19 @@ public class ShelfBlockEntity extends BlockEntity implements KeepsUnread, Cleara
         kept = SavedStacks.dropKept(level, worldPosition, kept, entry -> entry, "A shelf");
         for (int place = 0; place < places(); place++) {
             Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), take(place));
+        }
+    }
+
+    /** What {@link #drop} leaves in the world, handed over where Create drops the block itself: Create carries none of it as storage. */
+    @Override
+    public void dropBeside(Consumer<ItemStack> drops) {
+        for (int place = 0; place < places(); place++) {
+            if (!item(place).isEmpty()) {
+                drops.accept(item(place).copy());
+            }
+        }
+        if (level != null) {
+            SavedStacks.readable(kept, entry -> entry, level.registryAccess()).forEach(drops);
         }
     }
 

@@ -8,6 +8,7 @@ import com.simibubi.create.content.redstone.link.RedstoneLinkBlock;
 import com.simibubi.create.content.redstone.link.RedstoneLinkBlockEntity;
 import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.utility.BlockHelper;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestAreas;
@@ -271,7 +272,49 @@ public final class HullLinkGameTests {
         });
     }
 
-    /** A link built into a vessel keeps its items and its way when it is assembled, and talks to one in the world beside the vessel. */
+    /** Two kept to their own vessel hear each other and nothing else, on no vessel too, with empty slots too; neither their items nor the setting is lost in a save. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aLinkKeptToItsVesselHearsOnlyThoseKeptThereToo(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_918_400, 80, 0);
+        TestAreas.inEntityTickingArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ItemStack boots = new ItemStack(Items.LEATHER_BOOTS);
+            HullLinkBlockEntity open = place(level, at, false, boots, ItemStack.EMPTY);
+            HullLinkBlockEntity kept = place(level, at.east(2), false, boots, ItemStack.EMPTY);
+            HullLinkBlockEntity openEars = place(level, at.east(4), true, boots, ItemStack.EMPTY);
+            HullLinkBlockEntity keptEars = place(level, at.east(6), true, boots, ItemStack.EMPTY);
+            kept.setOwnVessel(true);
+            open.send(4);
+            kept.send(9);
+            run(helper, List.of(
+                    new Do(LOOK, () -> {
+                        check(helper, "with one sender kept to its vessel", "a link that is not", openEars.strength(), 4);
+                        keptEars.setOwnVessel(true);
+                    }),
+                    new Do(PASS, () -> {
+                        check(helper, "both kept", "the receiver", keptEars.strength(), 9);
+                        helper.assertTrue(ItemStack.matches(kept.frequency(true), boots) && kept.frequency(false).isEmpty(), "it says its items are " + kept.frequency(true) + " and " + kept.frequency(false));
+                        HullLinkBlockEntity again = new HullLinkBlockEntity(at, kept.getBlockState());
+                        again.loadWithComponents(kept.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
+                        helper.assertTrue(again.ownVessel() && ItemStack.matches(again.frequency(true), boots) && again.frequency(false).isEmpty(), "saved and loaded it is " + again.ownVessel() + " on " + again.frequency(true));
+                        CompoundTag printed = BlockHelper.prepareBlockEntityData(level, kept.getBlockState(), kept);
+                        helper.assertTrue(printed != null, "a print keeps nothing of it");
+                        again = new HullLinkBlockEntity(at, kept.getBlockState());
+                        again.loadWithComponents(printed, level.registryAccess());
+                        helper.assertTrue(again.ownVessel() && ItemStack.matches(again.frequency(true), boots), "printed it is " + again.ownVessel() + " on " + again.frequency(true));
+                        keptEars.setOwnVessel(false);
+                    }),
+                    new Do(LOOK, () -> {
+                        int heard = keptEars.strength();
+                        for (int x = 0; x <= 6; x += 2) {
+                            level.removeBlock(at.east(x), false);
+                        }
+                        check(helper, "let go again", "the receiver", heard, 4);
+                    })).iterator());
+        });
+    }
+
+    /** A link built into a vessel keeps its items and its way when it is assembled, and talks to one in the world beside the vessel until it is kept to its own. */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aLinkAboardTalksToOneOffTheVessel(GameTestHelper helper) {
         BlockPos anchor = new BlockPos(1_914_000, 200, 0);
@@ -286,6 +329,9 @@ public final class HullLinkGameTests {
             var result = StationRigs.anchorStation(server, level, anchor, name, 3, (space, deck) -> {
                 space.setBlock(deck.south().above(), up, 3);
                 link(space, deck.south().above()).setFrequency(emerald, GOLD);
+                space.setBlock(deck.north().above(), up.setValue(HullLinkBlock.RECEIVER, true), 3);
+                link(space, deck.north().above()).setFrequency(emerald, GOLD);
+                link(space, deck.north().above()).setOwnVessel(true);
             });
             helper.assertTrue(result == StationAssembly.Result.ASSEMBLED, "assembly said " + result);
             BlockPos[] at = new BlockPos[1];
@@ -297,11 +343,23 @@ public final class HullLinkGameTests {
                 HullLinkBlockEntity sender = link(level, at[0]);
                 helper.assertTrue(sender != null && sender.frequency(true).is(Items.EMERALD) && sender.frequency(false).is(Items.GOLD_INGOT), "aboard it lost its items");
                 sender.send(11);
+                HullLinkBlockEntity mate = link(level, at[0].north(2));
+                helper.assertTrue(mate != null && mate.isReceiver() && mate.ownVessel(), "aboard the second link is " + level.getBlockState(at[0].north(2)));
+                int[] heard = new int[4];
                 run(helper, List.of(new Do(LOOK, () -> {
-                    int heard = receiver.strength();
+                    heard[0] = receiver.strength();
+                    heard[1] = mate.strength();
+                    sender.setOwnVessel(true);
+                    receiver.setOwnVessel(true);
+                }), new Do(LOOK, () -> {
+                    heard[2] = receiver.strength();
+                    heard[3] = mate.strength();
                     StationRigs.remove(server, level, anchor, name);
                     level.removeBlock(ears, false);
-                    check(helper, "sent from a vessel", "a link beside it", heard, 11);
+                    check(helper, "sent from a vessel", "a link beside it", heard[0], 11);
+                    check(helper, "sent from a vessel", "a link aboard that is kept to it", heard[1], 0);
+                    check(helper, "sent from a vessel to its own", "a link beside it", heard[2], 0);
+                    check(helper, "sent from a vessel to its own", "a link aboard that is kept to it", heard[3], 11);
                 })).iterator());
             });
         });

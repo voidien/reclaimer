@@ -6,8 +6,10 @@ import com.voidreclaimer.api.dust.DustSource;
 import com.voidreclaimer.api.dust.DustSources;
 import com.voidreclaimer.discovery.WreckSurfacings;
 import com.voidreclaimer.discovery.bloom.CloudBlooms;
+import com.voidreclaimer.discovery.comet.CometTails;
 import com.voidreclaimer.dust.DustField;
 import com.voidreclaimer.dust.DustFluid;
+import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.ship.Ships;
@@ -31,13 +33,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /**
  * What an {@link IntakeBlock} scoops (the owner's answer of 2026-12-25: "a little dust into a tank it touches while a ship flies through a dust
  * cloud"). Once a second it looks how far it came with its mouth ahead, and puts that way's dust, by the cloud's density and
- * {@code dust.intakeScoop}, into a tank beside it: one that offers dust ({@link DustSources#BLOCK}) or any that takes the dust fluid. The block it
+ * {@code dust.intakeScoop}, into a tank beside it; in a comet's tail Comet Dust, and the cloud's only where no tank takes that. A tank is one that offers dust ({@link DustSources#BLOCK}) or any that takes the dust fluid. The block it
  * lies on is asked first. It holds nothing itself, so nothing is saved, and what no tank takes stays in the cloud.
  */
 public class IntakeBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout {
@@ -107,23 +108,35 @@ public class IntakeBlockEntity extends BlockEntity implements IHaveGoggleInforma
         }
         DustField field = DustField.of(level);
         DustField.Sample sample = field == null ? DustField.Sample.NONE : field.sample(at);
+        double tail = CometTails.density(level, at);
         Tank tank = tank(level, mouth);
-        if (tank == null || !sample.inCloud()) {
+        if (tank == null || !sample.inCloud() && tail <= 0) {
             tell(tank == null ? NO_TANK : NO_CLOUD, null, 0f);
             return;
         }
         Vec3 ahead = Ships.inWorld(level, worldPosition, Vec3.atCenterOf(worldPosition).add(Vec3.atLowerCornerOf(mouth.getNormal())));
         Vec3 moved = at.subtract(from);
-        // A cloud bloom thickens the cloud and a wreck surfacing thins it, as for a body (DustTicker).
-        double density = CloudBlooms.boost(level, at, WreckSurfacings.thin(level, at, sample.density()));
-        float dust = ahead == null ? 0f : IntakeScoop.dust(moved.length(), moved.dot(ahead.subtract(at)), density, Config.INTAKE_SCOOP.get());
-        if (dust <= 0f) {
+        float way = ahead == null ? 0f : IntakeScoop.dust(moved.length(), moved.dot(ahead.subtract(at)), 1, Config.INTAKE_SCOOP.get());
+        if (way <= 0f) {
             tell(STILL, null, 0f);
             return;
         }
-        ResourceLocation found = sample.cloud().kind();
+        if (tail > 0 && scooped(tank, DustKinds.COMET, (float) (way * tail))) {
+            return;
+        }
+        // A cloud bloom thickens the cloud and a wreck surfacing thins it, as for a body (DustTicker).
+        if (!sample.inCloud() || !scooped(tank, sample.cloud().kind(), (float) (way * CloudBlooms.boost(level, at, WreckSurfacings.thin(level, at, sample.density()))))) {
+            tell(FULL, null, 0f);
+        }
+    }
+
+    /** Whether {@code tank} took {@code dust} of {@code found}, or some of it. */
+    private boolean scooped(Tank tank, ResourceLocation found, float dust) {
         float put = put(tank, found, dust);
-        tell(put > 0f ? SCOOPING : FULL, put > 0f ? found : null, put * 20 / EVERY);
+        if (put > 0f) {
+            tell(SCOOPING, found, put * 20 / EVERY);
+        }
+        return put > 0f;
     }
 
     /** A tank beside it: what takes dust as dust, or else as a fluid. */
@@ -159,15 +172,11 @@ public class IntakeBlockEntity extends BlockEntity implements IHaveGoggleInforma
         if (tank.dust != null) {
             return tank.dust.give(Map.of(found, dust), false) ? dust : 0f;
         }
-        float all = dust + (found.equals(kind) ? crumb : 0f);
-        FluidStack stack = DustFluid.stack(found, all);
-        if (stack.isEmpty()) {
-            crumb = all;
-            return dust;
+        IntakeScoop.Put put = IntakeScoop.fill(tank.fluid, found, dust, found.equals(kind) ? crumb : 0f);
+        if (put.in() > 0f) {
+            crumb = put.crumb(); // what the tank would not take leaves another kind's crumb be
         }
-        int filled = tank.fluid.fill(stack, IFluidHandler.FluidAction.EXECUTE);
-        crumb = filled == stack.getAmount() ? all - DustFluid.dust(filled) : 0f;
-        return filled <= 0 ? 0f : Math.min(dust, DustFluid.dust(filled) + crumb);
+        return put.in();
     }
 
     /** Keeps what it does now, and sends it to the clients when its goggles would say something else. */

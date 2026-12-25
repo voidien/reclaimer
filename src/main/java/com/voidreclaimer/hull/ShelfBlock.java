@@ -36,7 +36,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * A piece on a wall that shows what is put on it (the owner's pick of 2026-12-25): the Wall Shelf, whose things stand on two boards, and the Tool Hooks,
- * whose things hang on four pegs. Use an item on a place and one of it is there for all to see ({@link ShelfBlockEntity}); an empty hand takes it back. Sneak
+ * whose things hang on four pegs. Use an item on a place and the whole stack is there for all to see ({@link ShelfBlockEntity}); an empty hand takes it back. Sneak
  * to set a block down instead.
  */
 public class ShelfBlock extends Block implements EntityBlock, IWrenchable {
@@ -143,18 +143,24 @@ public class ShelfBlock extends Block implements EntityBlock, IWrenchable {
         return layout.place(0.5 + at.x * right.getStepX() + at.z * right.getStepZ(), 0.5 + at.y);
     }
 
-    /** One of what is in hand goes on the place clicked. A place that is taken takes no more, and keeps a block in hand from being set down before it. */
+    /**
+     * What is in hand goes on the place clicked, the whole stack or as much as fits beside more of the same. A place with another thing takes nothing, and
+     * keeps a block in hand from being set down before it.
+     */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.isEmpty() || !(level.getBlockEntity(pos) instanceof ShelfBlockEntity shelf)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         int place = place(state, pos, hit);
-        if (!shelf.item(place).isEmpty()) {
+        ItemStack there = shelf.item(place);
+        int goes = there.isEmpty() ? stack.getCount() : ItemStack.isSameItemSameComponents(there, stack) ? Math.min(stack.getCount(), there.getMaxStackSize() - there.getCount()) : 0;
+        if (goes <= 0) {
             return ItemInteractionResult.CONSUME;
         }
         if (!level.isClientSide()) {
-            shelf.put(place, stack.consumeAndReturn(1, player));
+            shelf.put(place, stack.copyWithCount(there.getCount() + goes));
+            stack.consume(goes, player);
             level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.7f, 1f);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide());

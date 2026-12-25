@@ -46,6 +46,10 @@ public final class MachineSetup {
             com.simibubi.create.api.contraption.BlockMovementChecks.registerAttachedCheck((state, level, pos, side) ->
                     !state.is(ModBlocks.STORAGE_LABEL.get()) && !state.is(ModBlocks.MARKING.get()) ? com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.PASS
                             : com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.of(side == state.getValue(com.voidreclaimer.fabricator.StorageLabelBlock.FACING).getOpposite()));
+            // A Suit Rack's two halves ride together, glued or not, as a door's do.
+            com.simibubi.create.api.contraption.BlockMovementChecks.registerAttachedCheck((state, level, pos, side) ->
+                    state.is(ModBlocks.SUIT_RACK.get()) && com.voidreclaimer.hull.SuitRackBlock.holdsTo(state, side) ? com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.SUCCESS
+                            : com.simibubi.create.api.contraption.BlockMovementChecks.CheckResult.PASS);
         });
     }
 

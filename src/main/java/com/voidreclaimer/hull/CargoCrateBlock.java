@@ -24,7 +24,7 @@ public class CargoCrateBlock extends Block implements Stowage {
 
     @Override
     public int rows() {
-        return 1;
+        return 3;
     }
 
     @Override

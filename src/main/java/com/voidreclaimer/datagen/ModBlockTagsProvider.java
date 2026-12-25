@@ -193,6 +193,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
             magnetic.add(block.get());
             tag(ModBlocks.TUBE_PIECES).add(block.get());
         });
+        // What a Create contraption uses on the way as it does a barrel (the owner's answer of 2026-12-25): its drills fill it, its deployers take from it.
+        tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "simple_mounted_storage")))
+                .add(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.CARGO_CRATE.get());
         // Create's wrench picks these up whole.
         tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "wrench_pickup")))
                 .add(ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
@@ -201,11 +204,11 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // Blocks an empty-hand sneaking use is for: the click goes to them, not to the body's active tool, in flight too.
         tag(ModBlocks.SNEAK_USE).add(ModBlocks.WALL_SCREEN.get(), ModBlocks.LAUNCH_CONTROLLER.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
                 ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.HOLO_PROJECTOR.get(), ModBlocks.DOCKING_CLAMP.get(), ModBlocks.TUBES.get("docking_collar").get(), ModBlocks.HANGAR_CRADLE.get(), ModBlocks.HELM.get(),
-                ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.MATTER_EXTRACTOR.get());
-        // What a Lifter carries whole (the owner's answer of 2026-12-22): chests, barrels and our one-block machines. The Dust Tank and the
+                ModBlocks.HULL_LINK.get(), ModBlocks.DUST_TANK.get(), ModBlocks.ASTEROID_TUG.get(), ModBlocks.BLUEPRINT_PRINTER.get(), ModBlocks.MATTER_EXTRACTOR.get());
+        // What a Lifter carries whole (the owner's answers of 2026-12-22 and 25): chests, barrels, our lockers and crates, and our one-block machines. The Dust Tank and the
         // Blueprint Printer answer the same sneaking click themselves, so they are not in it.
         tag(ModBlocks.LIFTER_CAN_CARRY).add(Blocks.CHEST, Blocks.TRAPPED_CHEST,
-                        Blocks.BARREL, ModBlocks.FABRICATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.ELECTROLYZER.get(),
+                        Blocks.BARREL, ModBlocks.CREW_LOCKER.get(), ModBlocks.CARGO_CRATE.get(), ModBlocks.FABRICATOR.get(), ModBlocks.CHARGING_PAD.get(), ModBlocks.ELECTROLYZER.get(),
                         ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(), ModBlocks.HEATER.get(), ModBlocks.STEAM_TURBINE.get())
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "item_vault"));
         // What is found by its place, or is a vessel's or a station's own: never carried, whatever a pack adds above.

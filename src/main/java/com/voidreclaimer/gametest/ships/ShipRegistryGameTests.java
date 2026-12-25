@@ -199,17 +199,17 @@ public final class ShipRegistryGameTests {
                 helper.assertTrue(ShipRegistry.of(level, station) == null && rig.station.equals(station.getName()), "the station was taken for the vessel: " + station.getName());
                 HelmBlockEntity helm = helmOf(level, station);
                 helper.assertTrue(helm.vesselEntry() != null && helm.vesselEntry().number() == number[0], "docked, its Helm lost its number");
-                helper.assertTrue(helm.renameVessel("Homespun"), "it could not be renamed docked");
-                helper.assertTrue("Homespun".equals(rig.clamp(rig.station, true).dockedName()), "its clamp still calls it " + rig.clamp(rig.station, true).dockedName());
+                helper.assertTrue(helm.renameVessel("Test Homespun"), "it could not be renamed docked");
+                helper.assertTrue("Test Homespun".equals(rig.clamp(rig.station, true).dockedName()), "its clamp still calls it " + rig.clamp(rig.station, true).dockedName());
                 helper.assertTrue(rig.clamp(rig.station, true).release() == Status.RELEASED, "it was not let go");
             }).thenExecuteAfter(LOOK, () -> {
-                ServerSubLevel after = rig.ship("Homespun");
+                ServerSubLevel after = rig.ship("Test Homespun");
                 VesselRegister.Entry entry = entry(helper, level, after);
                 boolean another = !after.getUniqueId().equals(before.getUniqueId());
                 remove(level, after);
                 rig.remove();
                 helper.assertTrue(another, "its Sable id never changed, so this proves nothing");
-                helper.assertTrue(entry.number() == number[0] && entry.name().equals("Homespun"), "let go it is " + entry.registry() + " " + entry.name());
+                helper.assertTrue(entry.number() == number[0] && entry.name().equals("Test Homespun"), "let go it is " + entry.registry() + " " + entry.name());
             }).thenSucceed();
         });
     }

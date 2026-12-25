@@ -363,9 +363,9 @@ public class HullDetailGameTests {
         });
     }
 
-    /** A Cargo Crate stops a body as a whole block does, and holds one row of items, from any side. */
+    /** A Cargo Crate stops a body as a whole block does, and holds as much as a chest, from any side. */
     @GameTest(template = "empty")
-    public static void aCargoCrateIsAWholeBlockThatHoldsARow(GameTestHelper helper) {
+    public static void aCargoCrateIsAWholeBlockThatHoldsAsMuchAsAChest(GameTestHelper helper) {
         BlockPos at = new BlockPos(1, 2, 1);
         helper.setBlock(at, ModBlocks.CARGO_CRATE.get());
         BlockState crate = helper.getBlockState(at);
@@ -373,7 +373,7 @@ public class HullDetailGameTests {
         helper.assertTrue(net.minecraft.world.level.block.Block.isShapeFullBlock(crate.getCollisionShape(helper.getLevel(), there)), "a crate's box is " + crate.getCollisionShape(helper.getLevel(), there));
         for (Direction side : Direction.values()) {
             var items = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, there, side);
-            helper.assertTrue(items != null && items.getSlots() == 9, "from " + side + " a crate has " + (items == null ? "no" : items.getSlots()) + " slots");
+            helper.assertTrue(items != null && items.getSlots() == 27, "from " + side + " a crate has " + (items == null ? "no" : items.getSlots()) + " slots");
         }
         helper.succeed();
     }
@@ -440,6 +440,45 @@ public class HullDetailGameTests {
                 TestPlayers.remove(player);
                 clear(level, at);
             }
+            helper.succeed();
+        });
+    }
+
+    /** No block of ours that Create's wrench turns takes the wrench's click for its own: it would open or read out, and the wrench would never be asked. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void everyBlockAWrenchTurnsLetsTheWrenchThrough(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_786_400, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
+            List<String> kept = new java.util.ArrayList<>();
+            int asked = 0;
+            try {
+                for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+                    var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+                    if (!(block instanceof com.simibubi.create.content.equipment.wrench.IWrenchable) || !id.getNamespace().equals(com.voidreclaimer.VoidReclaimer.MOD_ID)) {
+                        continue;
+                    }
+                    level.setBlock(at, block.defaultBlockState(), 2 | 16);
+                    // A new one each time: a shelf takes it.
+                    ItemStack wrench = AllItems.WRENCH.asStack();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+                    BlockState state = level.getBlockState(at);
+                    // As the game asks: the item's click first, then the block's own if that one leaves it to the block.
+                    if (state.useItemOn(wrench, level, player, InteractionHand.MAIN_HAND, hit) == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                            && state.useWithoutItem(level, player, hit).consumesAction()) {
+                        kept.add(id.getPath());
+                    }
+                    player.closeContainer();
+                    asked++;
+                }
+            } finally {
+                TestPlayers.remove(player);
+                clear(level, at);
+            }
+            helper.assertTrue(kept.isEmpty(), "a wrench does not turn " + kept);
+            helper.assertTrue(asked > 50, "only " + asked + " blocks asked");
             helper.succeed();
         });
     }

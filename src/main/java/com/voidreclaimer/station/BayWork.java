@@ -32,7 +32,7 @@ import net.minecraft.world.phys.Vec3;
  * work goes on round it. When it has worked on the vessel, nothing is left and every chunk of the vessel's plot is loaded, it is done and
  * the bay lets go. Kept while the bay is loaded, never saved: a bay that loads works out again what is left.
  */
-final class BayWork {
+public final class BayWork {
     /** Ticks a place the bay could not work is left before it is tried again. */
     static final int SKIP_TICKS = 100;
     /** Ticks between looks for more work while none can be done now (none left, or none paid for). */
@@ -187,7 +187,7 @@ final class BayWork {
      * beside a block of its vessel. They are not counted as left either, so the bay can be done without them. A worn block is the vessel's
      * own, inside the box, and is never left out. The vessel's ghosts are read once, at the first ask.
      */
-    static Predicate<BlockPos> leftOut(ServerLevel level, @Nullable BayShape.Box box, @Nullable ServerSubLevel carrier, ServerSubLevel ship) {
+    public static Predicate<BlockPos> leftOut(ServerLevel level, @Nullable BayShape.Box box, @Nullable ServerSubLevel carrier, ServerSubLevel ship) {
         AABB room = box == null ? null : BayHoldRules.box(box);
         java.util.function.UnaryOperator<Vec3> toRoom = BayRoom.toRoom(carrier);
         Predicate<BlockPos> landsWrong = place -> {
@@ -222,6 +222,17 @@ final class BayWork {
                 can.add(place);
             }
         }
+        // The two halves of a door go back as one: one that can't, and neither can.
+        can.removeIf(place -> {
+            BlockPos first = Ghosts.firstHalf(place, ghosts.get(place));
+            return first != null && ghosts.containsKey(first) && !can.contains(first);
+        });
+        can.removeIf(place -> {
+            BlockPos second = Ghosts.secondHalf(place, ghosts.get(place));
+            // A block of the vessel's own may stand in the second's place now, its ghost gone: the first can't go back then either.
+            return second != null && (ghosts.containsKey(second) ? !can.contains(second)
+                    : landsWrong.test(second) || !level.isLoaded(second) || !level.getBlockState(second).isAir());
+        });
         Set<BlockPos> reached = new HashSet<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();
         for (BlockPos place : can) {

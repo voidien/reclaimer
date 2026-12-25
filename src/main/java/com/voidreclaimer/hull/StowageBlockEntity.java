@@ -5,6 +5,7 @@ import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.SavedStacks;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
@@ -23,9 +24,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.IItemHandler;
 
 /** What a {@link Stowage} holds: its rows of items, and every stack of a mod that has gone, as saved. */
-public class StowageBlockEntity extends BaseContainerBlockEntity implements KeepsUnread {
+public class StowageBlockEntity extends BaseContainerBlockEntity implements KeepsUnread, DropsWhole {
     private static final List<MenuType<ChestMenu>> MENUS = List.of(MenuType.GENERIC_9x1, MenuType.GENERIC_9x2, MenuType.GENERIC_9x3, MenuType.GENERIC_9x4,
             MenuType.GENERIC_9x5, MenuType.GENERIC_9x6);
 
@@ -91,6 +93,23 @@ public class StowageBlockEntity extends BaseContainerBlockEntity implements Keep
     /** As the block breaks: what it kept as saved and can be read now drops as its slots do; the rest goes with its item. */
     void dropKept(Level level) {
         kept = SavedStacks.dropKept(level, worldPosition, kept, entry -> entry, "Stowage");
+    }
+
+    /** The contraption put things in it and took things out on the way. */
+    @Override
+    public void carried(IItemHandler carried) {
+        for (int slot = 0; slot < Math.min(items.size(), carried.getSlots()); slot++) {
+            items.set(slot, carried.getStackInSlot(slot).copy());
+        }
+    }
+
+    /** What {@link Stowage#spill} leaves in the world, handed over where Create drops the block itself. */
+    @Override
+    public void dropBeside(Consumer<ItemStack> drops) {
+        items.stream().filter(stack -> !stack.isEmpty()).forEach(stack -> drops.accept(stack.copy()));
+        if (level != null) {
+            SavedStacks.readable(kept, entry -> entry, level.registryAccess()).forEach(drops);
+        }
     }
 
     @Override
