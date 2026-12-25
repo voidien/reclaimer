@@ -5,3 +5,4 @@ The second step of the owner's "more building blocks for ships and stations"; lo
 - **Porthole** (`hull/PortholeBlock`): a hull block with a round window and a brass rim, along the way the player looks.
 - From the Replicator at First Structure and by crafting; prices, hardness and weights are first guesses (rows on the Running page).
 - Tests: `HullDetailGameTests.aColumnGrowsAndItsLastPieceIsTheEnd`, `aPortholeLooksWhereThePlayerDoes`; `turnsWithAShip` for every state.
+Client look: seen in a test client on a small lander, 2026-12-24 (a mast of four lengths, four legs, radiators on three sides, three portholes a side): ends and joins are right, and the ship assembled whole.

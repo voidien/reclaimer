@@ -5,3 +5,4 @@ The owner's ask of 2026-12-24, "Maybe more building blocks for ships and station
 - Both from the Replicator at First Structure (8 for 3 Metallic and a plate, the railing a little Carbon too), a crafting recipe for the railing (brass sheets and trusses) and the stonecutter for rungs. Prices and weights (0.05 each) are first guesses.
 - `TrimBlock` keeps its shapes per block now, and has a height.
 - Tests: `HullDetailGameTests.railingsStandWhereTheClickPointsAndStopABody`, `rungsRunUpTheFaceTheyAreOn`.
+Client look: seen in a test client on a small lander, 2026-12-24 (a railed balcony and roof edge, rungs up the back wall, both in the hand and the hotbar): the rail runs unbroken round its corners. A body bumping into it was only tested by the game test.
