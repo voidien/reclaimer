@@ -1,6 +1,7 @@
 {
   "values": [
     "void_reclaimer:helper_drone",
-    "void_reclaimer:plate_carver"
+    "void_reclaimer:plate_carver",
+    "void_reclaimer:stencil"
   ]
 }

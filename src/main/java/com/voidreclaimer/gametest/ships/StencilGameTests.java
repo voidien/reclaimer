@@ -187,7 +187,8 @@ public final class StencilGameTests {
                                 && painted.getPistonPushReaction() == plain.getPistonPushReaction() && painted.canOcclude() == plain.canOcclude(), what + " is not as strong, loud or bright as its plate");
                         var tags = painted.getTags().map(TagKey::location).collect(Collectors.toSet());
                         var wanted = plain.getTags().map(TagKey::location).collect(Collectors.toSet());
-                        helper.assertTrue(tags.equals(wanted), what + " has the tags " + tags + ", its plate " + wanted);
+                        // The one it has more: put back by a repair, it has its markings again.
+                        helper.assertTrue(tags.remove(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA.location()) && tags.equals(wanted), what + " has the tags " + tags + ", its plate " + wanted);
                         helper.assertTrue(painted.getBlock().asItem() == plain.getBlock().asItem(), what + " is the item " + painted.getBlock().asItem());
                         if (stage == 0) {
                             var drops = Block.getDrops(painted, level, pos, level.getBlockEntity(pos), player, new ItemStack(Items.DIAMOND_PICKAXE));
@@ -246,10 +247,10 @@ public final class StencilGameTests {
                 StenciledPlateBlockEntity print = new StenciledPlateBlockEntity(side, part.getBlockState());
                 print.loadWithComponents(printed, level.registryAccess());
                 helper.assertTrue(print.sides().equals(part.sides()), "a schematic keeps " + printed);
-                CompoundTag first = saved.getList("sides", Tag.TAG_COMPOUND).getCompound(0);
-                first.putString("marking", "from_a_later_version");
+                CompoundTag letter = saved.getList("sides", Tag.TAG_COMPOUND).getCompound(1);
+                letter.putString("marking", "from_a_later_version");
                 helper.assertTrue(BlockEntity.loadStatic(side, part.getBlockState(), saved, level.registryAccess()) instanceof StenciledPlateBlockEntity later
-                        && later.saveWithFullMetadata(level.registryAccess()).getList("sides", Tag.TAG_COMPOUND).getCompound(0).equals(first), "a marking of a later version is lost");
+                        && later.saveWithFullMetadata(level.registryAccess()).getList("sides", Tag.TAG_COMPOUND).getCompound(1).equals(letter), "a marking of a later version is lost");
 
                 BlockPos.betweenClosed(middle.offset(-1, 0, -1), middle.offset(1, 0, 1)).forEach(pos -> level.setBlock(pos, plate("pale_hull_plating"), 3));
                 player.setYRot(Direction.WEST.toYRot());

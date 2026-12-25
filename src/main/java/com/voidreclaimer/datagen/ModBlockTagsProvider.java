@@ -221,6 +221,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.DRIFTS_ALONG).add(Blocks.SNOW);
         tag(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST).addTag(ModBlocks.ASTEROID_BLOCKS);
         tag(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA).add(ModBlocks.CARVED_BLOCK.get());
+        // A plate put back has its markings again.
+        ModBlocks.HULL.values().forEach(set -> tag(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA).add(set.stenciled().get()));
         // A wreck's own blocks hum with its failing electrics when touched (ambience-sounds).
         tag(com.voidreclaimer.registry.ModTags.WRECK_ELECTRICS).add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_SEAT.get(), ModBlocks.RELIC_CASING.get(),
                 ModBlocks.RELIC_ARRAY.get(), ModBlocks.RELIC_LOCKER.get(), ModBlocks.RELIC_CORE.get());

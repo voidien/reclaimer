@@ -214,7 +214,7 @@ public final class ModTags {
             net.minecraft.tags.BlockTags.create(VoidReclaimer.id("leaves_no_ghost"));
     /**
      * Blocks whose ghost keeps what the block entity would write in a schematic (never items; {@code station/BayCopies.blockData}), so one
-     * broken aboard a vessel is put back with it: a Carved Block's pieces by default, without which it is no block at all. A pack adds its own.
+     * broken aboard a vessel is put back with it: a Carved Block's pieces by default, without which it is no block at all, and a painted plate's markings. A pack adds its own.
      */
     public static final TagKey<net.minecraft.world.level.block.Block> GHOST_KEEPS_DATA =
             net.minecraft.tags.BlockTags.create(VoidReclaimer.id("ghost_keeps_data"));
