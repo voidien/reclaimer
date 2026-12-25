@@ -70,6 +70,8 @@ public final class MachineSetup {
                 (entity, side) -> new net.neoforged.neoforge.items.wrapper.CombinedInvWrapper(entity.payload(), entity.casings()));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.RELIC_LOCKER.get(),
                 (entity, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(entity));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STOWAGE.get(),
+                (entity, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(entity));
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(),
                 (entity, side) -> entity.output());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(),

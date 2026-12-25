@@ -181,6 +181,10 @@ public final class ModBlockEntities {
     /** The item on a table. */
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.TableBlockEntity>> TABLE = BLOCK_ENTITIES.register("table",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.TableBlockEntity::new, ModBlocks.TABLE.get()).build(null));
+    /** What a Crew Locker, a Medicine Cabinet or a Cargo Crate holds. */
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.StowageBlockEntity>> STOWAGE = BLOCK_ENTITIES.register("stowage",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.StowageBlockEntity::new, ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(),
+                    ModBlocks.CARGO_CRATE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.WallScreenBlockEntity>> WALL_SCREEN = BLOCK_ENTITIES.register("wall_screen",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.shipcam.WallScreenBlockEntity::new, ModBlocks.WALL_SCREEN.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.FloatingClutterBlockEntity>> FLOATING_CLUTTER = BLOCK_ENTITIES.register("floating_clutter",

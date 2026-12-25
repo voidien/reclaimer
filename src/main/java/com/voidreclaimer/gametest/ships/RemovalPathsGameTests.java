@@ -68,6 +68,28 @@ public final class RemovalPathsGameTests {
                         .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
     }
 
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aCrewLockerKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        stowage(helper, new BlockPos(1_902_000, 200, 3_000), "crew locker", ModBlocks.CREW_LOCKER.get());
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aMedicineCabinetKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        stowage(helper, new BlockPos(1_903_000, 200, 3_000), "medicine cabinet", ModBlocks.MEDICINE_CABINET.get());
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aCargoCrateKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        stowage(helper, new BlockPos(1_904_000, 200, 3_000), "cargo crate", ModBlocks.CARGO_CRATE.get());
+    }
+
+    private static void stowage(GameTestHelper helper, BlockPos pos, String name, net.minecraft.world.level.block.Block block) {
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos, Subject.of(name, block::defaultBlockState, entity -> {
+            ((Container) entity).setItem(0, new ItemStack(Items.DIAMOND, 3));
+            ((Container) entity).setItem(8, new ItemStack(Items.EMERALD, 2));
+        }).skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
     /** Whole and in a shape: its cover is one item, once, however it goes, and aboard a station it still shines. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aCoverFrameKeepsItsCoverOnceThroughEveryRemoval(GameTestHelper helper) {

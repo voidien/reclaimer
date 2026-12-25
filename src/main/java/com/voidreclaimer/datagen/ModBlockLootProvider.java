@@ -123,13 +123,13 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.ANTENNA_DISH.get());
         dropSelf(ModBlocks.CONTAINER_LATCH.get());
         dropSelf(ModBlocks.CARGO_NET.get());
-        dropSelf(ModBlocks.CARGO_CRATE.get());
+        dropSelfCarryingUnread(ModBlocks.CARGO_CRATE.get());
         dropSelf(ModBlocks.DOCK_STRUT.get());
         dropSelf(ModBlocks.TOOL_RACK.get());
         dropSelf(ModBlocks.PARTS_SHELF.get());
         dropSelf(ModBlocks.CABLE_REEL.get());
         dropSelf(ModBlocks.BUNK.get());
-        dropSelf(ModBlocks.CREW_LOCKER.get());
+        dropSelfCarryingUnread(ModBlocks.CREW_LOCKER.get());
         dropSelf(ModBlocks.GALLEY_COUNTER.get());
         dropSelfCarryingUnread(ModBlocks.TABLE.get());
         dropSelf(ModBlocks.STOOL.get());
@@ -138,7 +138,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.PLANT_TRAY.get());
         add(ModBlocks.SUIT_RACK.get(), this::createDoorTable);
         dropSelf(ModBlocks.POSTER.get());
-        dropSelf(ModBlocks.MEDICINE_CABINET.get());
+        dropSelfCarryingUnread(ModBlocks.MEDICINE_CABINET.get());
         dropSelf(ModBlocks.ENGINE_HOUSING.get());
         dropSelf(ModBlocks.ENGINE_BELL.get());
         dropSelf(ModBlocks.STRAPPED_FUEL_TANK.get());
