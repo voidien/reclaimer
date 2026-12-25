@@ -53,6 +53,7 @@ public final class MachineSetup {
         event.registerBlockEntity(com.voidreclaimer.api.dust.DustSources.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DUST_TANK.get(),
                 (entity, side) -> entity.dustSource());
         // Dust as a fluid both ways (the owner's answer of 2026-12-21, row n1221c-dust-fluid-blocks); the tank keeps saving dust.
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STRAPPED_FUEL_TANK.get(), (entity, side) -> entity.handler());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DUST_TANK.get(),
                 (entity, side) -> new com.voidreclaimer.dust.DustFluidHandler(entity.dustSource(), com.voidreclaimer.dust.DustTankBlockEntity.capacity(), true));
         event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new com.voidreclaimer.dust.DustBucketItem.Container(stack),

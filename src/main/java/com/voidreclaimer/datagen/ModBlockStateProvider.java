@@ -502,6 +502,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationY(facing.getAxis().isVertical() ? 0 : ((int) facing.toYRot() + 180) % 360).build();
         }, com.voidreclaimer.hull.EngineBellBlock.SIZE, com.voidreclaimer.hull.EngineBellBlock.ACROSS, com.voidreclaimer.hull.EngineBellBlock.UP);
         simpleBlockItem(ModBlocks.ENGINE_BELL.get(), mount);
+        // A Strapped Fuel Tank: the client draws it round (StrappedTankModel); the whole block stands in, for its break dust and how it is held.
+        simpleBlockWithItem(ModBlocks.STRAPPED_FUEL_TANK.get(), cubeAll(ModBlocks.STRAPPED_FUEL_TANK.get()));
         vents();
         // Doors and hatches, cut out for the window.
         doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");
