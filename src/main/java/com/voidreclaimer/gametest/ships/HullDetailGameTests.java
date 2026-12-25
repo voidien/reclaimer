@@ -410,6 +410,64 @@ public class HullDetailGameTests {
     }
 
     /**
+     * On Earth a Mech that walks counts as on a ladder in Hull Rungs up a wall and in a Grab Rail on one; on its thrusters it does
+     * not, nor does any body in deep space, and neither do rungs turned a quarter or a rail on a floor.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyWithWeightClimbsRungsAndARail(GameTestHelper helper) {
+        ServerPlayer walker = TestPlayers.survivalOnRuinedEarth(helper, 1_786_500.5, 300, 0.5);
+        ServerPlayer floater = TestPlayers.survivalInDeepSpace(helper, 1_786_500.5, 80, 0.5);
+        try {
+            for (ServerPlayer player : List.of(walker, floater)) {
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH));
+            }
+            BlockState rungs = ModBlocks.HULL_RUNGS.get().defaultBlockState().setValue(FacePieceBlock.FACING, Direction.WEST);
+            BlockState rail = ModBlocks.GRAB_RAIL.get().defaultBlockState().setValue(FacePieceBlock.FACING, Direction.WEST);
+            helper.assertTrue(climbs(walker, rungs) && climbs(walker, rail) && climbs(walker, rail.setValue(FacePieceBlock.ACROSS, true)),
+                    "a Mech that walks on Earth is on no ladder in rungs or a rail on a wall");
+            helper.assertFalse(climbs(walker, rungs.setValue(FacePieceBlock.ACROSS, true)) || climbs(walker, rungs.setValue(FacePieceBlock.FACING, Direction.UP))
+                    || climbs(walker, rail.setValue(FacePieceBlock.FACING, Direction.UP)), "rungs turned a quarter, or a piece on a floor, are climbed");
+            helper.assertFalse(climbs(floater, rungs) || climbs(floater, rail), "a body in zero-G is on a ladder");
+            walker.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE.withEngaged(true));
+            helper.assertFalse(climbs(walker, rungs) || climbs(walker, rail), "a Mech on its thrusters is held back by rungs or a rail");
+        } finally {
+            TestPlayers.remove(walker);
+            TestPlayers.remove(floater);
+        }
+        helper.succeed();
+    }
+
+    /** On a ship lying on its side on Earth, its deck is a wall: rungs on it that run up now are climbed, those beside them turned a quarter are not. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void rungsOnATippedShipClimbTheWorldsWay(GameTestHelper helper) {
+        ServerPlayer walker = TestPlayers.survivalOnRuinedEarth(helper, 1_786_700.5, 250, 0.5);
+        com.voidreclaimer.body.Bodies.store(walker, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH));
+        ServerLevel earth = walker.serverLevel();
+        BlockPos pos = new BlockPos(1_786_700, 240, 0);
+        TestAreas.inEntityTickingArea(helper, earth, pos, 2, () -> {
+            BlockState rungs = ModBlocks.HULL_RUNGS.get().defaultBlockState();
+            var deck = com.voidreclaimer.gametest.HeldDecks.build(earth, pos, 1, new org.joml.Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {
+                level.setBlock(top, rungs, 3);
+                level.setBlock(top.east(), rungs.setValue(FacePieceBlock.ACROSS, true), 3);
+            });
+            BlockPos on = BlockPos.containing(deck.local(0.0, 0.5, 0.0));
+            BlockState up = earth.getBlockState(on);
+            BlockState across = earth.getBlockState(on.east());
+            boolean climbed = up.isLadder(earth, on, walker);
+            boolean acrossClimbed = across.isLadder(earth, on.east(), walker);
+            deck.remove(earth);
+            TestPlayers.remove(walker);
+            helper.assertTrue(up.is(rungs.getBlock()) && across.is(rungs.getBlock()), "the ship has no rungs where the test looks: " + up + ", " + across);
+            helper.assertTrue(climbed && !acrossClimbed, "on a tipped ship, rungs up the wall are climbed: " + climbed + ", those across it: " + acrossClimbed);
+            helper.succeed();
+        });
+    }
+
+    private static boolean climbs(ServerPlayer player, BlockState piece) {
+        return piece.isLadder(player.level(), player.blockPosition(), player);
+    }
+
+    /**
      * A mast, a leg and a dock strut grow away from the face they are put on, piece on piece, and only the last one is the end; one broken makes the one before
      * it the end again. Turned with a ship, their metal goes along.
      */

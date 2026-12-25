@@ -2493,6 +2493,62 @@ public final class HeldPlayerGameTests {
     }
 
     /**
+     * A held player climbs Hull Rungs that run up its frame, and a Grab Rail on the wall whichever way it lies, as the ladder above; rungs
+     * turned a quarter and a rail on the floor carry nobody up (the owner's answers of 2026-12-24).
+     */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "held_edges")
+    public static void aHeldPlayerClimbsRungsAndARail(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(318_200, 230, 3_600);
+        ServerLevel space = space(helper);
+        var rungs = com.voidreclaimer.registry.ModBlocks.HULL_RUNGS.get().defaultBlockState().setValue(com.voidreclaimer.hull.FacePieceBlock.FACING, Direction.WEST);
+        var rail = com.voidreclaimer.registry.ModBlocks.GRAB_RAIL.get().defaultBlockState().setValue(com.voidreclaimer.hull.FacePieceBlock.FACING, Direction.WEST);
+        var across = com.voidreclaimer.hull.FacePieceBlock.ACROSS;
+        var pieces = java.util.List.of(rungs, rail, rail.setValue(across, true), rungs.setValue(across, true),
+                rail.setValue(com.voidreclaimer.hull.FacePieceBlock.FACING, Direction.UP));
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            // Lanes two apart, each a pillar six high just +x of the middle with its piece up the pillar's -x face.
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 5, new Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {
+                for (int lane = 0; lane < pieces.size(); lane++) {
+                    for (int k = 0; k < 6; k++) {
+                        level.setBlock(top.offset(1, k, 2 * lane - 4), net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                        level.setBlock(top.offset(0, k, 2 * lane - 4), pieces.get(lane), 3);
+                    }
+                }
+            });
+            helper.runAfterDelay(5, () -> {
+                double[] climbed = new double[pieces.size()];
+                java.util.List<ServerPlayer> players = new java.util.ArrayList<>();
+                for (int lane = 0; lane < pieces.size(); lane++) {
+                    ServerPlayer player = playerAt(helper, deck, deck.local(0.0, 0.0, 2.0 * lane - 4.0));
+                    Holds.hold(player, deck.ship(), Direction.UP, HeldDecks.PULL);
+                    // Straight at the pillar.
+                    player.setYRot(-90f);
+                    player.setYHeadRot(-90f);
+                    player.setXRot(0f);
+                    players.add(player);
+                }
+                tick(helper, 0, 20, at -> {
+                    for (int lane = 0; lane < players.size(); lane++) {
+                        players.get(lane).zza = 0.98f;
+                        Holds.travel(players.get(lane));
+                        climbed[lane] = deck.above(players.get(lane));
+                    }
+                }, () -> {
+                    players.forEach(player -> {
+                        Holds.release(player);
+                        TestPlayers.remove(player);
+                    });
+                    deck.remove(space);
+                    String facts = "rungs, rail, rail across, rungs across, rail on the floor: " + java.util.Arrays.toString(climbed);
+                    helper.assertTrue(climbed[0] > 1.0 && climbed[1] > 1.0 && climbed[2] > 1.0, "a held player did not climb: " + facts);
+                    helper.assertTrue(climbed[3] < 0.1 && climbed[4] < 0.1, "a held player climbed what is no ladder: " + facts);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /**
      * A held mob climbs a ladder in its frame as a held player does and as vanilla's mobs do (known issue L38: it stood at the ladder's
      * foot, as only a player's walk ran the climb): a pig walking into the pillar rises up the ladder on it, and stopped it slides down
      * no faster than vanilla's cap, back to the wall.
