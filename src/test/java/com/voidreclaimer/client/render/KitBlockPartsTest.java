@@ -56,8 +56,15 @@ class KitBlockPartsTest {
         for (Path file : models("src/generated")) {
             generated.append(Files.readString(file));
         }
+        // Or a renderer draws it, as the suit on a Suit Rack.
+        StringBuilder drawn = new StringBuilder();
+        try (Stream<Path> files = Files.walk(root().resolve("src/main/java/com/voidreclaimer/client/render"))) {
+            for (Path file : files.filter(file -> file.toString().endsWith(".java")).toList()) {
+                drawn.append(Files.readString(file));
+            }
+        }
         Set<String> missing = parts();
-        missing.removeIf(part -> generated.indexOf("\"" + BLOCK + part + "\"") >= 0);
-        assertEquals(Set.of(), missing, "parts no generated model names, so nothing draws them: name each in ModBlockStateProvider's kitWhole, then runData");
+        missing.removeIf(part -> generated.indexOf("\"" + BLOCK + part + "\"") >= 0 || drawn.indexOf("PartialModel.of(VoidReclaimer.id(\"block/" + part + "\"))") >= 0);
+        assertEquals(Set.of(), missing, "parts no generated model names, so nothing draws them: name each in ModBlockStateProvider's kitWhole, then runData; or draw it in a renderer");
     }
 }
