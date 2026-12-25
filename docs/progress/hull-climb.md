@@ -4,4 +4,4 @@
 - One in zero-G, on its thrusters or in creative flight passes through as before: a ladder would hold it back as it flies past a hull (`hull/ClimbPieceBlock.isLadder`). So both are in no `minecraft:climbable` tag: a mod that asks only the tag sees no ladder.
 - Their texts say so. No recipe, price or save changed.
 - Tests: `HullDetailGameTests.aBodyWithWeightClimbsRungsAndARail`, `rungsOnATippedShipClimbTheWorldsWay`, `HeldPlayerGameTests.aHeldPlayerClimbsRungsAndARail`.
-Client look: PENDING
+Client look: a Mech on Earth, first and third person (`climb-*.png`): 3 seconds of W took it 6 blocks up the rungs and as far up a wall of rails that lie across, and sneaking held it still to the last digit. Zero-G was not looked at; the tests cover it.
