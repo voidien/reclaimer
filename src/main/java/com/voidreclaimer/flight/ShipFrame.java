@@ -611,11 +611,13 @@ public final class ShipFrame {
     /**
      * {@code player} keeps the frame of {@code vessel} from now until they first steer, as one carried does, but read off the vessel at once,
      * with no coast: for one who comes through a portal standing on its deck and floats over it beyond, where Sable counts them on nothing
-     * until they touch it (crossing-keeps-frame). On the server and, by {@code AddSpeedPayload}, on their client.
+     * until they touch it (crossing-keeps-frame). On the server and, by {@code AddSpeedPayload}, on their client. One who flies in that
+     * vessel's frame already, as at the end of a coast, keeps its speed until the next tick reads the vessel: a teleport that comes in between
+     * leaves the body the frame's speed ({@link #serverMoved}), and none would leave it at rest in a flying hull (coast-waits-for-client).
      */
     public static void keep(Player player, UUID vessel) {
-        carried(player, vessel, Vec3.ZERO, null);
         ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        carried(player, vessel, vessel.equals(frame.ship) ? frame.speed : Vec3.ZERO, null);
         frame.coastLeft = 0;
         frame.coasting = null;
     }

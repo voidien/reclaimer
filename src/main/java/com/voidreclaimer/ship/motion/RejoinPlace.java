@@ -127,9 +127,7 @@ public final class RejoinPlace {
                 say(player, waiting, "nothing: the vessel is gone from their world");
                 continue;
             }
-            boolean unconfirmed = ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection)
-                    .void_reclaimer$awaitingPosition() != null;
-            if (unconfirmed && server.getTickCount() - waiting.since() < com.voidreclaimer.Config.SHIP_CATCH_UP_WAIT_TICKS.get()) {
+            if (unconfirmed(player) && server.getTickCount() - waiting.since() < com.voidreclaimer.Config.SHIP_CATCH_UP_WAIT_TICKS.get()) {
                 continue;
             }
             it.remove();
@@ -146,10 +144,17 @@ public final class RejoinPlace {
                 say(player, waiting, movable ? "the vessel's frame alone" : "nothing: something else carries them");
                 continue;
             }
-            if (put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion()) && waiting.atRest()) {
+            if (!put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion())) {
+                say(player, waiting, "nothing: something else carries them");
+            } else if (waiting.atRest()) {
                 CROSSED.put(player.getUUID(), waiting.vessel());
             }
         }
+    }
+
+    /** Whether {@code player}'s client has not yet answered the last teleport the server sent it. */
+    private static boolean unconfirmed(ServerPlayer player) {
+        return ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$awaitingPosition() != null;
     }
 
     /**
@@ -173,14 +178,16 @@ public final class RejoinPlace {
      * A coast holds the hull's speed as it was for three seconds. One whose pilot braked, or that touched the ground, stopped in that time
      * while the passenger's dampener drove them on into its wall at the old speed, and the hits killed them (crossing-coast-ends, a two-player
      * run of 2026-12-24). So once the hull's speed parts from the coast's, the frame reads the hull as it is. Not after an orbit catch-up:
-     * there a client's copy of the hull glides for two seconds, and its poses read hundreds of blocks a second.
+     * there a client's copy of the hull glides for two seconds, and its poses read hundreds of blocks a second. Nor while their client has a
+     * teleport to answer: one that stalled takes the coast, its end and vanilla's absolute resend in one go, and needs the coast to catch up
+     * with the hull (coast-waits-for-client).
      */
     private static boolean followsAgain(@org.jetbrains.annotations.Nullable ServerPlayer player, UUID vessel) {
         Vec3 coast = player == null ? null : com.voidreclaimer.flight.ShipFrame.coastFor(player, vessel);
         if (coast == null || !(Holds.ship(player.level(), vessel) instanceof ServerSubLevel ship)) {
             return true;
         }
-        if (!parted(com.voidreclaimer.flight.ShipFrame.SETTLE_TICKS - com.voidreclaimer.flight.ShipFrame.coastLeft(player), coast.scale(20.0),
+        if (unconfirmed(player) || !parted(com.voidreclaimer.flight.ShipFrame.SETTLE_TICKS - com.voidreclaimer.flight.ShipFrame.coastLeft(player), coast.scale(20.0),
                 ShipHistory.pointVelocity(ship, player.position()))) {
             return false;
         }

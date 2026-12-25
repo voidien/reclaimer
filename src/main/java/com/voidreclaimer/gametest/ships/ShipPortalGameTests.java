@@ -2897,7 +2897,7 @@ public final class ShipPortalGameTests {
         force(space, ship);
         ServerPlayer[] floats = new ServerPlayer[1];
         List<List<net.minecraft.network.protocol.Packet<?>>> told = new java.util.ArrayList<>();
-        int[] coasting = new int[2];
+        int[] coasting = new int[3];
         helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(space.isPositionEntityTicking(ship), "the ship's place does not tick")).thenExecute(() -> {
             command(server, space, ship, "fill " + (x - 1) + " " + y + " " + (z - 1) + " " + (x + 1) + " " + y + " " + (z + 1) + " minecraft:stone");
             command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
@@ -2917,10 +2917,11 @@ public final class ShipPortalGameTests {
             TestPlayers.acceptTeleports(floats[0]);
             floats[0].doTick();
         }).thenExecute(() -> {
-            // The hull kept its speed, so the coast goes on. Then it stops.
+            // The hull kept its speed, so the coast goes on. Then it stops, as their client stalls with a teleport to answer.
             coasting[0] = com.voidreclaimer.flight.ShipFrame.coastLeft(floats[0]);
             RigidBodyHandle.of(StationGameTests.shipNamed(space, name)).addLinearAndAngularVelocity(new Vector3d(0, 0, -7.0), new Vector3d());
-        }).thenExecuteFor(5, () -> {
+            floats[0].connection.teleport(floats[0].getX(), floats[0].getY(), floats[0].getZ(), floats[0].getYRot(), floats[0].getXRot());
+        }).thenIdle(5).thenExecute(() -> coasting[2] = com.voidreclaimer.flight.ShipFrame.coastLeft(floats[0])).thenExecuteFor(5, () -> {
             TestPlayers.acceptTeleports(floats[0]);
             floats[0].doTick();
         }).thenExecute(() -> {
@@ -2935,9 +2936,18 @@ public final class ShipPortalGameTests {
                     alone++;
                 }
             }
+            // The end of a coast keeps the frame's speed till the next tick reads the ship, so a teleport in the same go finds it; another ship's does not.
+            Vec3 going = new Vec3(0, 0, 0.35);
+            com.voidreclaimer.flight.ShipFrame.carried(floats[0], body.getUniqueId(), going);
+            com.voidreclaimer.flight.ShipFrame.keep(floats[0], body.getUniqueId());
+            Vec3 same = com.voidreclaimer.flight.ShipFrame.speed(floats[0]);
+            com.voidreclaimer.flight.ShipFrame.keep(floats[0], new java.util.UUID(5L, 6L));
+            Vec3 other = com.voidreclaimer.flight.ShipFrame.speed(floats[0]);
             TestPlayers.stopRecording(floats[0]);
             TestPlayers.remove(floats[0]);
             command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
+            helper.assertTrue(same.equals(going) && other.equals(Vec3.ZERO), "the frame's speed is " + same + " at the end of its coast, and " + other + " on another ship");
+            helper.assertTrue(coasting[2] > 0, "the coast ended while their client had a teleport to answer");
             helper.assertTrue(coasting[0] > 0, "the coast ended while the ship kept its speed: " + frame);
             helper.assertTrue(coasting[1] == 0 && kept, "the ship stopped and its passenger's frame coasts on, " + coasting[1] + " ticks to go: " + frame);
             helper.assertTrue(alone == 1, "their client was told " + alone + " times to follow the ship as it is");
