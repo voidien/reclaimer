@@ -1445,7 +1445,7 @@ public final class CCPeripheralGameTests {
             var plate = (com.voidreclaimer.ship.identity.RegistryPlateBlockEntity) level.getBlockEntity(pos);
             requireMethods(helper, Lookup.of(level, pos), "Registry Plate", "getRegistryNumber", "getVesselName", "setVesselName", "getLogbook", "isTransponderOn", "setTransponder");
             boolean nothing = lua.getRegistryNumber(plate) == null && lua.getVesselName(plate) == null && lua.getLogbook(plate) == null && lua.isTransponderOn(plate) == null;
-            boolean named = (null == refusal(() -> lua.setVesselName(plate, "Heron"))), tooLong = (null == refusal(() -> lua.setVesselName(plate, "x".repeat(200))));
+            boolean named = (null == refusal(() -> lua.setVesselName(plate, "Test Heron"))), tooLong = (null == refusal(() -> lua.setVesselName(plate, "x".repeat(200))));
             boolean switched = (null == refusal(() -> lua.setTransponder(plate, false)));
             level.removeBlock(pos, false);
             helper.assertTrue(nothing, "off any vessel it reads something");

@@ -207,12 +207,12 @@ public final class RegistryPlateGameTests {
                 RegistryPlateBlockEntity ours = plateOf(helper, level, station, one -> one != theirs);
                 String shown = theirs.shownName() + ", " + ours.shownName() + " " + ours.shownNumber();
                 boolean log = theirs.vesselEntry() != null, stationLog = ours.vesselEntry() != null;
-                boolean renamed = theirs.renameVessel("Homespun");
+                boolean renamed = theirs.renameVessel("Test Homespun");
                 String holds = rig.clamp(rig.station, true).dockedName();
                 rig.remove();
                 helper.assertTrue(shown.equals(rig.freighter + ", " + rig.station + " 0"), "docked, the two plates show " + shown);
                 helper.assertTrue(log && !stationLog, "docked it has a log: " + log + ", the station's plate: " + stationLog);
-                helper.assertTrue(renamed && "Homespun".equals(holds), "renamed docked, its clamp calls it " + holds);
+                helper.assertTrue(renamed && "Test Homespun".equals(holds), "renamed docked, its clamp calls it " + holds);
             }).thenSucceed();
         });
     }
@@ -237,22 +237,22 @@ public final class RegistryPlateGameTests {
             }).thenExecuteAfter(LOOK, () -> {
                 RegistryPlateBlockEntity plate = plateOf(helper, level, rig.ship(rig.freighter), one -> one.shownNumber() == guest[0]);
                 helper.assertTrue(plate.shownName().equals(rig.shuttle), "docked to the freighter the shuttle's plate shows " + plate.shownName());
-                helper.assertTrue(plate.renameVessel("Homespun") && rig.clamp(rig.freighter, false).dockedName().equals("Homespun"), "its clamp calls it " + rig.clamp(rig.freighter, false).dockedName());
+                helper.assertTrue(plate.renameVessel("Test Homespun") && rig.clamp(rig.freighter, false).dockedName().equals("Test Homespun"), "its clamp calls it " + rig.clamp(rig.freighter, false).dockedName());
                 helper.assertTrue(ShipRegistryGameTests.entry(helper, level, rig.ship(rig.freighter)).number() == host[0], "the freighter lost its number, or its name to the shuttle's");
                 helper.assertTrue(rig.clamp(rig.station, true).dock() == Status.DOCKED, "the freighter did not dock to the station");
             }).thenExecuteAfter(LOOK, () -> {
                 ServerSubLevel station = rig.ship(rig.station);
                 RegistryPlateBlockEntity plate = plateOf(helper, level, station, one -> one.shownNumber() == guest[0]);
                 plateOf(helper, level, station, one -> one.shownNumber() == host[0] && one.shownName().equals(rig.freighter));
-                helper.assertTrue(plate.renameVessel("Wren"), "it could not be renamed");
+                helper.assertTrue(plate.renameVessel("Test Wren"), "it could not be renamed");
                 String names = rig.clamp(rig.station, false).dockedName() + ", " + rig.clamp(rig.station, true).dockedName();
                 helper.assertTrue(names.equals("Wren, " + rig.freighter), "renamed, the freighter's clamp and the station's call theirs " + names);
                 helper.assertTrue(rig.clamp(rig.station, true).release() == Status.RELEASED, "the freighter was not let go");
                 helper.assertTrue(rig.clamp(rig.freighter, false).release() == Status.RELEASED, "the shuttle was not let go");
             }).thenExecuteAfter(LOOK, () -> {
-                VesselRegister.Entry shuttle = ShipRegistryGameTests.entry(helper, level, rig.ship("Wren"));
+                VesselRegister.Entry shuttle = ShipRegistryGameTests.entry(helper, level, rig.ship("Test Wren"));
                 VesselRegister.Entry freighter = ShipRegistryGameTests.entry(helper, level, rig.ship(rig.freighter));
-                ShipRegistryGameTests.remove(level, rig.ship("Wren"));
+                ShipRegistryGameTests.remove(level, rig.ship("Test Wren"));
                 rig.remove();
                 helper.assertTrue(shuttle.number() == guest[0] && freighter.number() == host[0] && freighter.name().equals(rig.freighter),
                         "let go they are " + shuttle.registry() + " and " + freighter.registry() + " " + freighter.name() + ", not " + guest[0] + " and " + host[0]);
