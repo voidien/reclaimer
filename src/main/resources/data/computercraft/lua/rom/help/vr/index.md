@@ -322,7 +322,13 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 
 ## iris-hatch: Iris Hatch
 
-## hull-lamp-light-strip-and-nav-light: Hull Lamp, Light Strip and Nav Light (void_reclaimer:ship_light)
+## alarm-panel: Alarm Panel (void_reclaimer:alarm_panel)
+- getReason() -> string or nil: Why it sounds
+- isSounding() -> boolean: Whether the alarm sounds
+- silence(): Silences the alarm, whatever set it off
+- sound(): Sounds the alarm aboard until it is silenced
+
+## hull-lamp-light-strip-nav-light-and-alarm-light: Hull Lamp, Light Strip, Nav Light and Alarm Light (void_reclaimer:ship_light)
 - getColor() -> string: The dye its face is tinted with, by name
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
