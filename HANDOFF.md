@@ -13,7 +13,7 @@ Last updated 2026-12-25.
 - **The server (the owner, 12-24):** a fresh world for two players on this PC. The server folder is `~/void-reclaimer-server` (`tools/pack/server_home.py`, hourly backups; a newer pack: `update`). The owner accepts the EULA, starts it and switches on WireGuard (`docs/PLAYTEST.md`, section 9g); an agent never does. It holds the pack of 2623187c1 since 12-25; the long run was on 89f810d6c (`docs/progress/wrap-1223f.md`).
 - **Parked (the owner, 12-15):** `orbit-log` (w87; a Later). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
 - **Decorative pieces (the owner, 12-25):** every kept family and usable piece is in main; rows on the agent board (https://claude.ai/artifact/JKSp2Bk3U2s8ZYhFhC7WbB). Being built: the Powered Press (`press-plan.md` in `~/Projects/reclaimer-audit/solo-1225/`), a working Bunk, Parts Shelf and Galley Counter.
-- **Room air and greenhouses (12-25):** plan: `solo-1225/room-air-plan.md`; no code before `n1225z-air-go`.
+- **Room air and greenhouses (12-25): approved:** `solo-1225/room-air-plan.md`; PR 1 under way.
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - Perf asks (12-01, 12-02), left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
