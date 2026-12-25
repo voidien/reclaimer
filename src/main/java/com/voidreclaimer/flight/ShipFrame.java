@@ -640,6 +640,20 @@ public final class ShipFrame {
     }
 
     /**
+     * The hull of {@code vessel} goes {@code hullPerTick} now, and the frame of {@code player} that coasts for it takes that speed, with its
+     * place and the ticks it has to go left as they are: a pilot who steers within a jump's coast ({@code ship.jump.JumpedCrew}). Its place
+     * kept, a client's coast also catches up what the hull went before the word came ({@link #paceTo}). Nothing once the coast is over: the
+     * frame reads the vessel by itself then. On the server and, by {@code AddSpeedPayload}, on their client.
+     */
+    public static void follow(Player player, UUID vessel, Vec3 hullPerTick) {
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        if (coasts(frame.coastLeft, frame.coasting, vessel)) {
+            frame.coast = hullPerTick;
+            frame.speed = hullPerTick;
+        }
+    }
+
+    /**
      * The pull the carried frame of {@code player} fell by this tick while it coasts, blocks a tick, or null when it does not coast: what
      * {@link ThrusterFlight#shipPull} gives then, as this side's copy of the vessel is not read in the coast (rejoin-coast-jump).
      */

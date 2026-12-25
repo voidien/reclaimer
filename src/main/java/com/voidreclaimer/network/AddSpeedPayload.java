@@ -22,6 +22,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * ({@code flight.ShipFrame#carried}; the owner's answer n1212b-q-rejoin-dampener-frame, 2026-12-12), as Sable does not track them to it again.
  * Empty for anyone else. It names where the hull's middle was at the carry too, so the frame's first seconds of coasting fall by the pull
  * there, as the hull does: the client's copy of the vessel is still gliding from the carry then and is not read (rejoin-coast-jump).
+ * Who floats aboard a vessel that jumps is sent it too, and again as the hull's speed changes in that time ({@link Frame#follows}).
  */
 public record AddSpeedPayload(double x, double y, double z, Optional<Frame> frame) implements CustomPacketPayload {
     public static final Type<AddSpeedPayload> TYPE = new Type<>(VoidReclaimer.id("add_speed"));
@@ -56,7 +57,15 @@ public record AddSpeedPayload(double x, double y, double z, Optional<Frame> fram
             return new Frame(vessel, Vec3.ZERO, Vec3.ZERO, false);
         }
 
-        /** The middle, or null where it is not a finite place (the coast then falls by the pull where the body is). */
+        /**
+         * The hull of {@code vessel} goes {@code hull} now, blocks a tick: for a coast that runs already, as a pilot steers soon after a jump
+         * ({@code ship.jump.JumpedCrew}). It names no middle: the coast goes on from its own.
+         */
+        public static Frame follows(UUID vessel, Vec3 hull) {
+            return new Frame(vessel, new Vec3(Double.NaN, Double.NaN, Double.NaN), hull);
+        }
+
+        /** The middle, or null where it is not a finite place: a word for a coast that runs already ({@link #follows}). */
         @javax.annotation.Nullable
         public Vec3 finiteMiddle() {
             return finite(middle);
