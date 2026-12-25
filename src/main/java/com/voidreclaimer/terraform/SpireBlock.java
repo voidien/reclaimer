@@ -2,6 +2,7 @@ package com.voidreclaimer.terraform;
 
 import com.simibubi.create.content.kinetics.base.HorizontalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
+import com.voidreclaimer.hull.ShapedBlock;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModTags;
 import net.minecraft.core.BlockPos;
@@ -87,6 +88,10 @@ public class SpireBlock extends HorizontalKineticBlock implements IBE<SpireBlock
                                               InteractionHand hand, BlockHitResult hit) {
         if (player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof SpireBlockEntity spire)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!spire.assembled() && ShapedBlock.wrench(stack)) {
+            // Turns it, before its tower stands: the wrench is not asked where the click below answers.
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         if (stack.is(ModTags.SPIRE_CATALYSTS)) {
             if (!level.isClientSide) {
