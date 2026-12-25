@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 235 | 0 | 0 | 2 | 0 | 0 | 233 |
+| Blocks | 237 | 0 | 0 | 2 | 0 | 0 | 235 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (235)
+### Blocks (237)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -369,6 +369,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hangar_cradle_rim | `block/hangar_cradle_rim.png` | 16x16 | yes | made in code | the hazard curb at the edge of a pad | Made in code: tools/art/plates/make_plates.py. |
 | hangar_cradle_rail | `block/hangar_cradle_rail.png` | 16x16 | yes | made in code | a brass rail with a dark rubber top | Made in code: tools/art/plates/make_plates.py. |
 | hangar_cradle_lamp | `block/hangar_cradle_lamp.png` | 16x16 | no | made in code | four lamp colours side by side: off, ready, moving, parked | Made in code: tools/art/plates/make_plates.py. |
+| deck_railing | `block/deck_railing.png` | 16x16 | yes | made in code | dark steel railing posts, lit on the left, with a lighter lower rail | Made in code: tools/art/plates/make_plates.py. |
+| hull_rungs | `block/hull_rungs.png` | 16x16 | yes | made in code | worn steel rungs with a yellow grip in the middle | Made in code: tools/art/plates/make_plates.py. |
 | hull_grille | `block/hull_grille.png` | 16x16 | no | made in code | a framed panel of steel bars, open between them | Made in code: tools/art/plates/make_plates.py. |
 | hull_pipe | `block/hull_pipe.png` | 16x16 | no | made in code | copper pipe: its barrel at the left, a joint face, a collar edge and the dark open end | Made in code: tools/art/plates/make_plates.py. Each part of the model takes its own patch. |
 | hull_truss | `block/hull_truss.png` | 16x16 | yes | made in code | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |

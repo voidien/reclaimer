@@ -543,6 +543,13 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.TrimBlock> COPPER_TRIM_STRIP = BLOCKS.registerBlock("copper_trim_strip",
             com.voidreclaimer.hull.TrimBlock::new, trim(MapColor.COLOR_ORANGE));
 
+    /** Rails for the edges of a deck or across it, up to six in a block. A look and a fence. */
+    public static final DeferredBlock<com.voidreclaimer.hull.RailingBlock> DECK_RAILING = BLOCKS.registerBlock("deck_railing",
+            com.voidreclaimer.hull.RailingBlock::new, seeThrough(1.0f, SoundType.COPPER_GRATE));
+    /** Rungs up a hull: a look and no more, so they stop nobody. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> HULL_RUNGS = BLOCKS.registerBlock("hull_rungs",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
+
     /** A cowling round a thruster: eight in a ring make one eight-sided housing. A look and no more. */
     public static final DeferredBlock<com.voidreclaimer.hull.EngineHousingBlock> ENGINE_HOUSING = BLOCKS.registerBlock("engine_housing",
             com.voidreclaimer.hull.EngineHousingBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL)

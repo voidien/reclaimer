@@ -6,6 +6,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.EngineHousingBlock;
+import com.voidreclaimer.hull.FacePieceBlock;
 import com.voidreclaimer.hull.HousingShape;
 import com.voidreclaimer.hull.HullPipeBlock;
 import com.voidreclaimer.hull.OnFace;
@@ -259,6 +260,108 @@ public class HullDetailGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /**
+     * On each face of a deck a click near an edge puts a railing along it that a body bumps into, a block high, and one nearer the middle adds one
+     * across; a wrench takes the one it points at, and what is there is what it drops. Nothing goes on a railing's own side.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void railingsStandWhereTheClickPointsAndStopABody(GameTestHelper helper) {
+        BlockPos deck = new BlockPos(1_785_000, 80, 0);
+        TestAreas.inLoadedArea(helper, deck, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, deck.getX() + 0.5, deck.getY() + 0.5, deck.getZ() - 2.5);
+            Block railing = ModBlocks.DECK_RAILING.get();
+            try {
+                level.setBlock(deck, Blocks.STONE.defaultBlockState(), 3);
+                for (Direction face : Direction.values()) {
+                    BlockPos at = deck.relative(face);
+                    player.getInventory().clearContent();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(railing, 5));
+                    click(player, deck, face, 0.5, 0.1);
+                    BlockState one = level.getBlockState(at);
+                    helper.assertTrue(one.is(railing) && one.getValue(TrimBlock.FACING) == face && one.getValue(TrimLine.NORTH.property()) && TrimBlock.lines(one) == 1,
+                            "a click by an edge of the " + face + " face put " + one);
+                    var box = one.getCollisionShape(level, at).bounds();
+                    var want = OnFace.turned(face, new net.minecraft.world.phys.AABB(0, 0, 0, 1, 1, 2 / 16.0));
+                    helper.assertTrue(box.getCenter().distanceTo(want.getCenter()) < 1.0E-6 && Math.abs(box.getSize() - want.getSize()) < 1.0E-6,
+                            "a railing on the " + face + " face stops a body at " + box + ", not " + want);
+                    // On the railing's own inner side: nothing, and nothing beside it.
+                    useOn(player, at, OnFace.world(face, Direction.SOUTH), 0.5, 0.5);
+                    helper.assertTrue(level.getBlockState(at) == one && level.isEmptyBlock(at.relative(OnFace.world(face, Direction.SOUTH))) && held(player, railing) == 4,
+                            "a railing went on a railing");
+                    click(player, deck, face, 0.3, 0.45);
+                    BlockState two = level.getBlockState(at);
+                    helper.assertTrue(two.getValue(TrimLine.ACROSS.property()) && TrimBlock.lines(two) == 2 && held(player, railing) == 3, "one more across: " + two);
+                    List<ItemStack> drops = Block.getDrops(two, level, at, null);
+                    helper.assertTrue(drops.size() == 1 && drops.get(0).is(railing.asItem()) && drops.get(0).getCount() == 2, "two railings drop " + drops);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+                    useOn(player, at, face, 0.5, 0.1);
+                    BlockState left = level.getBlockState(at);
+                    helper.assertTrue(left.is(railing) && left.getValue(TrimLine.ACROSS.property()) && TrimBlock.lines(left) == 1, "a wrench on the edge's railing left " + left);
+                    level.removeBlock(at, false);
+                }
+            } finally {
+                clear(level, deck);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Rungs lie on the face they are put on, up a wall and, on a floor or a ceiling, away from the player; a wrench turns them a quarter there
+     * and back, and turned with a ship they run the way their metal goes. They stop nobody.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void rungsRunUpTheFaceTheyAreOn(GameTestHelper helper) {
+        BlockPos hull = new BlockPos(1_786_000, 80, 0);
+        Block rungs = ModBlocks.HULL_RUNGS.get();
+        TestAreas.inLoadedArea(helper, hull, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 2.5);
+            try {
+                level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
+                for (Direction face : Direction.values()) {
+                    for (float yaw : new float[] {0, 90}) {
+                        BlockPos at = hull.relative(face);
+                        player.setYRot(yaw);
+                        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(rungs));
+                        click(player, hull, face, 0.5, 0.5);
+                        BlockState state = level.getBlockState(at);
+                        Direction.Axis want = face.getAxis().isHorizontal() ? Direction.Axis.Y : yaw == 0 ? Direction.Axis.Z : Direction.Axis.X;
+                        helper.assertTrue(state.is(rungs) && state.getValue(FacePieceBlock.FACING) == face && FacePieceBlock.runs(state) == want
+                                && state.getCollisionShape(level, at).isEmpty(), "rungs on the " + face + " face, the player looking to " + yaw + ", are " + state);
+                        player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+                        useOn(player, at, face, 0.5, 0.5);
+                        BlockState turned = level.getBlockState(at);
+                        helper.assertTrue(turned.is(rungs) && turned.getValue(FacePieceBlock.FACING) == face && FacePieceBlock.runs(turned) != want, "a wrench made of them " + turned);
+                        level.removeBlock(at, false);
+                    }
+                }
+            } finally {
+                clear(level, hull);
+            }
+            turnsWithAShip(helper, level, hull, rungs);
+            for (BlockState state : rungs.getStateDefinition().getPossibleStates()) {
+                Direction.Axis runs = FacePieceBlock.runs(state);
+                Direction.Axis quarter = runs == Direction.Axis.Y ? runs : runs == Direction.Axis.X ? Direction.Axis.Z : Direction.Axis.X;
+                helper.assertTrue(FacePieceBlock.runs(state.rotate(Rotation.CLOCKWISE_90)) == quarter && FacePieceBlock.runs(state.rotate(Rotation.CLOCKWISE_180)) == runs,
+                        state + " a quarter round is " + state.rotate(Rotation.CLOCKWISE_90));
+            }
+            helper.succeed();
+        });
+    }
+
+    /** That every state of {@code block}, turned or mirrored as a ship is, has its metal where the turn puts it. */
+    private static void turnsWithAShip(GameTestHelper helper, ServerLevel level, BlockPos at, Block block) {
+        for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+            for (Rotation turn : Rotation.values()) {
+                helper.assertTrue(!Shapes.joinIsNotEmpty(Turns.turn(state.getShape(level, at), turn), state.rotate(turn).getShape(level, at), BooleanOp.NOT_SAME),
+                        state + " turned " + turn + " is " + state.rotate(turn));
+            }
+            helper.assertTrue(state.mirror(Mirror.LEFT_RIGHT).mirror(Mirror.FRONT_BACK) == state.rotate(Rotation.CLOCKWISE_180), state + " mirrored is " + state.mirror(Mirror.LEFT_RIGHT));
+        }
     }
 
     /** That the pipe at {@code at} has just these arms. */

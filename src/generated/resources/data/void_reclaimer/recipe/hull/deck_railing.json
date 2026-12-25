@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "T": {
+      "item": "void_reclaimer:hull_truss"
+    }
+  },
+  "pattern": [
+    "BBB",
+    "T T"
+  ],
+  "result": {
+    "count": 16,
+    "id": "void_reclaimer:deck_railing"
+  }
+}
