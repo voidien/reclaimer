@@ -626,6 +626,17 @@ public class KeptItemsGameTests {
                 List.of("gone_mod:part", "minecraft:iron_pickaxe"));
     }
 
+    /** The same for a Wall Shelf, whose list is its handler's: int slots. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWallShelfItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(1_737_000, 80, 9_000), ModBlocks.WALL_SHELF.get().defaultBlockState(), registries -> {
+            CompoundTag tag = new CompoundTag();
+            tag.put("shown", anchorSaved(registries).getCompound("chest"));
+            return tag;
+        }, List.of("gone_mod:part", "minecraft:iron_pickaxe"), tag -> ids(tag.getList("shown", Tag.TAG_COMPOUND), entry -> entry),
+                tag -> ids(tag.getCompound("shown").getList("Items", Tag.TAG_COMPOUND), entry -> entry));
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCrewLockerKeepsWhatItCantRead(GameTestHelper helper) {
         container(helper, new BlockPos(1_906_000, 80, 0), ModBlocks.CREW_LOCKER.get().defaultBlockState(), be -> (Container) be, null);

@@ -8,6 +8,8 @@ Then make it look lived in. For the outside there are Antenna Masts and Landing 
 
 A Suit Rack keeps a whole set of modules. Click it with an empty hand to hang up what you wear, and click it again to swap. Hang a mining set on one and a flying set on another, and you change over in one click.
 
+To put things on show, hang a Wall Shelf or Tool Hooks on a wall and click a place with an item: it stays there for all to see, and an empty hand takes it back.
+
 One mistake costs everyone time: Create Aeronautics' propellers and balloons need air, so they do nothing in deep space. Out here a vessel flies on space thrusters, such as the Chemical Thruster, turned by a shaft and fed with fuel.
 
 A station is built the same way around a Station Core: sneak-use the core and everything connected becomes one floating station. Docking Clamps on a station hold a vessel that touches them level and square, and your Helper Drones keep their links to its chests while it is docked and after it leaves. A Jump Drive takes a vessel back to a place it has been.

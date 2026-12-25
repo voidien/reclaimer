@@ -572,6 +572,15 @@ Type `void_reclaimer:suit_rack`, on the rack's lower half. Read-only: only a han
 |---|---|
 | `getSet()` | the modules on the rack, a list of `{ name, displayName, socket }`, where `socket` is the part of the body it was worn on; an empty list for none |
 
+## Wall Shelf and Tool Hooks (`ShelfPeripheral`)
+Type `void_reclaimer:shelf`. Read-only, as a Table: only a hand puts a thing there or takes it. A shelf has six places and the hooks four, counted from 1 at the top left.
+
+| Function | Returns |
+|---|---|
+| `getPlaces()` | how many places it has |
+| `getItems()` | what is on each place that has something, by its number: `{ name, displayName }` |
+| `getUnread()` | how many things of a mod that is gone it keeps and can't show |
+
 ## Relay (`RelayPeripheral`)
 A Relay is a **modem** (since 2026-11-16): `peripheral.getType` answers `modem` first, so `rednet` and every script that looks for a modem work over the relay network, and `peripheral.find("void_reclaimer:relay")` and `peripheral.hasType(name, "void_reclaimer:relay")` still find it as a Relay (its second type). A script that compared `peripheral.getType(name)` to `"void_reclaimer:relay"` has to ask `hasType` instead, and on a wired network a Relay is named `modem_N`, not `void_reclaimer:relay_N`. The rest is read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.
 

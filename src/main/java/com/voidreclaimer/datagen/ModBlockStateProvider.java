@@ -1077,7 +1077,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var console = models().getExistingFile(modLoc("block/bridge_console"));
         horizontalBlock(ModBlocks.BRIDGE_CONSOLE.get(), console);
         simpleBlockItem(ModBlocks.BRIDGE_CONSOLE.get(), console);
-        for (var piece : java.util.List.of(ModBlocks.CREW_LOCKER, ModBlocks.GALLEY_COUNTER)) {
+        for (var piece : java.util.List.of(ModBlocks.CREW_LOCKER, ModBlocks.GALLEY_COUNTER, ModBlocks.WALL_SHELF, ModBlocks.TOOL_HOOKS)) {
             var model = models().getExistingFile(modLoc("block/" + piece.getId().getPath()));
             horizontalBlock(piece.get(), model);
             simpleBlockItem(piece.get(), model);

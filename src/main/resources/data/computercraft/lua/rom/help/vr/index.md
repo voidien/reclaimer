@@ -249,6 +249,11 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## suit-rack: Suit Rack (void_reclaimer:suit_rack)
 - getSet() -> list: The modules on the rack, in order
 
+## wall-shelf-and-tool-hooks: Wall Shelf and Tool Hooks (void_reclaimer:shelf)
+- getItems() -> table: What it shows, by place from 1 at the top left
+- getPlaces() -> number: How many places it has
+- getUnread() -> number: How many things of a mod that is gone it keeps and can't show
+
 ## relay: Relay (modem, void_reclaimer:relay)
 - close(channel: number): Closes `channel` for the calling computer
 - closeAll(): Closes every channel the calling computer has open on this relay

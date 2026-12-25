@@ -503,6 +503,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.DOCK_STRUT.get(), "Dock Strut");
         add(ModItems.TOOL_RACK.get(), "Tool Rack");
         add(ModItems.PARTS_SHELF.get(), "Parts Shelf");
+        add(ModItems.WALL_SHELF.get(), "Wall Shelf");
+        add(ModItems.TOOL_HOOKS.get(), "Tool Hooks");
         add(ModItems.CABLE_REEL.get(), "Cable Reel");
         add(ModItems.BUNK.get(), "Bunk");
         add(ModItems.CREW_LOCKER.get(), "Crew Locker");
@@ -3943,6 +3945,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.bunk", "Four halves of a bunk for a crew's room, two to a bed. A look only: nobody sleeps in it.");
         add("replicator.void_reclaimer.description.crew_locker", "Four lockers for a crew's room. Each holds two rows of items.");
         add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. A look only: they cook nothing.");
+        add("replicator.void_reclaimer.description.wall_shelf", "Four wall shelves. Put up to six items on one for all to see. Side by side they are one long shelf.");
+        add("replicator.void_reclaimer.description.tool_hooks", "Four boards of hooks for a wall. Hang up to four tools or other items on one for all to see.");
         add("replicator.void_reclaimer.description.table", "Four tables. Lay an item on one for all to see. Side by side they are one long table.");
         add("replicator.void_reclaimer.description.stool", "Four stools to sit on, aboard a vessel under way too. They have no controls.");
         add("replicator.void_reclaimer.description.wall_screen", "A thin Video Screen: use a linked Feed Card on it for a camera's picture. With none it shows a calm picture; an empty hand changes it.");
@@ -4187,6 +4191,8 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("bunk", "A look only. Set two side by side for a bed: the pillow is on the left.");
         blockLine("crew_locker", "Holds two rows of items. Right-click to open it. Set one on another for a tall one.");
         blockLine("galley_counter", "A look only: it cooks nothing. Side by side they are one worktop.");
+        blockLine("wall_shelf", "Use an item on one of its six places to put one there for all to see; an empty hand takes it back.");
+        blockLine("tool_hooks", "Use a tool or any item on one of its four hooks to hang it there for all to see; an empty hand takes it back.");
         blockLine("table", "Use an item on its top to lay one there for all to see; an empty hand takes it back. Side by side they are one long table.");
         blockLine("stool", "Use it to sit down, aboard a vessel under way too. It has no controls: a Helm or a Crew Station flies.");
         blockLine("wall_screen", "A thin Video Screen, joined up to 8 wide and 6 high. With no camera it shows a calm picture: an empty hand changes it.");
