@@ -797,7 +797,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.SUIT_RACK.get(), 4)
                 .define('#', standard.block().get()).define('W', net.minecraft.tags.ItemTags.WOOL).define('I', net.neoforged.neoforge.common.Tags.Items.INGOTS_IRON).pattern("IW").pattern("#W")
                 .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/suit_rack"));
-        replicator(output, "poster", ModItems.POSTER.get(), 4, DustCost.of(1, 0, 0, 2), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "poster", ModItems.POSTER.get(), 4, DustCost.of(2, 0, 0, 2), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.POSTER.get(), 4)
                 .define('#', standard.block().get()).define('P', net.minecraft.world.item.Items.PAPER).define('D', net.neoforged.neoforge.common.Tags.Items.DYES).pattern("PD").pattern("# ")
                 .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/poster"));

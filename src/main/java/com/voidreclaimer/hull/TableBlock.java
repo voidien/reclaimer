@@ -138,7 +138,7 @@ public class TableBlock extends BaseEntityBlock implements IWrenchable {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!table.item().isEmpty()) {
-            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            return ItemInteractionResult.CONSUME;
         }
         if (!level.isClientSide()) {
             table.lay(stack.consumeAndReturn(1, player), player.getYRot());

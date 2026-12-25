@@ -74,7 +74,9 @@ public class TableBlockEntity extends BlockEntity implements KeepsUnread, Cleara
     }
 
     ItemStack take() {
-        return lying.extractItem(0, 1, false);
+        ItemStack taken = item();
+        lying.setStackInSlot(0, ItemStack.EMPTY);
+        return taken;
     }
 
     /** Its one slot, for tests. */

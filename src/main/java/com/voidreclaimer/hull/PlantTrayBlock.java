@@ -18,7 +18,7 @@ public class PlantTrayBlock extends FloorPieceBlock {
     public static final MapCodec<PlantTrayBlock> CODEC = simpleCodec(PlantTrayBlock::new);
     public static final EnumProperty<Plants> PLANTS = EnumProperty.create("plants", Plants.class);
     /** The light its lamp gives. */
-    public static final int LIGHT = 6;
+    public static final int LIGHT = 10;
 
     /** What is planted: each a model of its own, {@code block/plant_tray_<name>}. */
     public enum Plants implements StringRepresentable {

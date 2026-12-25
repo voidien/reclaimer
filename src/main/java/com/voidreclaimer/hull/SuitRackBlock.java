@@ -84,6 +84,12 @@ public class SuitRackBlock extends FloorPieceBlock {
         return super.playerWillDestroy(level, pos, state, player);
     }
 
+    /** Turned by the wrench it stays turned, and the other half follows it: asked now, it would turn back to the other's way. */
+    @Override
+    public BlockState updateAfterWrenched(BlockState turned, UseOnContext context) {
+        return turned;
+    }
+
     /** Create's wrench takes the rack up by either half: the lower one is the item. */
     @Override
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {

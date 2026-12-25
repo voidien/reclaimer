@@ -9,6 +9,7 @@ import com.voidreclaimer.hull.FloatingClutterBlockEntity;
 import com.voidreclaimer.space.ZeroGravity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.BlockRenderDispatcher;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -51,7 +52,8 @@ public class FloatingClutterRenderer implements BlockEntityRenderer<FloatingClut
             pose.mulPose(Axis.YP.rotationDegrees(ClutterDrift.lyingYaw(seed)));
         }
         pose.translate(-0.5f, -middle, -0.5f);
-        blocks.getModelRenderer().renderModel(pose.last(), buffers.getBuffer(RenderType.solid()), state, blocks.getBlockModel(state), 1f, 1f, 1f, light, overlay, ModelData.EMPTY, RenderType.solid());
+        // An entity's sheet, not a block's: its sides are shaded by the way they are turned now.
+        blocks.getModelRenderer().renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()), state, blocks.getBlockModel(state), 1f, 1f, 1f, light, overlay, ModelData.EMPTY, RenderType.solid());
         pose.popPose();
         FrameCost.end(FrameCost.FLOATING_CLUTTER, started);
     }
