@@ -100,27 +100,26 @@ public final class CometTailGameTests {
         ServerLevel space = TestPlayers.deepSpace(helper);
         DiscoveryTicker.endAll(space);
         helper.assertTrue(DiscoveryTicker.start(space, COMET, new Vec3(1_572_000.5, 300, 0.5)).isPresent(), "the comet did not start");
-        Vec3 first = head(helper, space);
-        TestAreas.inEntityTickingArea(helper, BlockPos.containing(first), 6, () -> {
-            Vec3 from = head(helper, space);
-            helper.runAfterDelay(40, () -> {
-                Vec3 head = head(helper, space);
-                Vec3 speed = head.subtract(from).scale(0.5);
-                helper.assertTrue(speed.length() > 5, "in two seconds the comet went from " + from + " to " + head);
-                BlockPos behind = BlockPos.containing(head.subtract(DeepSpaceSun.direction().scale(40)));
+        Vec3 from = head(helper, space), tail = DeepSpaceSun.direction().scale(40);
+        helper.runAfterDelay(40, () -> {
+            Vec3 speed = head(helper, space).subtract(from).scale(0.5);
+            helper.assertTrue(speed.length() > 5, "in two seconds the comet went from " + from + " to " + head(helper, space));
+            // The middle of the ship's way: it starts about half a second from now and flies for two and a half.
+            TestAreas.inEntityTickingArea(helper, BlockPos.containing(head(helper, space).subtract(tail).add(speed.scale(1.75))), 6, () -> {
+                BlockPos behind = BlockPos.containing(head(helper, space).subtract(tail));
                 HeldDecks.Deck deck = HeldDecks.build(space, behind, 1, new Quaterniond().rotationTo(new Vector3d(0, 0, -1), new Vector3d(speed.x, speed.y, speed.z)), (level, above) -> {
                     level.setBlock(above, ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
                     level.setBlock(above.above(), IntakeBlock.looking(ModBlocks.INTAKE.get().defaultBlockState(), Direction.UP, Direction.NORTH), 3);
                 });
                 PlotTicks.whenAboardTicks(helper, deck::ship, 2, () -> {
                     RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(speed.x, speed.y, speed.z), new Vector3d());
-                    helper.runAfterDelay(70, () -> {
+                    helper.runAfterDelay(50, () -> {
                         BlockPos tank = BlockPos.containing(deck.local(0, 0.5, 0));
                         float held = space.getBlockEntity(tank) instanceof DustTankBlockEntity dust ? dust.held().get(DustKinds.COMET) : -1;
                         String says = space.getBlockEntity(tank.above()) instanceof IntakeBlockEntity intake ? intake.status() + " " + intake.kind() : "gone";
                         deck.remove(space);
                         DiscoveryTicker.endAll(space);
-                        // Two to three seconds at 10 blocks a second, at the density 40 blocks behind the head on the tail's middle.
+                        // One and a half to two and a half seconds at 10 blocks a second, at the density 40 blocks behind the head on the tail's middle.
                         float most = (float) (speed.length() * 4 * Config.INTAKE_SCOOP.get());
                         helper.assertTrue(held > most / 5 && held <= most && says.equals(IntakeBlockEntity.SCOOPING + " " + DustKinds.COMET),
                                 "the tank has " + held + " Comet Dust of " + most + " at most, and the Intake says " + says);
