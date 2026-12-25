@@ -630,4 +630,98 @@ public final class CCRealTurtleGameTests {
             });
         });
     }
+
+    private static final int SUIT_TURTLE = 5_227_031;
+
+    /**
+     * A turtle beside a Suit Rack changes its set for the one worn by a player who is still before it: hung up, then put on again. For nobody, for one flying
+     * past, for a bare body with a bare rack, and where no rack is, it says why and changes nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void aTurtleChangesTheSetOfAPlayerStillBeforeTheRack(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        BlockPos at = new BlockPos(1_910_200, 80, 0), foot = at.north();
+        TestAreas.inEntityTickingArea(helper, at, 4, () -> {
+            BlockPos.betweenClosed(at.offset(-3, -1, -4), at.offset(3, 3, 3)).forEach(each -> level.setBlock(each, Blocks.AIR.defaultBlockState(), 2 | 16));
+            BlockState rackState = ModBlocks.SUIT_RACK.get().defaultBlockState().setValue(com.voidreclaimer.hull.SuitRackBlock.FACING, Direction.NORTH);
+            level.setBlock(foot, rackState, 2 | 16);
+            level.setBlock(foot.above(), rackState.setValue(com.voidreclaimer.hull.SuitRackBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2 | 16);
+            WritableMount folder;
+            try {
+                folder = startWith(helper, level, at, Direction.NORTH, SUIT_TURTLE, CCRealComputerGameTests.WRITE_WHOLE + """
+                        local said = {}
+                        local function note(items, does)
+                          repeat sleep(0.05) until turtle.getItemCount(1) >= items
+                          local ok, why = does()
+                          said[#said + 1] = tostring(ok) .. " " .. tostring(why)
+                          writeWhole("said.txt", table.concat(said, "\\n"))
+                        end
+                        note(1, suit.swapUp)
+                        note(1, suit.swapDown)
+                        note(1, suit.swap)
+                        note(2, suit.swap)
+                        note(3, suit.swap)
+                        note(4, suit.swap)
+                        note(5, suit.swap)
+                        """, false);
+                CCRealComputerGameTests.forgetWhole(folder, "said.txt");
+                access(level.getBlockEntity(at)).getInventory().setItem(0, new ItemStack(Items.STONE));
+            } catch (IOException | ReflectiveOperationException e) {
+                helper.fail("setting up the turtle: " + e);
+                return;
+            }
+            var rack = (com.voidreclaimer.hull.SuitRackBlockEntity) level.getBlockEntity(foot);
+            net.minecraft.server.level.ServerPlayer[] wearer = {null};
+            com.voidreclaimer.body.BodyData[] worn = {null};
+            int[] ticks = {0};
+            helper.succeedWhen(() -> {
+                CCRealComputerGameTests.pace();
+                List<String> lines;
+                Container slots;
+                try {
+                    lines = has(folder, "said.txt") ? CCRealComputerGameTests.read(folder, "said.txt").strip().lines().toList() : List.of();
+                    slots = access(level.getBlockEntity(at)).getInventory();
+                } catch (IOException | ReflectiveOperationException e) {
+                    helper.fail("reading the turtle: " + e);
+                    return;
+                }
+                int step = slots.getItem(0).getCount();
+                if (step == 1 && lines.size() == 3) {
+                    wearer[0] = TestPlayers.survivalInDeepSpace(helper, foot.getX() + 0.5, foot.getY() + 0.2, foot.getZ() - 0.5);
+                    com.voidreclaimer.body.Bodies.store(wearer[0], com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DIVER, true));
+                    worn[0] = com.voidreclaimer.body.Bodies.data(wearer[0]);
+                }
+                var tracker = wearer[0] == null ? null : wearer[0].getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER);
+                if (wearer[0] != null && lines.size() == 3) {
+                    // Up and down on the spot, faster than one who stands: the turtle asks once that is what the server sees.
+                    wearer[0].setPos(foot.getX() + 0.5, foot.getY() + (ticks[0]++ % 2 == 0 ? 0.1 : 0.4), foot.getZ() - 0.5);
+                    if (tracker.lastSpeed() > 0.2) {
+                        slots.setItem(0, new ItemStack(Items.STONE, 2));
+                    }
+                }
+                if (step == 2 && lines.size() == 4 && tracker.lastSpeed() == 0) {
+                    helper.assertTrue(rack.set().isEmpty() && com.voidreclaimer.body.Bodies.data(wearer[0]).equals(worn[0]), "it changed the set of one flying past: " + lines);
+                    slots.setItem(0, new ItemStack(Items.STONE, 3));
+                }
+                if (step == 3 && lines.size() == 5) {
+                    helper.assertTrue(rack.set().size() > 3 && !com.voidreclaimer.body.Bodies.data(wearer[0]).equals(worn[0]), "told " + lines + ", " + rack.set().size() + " hang there");
+                    slots.setItem(0, new ItemStack(Items.STONE, 4));
+                }
+                if (step == 4 && lines.size() == 6) {
+                    helper.assertTrue(rack.set().isEmpty() && com.voidreclaimer.body.Bodies.data(wearer[0]).equals(worn[0]), "told " + lines + ", it wears " + com.voidreclaimer.body.Bodies.data(wearer[0]).modules());
+                    // Its set gone from the rack, the body is bare and so is the rack.
+                    rack.hang(com.voidreclaimer.body.Bodies.changeSet(wearer[0], List.of()).away());
+                    rack.hang(List.of());
+                    slots.setItem(0, new ItemStack(Items.STONE, 5));
+                }
+                helper.assertTrue(lines.size() == 7, "at step " + step + " the turtle was told " + lines + ", speed " + (tracker == null ? "of nobody" : tracker.lastSpeed()) + ": " + whereItIs(level, at));
+                TestPlayers.remove(wearer[0]);
+                helper.assertTrue(lines.equals(List.of("false No Suit Rack there", "false No Suit Rack there", "false Nobody stands before the rack", "false Nobody stands before the rack",
+                        "true nil", "true nil", "false The player wears no module to hang up")), "the turtle was told " + lines);
+                level.removeBlock(at, false);
+                level.setBlock(foot.above(), Blocks.AIR.defaultBlockState(), 2 | 16);
+                level.setBlock(foot, Blocks.AIR.defaultBlockState(), 2 | 16);
+            });
+        });
+    }
 }
