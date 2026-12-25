@@ -341,4 +341,38 @@ public class WindowGameTests {
             helper.succeed();
         });
     }
+
+    /** Create's preview of a schematic, turned before and then mirrored: every block of the dome is drawn where the mirrored dome has it, as it is printed. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aMirroredPlanShowsADomeAsItIsPrinted(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_898_000, 120, 0);
+        TestAreas.inEntityTickingArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var cut = new net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate();
+            for (Direction faced : new Direction[] {Direction.NORTH, Direction.EAST}) {
+                for (net.minecraft.core.Vec3i cell : DomeShape.of(3).cells().keySet()) {
+                    DomePiece piece = new DomePiece(3, Direction.UP, cell);
+                    level.setBlock(pos, ModBlocks.DOME_GLASS.get().defaultBlockState().setValue(DomeBlock.FACING, faced), Block.UPDATE_ALL);
+                    var data = new net.minecraft.nbt.CompoundTag();
+                    data.put("dome", DomePiece.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, piece).getOrThrow());
+                    level.getBlockEntity(pos).loadWithComponents(data, level.registryAccess());
+                    cut.fillFromWorld(level, pos, new net.minecraft.core.Vec3i(1, 1, 1), false, net.minecraft.world.level.block.Blocks.AIR);
+                    level.removeBlock(pos, false);
+                    for (Mirror mirror : new Mirror[] {Mirror.LEFT_RIGHT, Mirror.FRONT_BACK}) {
+                        // As SchematicHandler makes its two mirrored previews: a level of its own, then every block entity told of the mirroring.
+                        var plan = new net.createmod.catnip.levelWrappers.SchematicLevel(pos, level);
+                        var settings = new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setMirror(mirror);
+                        cut.placeInWorld(plan, pos, pos, settings, plan.getRandom(), Block.UPDATE_CLIENTS);
+                        StructureTransform transform = new StructureTransform(settings.getRotationPivot(), Direction.Axis.Y, Rotation.NONE, mirror);
+                        plan.getBlockEntities().forEach(transform::apply);
+                        Vec3 at = transform.applyWithoutOffsetUncentered(Vec3.atLowerCornerOf(piece.turned(faced).at()));
+                        DomePiece shown = ((DomeBlockEntity) plan.getBlockEntity(pos)).standing();
+                        helper.assertTrue(shown != null && Vec3.atLowerCornerOf(shown.at()).distanceTo(at) < 1e-6,
+                                piece + " facing " + faced + " and mirrored " + mirror + " is drawn as " + shown + ", not at " + at);
+                    }
+                }
+            }
+            helper.succeed();
+        });
+    }
 }
