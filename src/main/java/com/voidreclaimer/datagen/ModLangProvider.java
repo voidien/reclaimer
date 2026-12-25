@@ -3775,14 +3775,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.copper_trim_strip", "Twelve copper strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
         add("replicator.void_reclaimer.description.deck_railing", "Eight railings for the edges of a deck, or across it. They stop a body and weigh little.");
-        add("replicator.void_reclaimer.description.hull_rungs", "Eight pieces of rungs for any face of a hull. A look only: nothing climbs or bumps into them.");
+        add("replicator.void_reclaimer.description.hull_rungs", "Eight pieces of rungs for any face of a hull. Up a wall, a body with weight climbs them; one that floats or flies passes through.");
         add("replicator.void_reclaimer.description.antenna_mast", "Six lengths of mast to stand on a hull or a station, as tall as you like. A look only: it sends nothing.");
         add("replicator.void_reclaimer.description.landing_leg", "Four lengths of a leg for a vessel that lands, as long as you like. A look only: a vessel rests on its hull as before.");
         add("replicator.void_reclaimer.description.radiator_panel", "Eight finned panels for any face. A look only: they cool nothing.");
         add("replicator.void_reclaimer.description.nav_light", "Eight small domes for the edges of a hull, on any face. Lit by Forge Energy, coloured by dye; a wrench makes one flash.");
         add("replicator.void_reclaimer.description.bridge_console", "Two desks of keys, lamps and a screen for a bridge; side by side they are one. A look only: a Helm flies the vessel.");
         add("replicator.void_reclaimer.description.porthole", "Four hull blocks with a round window through them.");
-        add("replicator.void_reclaimer.description.grab_rail", "Eight lengths of handrail for any face. A look only: a body floats through them.");
+        add("replicator.void_reclaimer.description.grab_rail", "Eight lengths of handrail for any face. On a wall, a body with weight holds on and climbs; one that floats or flies passes through.");
         add("replicator.void_reclaimer.description.cable_tray", "Eight trays of cables for any face. A look only: they carry no power.");
         add("replicator.void_reclaimer.description.antenna_dish", "Two dishes for a hull or a station. A look only: they receive nothing.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
