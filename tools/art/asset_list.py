@@ -451,6 +451,8 @@ block('light_strip', 'block/light_strip.png', 'a thin ship light panel, dark: st
 block('nav_light', 'block/nav_light.png', "a Nav Light's glass, dark and white, for a dye to colour")
 block('nav_light_on', 'block/nav_light_on.png', "a Nav Light's glass, lit and white, for a dye to colour")
 block('nav_light_flash', 'block/nav_light_flash.png', "a Nav Light's glass flashing: two frames, dark and lit")
+block('alarm_light', 'block/alarm_light.png', "an Alarm Light's glass, dark and white, for a dye to colour")
+block('alarm_light_on', 'block/alarm_light_on.png', "an Alarm Light's glass, lit and white: four frames, the beam going round")
 block('nav_light_foot', 'block/nav_light_foot.png', "a Nav Light's andesite foot, with its brass collar in the corner")
 block('light_strip_on', 'block/light_strip_on.png', 'the same light panel lit: the band glows pale cyan-white', tile='yes')
 block('pylon_stone', 'block/pylon_stone.png', 'pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon')

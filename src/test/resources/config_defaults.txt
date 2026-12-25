@@ -414,6 +414,7 @@ ship.helmHoldTopSpeed=8.0
 ship.helmMatchRange=128.0
 ship.helmScriptTimeout=100
 ship.helmSpeedCap=100.0
+shipBlocks.alarmSeconds=10
 shipBlocks.gravityFeBase=5
 shipBlocks.gravityFeBuffer=20000
 shipBlocks.gravityFePerRadiusSquared=0.1

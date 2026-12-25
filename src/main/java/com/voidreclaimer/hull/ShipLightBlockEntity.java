@@ -58,7 +58,7 @@ public class ShipLightBlockEntity extends BlockEntity implements com.simibubi.cr
 
     /** Whether a redstone signal holds it off. */
     public boolean heldByRedstone() {
-        return getBlockState().getValue(ShipLightBlock.POWERED);
+        return !isAlarm() && getBlockState().getValue(ShipLightBlock.POWERED);
     }
 
     /** The dye its face is tinted with: white until it is dyed. */
@@ -71,6 +71,11 @@ public class ShipLightBlockEntity extends BlockEntity implements com.simibubi.cr
         if (level != null && !level.isClientSide() && color != color()) {
             level.setBlock(worldPosition, getBlockState().setValue(ShipLightBlock.COLOR, color), Block.UPDATE_ALL);
         }
+    }
+
+    /** Whether it shines only for an alarm or a signal ({@link AlarmLightBlock}). */
+    public boolean isAlarm() {
+        return getBlockState().getBlock() instanceof AlarmLightBlock;
     }
 
     /** Whether it can flash: a Nav Light. */
@@ -124,7 +129,8 @@ public class ShipLightBlockEntity extends BlockEntity implements com.simibubi.cr
     /** One step: shine or not, and pay for it. */
     private void update(Level level, BlockPos pos, BlockState state) {
         int perTick = energyPerTick();
-        boolean shines = LightPower.shines(on, state.getValue(ShipLightBlock.POWERED), stored, perTick);
+        boolean wanted = level instanceof net.minecraft.server.level.ServerLevel server && state.getBlock() instanceof ShipLightBlock light && light.wanted(server, pos, state);
+        boolean shines = LightPower.shines(on, !wanted, stored, perTick);
         if (shines && perTick > 0) {
             stored -= LightPower.stepCost(perTick);
             setChanged();
@@ -168,6 +174,9 @@ public class ShipLightBlockEntity extends BlockEntity implements com.simibubi.cr
     private Component state() {
         if (isLit()) {
             return Component.translatable("goggles.void_reclaimer.ship_light.lit").withStyle(ChatFormatting.AQUA);
+        }
+        if (on && isAlarm() && stored >= LightPower.stepCost(energyPerTick())) {
+            return Component.translatable("goggles.void_reclaimer.ship_light.quiet").withStyle(ChatFormatting.GRAY);
         }
         String why = !on ? "off" : heldByRedstone() ? "redstone" : "dark";
         return Component.translatable("goggles.void_reclaimer.ship_light." + why).withStyle(ChatFormatting.RED);

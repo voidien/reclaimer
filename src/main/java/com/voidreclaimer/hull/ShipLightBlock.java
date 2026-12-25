@@ -70,6 +70,11 @@ public class ShipLightBlock extends BaseEntityBlock {
         }
     }
 
+    /** Whether there is cause to shine now, switch and power aside: no redstone signal, or for an {@link AlarmLightBlock} an alarm. */
+    protected boolean wanted(net.minecraft.server.level.ServerLevel level, BlockPos pos, BlockState state) {
+        return !state.getValue(POWERED);
+    }
+
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;

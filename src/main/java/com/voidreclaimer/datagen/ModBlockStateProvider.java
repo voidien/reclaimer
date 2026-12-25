@@ -668,6 +668,23 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             return ConfiguredModel.builder().modelFile(model).rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
         }, com.voidreclaimer.hull.ShipLightBlock.COLOR, com.voidreclaimer.hull.ShipLightBlock.POWERED);
         simpleBlockItem(ModBlocks.NAV_LIGHT.get(), navOn);
+        // The Alarm Light: a taller glass on the same foot, under an iron cap; the beam goes round in the lit glass's texture.
+        var alarm = alarmLight("alarm_light", false);
+        var alarmOn = alarmLight("alarm_light_on", true);
+        getVariantBuilder(ModBlocks.ALARM_LIGHT.get()).forAllStatesExcept(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.LightStripBlock.FACING);
+            return ConfiguredModel.builder().modelFile(state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? alarmOn : alarm)
+                    .rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        }, com.voidreclaimer.hull.ShipLightBlock.COLOR, com.voidreclaimer.hull.ShipLightBlock.POWERED);
+        simpleBlockItem(ModBlocks.ALARM_LIGHT.get(), alarmOn);
+        // Its panel: one model for quiet and one for sounding, upright and across.
+        getVariantBuilder(ModBlocks.ALARM_PANEL.get()).forAllStates(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.FacePieceBlock.FACING);
+            String model = "block/alarm_panel" + (state.getValue(com.voidreclaimer.hull.AlarmPanelBlock.SOUNDING) ? "_on" : "")
+                    + (state.getValue(com.voidreclaimer.hull.FacePieceBlock.ACROSS) ? "_across" : "");
+            return ConfiguredModel.builder().modelFile(models().getExistingFile(modLoc(model))).rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        });
+        simpleBlockItem(ModBlocks.ALARM_PANEL.get(), models().getExistingFile(modLoc("block/alarm_panel")));
         // The Hull Camera: a small box on the face it was placed on, its lens on the face away from it, turned as the strip is.
         var camera = hullCamera();
         getVariantBuilder(ModBlocks.HULL_CAMERA.get()).forAllStates(state -> {
@@ -789,6 +806,27 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             });
             (lit ? dome.shade(false) : dome).end();
         }
+        return model;
+    }
+
+    /** An Alarm Light: a Nav Light's foot, a tall glass that carries tint index 0, and an iron cap. */
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder alarmLight(String name, boolean lit) {
+        var foot = modLoc("block/nav_light_foot");
+        var model = models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", foot).texture("foot", foot).texture("lens", modLoc("block/" + name));
+        model.element().from(4, 0, 4).to(12, 1, 12).allFaces((side, face) -> face.texture("#foot")).end();
+        model.element().from(5, 1, 5).to(11, 2, 11).allFaces((side, face) -> face.texture("#foot").uvs(0, 0, 6, side.getAxis().isVertical() ? 6 : 1)).end();
+        var glass = model.element().from(5.5f, 2, 5.5f).to(10.5f, 7, 10.5f);
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            // Each side shows its own strip of the sheet, so the beam comes round to it a quarter later than to the one before.
+            int strip = side.get2DDataValue() * 4;
+            var face = glass.face(side).texture("#lens").tintindex(0).uvs(strip, 0, strip + 4, 16);
+            if (lit) {
+                face.emissivity(15, 15);
+            }
+        }
+        (lit ? glass.shade(false) : glass).end();
+        model.element().from(5, 7, 5).to(11, 8, 11).allFaces((side, face) -> face.texture("#foot").uvs(5, 5, 11, side.getAxis().isVertical() ? 11 : 6)).end();
         return model;
     }
 

@@ -1217,6 +1217,28 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** An Alarm Panel as a script sees it: quiet, sounded and silenced again, and why. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theAlarmPanelIsAPeripheral(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_743_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var panel = place(level, at, ModBlocks.ALARM_PANEL.get(), com.voidreclaimer.hull.AlarmPanelBlockEntity.class);
+            var lua = new com.voidreclaimer.compat.cc.AlarmPanelPeripheral();
+            for (String name : List.of("isSounding", "getReason", "sound", "silence")) {
+                requireLuaFunction(helper, com.voidreclaimer.compat.cc.AlarmPanelPeripheral.class, name);
+            }
+            helper.assertTrue(!lua.isSounding(panel) && lua.getReason(panel) == null, "a new panel sounds, because of " + lua.getReason(panel));
+            lua.sound(panel);
+            helper.assertTrue(lua.isSounding(panel) && "called".equals(lua.getReason(panel)) && level.getSignal(at, net.minecraft.core.Direction.UP) == 15,
+                    "sounded, its reason is " + lua.getReason(panel) + " and its signal " + level.getSignal(at, net.minecraft.core.Direction.UP));
+            lua.silence(panel);
+            helper.assertTrue(!lua.isSounding(panel) && level.getSignal(at, net.minecraft.core.Direction.UP) == 0, "silence() left it sounding");
+            level.removeBlock(at, false);
+            helper.succeed();
+        });
+    }
+
     /** A 2 x 2 Iris Hatch is one peripheral: its size, partway, a speed kept in range, and open and shut. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theIrisHatchIsAPeripheral(GameTestHelper helper) {

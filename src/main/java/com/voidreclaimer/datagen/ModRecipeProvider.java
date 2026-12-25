@@ -939,6 +939,15 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.NAV_LIGHT.get(), 4)
                 .requires(ModItems.HULL_LAMP.get()).requires(rim).unlockedBy("has_hull_lamp", has(ModItems.HULL_LAMP.get()))
                 .save(output, VoidReclaimer.id("hull/nav_light"));
+        // Placeholder prices: an alarm light is a nav light with redstone in it, its panel is the airlock's price.
+        replicator(output, "alarm_light", ModItems.ALARM_LIGHT.get(), 4, DustCost.of(3, 3, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        replicator(output, "alarm_panel", ModItems.ALARM_PANEL.get(), 1, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.ALARM_LIGHT.get(), 1)
+                .requires(ModItems.NAV_LIGHT.get()).requires(net.neoforged.neoforge.common.Tags.Items.DUSTS_REDSTONE).unlockedBy("has_nav_light", has(ModItems.NAV_LIGHT.get()))
+                .save(output, VoidReclaimer.id("hull/alarm_light"));
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.ALARM_PANEL.get(), 1)
+                .requires(standard.block().get()).requires(net.minecraft.world.item.Items.LEVER).requires(ModItems.ALARM_LIGHT.get())
+                .unlockedBy("has_alarm_light", has(ModItems.ALARM_LIGHT.get())).save(output, VoidReclaimer.id("hull/alarm_panel"));
     }
 
     /**
