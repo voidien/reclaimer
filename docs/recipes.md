@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-261 rows, with the 16 envelope colours as one and shells at the default price. 170 open in survival today.
+265 rows, with the 16 envelope colours as one and shells at the default price. 174 open in survival today.
 
 ## Replicator
 
@@ -89,6 +89,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `hull_vent` | Hull Vent x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `intake` | Intake x4 | blocks | 3 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 5 / 0 / 0 / 0 |  |  |
 | `landing_leg` | Landing Leg x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
+| `marking` | Marking x12 | blocks | 1 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 0 |  |  |
 | `medicine_cabinet` | Medicine Cabinet x4 | blocks | 1 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 2 / 0 / 0 |  |  |
 | `parts_shelf` | Parts Shelf x4 | blocks | 1 / 0 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 2 |  |  |
 | `plant_tray` | Plant Tray x4 | blocks | 1 / 0 / 1 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 1 / 1 |  |  |
@@ -139,6 +140,8 @@ Gather two kinds of dust
 | Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
 |---|---|---|---|---|---|---|---|---|
 | `airlock_panel` | Airlock Panel | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
+| `alarm_light` | Alarm Light x4 | blocks | 1 / 3 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 3 / 0 / 1 |  |  |
+| `alarm_panel` | Alarm Panel | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
 | `blast_door` | Blast Door x2 | blocks | 2 / 1 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate | 6 / 1 / 0 / 1 |  |  |
 | `cloud_siphon` | Cloud Siphon (needs rotation or Forge Energy) | blocks | 27 / 17 / 20 / 25 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 35 / 25 / 20 / 25 |  |  |
 | `electrolyzer` | Electrolyzer (needs rotation and piped water) | blocks | 22 / 12 / 10 / 10 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 10 |  |  |
@@ -146,6 +149,7 @@ Gather two kinds of dust
 | `holo_projector` | Holo Projector | blocks | 22 / 24 / 10 / 20 | 60 s | 2 #void_reclaimer:components/circuit | 30 / 40 / 10 / 20 |  |  |
 | `hull_battery` | Hull Battery | blocks | 8 / 6 / 0 / 10 | 40 s | 2 #void_reclaimer:components/plate | 12 / 6 / 0 / 10 |  |  |
 | `hull_lamp` | Hull Lamp x4 | blocks | 0 / 3 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 2 / 3 / 0 / 1 |  |  |
+| `hull_link` | Hull Redstone Link | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
 | `nav_light` | Nav Light x8 | blocks | 0 / 3 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 2 / 3 / 0 / 1 |  |  |
 | `sky_sensor` | Sky Sensor | blocks | 11 / 12 / 5 / 10 | 40 s | 1 #void_reclaimer:components/circuit | 15 / 20 / 5 / 10 |  |  |
 | `sliding_hatch` | Sliding Hatch x2 | blocks | 2 / 1 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 1 |  |  |

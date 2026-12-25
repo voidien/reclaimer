@@ -25,6 +25,8 @@ public final class ModDatapackProvider extends DatapackBuiltinEntriesProvider {
             .add(VoidReclaimerRegistries.MILESTONE, context -> Milestones.BUILTIN.forEach(context::register))
             .add(VoidReclaimerRegistries.REPLICATOR_CATEGORY, context -> ReplicatorCategories.BUILTIN.forEach(context::register))
             .add(VoidReclaimerRegistries.CASING, context -> Cosmetics.BUILTIN_CASINGS.forEach(context::register))
+            .add(VoidReclaimerRegistries.MARKING, context -> com.voidreclaimer.hull.Marking.BUILT_IN.values().forEach(marking ->
+                    context.register(ResourceKey.create(VoidReclaimerRegistries.MARKING, marking.id()), marking.design())))
             .add(VoidReclaimerRegistries.TRAIL, context -> Cosmetics.BUILTIN_TRAILS.forEach(context::register))
             .add(VoidReclaimerRegistries.SIZE_CLASS, context -> BuiltinBodies.SIZE_CLASSES.forEach(context::register))
             .add(VoidReclaimerRegistries.CHASSIS, context -> BuiltinBodies.CHASSIS.forEach((key, chassis) ->

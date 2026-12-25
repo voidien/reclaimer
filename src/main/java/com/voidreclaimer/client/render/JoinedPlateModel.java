@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.render;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.hull.ShipLightBlock;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
@@ -118,6 +119,7 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
         @SubscribeEvent
         static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
             TextureAtlasSprite[] cracks = IntStream.rangeClosed(1, 3).mapToObj(stage -> sprite(event, "block/wear_crack_" + stage)).toArray(TextureAtlasSprite[]::new);
+            var stencils = StenciledPlateModel.cache();
             ModBlocks.HULL.values().forEach(set -> {
                 TextureAtlasSprite plate = sprite(event, "block/" + set.grade().name());
                 TextureAtlasSprite sheet = sprite(event, "block/" + set.grade().name() + "_sheet");
@@ -129,6 +131,13 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
                     }
                 }
                 shaped(event, set.shaped().get(), new JoinedPlateModel(new ShapedPlateModel(plate, cracks), plate, sheet, joined));
+                // The plate with markings painted into its sides: joined as any other, with the paint over it.
+                // Which way it lies turns only the paint, so all that are worn alike share one model.
+                Map<Integer, BakedModel> worn = new java.util.HashMap<>();
+                for (BlockState state : set.stenciled().get().getStateDefinition().getPossibleStates()) {
+                    event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (location, model) -> worn.computeIfAbsent(BlockWearStage.of(state), stage ->
+                            new StenciledPlateModel(new JoinedPlateModel(model, plate, sheet, joined), id -> event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS, id)), stencils)));
+                }
             });
             // A Carved Block: its pieces' own looks (CarvedModel), and the same for its item.
             for (BlockState state : ModBlocks.CARVED_BLOCK.get().getStateDefinition().getPossibleStates()) {
@@ -156,6 +165,12 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
                 }
                 shaped(event, set.shaped().get(), new CoverFrameModel(new ShapedPlateModel(sprite(event, "block/" + set.name()), cracks), cracks));
             });
+            // Markings: what each one's block entity shows (MarkingModel).
+            var markings = MarkingModel.cache();
+            for (BlockState state : ModBlocks.MARKING.get().getStateDefinition().getPossibleStates()) {
+                event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (location, model) -> model instanceof MarkingModel ? model
+                        : new MarkingModel(model, id -> event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS, id)), markings));
+            }
             // The hull's working blocks in a shape: their own textures, on no sheet.
             TextureAtlasSprite wired = sprite(event, "block/wired_hull_plate");
             TextureAtlasSprite wiredEnd = sprite(event, "block/wired_hull_plate_end");

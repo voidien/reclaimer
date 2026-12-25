@@ -111,10 +111,11 @@ public final class GhostPrint {
     /**
      * Whether a right-click with an empty hand on {@code state} at {@code pos} does something of the block's own: it has a use, opens a menu or is
      * named as used, or it has one of Create's filters or value boxes, whose clicks Create hears of before the block does. A block entity alone is
-     * not a use here (a Data Core has none), as the Waker asks of the block it is held at.
+     * not a use here (a Data Core has none), as the Waker asks of the block it is held at. Nor is a click that takes a certain item, for a block in
+     * {@code #void_reclaimer:used_with_items_only}.
      */
     public static boolean blockTakesUse(Level level, BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
-        return state.is(ModBlocks.USED_NEAR_GHOSTS) || HAS_USE.get(state.getBlock().getClass()) || state.getMenuProvider(level, pos) != null
+        return state.is(ModBlocks.USED_NEAR_GHOSTS) || !state.is(ModBlocks.USED_WITH_ITEMS_ONLY) && HAS_USE.get(state.getBlock().getClass()) || state.getMenuProvider(level, pos) != null
                 || level.getBlockEntity(pos) instanceof SmartBlockEntity smart && smart.getAllBehaviours().stream().anyMatch(ValueSettingsBehaviour.class::isInstance);
     }
 

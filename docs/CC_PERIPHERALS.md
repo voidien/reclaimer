@@ -704,10 +704,32 @@ Found on its block entity. It keeps all but one of its room's hull doors shut; a
 | `cycle()` | shuts the open door and opens the next one; false if it can't: no airlock, on its way already, or redstone holds a door |
 | `openDoor(door)` | opens that door once the others are shut; false if it can't, if it is the one open already, or if redstone holds it shut |
 
+## Hull Redstone Link (`HullLinkPeripheral`)
+A redstone link on Create's own network: it reaches every link with the same two items in the same order, Create's Redstone Links and Linked Controllers too, so one computer can switch channels and send to any of them.
+
+| Function | Returns |
+|---|---|
+| `isReceiver()` | whether it receives; else it sends |
+| `setReceiver(receiver)` | has it receive, or send; what a script had it send is forgotten when it switches |
+| `getSignal()` | the strength it sends or receives now, 0 to 15 |
+| `send(strength)` | has it send at least that much, whatever the redstone beside it says; 0 leaves it to the redstone. An error on a receiver |
+| `getFrequency()` | the ids of its two items, nil for an empty slot; nil, nil and `"unread"` when one is from a mod that is gone |
+| `setFrequency(first, second)` | sets both by id, nil for an empty slot; no item is used |
+
 ## Iris Hatch (`IrisHatchPeripheral`)
 The same functions as the Sliding Hatch (both extend `MovingDoorPeripheral`), for the whole iris: touching segments across the same axis, 1 x 1 up to 16 x 16. Partway, the segments the round opening covers let things through, from the middle out; fully open, every segment is clear. `getSize()` is `{blocks, width, height}`.
 
-## Hull Lamp, Light Strip and Nav Light (`ShipLightPeripheral`)
+## Alarm Panel (`AlarmPanelPeripheral`)
+Sounds the alarm of the vessel it is aboard: every Alarm Light with power goes round, and every Alarm Panel gives a redstone signal, until a hand or a script silences it. Damage to the vessel sounds it too, for `shipBlocks.alarmSeconds`. Off a vessel the panel is only its own redstone signal.
+
+| Function | Returns |
+|---|---|
+| `isSounding()` | whether the alarm sounds |
+| `getReason()` | why: `"called"` (a panel or a script) or `"damage"`; nil while it is quiet |
+| `sound()` | sounds the alarm until it is silenced |
+| `silence()` | silences it, whatever set it off; the next damage sounds it again |
+
+## Hull Lamp, Light Strip, Nav Light and Alarm Light (`ShipLightPeripheral`)
 A ship light shines while it is switched on, has power and has no redstone signal. Touching lights share their power. A dye colours its face (right-click with one); the light it gives is the same.
 
 | Function | Returns |
@@ -715,11 +737,11 @@ A ship light shines while it is switched on, has power and has no redstone signa
 | `isLit()` | whether it shines now |
 | `isOn()` | whether it is switched on; it still needs power and no redstone signal to shine |
 | `setOn(on)` | switches it on or off: off goes dark at once, on shines within half a second if it has power |
-| `isHeldByRedstone()` | whether a redstone signal holds it off, which a script can't override |
+| `isHeldByRedstone()` | whether a redstone signal holds it off, which a script can't override; false for an Alarm Light, which a signal lights |
 | `getColor()` | the dye its face is tinted with, as a name: `white` until it is dyed |
 | `setColor(name)` | dyes it, with no dye used up: one of the sixteen dye names (`red`, `light_blue`, ...); any other name is an error that lists them; case and spaces round the name do not matter |
-| `isFlashing()` | whether a Nav Light flashes while it shines; false for the other two, which never do |
-| `setFlashing(flashing)` | makes a Nav Light flash or shine steadily, as a wrench does; an error on the other two |
+| `isFlashing()` | whether a Nav Light flashes while it shines; false for the others: an Alarm Light goes round whenever it is lit |
+| `setFlashing(flashing)` | makes a Nav Light flash or shine steadily, as a wrench does; an error on the others |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick while it shines |
 
@@ -789,6 +811,38 @@ A frame of a hull plate's weight and strength that wears the look of one full bl
 | Function | Returns |
 |---|---|
 | `getCover()` | the id of the block it looks like (`"minecraft:stone"`), or nil while it is bare or its cover's mod is gone |
+
+## Marking (`MarkingPeripheral`)
+A thin sheet of paint on a flat side of a block: a line, an arrow, a number, a letter, a warning sign or a part of a landing circle. A computer can read one; only a turtle can put one on or change one, and it pays for it ("The marking API", next).
+
+| Function | Returns |
+|---|---|
+| `getMarking()` | the name of what it shows: `"line"`, `"arrow"`, `"7"`, `"a"`, `"caution"`, `"landing_circle"` |
+| `getMarkings()` | list of every name there is, which `marking.place` takes |
+| `getColor()` | its dye, by name (a warning sign stays yellow and black whatever this says) |
+
+### The marking API (turtles only)
+Every turtle has a global `marking`; no other computer has it. The program names the marking and its colour, and each one put on or changed takes one Marking from any of the turtle's slots. Each `place` and `stencil` takes the turtle's turn and gives `true`, or `false` and why: no Marking to use, no room, no flat side to paint, a sign that takes no color, or it shows that already. A refusal takes nothing. A name or colour there is none of is an error.
+
+| Function | Does |
+|---|---|
+| `marking.place(name [, color])` | paints the block behind the empty space in front, or paints over the marking there; `color` is one of the sixteen dye names, and without it a new one is white (hazard stripes yellow) and an old one keeps its own |
+| `marking.placeUp(name [, color])` | the same above the turtle |
+| `marking.placeDown(name [, color])` | the same below it |
+| `marking.stencil(name [, color])` | paints over what the Stencil painted into the side of the hull plate right in front; a bare side is refused |
+| `marking.stencilUp(name [, color])` | the same for the plate above the turtle |
+| `marking.stencilDown(name [, color])` | the same for the plate below it |
+| `marking.list()` | every name the others take |
+
+## Stenciled plate (`StenciledPlatePeripheral`)
+A whole hull plate with markings painted into its sides by the Stencil. `side` is the way the side faces: `"up"`, `"down"`, `"north"`, `"south"`, `"east"` or `"west"`; on a ship, the ship's own ways, which stay as they were when it was assembled however it turns. A computer can read them; only a turtle can change one, and it pays for it (`marking.stencil`, "The marking API"). Painting a bare side and wiping one are done by hand.
+
+| Function | Returns |
+|---|---|
+| `getSides()` | list of the painted sides |
+| `getMarking(side)` | the name of what that side shows, as the Marking's, or nil for a bare one |
+| `getMarkings()` | list of every name there is, which `marking.stencil` takes |
+| `getColor(side)` | its dye, by name (a warning sign stays yellow and black whatever this says), or nil for a bare side |
 
 ## Hull Battery (`HullBatteryPeripheral`)
 A vessel's store of Forge Energy: charged from any side, it feeds everything it touches. With wired plates and other batteries it evens out by how full each is.

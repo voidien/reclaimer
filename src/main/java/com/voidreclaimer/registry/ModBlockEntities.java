@@ -104,10 +104,14 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HangarDoorBlockEntity::new, ModBlocks.HANGAR_DOOR.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.AirlockPanelBlockEntity>> AIRLOCK_PANEL = BLOCK_ENTITIES.register("airlock_panel",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.AirlockPanelBlockEntity::new, ModBlocks.AIRLOCK_PANEL.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.AlarmPanelBlockEntity>> ALARM_PANEL = BLOCK_ENTITIES.register("alarm_panel",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.AlarmPanelBlockEntity::new, ModBlocks.ALARM_PANEL.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.HullLinkBlockEntity>> HULL_LINK = BLOCK_ENTITIES.register("hull_link",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HullLinkBlockEntity::new, ModBlocks.HULL_LINK.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.IrisHatchBlockEntity>> IRIS_HATCH = BLOCK_ENTITIES.register("iris_hatch",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.IrisHatchBlockEntity::new, ModBlocks.IRIS_HATCH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShipLightBlockEntity>> SHIP_LIGHT = BLOCK_ENTITIES.register("ship_light",
-            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.NAV_LIGHT.get()).build(null));
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.NAV_LIGHT.get(), ModBlocks.ALARM_LIGHT.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.fabricator.StorageLabelBlockEntity>> STORAGE_LABEL = BLOCK_ENTITIES.register("storage_label",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.fabricator.StorageLabelBlockEntity::new, ModBlocks.STORAGE_LABEL.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.HullCameraBlockEntity>> HULL_CAMERA = BLOCK_ENTITIES.register("hull_camera",
@@ -122,6 +126,11 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.CarvedBlockEntity::new, ModBlocks.CARVED_BLOCK.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.DomeBlockEntity>> DOME_GLASS = BLOCK_ENTITIES.register("dome_glass",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.DomeBlockEntity::new, ModBlocks.DOME_GLASS.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.MarkingBlockEntity>> MARKING = BLOCK_ENTITIES.register("marking",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.MarkingBlockEntity::new, ModBlocks.MARKING.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.StenciledPlateBlockEntity>> STENCILED_PLATE = BLOCK_ENTITIES.register("stenciled_plate",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.StenciledPlateBlockEntity::new, ModBlocks.HULL.values().stream()
+                    .map(set -> set.stenciled().get()).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.CoverFrameBlockEntity>> COVER_FRAME = BLOCK_ENTITIES.register("cover_frame",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.CoverFrameBlockEntity::new, ModBlocks.COVER_FRAMES.values().stream()
                     .flatMap(set -> java.util.stream.Stream.of(set.block().get(), set.shaped().get())).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));

@@ -105,6 +105,7 @@ public final class ModRegistries {
         event.dataPackRegistry(VoidReclaimerRegistries.MILESTONE, Milestone.CODEC, Milestone.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.REPLICATOR_CATEGORY, ReplicatorCategory.CODEC, ReplicatorCategory.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CASING, Casing.CODEC, Casing.CODEC);
+        event.dataPackRegistry(VoidReclaimerRegistries.MARKING, com.voidreclaimer.api.hull.MarkingDesign.CODEC, com.voidreclaimer.api.hull.MarkingDesign.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.TRAIL, Trail.CODEC, Trail.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.SIZE_CLASS, SizeClass.CODEC, SizeClass.CODEC);
         event.dataPackRegistry(VoidReclaimerRegistries.CHASSIS, Chassis.CODEC, Chassis.CODEC);

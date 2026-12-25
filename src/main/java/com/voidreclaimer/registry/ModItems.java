@@ -282,6 +282,9 @@ public final class ModItems {
     /** Puts up glass domes of Viewports ({@code hull/DomeBuilderItem}). */
     public static final DeferredItem<com.voidreclaimer.hull.DomeBuilderItem> DOME_BUILDER = ITEMS.registerItem("dome_builder",
             com.voidreclaimer.hull.DomeBuilderItem::new, new Item.Properties().stacksTo(1));
+    /** Paints markings into the sides of whole hull plates ({@code hull/StencilItem}). */
+    public static final DeferredItem<com.voidreclaimer.hull.StencilItem> STENCIL = ITEMS.registerItem("stencil",
+            com.voidreclaimer.hull.StencilItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<com.voidreclaimer.railgun.SensorCardItem> SENSOR_CARD = ITEMS.registerItem("sensor_card",
             com.voidreclaimer.railgun.SensorCardItem::new, new Item.Properties().stacksTo(1));
     /** A Launch Complex payload that carries one Railgun-Catcher link between two worlds; one a stack, since each notes its own link. */
@@ -364,6 +367,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HULL_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_FRAME);
     public static final DeferredItem<BlockItem> HULL_TRUSS = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_TRUSS);
     public static final DeferredItem<BlockItem> BRASS_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.BRASS_TRIM_STRIP);
+    public static final DeferredItem<com.voidreclaimer.hull.MarkingItem> MARKING = ITEMS.registerItem("marking",
+            properties -> new com.voidreclaimer.hull.MarkingItem(ModBlocks.MARKING.get(), properties));
     public static final DeferredItem<BlockItem> COPPER_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_TRIM_STRIP);
     public static final DeferredItem<BlockItem> DECK_RAILING = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_RAILING);
     public static final DeferredItem<BlockItem> HULL_RUNGS = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_RUNGS);
@@ -428,6 +433,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> BLAST_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.BLAST_DOOR);
     public static final DeferredItem<BlockItem> HANGAR_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.HANGAR_DOOR);
     public static final DeferredItem<BlockItem> AIRLOCK_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.AIRLOCK_PANEL);
+    public static final DeferredItem<BlockItem> HULL_LINK = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_LINK);
     public static final DeferredItem<BlockItem> SLIDING_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.SLIDING_HATCH);
     public static final DeferredItem<BlockItem> IRIS_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.IRIS_HATCH);
     public static final DeferredItem<BlockItem> HULL_LAMP = ITEMS.registerItem("hull_lamp", p -> new com.voidreclaimer.hull.PlateItem(com.voidreclaimer.hull.PlateFamily.LAMP, p));
@@ -438,6 +444,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> MATTER_EXTRACTOR = ITEMS.registerSimpleBlockItem(ModBlocks.MATTER_EXTRACTOR);
     public static final DeferredItem<BlockItem> LIGHT_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.LIGHT_STRIP);
     public static final DeferredItem<BlockItem> NAV_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.NAV_LIGHT);
+    public static final DeferredItem<BlockItem> ALARM_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.ALARM_LIGHT);
+    public static final DeferredItem<BlockItem> ALARM_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.ALARM_PANEL);
     public static final DeferredItem<BlockItem> HULL_CAMERA = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_CAMERA);
     public static final DeferredItem<BlockItem> REGISTRY_PLATE = ITEMS.registerSimpleBlockItem(ModBlocks.REGISTRY_PLATE);
     public static final DeferredItem<BlockItem> VIDEO_SCREEN = ITEMS.registerSimpleBlockItem(ModBlocks.VIDEO_SCREEN);

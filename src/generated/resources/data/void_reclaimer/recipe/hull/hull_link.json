@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "void_reclaimer:hull_plating"
+    },
+    {
+      "item": "create:redstone_link"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:hull_link"
+  }
+}

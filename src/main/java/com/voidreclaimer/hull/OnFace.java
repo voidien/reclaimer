@@ -10,7 +10,20 @@ import net.minecraft.world.phys.Vec3;
  * ones a block state file turns a model (x 180 for a ceiling, x 90 and then y for a wall), so shapes and clicks agree with what is drawn.
  */
 public final class OnFace {
+    /** The sides of a thing on a floor, clockwise from the north. */
+    static final Direction[] SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+
     private OnFace() {}
+
+    /** The quarter turns clockwise, seen from in front, that bring the north side of a thing on {@code facing} round to {@code top}, one of the ways along that face. */
+    static int turnTo(Direction facing, Direction top) {
+        for (int turn = 0; turn < 4; turn++) {
+            if (world(facing, SIDES[turn]) == top) {
+                return turn;
+            }
+        }
+        throw new IllegalArgumentException(top + " is not along the face " + facing);
+    }
 
     /** Where {@code local}, a side of the thing as it lies on a floor, points once it is on a face. */
     public static Direction world(Direction facing, Direction local) {

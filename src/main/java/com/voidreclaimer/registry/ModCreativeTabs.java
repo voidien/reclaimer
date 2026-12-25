@@ -195,6 +195,7 @@ public final class ModCreativeTabs {
                 ModItems.COVER_FRAMES.values().forEach(item -> output.accept(item.get()));
                 output.accept(ModItems.PLATE_CARVER.get());
                 output.accept(ModItems.DOME_BUILDER.get());
+                output.accept(ModItems.STENCIL.get());
                 output.accept(ModItems.VIEWPORT.get());
                 output.accept(ModItems.VIEWPORT_PANE.get());
                 output.accept(ModItems.DECK_GRATING.get());
@@ -205,6 +206,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HULL_TRUSS.get());
                 output.accept(ModItems.BRASS_TRIM_STRIP.get());
                 output.accept(ModItems.COPPER_TRIM_STRIP.get());
+                output.accept(ModItems.MARKING.get());
                 output.accept(ModItems.ENGINE_HOUSING.get());
                 output.accept(ModItems.ENGINE_BELL.get());
                 output.accept(ModItems.STRAPPED_FUEL_TANK.get());
@@ -249,6 +251,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.BLAST_DOOR.get());
                 output.accept(ModItems.HANGAR_DOOR.get());
                 output.accept(ModItems.AIRLOCK_PANEL.get());
+                output.accept(ModItems.HULL_LINK.get());
                 output.accept(ModItems.IRIS_HATCH.get());
                 output.accept(ModItems.HULL_LAMP.get());
                 output.accept(ModItems.WIRED_HULL_PLATE.get());
@@ -258,6 +261,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.MATTER_EXTRACTOR.get());
                 output.accept(ModItems.LIGHT_STRIP.get());
                 output.accept(ModItems.NAV_LIGHT.get());
+                output.accept(ModItems.ALARM_LIGHT.get());
+                output.accept(ModItems.ALARM_PANEL.get());
                 output.accept(ModItems.HULL_CAMERA.get());
                 output.accept(ModItems.VIDEO_SCREEN.get());
                 output.accept(ModItems.FEED_CARD.get());

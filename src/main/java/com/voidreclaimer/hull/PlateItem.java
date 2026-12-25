@@ -84,5 +84,8 @@ public final class PlateItem extends BlockItem {
     public void registerBlocks(Map<Block, Item> map, Item item) {
         super.registerBlocks(map, item);
         map.put(family.shaped().get(), item);
+        if (family.stenciled() != null) {
+            map.put(family.stenciled().get(), item);
+        }
     }
 }

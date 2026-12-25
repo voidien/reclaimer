@@ -267,6 +267,7 @@ public final class VoidReclaimerClient {
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.STEAM_TURBINE.get());
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
+        event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HULL_LINK.get(), com.voidreclaimer.client.render.HullLinkRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.STORAGE_LABEL.get(), com.voidreclaimer.client.render.StorageLabelRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.CHEMICAL_THRUSTER.get(), com.voidreclaimer.client.render.ThrusterPlumeRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.ION_THRUSTER.get(), com.voidreclaimer.client.render.ThrusterPlumeRenderer::new);
@@ -314,13 +315,21 @@ public final class VoidReclaimerClient {
                 state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR), state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), lamp,
                 com.voidreclaimer.registry.ModBlocks.HULL_LAMP_SHAPED.get(), strip);
         event.register((state, level, pos, tintIndex) -> com.voidreclaimer.hull.LightTint.lens(state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR),
-                state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), com.voidreclaimer.registry.ModBlocks.NAV_LIGHT.get());
+                state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), com.voidreclaimer.registry.ModBlocks.NAV_LIGHT.get(), com.voidreclaimer.registry.ModBlocks.ALARM_LIGHT.get());
         // A Carved Block's pieces take the colours their own blocks would have there.
         event.register((state, level, pos, tintIndex) -> {
             var carving = level != null && pos != null && level.getBlockEntity(pos) instanceof com.voidreclaimer.hull.CarvedBlockEntity carved ? carved.carving() : null;
             var of = com.voidreclaimer.client.render.CarvedModel.tinted(carving, state.getValue(com.voidreclaimer.hull.CarvedBlock.FACING), tintIndex);
             return of == null ? -1 : event.getBlockColors().getColor(of, level, pos, com.voidreclaimer.client.render.CarvedModel.ownTint(tintIndex));
         }, com.voidreclaimer.registry.ModBlocks.CARVED_BLOCK.get());
+        // A Marking is the colour of its dye.
+        event.register((state, level, pos, tintIndex) -> level != null && pos != null && level.getBlockEntity(pos) instanceof com.voidreclaimer.hull.MarkingBlockEntity marking
+                && marking.marking().dyed() ? marking.color().getTextureDiffuseColor() : -1, com.voidreclaimer.registry.ModBlocks.MARKING.get());
+        // What is painted into a plate's side too: the tint's number says which side (StenciledPlateModel).
+        event.register((state, level, pos, tintIndex) -> level != null && pos != null && com.voidreclaimer.client.render.StenciledPlateModel.tinted(tintIndex) instanceof net.minecraft.core.Direction side
+                && level.getBlockEntity(pos) instanceof com.voidreclaimer.hull.StenciledPlateBlockEntity plate && plate.on(side) instanceof com.voidreclaimer.hull.StenciledPlateBlockEntity.Side painted
+                ? painted.paint().color().getTextureDiffuseColor() : -1,
+                com.voidreclaimer.registry.ModBlocks.HULL.values().stream().map(set -> set.stenciled().get()).toArray(net.minecraft.world.level.block.Block[]::new));
         // A Cover Frame's look takes the colours the covering block would have there: grass its biome's, a lamp its dye's.
         event.register((state, level, pos, tintIndex) -> {
             var cover = level == null || pos == null ? null : com.voidreclaimer.hull.CoverFrame.coverAt(level, pos);

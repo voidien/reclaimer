@@ -210,7 +210,7 @@ else
     echo "skip  GameTests: nothing here reaches the server (tools/ci-local.sh runs them on main after the merge)"
 fi
 if every_tool || touches '^(tools/art/|docs/art/|src/main/resources/assets/void_reclaimer/(geo|models|animations|textures)/)'; then
-    side art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/pictures/make_pictures.py --check && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py && python3 tools/art/plates/make_plates.py --check && python3 tools/art/faces/make_faces.py --check && python3 tools/art/faces/make_icons.py --check && node tools/art/models/test_models.js'
+    side art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/pictures/make_pictures.py --check && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py && python3 tools/art/plates/make_plates.py --check && python3 tools/art/markings/make_markings.py --check && python3 tools/art/faces/make_faces.py --check && python3 tools/art/faces/make_icons.py --check && node tools/art/models/test_models.js'
 fi
 if every_tool || touches '^tools/(verified|test_verified|land|test_land|ship|test_ship|ci_due|test_ci_due|old_wording|closes_check|look_guard)'; then
     side verified bash -c 'bash tools/test_verified.sh && bash tools/test_land.sh && bash tools/test_ship.sh && python3 tools/test_ci_due.py'

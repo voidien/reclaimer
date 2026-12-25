@@ -334,9 +334,23 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getState() -> string: What its lamp shows
 - openDoor(door: number) -> boolean: Opens one door, counted from 1, once the others are shut; false if it...
 
+## hull-redstone-link: Hull Redstone Link (void_reclaimer:hull_link)
+- getFrequency() -> values: The ids of the two items of its frequency, nil for an empty slot; nil,...
+- getSignal() -> number: The strength it sends or receives now, 0 to 15
+- isReceiver() -> boolean: Whether it receives; else it sends
+- send(strength: number): Has it send at least `strength` (0 to 15), whatever the redstone beside...
+- setFrequency([first: string], [second: string]): Sets both items of its frequency by their ids, nil or nothing for an...
+- setReceiver(receiver: boolean): Has it receive, or send
+
 ## iris-hatch: Iris Hatch
 
-## hull-lamp-light-strip-and-nav-light: Hull Lamp, Light Strip and Nav Light (void_reclaimer:ship_light)
+## alarm-panel: Alarm Panel (void_reclaimer:alarm_panel)
+- getReason() -> string or nil: Why it sounds
+- isSounding() -> boolean: Whether the alarm sounds
+- silence(): Silences the alarm, whatever set it off
+- sound(): Sounds the alarm aboard until it is silenced
+
+## hull-lamp-light-strip-nav-light-and-alarm-light: Hull Lamp, Light Strip, Nav Light and Alarm Light (void_reclaimer:ship_light)
 - getColor() -> string: The dye its face is tinted with, by name
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
@@ -386,6 +400,17 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 
 ## cover-frame: Cover Frame (void_reclaimer:cover_frame)
 - getCover() -> string or nil: The id of the block it looks like, or nil for a bare frame
+
+## marking: Marking (void_reclaimer:marking)
+- getColor() -> string: Its dye, by name; a warning sign shows none and stays yellow and black
+- getMarking() -> string: The name of what it shows
+- getMarkings() -> list: Every name there is
+
+## stenciled-plate: Stenciled plate (void_reclaimer:stenciled_plate)
+- getColor(side: string) -> string or nil: The dye of what `side` shows, or nil for a bare one
+- getMarking(side: string) -> string or nil: The name of what `side` shows, or nil for a bare one
+- getMarkings() -> list: Every name there is
+- getSides() -> list: The painted sides, by the way each faces
 
 ## hull-battery: Hull Battery (void_reclaimer:hull_battery)
 - getEnergy() -> number: Forge Energy stored

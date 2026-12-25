@@ -1186,6 +1186,47 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Hull Redstone Link as a script sees it: its frequency set by name, a signal sent, switched over, and what it refuses. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theHullLinkIsAPeripheral(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_915_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var link = place(level, at, ModBlocks.HULL_LINK.get(), com.voidreclaimer.hull.HullLinkBlockEntity.class);
+            var lua = new com.voidreclaimer.compat.cc.HullLinkPeripheral();
+            for (String name : List.of("isReceiver", "setReceiver", "getSignal", "send", "getFrequency", "setFrequency")) {
+                requireLuaFunction(helper, com.voidreclaimer.compat.cc.HullLinkPeripheral.class, name);
+            }
+            try {
+                lua.setFrequency(link, java.util.Optional.of("minecraft:lapis_lazuli"), java.util.Optional.empty());
+                Object[] frequency = lua.getFrequency(link).getResult();
+                helper.assertTrue("minecraft:lapis_lazuli".equals(frequency[0]) && frequency[1] == null, "its frequency reads " + java.util.Arrays.toString(frequency));
+                lua.send(link, 5);
+            } catch (LuaException e) {
+                helper.fail("a plain call was refused: " + e.getMessage());
+            }
+            refused(helper, "an unknown item", () -> lua.setFrequency(link, java.util.Optional.of("minecraft:no_such_item"), java.util.Optional.empty()));
+            refused(helper, "a strength of 16", () -> lua.send(link, 16));
+            helper.runAfterDelay(4, () -> {
+                helper.assertTrue(!lua.isReceiver(link) && lua.getSignal(link) == 5, "sent 5 it reads " + lua.getSignal(link));
+                lua.setReceiver(link, true);
+                helper.assertTrue(lua.isReceiver(link) && lua.getSignal(link) == 0, "switched over it reads " + lua.getSignal(link));
+                refused(helper, "sending from a receiver", () -> lua.send(link, 5));
+                level.removeBlock(at, false);
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void refused(GameTestHelper helper, String what, LuaCall call) {
+        try {
+            call.run();
+        } catch (LuaException e) {
+            return;
+        }
+        helper.fail(what + " was not refused");
+    }
+
     /** An Airlock Panel as a script sees it: its doors counted from 1, one asked for by its number, a door that isn't there or is open already refused, and what its lamp shows. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theAirlockPanelIsAPeripheral(GameTestHelper helper) {
@@ -1214,6 +1255,28 @@ public final class CCPeripheralGameTests {
                     });
                 });
             });
+        });
+    }
+
+    /** An Alarm Panel as a script sees it: quiet, sounded and silenced again, and why. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theAlarmPanelIsAPeripheral(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_743_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var panel = place(level, at, ModBlocks.ALARM_PANEL.get(), com.voidreclaimer.hull.AlarmPanelBlockEntity.class);
+            var lua = new com.voidreclaimer.compat.cc.AlarmPanelPeripheral();
+            for (String name : List.of("isSounding", "getReason", "sound", "silence")) {
+                requireLuaFunction(helper, com.voidreclaimer.compat.cc.AlarmPanelPeripheral.class, name);
+            }
+            helper.assertTrue(!lua.isSounding(panel) && lua.getReason(panel) == null, "a new panel sounds, because of " + lua.getReason(panel));
+            lua.sound(panel);
+            helper.assertTrue(lua.isSounding(panel) && "called".equals(lua.getReason(panel)) && level.getSignal(at, net.minecraft.core.Direction.UP) == 15,
+                    "sounded, its reason is " + lua.getReason(panel) + " and its signal " + level.getSignal(at, net.minecraft.core.Direction.UP));
+            lua.silence(panel);
+            helper.assertTrue(!lua.isSounding(panel) && level.getSignal(at, net.minecraft.core.Direction.UP) == 0, "silence() left it sounding");
+            level.removeBlock(at, false);
+            helper.succeed();
         });
     }
 
@@ -1547,6 +1610,57 @@ public final class CCPeripheralGameTests {
             frame.cover(net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE));
             helper.assertTrue("minecraft:stone".equals(lua.getCover(frame)), "a frame in stone looks like " + lua.getCover(frame));
             frame.clearContent();
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** A Marking says what it shows and its colour, and a computer can change neither: a turtle does ({@code CCRealTurtleGameTests}). */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theMarkingIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_627_500, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.MarkingPeripheral();
+            var marking = place(level, pos, ModBlocks.MARKING.get(), com.voidreclaimer.hull.MarkingBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Marking", "getMarking", "getMarkings", "getColor");
+            helper.assertTrue(java.util.Arrays.stream(lua.getClass().getMethods()).noneMatch(method -> method.getName().startsWith("set")), "a computer can change a marking");
+            helper.assertTrue("line".equals(lua.getMarking(marking)) && "white".equals(lua.getColor(marking)), "a new one is a " + lua.getColor(marking) + " " + lua.getMarking(marking));
+            marking.show(com.voidreclaimer.hull.Marking.of(level.registryAccess(), "a"));
+            marking.dye(net.minecraft.world.item.DyeColor.LIME);
+            helper.assertTrue("a".equals(lua.getMarking(marking)) && "lime".equals(lua.getColor(marking)), "made a lime a: " + lua.getColor(marking) + " " + lua.getMarking(marking));
+            helper.assertTrue(lua.getMarkings(marking).size() == com.voidreclaimer.hull.Marking.all(level.registryAccess()).size(), "it lists " + lua.getMarkings(marking));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** A stenciled plate's painted sides are read one at a time, and a bare side reads nil; nothing changes them, for that is a turtle's work. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theStenciledPlateIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_891_500, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.StenciledPlatePeripheral();
+            var plate = place(level, pos, ModBlocks.HULL.get("hull_plating").stenciled().get(), com.voidreclaimer.hull.StenciledPlateBlockEntity.class);
+            com.voidreclaimer.hull.StenciledPlateBlock.paint(level, pos, Direction.UP, com.voidreclaimer.hull.Marking.BUILT_IN.get("hazard_stripes"), Direction.NORTH);
+            com.voidreclaimer.hull.StenciledPlateBlock.paint(level, pos, Direction.EAST, com.voidreclaimer.hull.Marking.BUILT_IN.get("a"), Direction.NORTH);
+            requireMethods(helper, Lookup.of(level, pos), "Stenciled plate", "getSides", "getMarking", "getMarkings", "getColor");
+            try {
+                helper.assertTrue(lua.getSides(plate).equals(List.of("up", "east")), "its painted sides are " + lua.getSides(plate));
+                helper.assertTrue("a".equals(lua.getMarking(plate, "East")) && "white".equals(lua.getColor(plate, "east")), "the east side reads " + lua.getColor(plate, "east") + " " + lua.getMarking(plate, "east"));
+                helper.assertTrue("hazard_stripes".equals(lua.getMarking(plate, "up")) && "yellow".equals(lua.getColor(plate, "up")), "the upper side reads " + lua.getColor(plate, "up") + " " + lua.getMarking(plate, "up"));
+                helper.assertTrue(lua.getMarking(plate, "down") == null && lua.getColor(plate, "down") == null, "a bare side reads " + lua.getMarking(plate, "down"));
+                helper.assertTrue(lua.getMarkings(plate).equals(com.voidreclaimer.hull.Marking.names(level.registryAccess())), "it lists " + lua.getMarkings(plate));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("refused: " + e.getMessage());
+            }
+            try {
+                lua.getMarking(plate, "left");
+                helper.fail("it read a side called left");
+            } catch (dan200.computercraft.api.lua.LuaException expected) {
+                helper.assertTrue(expected.getMessage().contains("unknown side"), "it said " + expected.getMessage());
+            }
             level.removeBlock(pos, false);
             helper.succeed();
         });

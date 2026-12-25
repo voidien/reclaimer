@@ -461,6 +461,7 @@ public final class ModLangProvider extends LanguageProvider {
             add(ModItems.HULL.get(grade.slab()).get(), grade.title() + " Slab");
             add(ModItems.HULL.get(grade.stairs()).get(), grade.title() + " Stairs");
             add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).shaped().get(), "Shaped " + grade.title());
+            add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).stenciled().get(), "Stenciled " + grade.title());
         });
         add(com.voidreclaimer.registry.ModBlocks.CARVED_BLOCK.get(), "Carved Block");
         com.voidreclaimer.registry.ModBlocks.COVER_FRAMES.values().forEach(set -> {
@@ -487,6 +488,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_TRUSS.get(), "Hull Truss");
         add(ModItems.BRASS_TRIM_STRIP.get(), "Brass Trim Strip");
         add(ModItems.COPPER_TRIM_STRIP.get(), "Copper Trim Strip");
+        add(ModItems.MARKING.get(), "Marking");
         add(ModItems.DECK_RAILING.get(), "Deck Railing");
         add(ModItems.HULL_RUNGS.get(), "Hull Rungs");
         add(ModItems.ANTENNA_MAST.get(), "Antenna Mast");
@@ -572,6 +574,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.airlock_panel.few_doors", "An airlock needs two hull doors. This room has %s");
         add("message.void_reclaimer.airlock_panel.held", "Redstone holds a door, so the panel can't move it");
         add("message.void_reclaimer.airlock_panel.shut_held", "The Airlock Panel shut this door: redstone holds another one open");
+        add(ModItems.HULL_LINK.get(), "Hull Redstone Link");
+        add("message.void_reclaimer.hull_link.sends", "Sends the redstone signal beside it");
+        add("message.void_reclaimer.hull_link.receives", "Receives, and gives the signal out");
+        add("goggles.void_reclaimer.hull_link.sends", "Sends a signal of %s");
+        add("goggles.void_reclaimer.hull_link.receives", "Receives a signal of %s");
+        add("goggles.void_reclaimer.hull_link.unread", "Silent: a slot has a gone mod's item. Set it again");
         add(ModItems.IRIS_HATCH.get(), "Iris Hatch");
         add(ModItems.HULL_LAMP.get(), "Hull Lamp");
         add(ModItems.WIRED_HULL_PLATE.get(), "Wired Hull Plate");
@@ -669,6 +677,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.waypoint.too_far", "No waypoint made: that point is too far away");
         add(ModItems.LIGHT_STRIP.get(), "Light Strip");
         add(ModItems.NAV_LIGHT.get(), "Nav Light");
+        add(ModItems.ALARM_LIGHT.get(), "Alarm Light");
+        add(ModItems.ALARM_PANEL.get(), "Alarm Panel");
+        add("message.void_reclaimer.alarm_panel.on", "Alarm on: every Alarm Light aboard goes round");
+        add("message.void_reclaimer.alarm_panel.off", "Alarm off");
+        add("message.void_reclaimer.alarm_panel.no_vessel", "On, for redstone only: this panel isn't aboard a vessel");
         add(ModItems.HULL_CAMERA.get(), "Hull Camera");
         add(ModItems.FEED_CARD.get(), "Feed Card");
         add(ModItems.VIDEO_SCREEN.get(), "Video Screen");
@@ -719,6 +732,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.ship_light.lit", "Lit");
         add("goggles.void_reclaimer.ship_light.dark", "Dark: no power");
         add("goggles.void_reclaimer.ship_light.off", "Switched off");
+        add("goggles.void_reclaimer.ship_light.quiet", "Quiet: no alarm");
         add("goggles.void_reclaimer.ship_light.redstone", "Held off by redstone");
         add("goggles.void_reclaimer.ship_light.use", "Uses %s FE/t while lit");
         add("goggles.void_reclaimer.ship_light.colour", "Colour: %s");
@@ -3814,6 +3828,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.dome_wheel.width", "%s blocks wide");
         add("screen.void_reclaimer.dome_wheel.takes", "takes %s Viewports");
         add("screen.void_reclaimer.dome_wheel.have", "Viewports you have: %s");
+        add(ModItems.STENCIL.get(), "Stencil");
+        add("tooltip.void_reclaimer.stencil", "Click a full hull plate to paint a marking into its side");
+        add("tooltip.void_reclaimer.stencil.wipe", "Sneak and click to wipe the side clean");
+        add("message.void_reclaimer.stencil.not_this", "%s can't be painted: the Stencil works on full hull plates");
+        add("message.void_reclaimer.stencil.nothing", "Nothing is painted on this side");
         add(ModItems.PLATE_CARVER.get(), "Plate Carver");
         add("tooltip.void_reclaimer.plate_carver", "Click a full block to cut pieces out of it; 128 make a block");
         add("tooltip.void_reclaimer.plate_carver.fill", "Sneak and click to fill pieces in: the block in your other hand, or the last one used");
@@ -3840,7 +3859,42 @@ public final class ModLangProvider extends LanguageProvider {
         add("carve_brush.void_reclaimer.column", "a row up and down");
         add("carve_brush.void_reclaimer.layer", "a whole layer");
         add("screen.void_reclaimer.carve_wheel", "Plate Carver");
-        add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window or Plate Carver)");
+        add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window, Marking, Stencil or Plate Carver)");
+        add("marking.void_reclaimer.line", "Line");
+        add("marking.void_reclaimer.dashed_line", "Dashed Line");
+        add("marking.void_reclaimer.line_corner", "Corner Line");
+        add("marking.void_reclaimer.line_tee", "Three-Way Line");
+        add("marking.void_reclaimer.line_cross", "Crossing Lines");
+        add("marking.void_reclaimer.double_line", "Double Line");
+        add("marking.void_reclaimer.double_corner", "Double Corner");
+        add("marking.void_reclaimer.hazard_stripes", "Hazard Stripes");
+        add("marking.void_reclaimer.hazard_corner", "Hazard Corner");
+        add("marking.void_reclaimer.arrow", "Arrow");
+        add("marking.void_reclaimer.arrow_right", "Arrow, Turning Right");
+        add("marking.void_reclaimer.arrow_left", "Arrow, Turning Left");
+        add("marking.void_reclaimer.arrow_both_ways", "Arrow, Both Ways");
+        add("marking.void_reclaimer.chevrons", "Chevrons");
+        add("marking.void_reclaimer.caution", "Sign: Caution");
+        add("marking.void_reclaimer.high_voltage", "Sign: High Voltage");
+        add("marking.void_reclaimer.radiation", "Sign: Radiation");
+        add("marking.void_reclaimer.fire", "Sign: Fire");
+        add("marking.void_reclaimer.moving_parts", "Sign: Moving Parts");
+        add("marking.void_reclaimer.landing_circle", "Landing Circle");
+        for (char c = '0'; c <= '9'; c++) {
+            add("marking.void_reclaimer." + c, "Number " + c);
+        }
+        for (char c = 'a'; c <= 'z'; c++) {
+            add("marking.void_reclaimer." + c, "Letter " + Character.toUpperCase(c));
+        }
+        add("screen.void_reclaimer.marking_wheel.page", "%s of %s");
+        add("marking_group.void_reclaimer.lines", "Lines");
+        add("marking_group.void_reclaimer.arrows", "Arrows");
+        add("marking_group.void_reclaimer.numbers", "Numbers");
+        add("marking_group.void_reclaimer.letters", "Letters");
+        add("marking_group.void_reclaimer.signs", "Warning Signs");
+        add("marking_group.void_reclaimer.landing", "Landing Circle");
+        add("screen.void_reclaimer.marking_wheel", "Markings");
+        add("tooltip.void_reclaimer.marking", "Paints: %1$s (hold %2$s to change)");
         add("screen.void_reclaimer.shape_wheel", "Plate shapes");
         add("screen.void_reclaimer.shape_wheel.let_go", "Let go: place it");
         add("screen.void_reclaimer.shape_wheel.reshape", "Right-click: reshape what I aim at");
@@ -3903,12 +3957,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.blast_door", "Two thick sliding panels that stand a blast. They join and open as Sliding Hatches do, but only with their own kind.");
         add("replicator.void_reclaimer.description.hangar_door", "Two leaves of a door that folds, on a wall, a floor or a ceiling. They join and open as Sliding Hatches do. Open, the door folds in a zigzag into the frame; a wrench makes it fold in two halves that lie flat on the wall. A hull plate in hand paints the whole door. Set the first one against the side it should fold to.");
         add("replicator.void_reclaimer.description.airlock_panel", "Goes inside a closed room with two hull doors or more, and lets only one stand open. Press it to shut that one and open the next.");
+        add("replicator.void_reclaimer.description.hull_link", "A redstone link as a flat plate. Links with the same two items in their slots share a signal through the air, from vessel to vessel too.");
         add("replicator.void_reclaimer.description.iris_hatch", "Four iris segments. Lay them in a square on a floor, a ceiling or a wall, from one block up to 16 by 16, and they are one iris whose blades draw back from the middle until the whole square is clear, wide enough for a shuttle. They open by hand, by redstone, or from a computer, partway too.");
         add("replicator.void_reclaimer.description.hull_battery", "A block of cells that stores Forge Energy for a vessel. It is charged from any side, by a cable, a Solar Panel or a run of wired plates, and feeds everything it touches: lamps, thrusters, Relays, machines. On a run of wired plates it evens out with them, charging while they are fuller and feeding them once they are emptier. It drops empty.");
         add("replicator.void_reclaimer.description.wired_conduit", "Eight thin conduits that carry Forge Energy as a wired hull plate does, in a pipe the width of a post. It bends and branches to every plate, lamp, Relay or battery it touches, so a cable at one end can light a lamp through a gap a plate would not fit. It carries power and never drains a machine.");
         add("replicator.void_reclaimer.description.wired_hull_plate", "A hull plate with a wire in it. Forge Energy put into one from any side runs on through the plates it touches and into any lamp, Relay or battery that touches them, so one cable lights a whole hull. It carries power and never drains a machine. Four to a batch.");
         add("replicator.void_reclaimer.description.hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off. One cable lights a row. Four to a batch; three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.brass_trim_strip", "Twelve brass strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
+        add("replicator.void_reclaimer.description.marking", "Twelve thin sheets of paint for a flat side of any block: lines, arrows, numbers, letters, warning signs and landing circles.");
         add("replicator.void_reclaimer.description.copper_trim_strip", "Twelve copper strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
         add("replicator.void_reclaimer.description.engine_bell", "Four pieces of an engine's nozzle. A square of them, up to 6 by 6, is one big bell. It gives no thrust, but glows while the vessel is pushed its way.");
@@ -3930,6 +3986,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.landing_leg", "Four lengths of a leg for a vessel that lands, as long as you like. A look only: a vessel rests on its hull as before.");
         add("replicator.void_reclaimer.description.radiator_panel", "Eight finned panels for any face. A look only: they cool nothing.");
         add("replicator.void_reclaimer.description.nav_light", "Eight small domes for the edges of a hull, on any face. Lit by Forge Energy, coloured by dye; a wrench makes one flash.");
+        add("replicator.void_reclaimer.description.alarm_light", "Four red lights that go round while their vessel's alarm sounds, or on a redstone signal. Lit by Forge Energy, coloured by dye.");
+        add("replicator.void_reclaimer.description.alarm_panel", "A switch for a wall. It sounds the alarm on every Alarm Light aboard, or silences it, and gives a redstone signal while it sounds.");
         add("replicator.void_reclaimer.description.bridge_console", "Two desks of keys, lamps and a screen for a bridge; side by side they are one. A look only: a Helm flies the vessel.");
         add("replicator.void_reclaimer.description.porthole", "Four hull blocks with a round window through them.");
         add("replicator.void_reclaimer.description.grab_rail", "Eight lengths of handrail for any face. On a wall, a body with weight holds on and climbs; one that floats or flies passes through.");
@@ -4202,6 +4260,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("poster", "Goes flat on any face. An empty hand or a wrench changes the picture.");
         blockLine("medicine_cabinet", "Holds one row of items. Right-click to open it. Goes on any face.");
         blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");
+        blockLine("marking", "Goes on the flat side of any block. Lines join up, landing circles laid in a square make one big circle, and a dye colours it. A wrench turns it.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");
         blockLine("repair_bay", "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side.");
@@ -4230,6 +4289,8 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("hull_camera");
         blockLine("hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off.");
         blockLine("nav_light", "A small light for the edges of a hull, dark without Forge Energy. Dye colours it, a wrench makes it flash and a redstone signal switches it off.");
+        blockLine("alarm_light", "Goes round when its vessel takes damage, when an Alarm Panel aboard is pressed, or on a redstone signal. Dark without Forge Energy; dye colours it.");
+        blockLine("alarm_panel", "Press it to sound the alarm on every Alarm Light aboard, or to silence it. It gives a redstone signal while the alarm sounds, so it can shut doors.");
         blockLine("ion_thruster", "Pushes a vessel on Forge Energy: weaker than a Chemical Thruster, but with no fuel and no shaft. Nozzle out; redstone opens the throttle.");
         blockLine("hull_pipe", "Carries nothing: it is for the look of a hull. Pieces join the pipe you put them on and open ends beside them; a wrench opens or shuts an arm.");
         blockLine("iris_hatch", "Lay iris segments in a square on a floor, ceiling or wall, up to 16 by 16, and they open as one iris: by hand, redstone or a computer.");
@@ -4240,6 +4301,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("blast_door", "A thick panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("hangar_door", "A door that folds clear of its opening. Touching ones join, up to 16 by 16. By hand, redstone or a computer. Wrench: how it folds. Hull plate: its paint.");
         blockLine("airlock_panel", "Turns a room into an airlock: its hull doors take turns, one shut before the next opens.");
+        blockLine("hull_link", "Shares a redstone signal with every link that has the same two items in its slots, Create's too. An empty hand beside the slots switches it between sending and receiving.");
         blockLine("sliding_hatch", "A steel panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("station_anchor", "A small starter station core. Build it into a platform and sneak-use it: the blocks connected to it become one floating station.");
         blockLine("station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station. Right-click opens its chest.");

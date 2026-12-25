@@ -81,3 +81,18 @@ word: codex  # the story's book
 !steel_hull_plating_shaped  # a shape of the plate, picked with the plate in hand
 !viewport_shaped  # a shape of the plate, picked with the plate in hand
 !wired_hull_plate_shaped  # a shape of the plate, picked with the plate in hand
+!armored_plating_stenciled  # the plate with markings painted into it by the Stencil
+!brass_hull_plating_stenciled  # the plate with markings painted into it by the Stencil
+!container_plating_stenciled  # the plate with markings painted into it by the Stencil
+!cyan_hull_plating_stenciled  # the plate with markings painted into it by the Stencil
+!dark_hull_plating_stenciled  # the plate with markings painted into it by the Stencil
+!freighter_hull_plating_stenciled  # the plate with markings painted into it by the Stencil
+!hazard_plating_stenciled  # the plate with markings painted into it by the Stencil
+!hull_plating_stenciled  # the plate with markings painted into it by the Stencil
+!light_alloy_plating_stenciled  # the plate with markings painted into it by the Stencil
+!padded_plating_stenciled  # the plate with markings painted into it by the Stencil
+!pale_hull_plating_stenciled  # the plate with markings painted into it by the Stencil
+!plum_hull_plating_stenciled  # the plate with markings painted into it by the Stencil
+!steel_hull_plating_stenciled  # the plate with markings painted into it by the Stencil
+!tread_plating_stenciled  # the plate with markings painted into it by the Stencil
+!heat_tile_plating_stenciled  # the plate with markings painted into it by the Stencil

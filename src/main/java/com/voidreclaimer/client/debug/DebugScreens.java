@@ -19,6 +19,7 @@ import com.voidreclaimer.client.screen.CarveWheelScreen;
 import com.voidreclaimer.client.screen.DomeWheelScreen;
 import com.voidreclaimer.client.screen.ReplicatorScreen;
 import com.voidreclaimer.client.screen.RunnerScreen;
+import com.voidreclaimer.client.screen.MarkingWheelScreen;
 import com.voidreclaimer.client.screen.ShapeWheelScreen;
 import com.voidreclaimer.client.screen.ShellPickerScreen;
 import com.voidreclaimer.client.screen.RepairBayScreen;
@@ -155,6 +156,8 @@ new State("empty", "not aboard a grid and no machine on the list: the not-aboard
                             new com.voidreclaimer.network.VesselLogPayload.Log(98_765, 1_234, 123_456_789, 1_234, 567)))),
             new Entry("carve_wheel", "the Plate Carver's wheel: every brush, as the pieces it cuts, open until Esc with no key held", mc -> new CarveWheelScreen(false)),
             new Entry("dome_wheel", "the Dome Builder's wheel: every width, as its ribs, open until Esc with no key held", mc -> new DomeWheelScreen(false)),
+            new Entry("marking_wheel", "the Marking's wheel: its kinds and the lines, open until Esc with no key held; the letters, its fullest ring, as a state",
+                    mc -> new MarkingWheelScreen(false), List.of(new State("letters", "the 26 letters", mc -> new MarkingWheelScreen(com.voidreclaimer.api.hull.MarkingGroup.LETTERS)))),
             new Entry("shape_wheel", "the shape wheel with a Hull Plate: every shape a plate can go in as, open until Esc with no key held",
                     mc -> new ShapeWheelScreen(com.voidreclaimer.hull.PlateFamily.of(com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name())), false)),
             new Entry("monolith", "the Data Monolith with full numbers, a tribute row and a Data Core in the archive, its archive line decoding", DebugScreens::monolith,

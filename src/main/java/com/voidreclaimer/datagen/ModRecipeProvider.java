@@ -635,6 +635,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:ingots/iron")), 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 2)),
                 DustCost.of(8, 4, 0, 2), 10f, 200, java.util.Optional.of(Milestones.EXPANSION)), null);
+        // The Stencil, for the Plate Carver's price.
+        output.accept(VoidReclaimer.id("fabricator/stencil"), new com.voidreclaimer.fabricator.FabricatingRecipe(
+                List.of(new ItemStack(ModItems.STENCIL.get())),
+                List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:ingots/iron")), 2),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 2)),
+                DustCost.of(8, 4, 0, 2), 10f, 200, java.util.Optional.of(Milestones.EXPANSION)), null);
         for (var set : com.voidreclaimer.registry.ModBlocks.HULL.values()) {
             String name = set.grade().name();
             net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, set.slab().get(), 6)
@@ -700,6 +706,11 @@ public final class ModRecipeProvider extends RecipeProvider {
             net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, trim.get(), 16)
                     .define('#', sheets).pattern("##").unlockedBy("has_sheet", has(sheets)).save(output, VoidReclaimer.id("hull/" + name));
         }
+        // Markings: a sheet and a dab of white, whatever is painted on it.
+        replicator(output, "marking", ModItems.MARKING.get(), 12, DustCost.of(3, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        var ironSheets = net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/iron"));
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.MARKING.get(), 16)
+                .requires(ironSheets).requires(net.neoforged.neoforge.common.Tags.Items.DYES_WHITE).unlockedBy("has_sheet", has(ironSheets)).save(output, VoidReclaimer.id("hull/marking"));
         // Walkways: railings of bars and rungs of a frame, each as light on metal as the grille is.
         replicator(output, "deck_railing", ModItems.DECK_RAILING.get(), 8, DustCost.of(3, 0, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_rungs", ModItems.HULL_RUNGS.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
@@ -926,6 +937,11 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.AIRLOCK_PANEL.get(), 1)
                 .define('#', standard.block().get()).define('R', net.minecraft.world.item.Items.REDSTONE).define('B', brassSheet).pattern("BR").pattern(" #")
                 .unlockedBy("has_brass_sheet", has(brassSheet)).save(output, VoidReclaimer.id("hull/airlock_panel"));
+        // A Hull Redstone Link: the airlock panel's price (a placeholder), or Create's own link set in a plate.
+        replicator(output, "hull_link", ModItems.HULL_LINK.get(), 1, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.HULL_LINK.get(), 1)
+                .requires(standard.block().get()).requires(com.simibubi.create.AllBlocks.REDSTONE_LINK.get())
+                .unlockedBy("has_redstone_link", has(com.simibubi.create.AllBlocks.REDSTONE_LINK.get())).save(output, VoidReclaimer.id("hull/hull_link"));
         // The Iris Hatch at Expansion, a better kind; crafting: four plates around andesite alloy make four segments.
         replicator(output, "iris_hatch", ModItems.IRIS_HATCH.get(), 4, DustCost.of(6, 2, 0, 2), 30, ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.IRIS_HATCH.get(), 4)
@@ -953,6 +969,15 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.NAV_LIGHT.get(), 4)
                 .requires(ModItems.HULL_LAMP.get()).requires(rim).unlockedBy("has_hull_lamp", has(ModItems.HULL_LAMP.get()))
                 .save(output, VoidReclaimer.id("hull/nav_light"));
+        // Placeholder prices: an alarm light is a nav light with redstone in it, its panel is the airlock's price.
+        replicator(output, "alarm_light", ModItems.ALARM_LIGHT.get(), 4, DustCost.of(3, 3, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        replicator(output, "alarm_panel", ModItems.ALARM_PANEL.get(), 1, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.ALARM_LIGHT.get(), 1)
+                .requires(ModItems.NAV_LIGHT.get()).requires(net.neoforged.neoforge.common.Tags.Items.DUSTS_REDSTONE).unlockedBy("has_nav_light", has(ModItems.NAV_LIGHT.get()))
+                .save(output, VoidReclaimer.id("hull/alarm_light"));
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.ALARM_PANEL.get(), 1)
+                .requires(standard.block().get()).requires(net.minecraft.world.item.Items.LEVER).requires(ModItems.ALARM_LIGHT.get())
+                .unlockedBy("has_alarm_light", has(ModItems.ALARM_LIGHT.get())).save(output, VoidReclaimer.id("hull/alarm_panel"));
     }
 
     /**

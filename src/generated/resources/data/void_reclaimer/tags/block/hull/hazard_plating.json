@@ -2,6 +2,7 @@
   "values": [
     "void_reclaimer:hazard_plating",
     "void_reclaimer:hazard_plating_stairs",
-    "void_reclaimer:hazard_plating_shaped"
+    "void_reclaimer:hazard_plating_shaped",
+    "void_reclaimer:hazard_plating_stenciled"
   ]
 }

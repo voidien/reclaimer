@@ -463,6 +463,12 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             var texture = modLoc("block/" + set.grade().name());
             var full = models().cubeAll(set.grade().name(), texture);
             wearingCube(set.block().get(), full, texture);
+            // The same with markings painted into its sides: client/render/StenciledPlateModel draws those over it.
+            getVariantBuilder(set.stenciled().get()).forAllStatesExcept(state -> {
+                int stage = state.getValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE);
+                return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                        .modelFile(stage == 0 ? full : models().getExistingFile(modLoc("block/" + set.grade().name() + "_wear_" + stage))).build();
+            }, com.voidreclaimer.hull.MarkingBlock.FACING, com.voidreclaimer.hull.MarkingBlock.TURN, com.voidreclaimer.hull.MarkingBlock.FLIPPED);
             String slab = set.grade().slab();
             wearingSlab(set.slab().get(), models().slab(slab, texture, texture, texture), models().slabTop(slab + "_top", texture, texture, texture),
                     set.grade().name(), texture);
@@ -504,6 +510,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 modLoc("block/hull_truss"));
         trim(ModBlocks.BRASS_TRIM_STRIP.get(), "brass_trim_strip");
         trim(ModBlocks.COPPER_TRIM_STRIP.get(), "copper_trim_strip");
+        // Every marking in one empty model: MarkingModel draws what the block entity says.
+        simpleBlock(ModBlocks.MARKING.get(), models().getBuilder("marking").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/marking/line")).renderType("cutout"));
+        itemModels().basicItem(ModBlocks.MARKING.asItem());
         railing();
         rungs();
         outside();
@@ -625,6 +635,15 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
         }, com.voidreclaimer.hull.AirlockPanelBlock.POWERED);
         simpleBlockItem(ModBlocks.AIRLOCK_PANEL.get(), models().getExistingFile(modLoc("block/airlock_panel_ready")));
+        // The link: which way it goes and whether it carries a signal, upright and across.
+        getVariantBuilder(ModBlocks.HULL_LINK.get()).forAllStates(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.FacePieceBlock.FACING);
+            String model = "block/hull_link" + (state.getValue(com.voidreclaimer.hull.HullLinkBlock.RECEIVER) ? "_in" : "")
+                    + (state.getValue(com.voidreclaimer.hull.HullLinkBlock.POWERED) ? "_on" : "") + (state.getValue(com.voidreclaimer.hull.FacePieceBlock.ACROSS) ? "_across" : "");
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(models().getExistingFile(modLoc(model)))
+                    .rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        });
+        simpleBlockItem(ModBlocks.HULL_LINK.get(), models().getExistingFile(modLoc("block/hull_link_on")));
         // The iris: its block entity draws the blades; the model is for the item, the particles and the block's own breaking.
         var iris = models().getBuilder("iris_hatch").parent(models().getExistingFile(mcLoc("block/block")))
                 .texture("particle", modLoc("block/iris_hatch")).texture("panel", modLoc("block/iris_hatch")).texture("edge", modLoc("block/hull_plating"))
@@ -671,6 +690,23 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             return ConfiguredModel.builder().modelFile(model).rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
         }, com.voidreclaimer.hull.ShipLightBlock.COLOR, com.voidreclaimer.hull.ShipLightBlock.POWERED);
         simpleBlockItem(ModBlocks.NAV_LIGHT.get(), navOn);
+        // The Alarm Light: a taller glass on the same foot, under two iron hoops; the beam goes round in the lit glass's texture.
+        var alarm = alarmLight("alarm_light", false);
+        var alarmOn = alarmLight("alarm_light_on", true);
+        getVariantBuilder(ModBlocks.ALARM_LIGHT.get()).forAllStatesExcept(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.LightStripBlock.FACING);
+            return ConfiguredModel.builder().modelFile(state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT) ? alarmOn : alarm)
+                    .rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        }, com.voidreclaimer.hull.ShipLightBlock.COLOR, com.voidreclaimer.hull.ShipLightBlock.POWERED);
+        simpleBlockItem(ModBlocks.ALARM_LIGHT.get(), alarmOn);
+        // Its panel: one model for quiet and one for sounding, upright and across.
+        getVariantBuilder(ModBlocks.ALARM_PANEL.get()).forAllStates(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.FacePieceBlock.FACING);
+            String model = "block/alarm_panel" + (state.getValue(com.voidreclaimer.hull.AlarmPanelBlock.SOUNDING) ? "_on" : "")
+                    + (state.getValue(com.voidreclaimer.hull.FacePieceBlock.ACROSS) ? "_across" : "");
+            return ConfiguredModel.builder().modelFile(models().getExistingFile(modLoc(model))).rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        });
+        simpleBlockItem(ModBlocks.ALARM_PANEL.get(), models().getExistingFile(modLoc("block/alarm_panel")));
         // The Hull Camera: a small box on the face it was placed on, its lens on the face away from it, turned as the strip is.
         var camera = hullCamera();
         getVariantBuilder(ModBlocks.HULL_CAMERA.get()).forAllStates(state -> {
@@ -793,6 +829,46 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             (lit ? dome.shade(false) : dome).end();
         }
         return model;
+    }
+
+    /** An Alarm Light: a Nav Light's foot and a tall glass that carries tint index 0, under two iron hoops. */
+    private net.neoforged.neoforge.client.model.generators.BlockModelBuilder alarmLight(String name, boolean lit) {
+        var foot = modLoc("block/nav_light_foot");
+        var model = models().getBuilder(name).parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", foot).texture("foot", foot).texture("lens", modLoc("block/" + name));
+        model.element().from(4, 0, 4).to(12, 1, 12).allFaces((side, face) -> face.texture("#foot")).end();
+        model.element().from(5, 1, 5).to(11, 2, 11).allFaces((side, face) -> face.texture("#foot").uvs(0, 0, 6, side.getAxis().isVertical() ? 6 : 1)).end();
+        var glass = model.element().from(5.5f, 2, 5.5f).to(10.5f, 7, 10.5f);
+        for (var side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            // Each side shows its own strip of the sheet, so the beam comes round to it a quarter later than to the one before.
+            int strip = side.get2DDataValue() * 4;
+            var face = glass.face(side).texture("#lens").tintindex(0).uvs(strip, 0, strip + 4, 16);
+            if (lit) {
+                face.emissivity(15, 15);
+            }
+        }
+        // Its end is what you see of one on a wall from in front: the beam sweeps across it once a round.
+        var end = glass.face(net.minecraft.core.Direction.UP).texture("#lens").tintindex(0).uvs(0, 0, 4, 5);
+        if (lit) {
+            end.emissivity(15, 15);
+        }
+        (lit ? glass.shade(false) : glass).end();
+        // Two iron hoops guard it, one a little under the other.
+        for (boolean along : new boolean[] {true, false}) {
+            float top = along ? 7.5f : 7.25f;
+            hoop(model, along, 5, 2, 11, 7, top);
+        }
+        return model;
+    }
+
+    /** An iron hoop over a glass, a pixel wide: its two legs from {@code foot} up to {@code under}, and the bar across them to {@code top}. */
+    private static void hoop(net.neoforged.neoforge.client.model.generators.BlockModelBuilder model, boolean alongX, float from, float foot, float to, float under, float top) {
+        for (float leg : new float[] {from, to - 0.5f}) {
+            model.element().from(alongX ? leg : 7.5f, foot, alongX ? 7.5f : leg).to(alongX ? leg + 0.5f : 8.5f, under, alongX ? 8.5f : leg + 0.5f)
+                    .allFaces((side, face) -> face.texture("#foot").uvs(12, 6, 13, 11)).end();
+        }
+        model.element().from(alongX ? from : 7.5f, under, alongX ? 7.5f : from).to(alongX ? to : 8.5f, top, alongX ? 8.5f : to)
+                .allFaces((side, face) -> face.texture("#foot").uvs(8, 13, 14, 14)).end();
     }
 
     /**

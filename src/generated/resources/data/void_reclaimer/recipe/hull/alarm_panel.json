@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    {
+      "item": "void_reclaimer:hull_plating"
+    },
+    {
+      "item": "minecraft:lever"
+    },
+    {
+      "item": "void_reclaimer:alarm_light"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:alarm_panel"
+  }
+}

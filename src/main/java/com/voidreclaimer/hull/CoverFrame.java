@@ -116,9 +116,10 @@ public interface CoverFrame extends IWrenchable, net.minecraft.world.level.block
         return context.getPlayer() != null && com.voidreclaimer.flight.FlightSneakUse.sneaking(context.getPlayer());
     }
 
-    /** Whether a wrench takes something off a block for a flying body however fast it goes: those that ask {@link #sneakingInFlight}, and trim. */
+    /** Whether a wrench takes something off a block for a flying body however fast it goes: those that ask {@link #sneakingInFlight}, and trim; and a painted plate, which it only turns the painting of. */
     public static boolean answersInFlight(BlockState state) {
-        return state.getBlock() instanceof CoverFrame || state.getBlock() instanceof CarvedBlock || state.getBlock() instanceof TrimBlock;
+        return state.getBlock() instanceof CoverFrame || state.getBlock() instanceof CarvedBlock || state.getBlock() instanceof TrimBlock
+                || state.getBlock() instanceof StenciledPlateBlock;
     }
 
     /** The cover's next way round: a log's axis, or the way it faces; the same state for one with a single way. */

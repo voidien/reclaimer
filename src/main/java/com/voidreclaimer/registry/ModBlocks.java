@@ -58,9 +58,14 @@ public final class ModBlocks {
     public static final TagKey<Block> USED_NEAR_GHOSTS = BlockTags.create(VoidReclaimer.id("used_near_ghosts"));
     /**
      * Blocks a right-click near a Nanite Swarm ghost always prints on, never using them, whatever use, block entity or menu they have
-     * ({@code nanite/GhostPrint}). Empty by default.
+     * ({@code nanite/GhostPrint}). By default the hull plates with painted sides.
      */
     public static final TagKey<Block> PRINTED_NEAR_GHOSTS = BlockTags.create(VoidReclaimer.id("printed_near_ghosts"));
+    /**
+     * Blocks a right-click does something to only with the right item in hand, so an empty hand on one is free for the Waker ({@code nanite/GhostPrint}).
+     * By default our glass, domes, cover frames, markings and plates with painted sides, which take a dye or a cover.
+     */
+    public static final TagKey<Block> USED_WITH_ITEMS_ONLY = BlockTags.create(VoidReclaimer.id("used_with_items_only"));
     /**
      * Blocks a Create Display Link can read as a "Device readout" (name, stored energy and tank), through {@code compat.create.DeviceDisplaySource}.
      * Ours with a Forge Energy buffer or a tank are in it by default; a pack or an addon adds any mod's block that has one.
@@ -454,10 +459,12 @@ public final class ModBlocks {
             new AsteroidStone("snow", DustKinds.ICE, MapColor.SNOW, ResourceLocation.parse("minecraft:snow_block"), ResourceLocation.parse("minecraft:block/snow")),
             new AsteroidStone("powder_snow", DustKinds.ICE, MapColor.SNOW, ResourceLocation.parse("minecraft:powder_snow_bucket"), ResourceLocation.parse("minecraft:block/powder_snow"))
     );
-    /** One grade of hull plating's blocks ({@code hull/HullGrade}): {@code shaped} is the plate in any other shape, with no item of its own. */
+    /** One grade of hull plating's blocks ({@code hull/HullGrade}): {@code shaped} is the plate in any other shape and {@code stenciled} the plate with markings
+     * painted into its sides, neither with an item of its own. */
     public record HullSet(com.voidreclaimer.hull.HullGrade grade, DeferredBlock<net.minecraft.world.level.block.Block> block,
                           DeferredBlock<net.minecraft.world.level.block.SlabBlock> slab, DeferredBlock<net.minecraft.world.level.block.StairBlock> stairs,
-                          DeferredBlock<com.voidreclaimer.hull.ShapedPlateBlock> shaped) {}
+                          DeferredBlock<com.voidreclaimer.hull.ShapedPlateBlock> shaped,
+                          DeferredBlock<com.voidreclaimer.hull.StenciledPlateBlock> stenciled) {}
 
     /** Each grade's blocks, by its block id, lightest first. */
     public static final java.util.Map<String, HullSet> HULL = hull();
@@ -476,7 +483,9 @@ public final class ModBlocks {
                     p -> new com.voidreclaimer.blockwear.WearingStairs(block.get().defaultBlockState(), p), properties.get());
             DeferredBlock<com.voidreclaimer.hull.ShapedPlateBlock> shaped = BLOCKS.<com.voidreclaimer.hull.ShapedPlateBlock>registerBlock(grade.shaped(),
                     com.voidreclaimer.hull.ShapedPlateBlock::new, properties.get());
-            sets.put(grade.name(), new HullSet(grade, block, slab, stairs, shaped));
+            DeferredBlock<com.voidreclaimer.hull.StenciledPlateBlock> stenciled = BLOCKS.<com.voidreclaimer.hull.StenciledPlateBlock>registerBlock(grade.stenciled(),
+                    p -> new com.voidreclaimer.hull.StenciledPlateBlock(block, p), properties.get());
+            sets.put(grade.name(), new HullSet(grade, block, slab, stairs, shaped, stenciled));
         }
         return java.util.Collections.unmodifiableMap(sets);
     }
@@ -547,6 +556,10 @@ public final class ModBlocks {
             com.voidreclaimer.hull.TrimBlock::new, trim(MapColor.GOLD));
     public static final DeferredBlock<com.voidreclaimer.hull.TrimBlock> COPPER_TRIM_STRIP = BLOCKS.registerBlock("copper_trim_strip",
             com.voidreclaimer.hull.TrimBlock::new, trim(MapColor.COLOR_ORANGE));
+
+    /** Paint on a flat side of any block: a line, an arrow, a letter, a sign or a landing circle. A look and no more, off at a touch. */
+    public static final DeferredBlock<com.voidreclaimer.hull.MarkingBlock> MARKING = BLOCKS.registerBlock("marking", com.voidreclaimer.hull.MarkingBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(0.2f, 6.0f).sound(SoundType.WOOL).noCollission().noOcclusion().forceSolidOn());
 
     /** Rails for the edges of a deck or across it, up to six in a block. A look and a fence. */
     public static final DeferredBlock<com.voidreclaimer.hull.RailingBlock> DECK_RAILING = BLOCKS.registerBlock("deck_railing",
@@ -747,6 +760,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.AirlockPanelBlock> AIRLOCK_PANEL = BLOCKS.registerBlock("airlock_panel",
             com.voidreclaimer.hull.AirlockPanelBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.hull.AirlockPanelBlock.LOOK) == com.voidreclaimer.hull.AirlockCycle.Look.OFF ? 0 : 3));
 
+    /** Create's Redstone Link as a flat plate, on Create's own network. */
+    public static final DeferredBlock<com.voidreclaimer.hull.HullLinkBlock> HULL_LINK = BLOCKS.registerBlock("hull_link",
+            com.voidreclaimer.hull.HullLinkBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.hull.HullLinkBlock.POWERED) ? 3 : 0));
+
     /** An iris segment: touching ones are one iris, 1 x 1 up to 16 x 16, whose blades draw back from the middle out. */
     public static final DeferredBlock<com.voidreclaimer.hull.IrisHatchBlock> IRIS_HATCH = BLOCKS.registerBlock("iris_hatch",
             com.voidreclaimer.hull.IrisHatchBlock::new,
@@ -765,6 +782,13 @@ public final class ModBlocks {
     /** A ship light as a small dome that can flash. */
     public static final DeferredBlock<com.voidreclaimer.hull.NavLightBlock> NAV_LIGHT = BLOCKS.registerBlock("nav_light",
             com.voidreclaimer.hull.NavLightBlock::new, light().lightLevel(com.voidreclaimer.hull.NavLightBlock::light).noOcclusion());
+    /** A ship light that goes round for its vessel's alarm or a redstone signal. */
+    public static final DeferredBlock<com.voidreclaimer.hull.AlarmLightBlock> ALARM_LIGHT = BLOCKS.registerBlock("alarm_light",
+            com.voidreclaimer.hull.AlarmLightBlock::new, light().lightLevel(state -> state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)
+                    ? com.voidreclaimer.hull.AlarmLightBlock.LIGHT : 0).noOcclusion());
+    /** Sounds and silences the alarm of the vessel it is aboard. */
+    public static final DeferredBlock<com.voidreclaimer.hull.AlarmPanelBlock> ALARM_PANEL = BLOCKS.registerBlock("alarm_panel",
+            com.voidreclaimer.hull.AlarmPanelBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.hull.AlarmPanelBlock.SOUNDING) ? 3 : 0));
     /** The Hull Camera: a small camera on any face, looking out from it (ship cameras, docs/design/ships-and-stations.md). */
     public static final DeferredBlock<com.voidreclaimer.shipcam.HullCameraBlock> HULL_CAMERA = BLOCKS.registerBlock("hull_camera",
             com.voidreclaimer.shipcam.HullCameraBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f)
