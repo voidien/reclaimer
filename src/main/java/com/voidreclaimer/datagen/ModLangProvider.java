@@ -482,6 +482,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.COPPER_TRIM_STRIP.get(), "Copper Trim Strip");
         add(ModItems.DECK_RAILING.get(), "Deck Railing");
         add(ModItems.HULL_RUNGS.get(), "Hull Rungs");
+        add(ModItems.ANTENNA_MAST.get(), "Antenna Mast");
+        add(ModItems.LANDING_LEG.get(), "Landing Leg");
+        add(ModItems.RADIATOR_PANEL.get(), "Radiator Panel");
+        add(ModItems.PORTHOLE.get(), "Porthole");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
         add(ModItems.HULL_GRILLE.get(), "Hull Grille");
@@ -3759,6 +3763,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
         add("replicator.void_reclaimer.description.deck_railing", "Eight railings for the edges of a deck, or across it. They stop a body and weigh little.");
         add("replicator.void_reclaimer.description.hull_rungs", "Eight pieces of rungs for any face of a hull. A look only: nothing climbs or bumps into them.");
+        add("replicator.void_reclaimer.description.antenna_mast", "Six lengths of mast to stand on a hull or a station, as tall as you like. A look only: it sends nothing.");
+        add("replicator.void_reclaimer.description.landing_leg", "Four lengths of a leg for a ship that lands, as long as you like. A look only: a ship rests on its hull as before.");
+        add("replicator.void_reclaimer.description.radiator_panel", "Eight finned panels for any face. A look only: they cool nothing.");
+        add("replicator.void_reclaimer.description.porthole", "Four hull blocks with a round window through them.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
         add("replicator.void_reclaimer.description.hull_grille", "Eight thin panels of bars for any face. You see through them.");
@@ -3979,6 +3987,10 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("brass_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("deck_railing", "Click a deck near its edge for a railing along that edge, or nearer the middle for one across. A block takes several; a wrench takes one off.");
         blockLine("hull_rungs", "Goes on any face. Create's wrench turns it a quarter.");
+        blockLine("antenna_mast", "Click its end with another to make it longer. The last piece carries the arms.");
+        blockLine("landing_leg", "Click its end with another to make it longer. The last piece is the foot.");
+        blockLine("radiator_panel", "Goes on any face. Create's wrench turns it a quarter.");
+        blockLine("porthole", "Its window goes the way you look when you place it.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");
         blockLine("repair_bay", "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side.");

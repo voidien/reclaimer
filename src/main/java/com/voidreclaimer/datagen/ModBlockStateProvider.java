@@ -482,6 +482,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         trim(ModBlocks.COPPER_TRIM_STRIP.get(), "copper_trim_strip");
         railing();
         rungs();
+        outside();
         // An Engine Housing: the client cuts it to what it touches (HousingModel); the whole block stands in, and is what the item shows.
         simpleBlockWithItem(ModBlocks.ENGINE_HOUSING.get(), models().cubeColumn("engine_housing", modLoc("block/engine_housing"), modLoc("block/engine_housing_end")));
         vents();
@@ -892,6 +893,31 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         }
         facePiece(ModBlocks.HULL_RUNGS.get(), models[0], models[1]);
         itemModels().withExistingParent("hull_rungs", modLoc("block/hull_rungs"));
+    }
+
+    /** The outside pieces, drawn by the model kit: the mast and the leg with an end of their own, the radiator both ways, the porthole along its axis. */
+    private void outside() {
+        for (var piece : java.util.List.of(ModBlocks.ANTENNA_MAST, ModBlocks.LANDING_LEG)) {
+            String name = piece.getId().getPath();
+            var length = models().getExistingFile(modLoc("block/" + name));
+            var end = models().getExistingFile(modLoc("block/" + name + "_end"));
+            getVariantBuilder(piece.get()).forAllStates(state -> {
+                var facing = state.getValue(com.voidreclaimer.hull.ColumnPieceBlock.FACING);
+                return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(state.getValue(com.voidreclaimer.hull.ColumnPieceBlock.END) ? end : length)
+                        .rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+            });
+            simpleBlockItem(piece.get(), end);
+        }
+        var radiator = models().getExistingFile(modLoc("block/radiator_panel"));
+        facePiece(ModBlocks.RADIATOR_PANEL.get(), radiator, models().getExistingFile(modLoc("block/radiator_panel_across")));
+        simpleBlockItem(ModBlocks.RADIATOR_PANEL.get(), radiator);
+        var porthole = models().getExistingFile(modLoc("block/porthole"));
+        getVariantBuilder(ModBlocks.PORTHOLE.get()).forAllStates(state -> {
+            var axis = state.getValue(com.voidreclaimer.hull.PortholeBlock.AXIS);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(porthole).rotationX(axis == net.minecraft.core.Direction.Axis.Y ? 90 : 0)
+                    .rotationY(axis == net.minecraft.core.Direction.Axis.X ? 90 : 0).build();
+        });
+        simpleBlockItem(ModBlocks.PORTHOLE.get(), porthole);
     }
 
     /** A box of {@code #steel}, its x and z changed over for a piece that lies across. */

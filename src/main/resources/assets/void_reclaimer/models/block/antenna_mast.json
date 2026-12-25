@@ -1,0 +1,365 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/antenna_mast",
+    "particle": "void_reclaimer:block/antenna_mast_particle"
+  },
+  "elements": [
+    {
+      "name": "collar",
+      "from": [5, 0, 5],
+      "to": [11, 1.5, 11],
+      "faces": {
+        "north": {
+          "uv": [2, 6, 8, 8],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [2, 6, 8, 8],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [2, 6, 8, 8],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [2, 6, 8, 8],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [2, 0, 8, 6],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8, 0, 14, 6],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "front tube",
+      "from": [5.5, 1.5, 5.5],
+      "to": [6.5, 16, 6.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [15, 0, 16, 1],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "name": "front tube'",
+      "from": [9.5, 1.5, 5.5],
+      "to": [10.5, 16, 6.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [15, 0, 16, 1],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "name": "back tube",
+      "from": [5.5, 1.5, 9.5],
+      "to": [6.5, 16, 10.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [15, 0, 16, 1],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "name": "back tube'",
+      "from": [9.5, 1.5, 9.5],
+      "to": [10.5, 16, 10.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 0, 1, 15],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [15, 0, 16, 1],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "name": "front brace",
+      "from": [6.5, 5, 5.7],
+      "to": [9.5, 5.7, 6.3],
+      "faces": {
+        "north": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11, 6, 14, 7],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8, 7, 11, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "back brace",
+      "from": [6.5, 5, 9.7],
+      "to": [9.5, 5.7, 10.3],
+      "faces": {
+        "north": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11, 6, 14, 7],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8, 7, 11, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "side brace",
+      "from": [5.7, 6.5, 6.5],
+      "to": [6.3, 7.2, 9.5],
+      "faces": {
+        "east": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 0, 15, 3],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14, 0, 15, 3],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "side brace'",
+      "from": [9.7, 6.5, 6.5],
+      "to": [10.3, 7.2, 9.5],
+      "faces": {
+        "east": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 0, 15, 3],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14, 0, 15, 3],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "front brace",
+      "from": [6.5, 10, 5.7],
+      "to": [9.5, 10.7, 6.3],
+      "faces": {
+        "north": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11, 6, 14, 7],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8, 7, 11, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "back brace",
+      "from": [6.5, 10, 9.7],
+      "to": [9.5, 10.7, 10.3],
+      "faces": {
+        "north": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11, 6, 14, 7],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8, 7, 11, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "side brace",
+      "from": [5.7, 11.5, 6.5],
+      "to": [6.3, 12.2, 9.5],
+      "faces": {
+        "east": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 0, 15, 3],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14, 0, 15, 3],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "side brace'",
+      "from": [9.7, 11.5, 6.5],
+      "to": [10.3, 12.2, 9.5],
+      "faces": {
+        "east": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 6, 11, 7],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 0, 15, 3],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14, 0, 15, 3],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "cable",
+      "from": [7.5, 1.5, 7.5],
+      "to": [8.5, 16, 8.5],
+      "faces": {
+        "north": {
+          "uv": [1, 0, 2, 15],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [1, 0, 2, 15],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [1, 0, 2, 15],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [1, 0, 2, 15],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [15, 1, 16, 2],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    }
+  ]
+}
