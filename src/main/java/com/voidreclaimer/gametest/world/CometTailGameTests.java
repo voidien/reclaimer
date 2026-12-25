@@ -32,6 +32,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
 
 /**
  * A comet's tail (exploration phase, comet-tail): while a comet passes, a body behind its head, away from the sun, gathers Comet Dust as in
@@ -41,6 +42,8 @@ import org.joml.Vector3d;
 @PrefixGameTestTemplate(false)
 public final class CometTailGameTests {
     private static final int FLOWN = 70;
+    /** Ticks the ship stands ahead of the tail before it flies: over a second, so the Intake has looked since it was put there. */
+    private static final int LED = 22;
     private static final ResourceLocation COMET = VoidReclaimer.id("comet");
 
     private CometTailGameTests() {}
@@ -115,24 +118,35 @@ public final class CometTailGameTests {
                     level.setBlock(above.above(), IntakeBlock.looking(ModBlocks.INTAKE.get().defaultBlockState(), Direction.UP, Direction.NORTH), 3);
                 });
                 PlotTicks.whenAboardTicks(helper, deck::ship, 2, () -> {
-                    RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(speed.x, speed.y, speed.z), new Vector3d());
+                    // However long that took, it goes where the tail will be in LED ticks and stands there, and the Intake's look past the move is over before it flies.
                     BlockPos tank = BlockPos.containing(deck.local(0, 0.5, 0));
-                    // What was to be scooped by each tick, by the ship's own way and the tail where it was: how long the ship took to be ready moves both.
-                    double[] sum = new double[FLOWN + 1];
-                    follow(helper, space, tank.above(), Ships.worldCentre(space, tank.above()), sum, 1, () -> {
-                        float held = space.getBlockEntity(tank) instanceof DustTankBlockEntity dust ? dust.held().get(DustKinds.COMET) : -1;
-                        String says = space.getBlockEntity(tank.above()) instanceof IntakeBlockEntity intake ? intake.status() + " " + intake.kind() : "gone";
-                        deck.remove(space);
-                        DiscoveryTicker.endAll(space);
-                        // Up to 20 ticks pass before its first look and after its last, and it takes the tail as it is at a look for the whole second before.
-                        double least = sum[FLOWN - 41] * 0.5, most = sum[FLOWN] * 1.5;
-                        helper.assertTrue(least > 0.02 && held >= least && held <= most && says.equals(IntakeBlockEntity.SCOOPING + " " + DustKinds.COMET),
-                                "the tank has " + held + " Comet Dust, not " + least + " to " + most + ", and the Intake says " + says);
-                        helper.succeed();
+                    Vec3 shift = head(helper, space).subtract(tail).add(speed.scale(LED / 20.0)).subtract(Ships.worldCentre(space, tank.above()));
+                    Vector3dc now = deck.ship().logicalPose().position();
+                    RigidBodyHandle.of(deck.ship()).teleport(new Vector3d(now.x() + shift.x, now.y() + shift.y, now.z() + shift.z), new Quaterniond(deck.ship().logicalPose().orientation()));
+                    helper.runAfterDelay(LED, () -> {
+                        RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(speed.x, speed.y, speed.z), new Vector3d());
+                        float before = cometIn(space, tank);
+                        // What was to be scooped by each tick, by the ship's own way and the tail where it was.
+                        double[] sum = new double[FLOWN + 1];
+                        follow(helper, space, tank.above(), Ships.worldCentre(space, tank.above()), sum, 1, () -> {
+                            float held = cometIn(space, tank) - before;
+                            String says = space.getBlockEntity(tank.above()) instanceof IntakeBlockEntity intake ? intake.status() + " " + intake.kind() : "gone";
+                            deck.remove(space);
+                            DiscoveryTicker.endAll(space);
+                            // Up to 20 ticks pass before its first look and after its last, and it takes the tail as it is at a look for the whole second before.
+                            double least = sum[FLOWN - 41] * 0.5, most = sum[FLOWN] * 1.5;
+                            helper.assertTrue(least > 0.02 && held >= least && held <= most && says.equals(IntakeBlockEntity.SCOOPING + " " + DustKinds.COMET),
+                                    "the tank has " + held + " Comet Dust, not " + least + " to " + most + ", and the Intake says " + says);
+                            helper.succeed();
+                        });
                     });
                 });
             });
         });
+    }
+
+    private static float cometIn(ServerLevel space, BlockPos tank) {
+        return space.getBlockEntity(tank) instanceof DustTankBlockEntity dust ? dust.held().get(DustKinds.COMET) : -1;
     }
 
     /** Adds up, tick by tick, what an Intake at {@code pos} aboard was to scoop in the tail, and runs {@code then} after {@link #FLOWN} ticks. */
