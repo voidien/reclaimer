@@ -383,6 +383,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> GALLEY_COUNTER = ITEMS.registerSimpleBlockItem(ModBlocks.GALLEY_COUNTER);
     public static final DeferredItem<BlockItem> MEDICINE_CABINET = ITEMS.registerSimpleBlockItem(ModBlocks.MEDICINE_CABINET);
     public static final DeferredItem<BlockItem> ENGINE_HOUSING = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_HOUSING);
+    public static final DeferredItem<BlockItem> ENGINE_BELL = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_BELL);
     public static final DeferredItem<BlockItem> HULL_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_VENT);
     public static final DeferredItem<BlockItem> HULL_GRILLE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_GRILLE);
     public static final DeferredItem<BlockItem> HULL_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_PIPE);

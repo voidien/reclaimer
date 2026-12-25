@@ -485,6 +485,23 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         outside();
         // An Engine Housing: the client cuts it to what it touches (HousingModel); the whole block stands in, and is what the item shows.
         simpleBlockWithItem(ModBlocks.ENGINE_HOUSING.get(), models().cubeColumn("engine_housing", modLoc("block/engine_housing"), modLoc("block/engine_housing_end")));
+        // An Engine Bell: only its mount is the block's model, the same for every place in a bell; its renderer draws the rest.
+        var mount = models().getBuilder("engine_bell").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/engine_bell_mount")).texture("mount", modLoc("block/engine_bell_mount"))
+                .element().from(0, 0, 0).to(16, com.voidreclaimer.hull.BellShape.MOUNT, 16)
+                .allFaces((direction, face) -> {
+                    face.texture("#mount").uvs(0, direction.getAxis().isHorizontal() ? 16 - com.voidreclaimer.hull.BellShape.MOUNT : 0, 16, 16);
+                    if (direction != net.minecraft.core.Direction.UP) {
+                        face.cullface(direction);
+                    }
+                }).end();
+        getVariantBuilder(ModBlocks.ENGINE_BELL.get()).forAllStatesExcept(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.EngineBellBlock.FACING);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(mount)
+                    .rotationX(facing == net.minecraft.core.Direction.DOWN ? 180 : facing.getAxis().isHorizontal() ? 90 : 0)
+                    .rotationY(facing.getAxis().isVertical() ? 0 : ((int) facing.toYRot() + 180) % 360).build();
+        }, com.voidreclaimer.hull.EngineBellBlock.SIZE, com.voidreclaimer.hull.EngineBellBlock.ACROSS, com.voidreclaimer.hull.EngineBellBlock.UP);
+        simpleBlockItem(ModBlocks.ENGINE_BELL.get(), mount);
         vents();
         // Doors and hatches, cut out for the window.
         doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");

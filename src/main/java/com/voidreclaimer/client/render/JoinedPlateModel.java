@@ -136,6 +136,10 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
             }
             event.getModels().computeIfPresent(net.minecraft.client.resources.model.ModelResourceLocation.inventory(ModBlocks.CARVED_BLOCK.getId()),
                     (location, model) -> model instanceof CarvedModel.Items ? model : new CarvedModel.Items(model));
+            // An Engine Bell's item: its mount with the smallest bell on it, which a placed one's renderer draws (EngineBellRenderer).
+            event.getModels().computeIfPresent(net.minecraft.client.resources.model.ModelResourceLocation.inventory(ModBlocks.ENGINE_BELL.getId()),
+                    (location, model) -> model instanceof EngineBellRenderer.Item ? model : new EngineBellRenderer.Item(model,
+                            Map.of(BellMesh.WALL, sprite(event, "block/engine_bell"), BellMesh.INSIDE, sprite(event, "block/engine_bell_inside"), BellMesh.TRIM, sprite(event, "block/engine_bell_trim"))));
             // Cover Frames: bare as a plate is, covered as their cover (CoverFrameModel).
             ModBlocks.COVER_FRAMES.values().forEach(set -> {
                 for (BlockState state : set.block().get().getStateDefinition().getPossibleStates()) {

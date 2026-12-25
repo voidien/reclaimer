@@ -95,7 +95,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.SLABS).add(ModBlocks.DECK_GRATING_SLAB.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.HULL_CAMERA.get(), ModBlocks.VIDEO_SCREEN.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_CONDUIT.get(), ModBlocks.HULL_BATTERY.get(), ModBlocks.SKY_SENSOR.get(), ModBlocks.SURVEY_SCANNER.get(), ModBlocks.JUMP_DRIVE.get(),
                 ModBlocks.MATTER_EXTRACTOR.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(), ModBlocks.BRASS_TRIM_STRIP.get(), ModBlocks.COPPER_TRIM_STRIP.get(), ModBlocks.ENGINE_HOUSING.get(), ModBlocks.HULL_VENT.get(), ModBlocks.HULL_GRILLE.get(), ModBlocks.HULL_PIPE.get(), ModBlocks.REGISTRY_PLATE.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(), ModBlocks.BRASS_TRIM_STRIP.get(), ModBlocks.COPPER_TRIM_STRIP.get(), ModBlocks.ENGINE_HOUSING.get(), ModBlocks.ENGINE_BELL.get(), ModBlocks.HULL_VENT.get(), ModBlocks.HULL_GRILLE.get(), ModBlocks.HULL_PIPE.get(), ModBlocks.REGISTRY_PLATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.DECK_RAILING.get(), ModBlocks.HULL_RUNGS.get(), ModBlocks.ANTENNA_MAST.get(), ModBlocks.LANDING_LEG.get(), ModBlocks.RADIATOR_PANEL.get(), ModBlocks.GRAB_RAIL.get(), ModBlocks.CABLE_TRAY.get(), ModBlocks.ANTENNA_DISH.get(), ModBlocks.CONTAINER_LATCH.get(), ModBlocks.DOCK_STRUT.get(), ModBlocks.TOOL_RACK.get(), ModBlocks.PARTS_SHELF.get(), ModBlocks.CABLE_REEL.get(), ModBlocks.BUNK.get(), ModBlocks.CREW_LOCKER.get(), ModBlocks.GALLEY_COUNTER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.PORTHOLE.get(), ModBlocks.BRIDGE_CONSOLE.get(), ModBlocks.NAV_LIGHT.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.CARGO_CRATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.CARGO_CRATE.get());
@@ -111,7 +111,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // What Mag Boots hold to (held bodies plan step 4.1; the owner's answer of 2026-11-10: hull, metal, Create's casings, wrecks; not rock or ice).
         var magnetic = tag(com.voidreclaimer.registry.ModTags.MAGNETIC).addTag(com.voidreclaimer.registry.ModTags.HULL_PLATING)
                 .add(ModBlocks.DECK_GRATING.get(), ModBlocks.DECK_GRATING_SLAB.get(), ModBlocks.HULL_FRAME.get(), ModBlocks.HULL_TRUSS.get(),
-                        ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.ENGINE_HOUSING.get(),
+                        ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.ENGINE_HOUSING.get(), ModBlocks.ENGINE_BELL.get(),
                         ModBlocks.HULL_VENT.get(), ModBlocks.HULL_GRILLE.get(), ModBlocks.HULL_PIPE.get(), ModBlocks.REGISTRY_PLATE.get(), ModBlocks.PORTHOLE.get())
                 .add(ModBlocks.RELIC_HULL.get(), ModBlocks.RELIC_CASING.get(), ModBlocks.PORTAL_FRAME.get())
                 .add(Blocks.IRON_BLOCK,

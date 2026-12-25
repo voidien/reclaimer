@@ -776,6 +776,11 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('#', standard.block().get()).define('C', net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/copper")))
                 .pattern("###").pattern("#C#").pattern("###").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/engine_housing"));
+        // An Engine Bell: a copper lip and a frame round a plate, four at a time, so a big one costs as its square does.
+        replicator(output, "engine_bell", ModItems.ENGINE_BELL.get(), 4, DustCost.of(5, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_BELL.get(), 4)
+                .define('#', standard.block().get()).define('F', ModItems.HULL_FRAME.get()).define('C', copperSheet).pattern("C C").pattern("F#F")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/engine_bell"));
         // Vents, grilles and pipes: from grating and plates, or a copper sheet either side of a plate.
         replicator(output, "hull_vent", ModItems.HULL_VENT.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_grille", ModItems.HULL_GRILLE.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
