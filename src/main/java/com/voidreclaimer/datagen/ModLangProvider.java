@@ -490,6 +490,9 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.GRAB_RAIL.get(), "Grab Rail");
         add(ModItems.CABLE_TRAY.get(), "Cable Tray");
         add(ModItems.ANTENNA_DISH.get(), "Antenna Dish");
+        add(ModItems.CONTAINER_LATCH.get(), "Container Latch");
+        add(ModItems.CARGO_NET.get(), "Cargo Net");
+        add(ModItems.CARGO_CRATE.get(), "Cargo Crate");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
         add(ModItems.HULL_GRILLE.get(), "Hull Grille");
@@ -3753,7 +3756,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
         add("replicator.void_reclaimer.description.hull_plating", "A plate to build a vessel or station from, lighter than stone. The Fabricator turns it into light alloy or armored plates. Eight to a batch.");
         add("replicator.void_reclaimer.description.viewport", "A steel-framed window for a hull, sturdier than glass. Four to a batch; six make sixteen thin panes.");
-        add("replicator.void_reclaimer.description.hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door. Eight to a batch. Eight plates around a dye paint them too: plum, cyan, pale, dark, hazard, steel, freighter, brass, tread for a floor or padded for a cabin.");
+        add("replicator.void_reclaimer.description.hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door. Eight to a batch. Eight plates around a dye paint them too: plum, cyan, pale, dark, hazard, steel, freighter, brass, tread for a floor, padded for a cabin or ribbed for a container.");
         add("replicator.void_reclaimer.description.hull_frame", "A steel beam, the skeleton of a vessel: stronger than a plate and lighter. Place it along any axis. Four to a batch; three plates in a column make six.");
         add("replicator.void_reclaimer.description.hull_truss", "An open lattice of struts, for long reaches that must weigh little; you can see through it. Eight to a batch. Five frames make eight, or a Mechanical Saw cuts a frame into two.");
         add("replicator.void_reclaimer.description.hull_door", "A steel door two blocks tall, with a window. It opens by hand, by redstone, or from a computer. Six plates make three.");
@@ -3778,6 +3781,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.grab_rail", "Eight lengths of handrail for any face. A look only: a body floats through them.");
         add("replicator.void_reclaimer.description.cable_tray", "Eight trays of cables for any face. A look only: they carry no power.");
         add("replicator.void_reclaimer.description.antenna_dish", "Two dishes for a hull or a station. A look only: they receive nothing.");
+        add("replicator.void_reclaimer.description.container_latch", "Eight pairs of locking rods for a container's door. A look only: they lock nothing.");
+        add("replicator.void_reclaimer.description.cargo_net", "Eight nets for any face, to lay over crates. A look only: a body floats through them.");
+        add("replicator.void_reclaimer.description.cargo_crate", "Four strapped crates for a hold. A look only: they hold no items.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
         add("replicator.void_reclaimer.description.hull_grille", "Eight thin panels of bars for any face. You see through them.");
@@ -4004,6 +4010,9 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("porthole", "Its window goes the way you look when you place it.");
         blockLine("grab_rail", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("cable_tray", "Goes on any face. Create's wrench turns it a quarter.");
+        blockLine("container_latch", "Goes on any face. Create's wrench turns it a quarter.");
+        blockLine("cargo_net", "Goes on any face. Create's wrench turns it a quarter.");
+        blockLine("cargo_crate", "A look only: it holds no items.");
         blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");

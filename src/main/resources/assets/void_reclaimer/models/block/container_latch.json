@@ -1,0 +1,367 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/container_latch",
+    "particle": "void_reclaimer:block/container_latch_particle"
+  },
+  "elements": [
+    {
+      "name": "bar",
+      "from": [4, 0.05, 1.75],
+      "to": [12, 0.65, 3.25],
+      "faces": {
+        "north": {
+          "uv": [9, 1, 13, 1.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9, 1, 13, 1.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1, 0, 5, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5, 0, 9, 1],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "bar",
+      "from": [4, 0.05, 12.75],
+      "to": [12, 0.65, 14.25],
+      "faces": {
+        "north": {
+          "uv": [9, 1, 13, 1.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9, 1, 13, 1.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1, 0, 5, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5, 0, 9, 1],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "rod",
+      "from": [3, 0.5, 0],
+      "to": [4, 1.5, 16],
+      "faces": {
+        "north": {
+          "uv": [15, 0, 15.5, 0.5],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [15, 0, 15.5, 0.5],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [1, 1, 9, 1.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [1, 1, 9, 1.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 0, 0.5, 8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0.5, 0, 1, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "guide",
+      "from": [2, 0, 1.5],
+      "to": [5, 1.75, 3.5],
+      "faces": {
+        "north": {
+          "uv": [9, 0, 10.5, 1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9, 0, 10.5, 1],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [13.5, 0, 14.5, 1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [13.5, 0, 14.5, 1],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10.5, 0, 12, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12, 0, 13.5, 1],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "guide",
+      "from": [2, 0, 12.5],
+      "to": [5, 1.75, 14.5],
+      "faces": {
+        "north": {
+          "uv": [9, 0, 10.5, 1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9, 0, 10.5, 1],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [13.5, 0, 14.5, 1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [13.5, 0, 14.5, 1],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10.5, 0, 12, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12, 0, 13.5, 1],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "rod",
+      "from": [12, 0.5, 0],
+      "to": [13, 1.5, 16],
+      "faces": {
+        "north": {
+          "uv": [15, 0, 15.5, 0.5],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [15, 0, 15.5, 0.5],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [1, 1, 9, 1.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [1, 1, 9, 1.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 0, 0.5, 8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0.5, 0, 1, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "guide",
+      "from": [11, 0, 1.5],
+      "to": [14, 1.75, 3.5],
+      "faces": {
+        "north": {
+          "uv": [9, 0, 10.5, 1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9, 0, 10.5, 1],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [13.5, 0, 14.5, 1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [13.5, 0, 14.5, 1],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10.5, 0, 12, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12, 0, 13.5, 1],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "guide",
+      "from": [11, 0, 12.5],
+      "to": [14, 1.75, 14.5],
+      "faces": {
+        "north": {
+          "uv": [9, 0, 10.5, 1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9, 0, 10.5, 1],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [13.5, 0, 14.5, 1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [13.5, 0, 14.5, 1],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10.5, 0, 12, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12, 0, 13.5, 1],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "handle",
+      "from": [3.25, 1.5, 6.5],
+      "to": [7.25, 2, 7.5],
+      "faces": {
+        "north": {
+          "uv": [13, 1, 15, 1.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 1, 15, 1.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [15.5, 0, 16, 0.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [15.5, 0, 16, 0.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1, 1.5, 3, 2],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [3, 1.5, 5, 2],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "handle",
+      "from": [8.75, 1.5, 8.5],
+      "to": [12.75, 2, 9.5],
+      "faces": {
+        "north": {
+          "uv": [13, 1, 15, 1.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 1, 15, 1.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [15.5, 0, 16, 0.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [15.5, 0, 16, 0.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1, 1.5, 3, 2],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [3, 1.5, 5, 2],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "catch",
+      "from": [6.5, 0, 6.5],
+      "to": [7.25, 1.5, 7.5],
+      "faces": {
+        "north": {
+          "uv": [14.5, 0, 15, 1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 0, 15, 1],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 0, 15, 1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 0, 15, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [15, 0.5, 15.5, 1],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "catch",
+      "from": [8.75, 0, 8.5],
+      "to": [9.5, 1.5, 9.5],
+      "faces": {
+        "north": {
+          "uv": [14.5, 0, 15, 1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 0, 15, 1],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 0, 15, 1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 0, 15, 1],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [15, 0.5, 15.5, 1],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

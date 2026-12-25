@@ -85,7 +85,7 @@ class PlateSheetTest {
         }
         java.util.List<String> plates = java.util.regex.Pattern.compile("void_reclaimer:(\\w+)").matcher(tag).results().map(found -> found.group(1))
                 .filter(name -> name.endsWith("plating")).toList();
-        assertEquals(13, plates.size(), "three grades and ten paints: " + plates);
+        assertEquals(14, plates.size(), "three grades and eleven paints: " + plates);
         for (String name : plates) {
             int plate = width("/assets/void_reclaimer/textures/block/" + name + ".png");
             assertEquals(plate * PlateSheet.BLOCKS, width("/assets/void_reclaimer/textures/block/" + name + "_sheet.png"), name);

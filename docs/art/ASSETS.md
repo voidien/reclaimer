@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 273 | 0 | 0 | 2 | 0 | 0 | 271 |
+| Blocks | 285 | 0 | 0 | 2 | 0 | 0 | 283 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (273)
+### Blocks (285)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -336,6 +336,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | brass_hull_plating | `block/brass_hull_plating.png` | 16x16 | yes | made in code | warm bronze plate with dark seams and rows of bright brass rivets | Made in code: tools/art/plates/looks.py. |
 | tread_plating | `block/tread_plating.png` | 16x16 | yes | made in code | dark steel deck plate with raised slanting bars, worn bright on top | Made in code: tools/art/plates/looks.py. |
 | padded_plating | `block/padded_plating.png` | 16x16 | yes | made in code | tan cushions with a brass button where four meet | Made in code: tools/art/plates/looks.py. |
+| container_plating | `block/container_plating.png` | 16x16 | yes | made in code | a freight container's red ribbed wall, worn to primer along its rails | Made in code: tools/art/plates/looks.py. |
 | light_alloy_plating_sheet | `block/light_alloy_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | hull_plating_sheet | `block/hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | armored_plating_sheet | `block/armored_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
@@ -349,6 +350,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | brass_hull_plating_sheet | `block/brass_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | tread_plating_sheet | `block/tread_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | padded_plating_sheet | `block/padded_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| container_plating_sheet | `block/container_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | viewport | `block/viewport.png` | 16x16 | yes | made in code | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty |  |
 | viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | made in code | the edge of a thin viewport: steel frame seen end on |  |
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | made in code | open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open |  |
@@ -495,10 +497,20 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | cable_tray_particle | `block/cable_tray_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cable_tray | Change the spec in tools/art/models/specs/block, not the picture. |
 | cable_tray_across | `block/cable_tray_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | cable_tray_across_particle | `block/cable_tray_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cable_tray_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| cargo_crate | `block/cargo_crate.png` | 32x32 | no | made in code (model kit) | a strapped freight crate | Change the spec in tools/art/models/specs/block, not the picture. |
+| cargo_crate_particle | `block/cargo_crate_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cargo_crate | Change the spec in tools/art/models/specs/block, not the picture. |
+| cargo_net | `block/cargo_net.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| cargo_net_particle | `block/cargo_net_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cargo_net | Change the spec in tools/art/models/specs/block, not the picture. |
+| cargo_net_across | `block/cargo_net_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| cargo_net_across_particle | `block/cargo_net_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cargo_net_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | chemical_thruster | `block/chemical_thruster.png` | 64x64 | no | made in code (model kit) | the heavy ship engine: a square mount with a shaft socket in its back, a banded iron combustion chamber fed by two bent copper pipes, a deep stepped copper bell with an ember throat | Change the spec in tools/art/models/specs/block, not the picture. Nozzle +Y, back y 0; the bell ends at y 17 |
 | chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | cloud_siphon | `block/cloud_siphon.png` | 64x64 | no | made in code (model kit) | a dust vacuum: two wide copper horns on +X and -X, each a deep funnel from a bright lip down to a dark throat with a fan in it, on a ribbed andesite filter drum; a brass cyclone cap on top, a dust drawer below | Change the spec in tools/art/models/specs/block, not the picture. Shaft along Z through a copper bearing at both ends |
 | cloud_siphon_particle | `block/cloud_siphon_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cloud_siphon | Change the spec in tools/art/models/specs/block, not the picture. |
+| container_latch | `block/container_latch.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| container_latch_particle | `block/container_latch_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of container_latch | Change the spec in tools/art/models/specs/block, not the picture. |
+| container_latch_across | `block/container_latch_across.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| container_latch_across_particle | `block/container_latch_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of container_latch_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | crew_station | `block/crew_station.png` | 64x64 | no | made in code (model kit) | a crew chair: a low andesite pedestal on an iron foot, a padded brown pan and short back with a brass rail, brass arm rests, and at the knees a small slanted console on an iron post with a dark glass screen and a copper dial | Change the spec in tools/art/models/specs/block, not the picture. Static |
 | crew_station_particle | `block/crew_station_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of crew_station | Change the spec in tools/art/models/specs/block, not the picture. |
 | docking_clamp | `block/docking_clamp.png` | 64x64 | no | made in code (model kit) | a docking port: an octagonal collar round a dark well, four brass jaws at the quarters on iron knuckles with copper pistons behind | Change the spec in tools/art/models/specs/block, not the picture. Parts jaw_n jaw_e jaw_s jaw_w, open at rest; each closes by turning about 14 degrees inward about its knuckle (y 6, 6 out from the middle) |
