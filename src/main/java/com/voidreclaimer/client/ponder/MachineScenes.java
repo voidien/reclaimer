@@ -1,10 +1,12 @@
 package com.voidreclaimer.client.ponder;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
+import com.voidreclaimer.station.HangarCradleBlock;
 import com.voidreclaimer.client.input.ModKeyMappings;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.registry.ModEntities;
 import net.createmod.ponder.api.element.ElementLink;
+import net.createmod.ponder.api.element.WorldSectionElement;
 import net.createmod.ponder.api.element.EntityElement;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
@@ -1513,6 +1515,82 @@ final class MachineScenes {
         scene.overlay().showText(70).text("Power off, or sneak-use again, and it goes free as its own vessel").attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().blockSurface(clamp, Direction.EAST));
         scene.idle(80);
+    }
+
+    /**
+     * Structure {@code ponder/hangar_cradle.nbt}: a pad of nine Hangar Cradles, a comparator west of it pointing away to a Hull Lamp, a lever
+     * north of it and a small ship over it. Its lines are "Hangar bays" in {@code docs/design/ships-and-stations.md}.
+     */
+    static void hangarCradle(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("hangar_cradle", "Parking a Vessel on Hangar Cradles");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        Selection pad = util.select().fromTo(2, 1, 1, 4, 1, 3);
+        BlockPos front = util.grid().at(2, 1, 1);
+        BlockPos comparator = util.grid().at(1, 1, 2);
+        BlockPos lamp = util.grid().at(0, 1, 2);
+        BlockPos lever = util.grid().at(3, 1, 0);
+        for (int x = 2; x <= 4; x++) {
+            scene.world().showSection(util.select().fromTo(x, 1, 1, x, 1, 3), Direction.DOWN);
+            scene.idle(5);
+        }
+        scene.idle(5);
+        scene.overlay().showText(90).text("Lay Hangar Cradles in a full rectangle, inside a big vessel or a station, and they are one pad")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(front));
+        scene.idle(100);
+
+        ElementLink<WorldSectionElement> ship = scene.world().showIndependentSection(util.select().fromTo(2, 5, 1, 4, 6, 3), Direction.DOWN);
+        scene.idle(20);
+        scene.overlay().showText(80).text("A smaller vessel that stops over it, level and square, is drawn down onto it")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().of(2, 4, 2.5));
+        padLight(scene, pad, HangarCradleBlock.Light.MOVING);
+        scene.world().moveSection(ship, new Vec3(0, -3, 0), 50);
+        scene.idle(50);
+        padLight(scene, pad, HangarCradleBlock.Light.PARKED);
+        scene.idle(40);
+        scene.overlay().showText(90).text("Parked, it is held there and moves with whatever the pad is built into")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().of(2, 2.5, 2.5));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().fromTo(lamp, comparator), Direction.EAST);
+        scene.idle(10);
+        lampAt(scene, util, comparator, lamp, true);
+        scene.overlay().showText(110).text("A comparator reads about half while a vessel comes or goes, and full while one is parked: use it for a lamp, or for the hangar's doors")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(comparator));
+        scene.idle(120);
+
+        scene.overlay().showControls(util.vector().topOf(front), net.createmod.catnip.math.Pointing.DOWN, 40).rightClick();
+        scene.idle(10);
+        padLight(scene, pad, HangarCradleBlock.Light.MOVING);
+        scene.world().moveSection(ship, new Vec3(0, 3, 0), 50);
+        scene.overlay().showText(90).text("Use the pad with empty hands, or hold a flight key at the parked vessel's Helm, and it is let go")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(front));
+        scene.idle(50);
+        scene.world().hideIndependentSection(ship, Direction.UP);
+        scene.idle(10);
+        padLight(scene, pad, HangarCradleBlock.Light.EMPTY);
+        lampAt(scene, util, comparator, lamp, false);
+        scene.idle(40);
+
+        scene.world().showSection(util.select().position(lever), Direction.SOUTH);
+        scene.idle(15);
+        scene.world().toggleRedstonePower(util.select().position(lever));
+        padLight(scene, pad, HangarCradleBlock.Light.OFF);
+        scene.overlay().showText(110).text("A redstone signal at any cradle switches the whole pad off, so point the comparator away from it. A parked vessel stays parked")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(lever));
+        scene.idle(120);
+    }
+
+    private static void padLight(CreateSceneBuilder scene, Selection pad, HangarCradleBlock.Light light) {
+        scene.world().modifyBlocks(pad, state -> state.setValue(HangarCradleBlock.LIGHT, light), false);
+    }
+
+    private static void lampAt(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos comparator, BlockPos lamp, boolean lit) {
+        scene.world().modifyBlock(comparator, state -> state.setValue(net.minecraft.world.level.block.ComparatorBlock.POWERED, lit), false);
+        scene.world().modifyBlock(lamp, state -> state.setValue(com.voidreclaimer.hull.ShipLightBlock.LIT, lit), false);
     }
 
     /**

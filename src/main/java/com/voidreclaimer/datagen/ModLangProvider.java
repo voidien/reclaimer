@@ -2972,6 +2972,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.iris_hatch.text_3", "Fully open, the circle reaches the corners and the whole square is clear for a shuttle");
         add("void_reclaimer.ponder.iris_hatch.text_4", "A hand or redstone works it as it does a Sliding Hatch: a signal at any segment holds the whole iris open");
         add("void_reclaimer.ponder.iris_hatch.text_5", "A computer can open it partway and set its speed. Half open, the middle lets things through and the corners stay shut");
+        add("void_reclaimer.ponder.hangar_cradle.header", "Parking a Vessel on Hangar Cradles");
+        add("void_reclaimer.ponder.hangar_cradle.text_1", "Lay Hangar Cradles in a full rectangle, inside a big vessel or a station, and they are one pad");
+        add("void_reclaimer.ponder.hangar_cradle.text_2", "A smaller vessel that stops over it, level and square, is drawn down onto it");
+        add("void_reclaimer.ponder.hangar_cradle.text_3", "Parked, it is held there and moves with whatever the pad is built into");
+        add("void_reclaimer.ponder.hangar_cradle.text_4", "A comparator reads about half while a vessel comes or goes, and full while one is parked: use it for a lamp, or for the hangar's doors");
+        add("void_reclaimer.ponder.hangar_cradle.text_5", "Use the pad with empty hands, or hold a flight key at the parked vessel's Helm, and it is let go");
+        add("void_reclaimer.ponder.hangar_cradle.text_6", "A redstone signal at any cradle switches the whole pad off, so point the comparator away from it. A parked vessel stays parked");
         add("void_reclaimer.ponder.sliding_hatch.header", "Building a Door from Sliding Hatches");
         add("void_reclaimer.ponder.sliding_hatch.text_1", "Touching Sliding Hatches that lie the same way and slide the same way are one door, up to 16 by 16, that opens and shuts as one");
         add("void_reclaimer.ponder.sliding_hatch.text_2", "A hatch placed beside a door takes that door's slide, so a door grows a block at a time");

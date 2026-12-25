@@ -143,6 +143,17 @@ STRUCTURES = {
                 (1, 1, 2): {'Name': 'void_reclaimer:station_core', 'Properties': {'facing': 'west'}},
                 (2, 1, 2): {'Name': 'void_reclaimer:docking_clamp', 'Properties': {'facing': 'east'}}, (2, 2, 2): LEVER,
                 (4, 1, 2): {'Name': 'create:brass_casing'}, (4, 1, 3): {'Name': 'create:brass_casing'}},
+    # A pad of nine Hangar Cradles on the floor, a comparator west of it that points away to a Hull Lamp, a lever north of it, and over it a small
+    # ship, a deck with a Helm facing west and two Ion Thrusters astern, which the scene brings down onto the pad's top.
+    'hangar_cradle': dict([((x, 1, z), {'Name': 'void_reclaimer:hangar_cradle', 'Properties': {
+                               'facing': 'up', 'light': 'empty', 'north': str(z > 1).lower(), 'south': str(z < 3).lower(),
+                               'west': str(x > 2).lower(), 'east': str(x < 4).lower()}}) for x in range(2, 5) for z in range(1, 4)]
+                          + [((1, 1, 2), {'Name': 'minecraft:comparator', 'Properties': {'facing': 'east', 'mode': 'compare', 'powered': 'false'}}),
+                             ((0, 1, 2), {'Name': 'void_reclaimer:hull_lamp', 'Properties': {'lit': 'false', 'powered': 'false', 'color': 'white'}}),
+                             ((3, 1, 0), LEVER)]
+                          + [((x, 5, z), {'Name': 'void_reclaimer:steel_hull_plating'}) for x, z in ((2, 2), (3, 1), (3, 2), (3, 3), (4, 2))]
+                          + [((4, 5, z), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'east'}}) for z in (1, 3)]
+                          + [((3, 6, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'west'}})]),
     # A lit Gravity Generator standing on the floor, a Solar Panel west of it to power it and a lever east of it to switch it off.
     'gravity_generator': {(2, 1, 2): {'Name': 'void_reclaimer:gravity_generator', 'Properties': {'facing': 'up', 'lit': 'true', 'powered': 'false'}},
                           (1, 1, 2): {'Name': 'void_reclaimer:solar_panel'}, (3, 1, 2): LEVER},
