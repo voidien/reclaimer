@@ -12,7 +12,7 @@ public final class LightTint {
     static final double LIT_WHITE = 0.4;
 
     /** How much of a lit lens's tint is white. */
-    static final double LENS_WHITE = 0.1;
+    static final double LENS_WHITE = 0.2;
 
     private LightTint() {}
 
@@ -29,12 +29,15 @@ public final class LightTint {
         return of(dye == DyeColor.WHITE ? 0xFFFFFF : dye.getTextureDiffuseColor(), lit);
     }
 
-    /** The tint of a Nav Light's lens: lit, the dye as bright as it goes with only {@link #LENS_WHITE} of white, so red and green tell apart from afar. */
+    /**
+     * The tint of a Nav Light's lens: lit, the colour the dye gives a sign's text, as bright as it goes with only {@link #LENS_WHITE} of white, so red
+     * and green tell apart from afar. Green dye's own colour is an olive, which brightened is lime; black has no brighter text colour, so it keeps its own.
+     */
     public static int lens(DyeColor dye, boolean lit) {
-        int colour = of(dye, false);
         if (!lit) {
-            return colour;
+            return of(dye, false);
         }
+        int colour = dye == DyeColor.BLACK ? of(dye, false) : dye.getTextColor();
         int top = Math.max(1, Math.max(colour >> 16 & 255, Math.max(colour >> 8 & 255, colour & 255)));
         int out = 0;
         for (int shift : new int[] {16, 8, 0}) {

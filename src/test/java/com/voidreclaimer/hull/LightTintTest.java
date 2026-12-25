@@ -85,5 +85,7 @@ class LightTintTest {
         }
         int red = LightTint.lens(DyeColor.RED, true);
         assertTrue((red >> 16 & 255) > 2 * (red >> 8 & 255) && (red >> 16 & 255) > 2 * (red & 255), "red is " + Integer.toHexString(red));
+        int green = LightTint.lens(DyeColor.GREEN, true);
+        assertTrue((green >> 8 & 255) > 2 * (green >> 16 & 255) && (green >> 8 & 255) > 2 * (green & 255), "green is " + Integer.toHexString(green) + ": green dye itself is an olive, which brightened is lime");
     }
 }
