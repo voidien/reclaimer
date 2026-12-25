@@ -6,6 +6,7 @@ import com.voidreclaimer.mixin.ChunkStorageAccessor;
 import com.voidreclaimer.mixin.DimensionDataStorageAccessor;
 import com.voidreclaimer.mixin.EntitySectionManagerAccessor;
 import com.voidreclaimer.mixin.ServerLevelEntitiesAccessor;
+import com.voidreclaimer.ship.ShipSaveGuard;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
@@ -75,6 +76,8 @@ public final class WorldWrites {
      */
     public static boolean vessels(ServerLevel level) {
         try {
+            // First, as before a level's own save: a ship emptied in this tick (a dock, a last block broken) is still listed, and can't be written.
+            ShipSaveGuard.beforeSave(level);
             // As an autosave does. All of them: a drone or a cart may have come from a chunk that is written now, and items out of a vessel's chest
             // may float anywhere. A running contraption is blocks of the vessel that are an entity now.
             var manager = ((ServerLevelEntitiesAccessor) level).void_reclaimer$entityManager();

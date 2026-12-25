@@ -217,6 +217,9 @@ public class HullGameTests {
                         "open, a hand's look still finds the hatch to shut it: " + at);
                 var hatch = (com.voidreclaimer.hull.SlidingHatchBlockEntity) level.getBlockEntity(at);
                 helper.assertTrue(hatch.travel() == 3 && hatch.movedAt() == level.getGameTime(), "each panel slides the door's width, 3: " + hatch.travel());
+                int beyond = com.voidreclaimer.hull.SlidingHatches.beyond(level, at, state);
+                helper.assertTrue(beyond == corner.getX() + 2 - at.getX(), "a panel is drawn as far as the frame, past the rest of its row and no other hatch: "
+                        + beyond + " blocks at " + at);
             }
             helper.assertTrue(!level.getBlockState(otherSlide).getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN)
                     && !level.getBlockState(otherAxis).getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN), "hatches with another slide or axis stay shut");
@@ -249,6 +252,7 @@ public class HullGameTests {
                 var left = (com.voidreclaimer.hull.SlidingHatchBlockEntity) level.getBlockEntity(corner);
                 helper.assertTrue(left.travel() == 2 && left.target() == 1f && level.getBlockState(corner).getValue(com.voidreclaimer.hull.SlidingHatchBlock.OPEN),
                         "a door that loses a column works out its new width and stays open: travel " + left.travel() + ", target " + left.target());
+                helper.assertTrue(com.voidreclaimer.hull.SlidingHatches.beyond(level, corner, level.getBlockState(corner)) == 1, "and its frame is a block nearer");
             } finally {
                 TestPlayers.remove(player);
             }

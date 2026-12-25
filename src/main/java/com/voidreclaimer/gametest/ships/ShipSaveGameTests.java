@@ -4,6 +4,7 @@ import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.clearArea;
 import static com.voidreclaimer.gametest.ships.AeronauticsGameTests.command;
 
 import com.voidreclaimer.gametest.LeftBehind;
+import com.voidreclaimer.link.WorldWrites;
 import com.voidreclaimer.space.ModDimensions;
 import com.voidreclaimer.station.DockingClampBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
@@ -60,6 +61,30 @@ public final class ShipSaveGameTests {
                     + "), so the save below proves nothing");
             helper.assertTrue(crash == null, "the level's save failed on the docked vessel still on its list: " + crash);
             helper.assertTrue(!listed, "the docked vessel is still on the level's list after the save");
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The mod's own write of the vessels ({@code WorldWrites.vessels}: a block lifted, a logout, after a dock) does not fail for a vessel docked
+     * in the same tick, which is listed then as above. It said no, so a chest was not lifted, and after a logout no vessel was written. A batch
+     * of its own, as above.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300, batch = "vessels_written_docked")
+    public static void aVesselDockedInTheTickOfAWriteDoesNotStopIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_895_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        docked(helper, pos, "DockWritten", (vessel, docked) -> {
+            ServerSubLevelContainer ships = SubLevelContainer.getContainer(space);
+            boolean met = vessel.isRemoved() && ships.getAllSubLevels().contains(vessel);
+            boolean written = WorldWrites.vessels(space);
+            boolean listed = ships.getAllSubLevels().contains(vessel);
+            StationGameTests.remove(server, space, pos, "DockWritten");
+            helper.assertTrue(docked == DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
+            helper.assertTrue(met, "the dock did not leave the vessel marked removed and still listed (removed " + vessel.isRemoved()
+                    + "), so the write below proves nothing");
+            helper.assertTrue(written && !listed, "the vessels were written: " + written + ", the docked one is still listed: " + listed);
             helper.succeed();
         });
     }
