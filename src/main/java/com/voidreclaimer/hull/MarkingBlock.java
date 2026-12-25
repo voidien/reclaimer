@@ -208,7 +208,7 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable {
         }
         DyeColor dye = DyeColor.getColor(stack);
         Marking picked = stack.getItem() instanceof MarkingItem ? MarkingChoice.of(player) : null;
-        if (dye != null ? !marking.marking().dyed() || marking.color() == dye : picked == null || picked == marking.marking()) {
+        if (dye != null ? !marking.marking().dyed() || marking.color() == dye : picked == null || picked.equals(marking.marking())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
