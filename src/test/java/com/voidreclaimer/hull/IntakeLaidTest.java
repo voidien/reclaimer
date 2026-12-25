@@ -31,6 +31,7 @@ class IntakeLaidTest {
             assertEquals(OnFace.world(Direction.DOWN, local), IntakeBlock.Laid.turn(local, 180, 0));
         }
         assertEquals(new IntakeBlock.Laid(false, 0, 0), IntakeBlock.Laid.of(Direction.UP, Direction.NORTH));
-        assertEquals(new IntakeBlock.Laid(true, 0, 0), IntakeBlock.Laid.of(Direction.UP, Direction.WEST));
+        assertEquals(new IntakeBlock.Laid(false, 0, 270), IntakeBlock.Laid.of(Direction.UP, Direction.WEST));
+        assertEquals(new IntakeBlock.Laid(true, 90, 0), IntakeBlock.Laid.of(Direction.NORTH, Direction.WEST));
     }
 }

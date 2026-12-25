@@ -136,7 +136,7 @@ public class IntakeBlock extends Block implements IWrenchable {
 
         static Direction turn(Direction way, int x, int y) {
             for (int i = 0; i < x; i += 90) {
-                way = way.getAxis() == Direction.Axis.X ? way : way.getCounterClockWise(Direction.Axis.X);
+                way = way.getAxis() == Direction.Axis.X ? way : way.getClockWise(Direction.Axis.X);
             }
             for (int i = 0; i < y; i += 90) {
                 way = way.getAxis() == Direction.Axis.Y ? way : way.getClockWise();
