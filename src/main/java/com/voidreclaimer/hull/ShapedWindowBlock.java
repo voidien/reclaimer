@@ -17,22 +17,24 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A viewport in one of the hull's sloping shapes ({@link PlateShape#SLOPING}), for a canopy or a raked window. It wears as a whole one does. */
+/** A viewport in one of the hull's sloping shapes ({@link PlateShape#GLAZED}), for a canopy or a raked window. It wears as a whole one does. */
 public class ShapedWindowBlock extends WearingTransparent implements ShapedBlock {
+    public static final EnumProperty<PlateShape> SHAPE = EnumProperty.create("shape", PlateShape.class, PlateShape.GLAZED);
+
     public ShapedWindowBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(ShapedLampBlock.SHAPE, PlateShape.SLOPE).setValue(FACING, Direction.SOUTH).setValue(HALF, Half.BOTTOM));
+        registerDefaultState(defaultBlockState().setValue(SHAPE, PlateShape.SLOPE).setValue(FACING, Direction.SOUTH).setValue(HALF, Half.BOTTOM));
     }
 
     @Override
     public EnumProperty<PlateShape> shapeProperty() {
-        return ShapedLampBlock.SHAPE;
+        return SHAPE;
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(ShapedLampBlock.SHAPE, FACING, HALF);
+        builder.add(SHAPE, FACING, HALF);
     }
 
     @Override

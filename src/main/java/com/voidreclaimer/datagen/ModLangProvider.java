@@ -3754,7 +3754,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.carve_wheel", "Plate Carver");
         add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window or Plate Carver)");
         add("screen.void_reclaimer.shape_wheel", "Plate shapes");
-        add("screen.void_reclaimer.shape_wheel.let_go", "Let go: place it like this");
+        add("screen.void_reclaimer.shape_wheel.let_go", "Let go: place it");
         add("screen.void_reclaimer.shape_wheel.reshape", "Right-click: reshape what I aim at");
         add("screen.void_reclaimer.shape_wheel.turn", "Right-click: turn what I aim at");
         add("screen.void_reclaimer.shape_wheel.placed_whole", "What I aim at is a full block");

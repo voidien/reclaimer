@@ -52,6 +52,11 @@ class PlateShapeTest {
         Map.of(PlateShape.SLOPE, 1 / 2.0, PlateShape.CORNER, 1 / 3.0, PlateShape.INNER_CORNER, 2 / 3.0, PlateShape.LOW_SLOPE, 1 / 4.0, PlateShape.HIGH_SLOPE, 3 / 4.0,
                 PlateShape.FLOOR_PANEL, 1 / 4.0, PlateShape.HALF_CUBE, 1 / 8.0, PlateShape.POST, 1 / 4.0, PlateShape.WING, 1 / 8.0)
                 .forEach((shape, share) -> assertEquals(share, shape.volume(), 1e-6, shape.toString()));
+        // The long slope's corners: a sixth and a third, the high ones on half a block more. The rounds are kept to a hundredth of a sixteenth.
+        double eighth = Math.sqrt(0.5);
+        Map.of(PlateShape.LOW_CORNER, 1 / 6.0, PlateShape.HIGH_CORNER, 2 / 3.0, PlateShape.LOW_INNER_CORNER, 1 / 3.0, PlateShape.HIGH_INNER_CORNER, 5 / 6.0,
+                PlateShape.LOW_STEEP_SLOPE, 3 / 4.0, PlateShape.HIGH_STEEP_SLOPE, 1 / 4.0, PlateShape.ROUND_EDGE, eighth, PlateShape.UPRIGHT_ROUND_EDGE, eighth,
+                PlateShape.HOLLOW_EDGE, 1 - eighth).forEach((shape, share) -> assertEquals(share, shape.volume(), 1e-3, shape.toString()));
     }
 
     /** A closed surface that faces out holds its own volume, and the same as counting points inside: so no side is turned in. */
@@ -200,6 +205,72 @@ class PlateShapeTest {
         return shape.boxes(turn.facing(), turn.half()).toAabbs().stream().map(AABB::toString).sorted().toList().toString();
     }
 
+    /** A shape's outline on one side of its block, on a grid: what a neighbour there has to match for no step to show. */
+    private static String side(PlateShape shape, Direction facing, Half half, Direction to) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < 32; i++) {
+            for (int j = 0; j < 32; j++) {
+                double a = (i + .47) / 32;
+                double b = (j + .52) / 32;
+                double deep = to.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1 - 1e-6 : 1e-6;
+                out.append(shape.solid(facing, half, to.getAxis() == Direction.Axis.X ? deep : a, to.getAxis() == Direction.Axis.Y ? deep : b, to.getAxis() == Direction.Axis.Z ? deep
+                        : to.getAxis() == Direction.Axis.X ? a : b) ? '#' : '.');
+            }
+        }
+        return out.toString();
+    }
+
+    /** {@code shape} and the one beside it on its side {@code to} come to the same line there. */
+    private static void meets(PlateShape shape, Direction facing, Direction to, PlateShape beside, Direction besideFacing) {
+        for (Half half : Half.values()) {
+            String here = side(shape, facing, half, to);
+            assertTrue(here.contains("#") && here.contains("."), shape + " facing " + facing + " is all or nothing on its " + to + " side: that shows no meeting");
+            assertEquals(here, side(beside, besideFacing, half, to.getOpposite()), shape + " facing " + facing + ", " + half + ", and the " + beside + " to its " + to + " do not meet");
+        }
+    }
+
+    /** A roof of long slopes turns a corner, either way, with no step: high to the south and to the east, the tip at the north-west. */
+    @Test
+    void theLongSlopesCornersMeetTheStraightOnes() {
+        meets(PlateShape.LOW_CORNER, Direction.SOUTH, Direction.EAST, PlateShape.LOW_SLOPE, Direction.SOUTH);
+        meets(PlateShape.LOW_CORNER, Direction.SOUTH, Direction.SOUTH, PlateShape.LOW_SLOPE, Direction.EAST);
+        meets(PlateShape.HIGH_CORNER, Direction.SOUTH, Direction.EAST, PlateShape.HIGH_SLOPE, Direction.SOUTH);
+        meets(PlateShape.HIGH_CORNER, Direction.SOUTH, Direction.SOUTH, PlateShape.HIGH_SLOPE, Direction.EAST);
+        // Within the corner, across the one low slope on each side.
+        meets(PlateShape.HIGH_CORNER, Direction.SOUTH, Direction.WEST, PlateShape.LOW_SLOPE, Direction.EAST);
+        meets(PlateShape.HIGH_CORNER, Direction.SOUTH, Direction.NORTH, PlateShape.LOW_SLOPE, Direction.SOUTH);
+        meets(PlateShape.LOW_INNER_CORNER, Direction.SOUTH, Direction.WEST, PlateShape.LOW_SLOPE, Direction.SOUTH);
+        meets(PlateShape.LOW_INNER_CORNER, Direction.SOUTH, Direction.NORTH, PlateShape.LOW_SLOPE, Direction.EAST);
+        meets(PlateShape.HIGH_INNER_CORNER, Direction.SOUTH, Direction.WEST, PlateShape.HIGH_SLOPE, Direction.SOUTH);
+        meets(PlateShape.HIGH_INNER_CORNER, Direction.SOUTH, Direction.NORTH, PlateShape.HIGH_SLOPE, Direction.EAST);
+        meets(PlateShape.LOW_INNER_CORNER, Direction.SOUTH, Direction.EAST, PlateShape.HIGH_SLOPE, Direction.EAST);
+        meets(PlateShape.LOW_INNER_CORNER, Direction.SOUTH, Direction.SOUTH, PlateShape.HIGH_SLOPE, Direction.SOUTH);
+    }
+
+    @Test
+    void theSteepSlopesHalvesAndTheRoundsMeet() {
+        assertEquals(side(PlateShape.LOW_STEEP_SLOPE, Direction.SOUTH, Half.BOTTOM, Direction.UP), side(PlateShape.HIGH_STEEP_SLOPE, Direction.SOUTH, Half.BOTTOM, Direction.DOWN));
+        meets(PlateShape.ROUND_CORNER, Direction.SOUTH, Direction.EAST, PlateShape.ROUND_EDGE, Direction.SOUTH);
+        meets(PlateShape.ROUND_CORNER, Direction.SOUTH, Direction.SOUTH, PlateShape.ROUND_EDGE, Direction.EAST);
+        assertEquals(side(PlateShape.ROUND_CORNER, Direction.SOUTH, Half.BOTTOM, Direction.DOWN), side(PlateShape.UPRIGHT_ROUND_EDGE, Direction.SOUTH, Half.BOTTOM, Direction.UP),
+                "a round corner caps an upright round edge");
+        assertEquals(side(PlateShape.ROUND_CORNER, Direction.SOUTH, Half.TOP, Direction.UP), side(PlateShape.UPRIGHT_ROUND_EDGE, Direction.SOUTH, Half.BOTTOM, Direction.DOWN),
+                "and one hung upside down is its foot");
+    }
+
+    /** A hollow edge is what a round edge turned over leaves of the block: every point is in one of them, none in both. */
+    @Test
+    void aHollowEdgeAndARoundEdgeMakeABlock() {
+        for (Direction facing : Direction.Plane.HORIZONTAL) {
+            for (int i = 0; i < 20 * 20 * 20; i++) {
+                double x = (i % 20 + .47) / 20;
+                double y = (i / 20 % 20 + .49) / 20;
+                double z = (i / 400 + .52) / 20;
+                assertTrue(PlateShape.HOLLOW_EDGE.solid(facing, Half.BOTTOM, x, y, z) != PlateShape.ROUND_EDGE.solid(facing.getOpposite(), Half.TOP, x, y, z), facing + " at " + x + " " + y + " " + z);
+            }
+        }
+    }
+
     @Test
     void namesAreTheirOwn() {
         Set<String> names = new HashSet<>();
@@ -207,9 +278,10 @@ class PlateShapeTest {
             assertTrue(names.add(shape.getSerializedName()), shape + " shares its name");
             assertEquals("plate_shape.void_reclaimer." + shape.getSerializedName(), shape.nameKey());
         }
-        assertEquals(18, names.size());
+        assertEquals(28, names.size());
         // What a saved shaped block can say it is: a name that goes would lose the block's shape.
-        assertEquals("slope corner inner_corner low_slope high_slope upright_slope fin wing thin_wall slab floor_panel half_wall panel half_beam half_cube post round_pillar",
+        assertEquals("slope corner inner_corner low_slope high_slope upright_slope fin wing thin_wall slab floor_panel half_wall panel half_beam half_cube post round_pillar "
+                        + "low_corner high_corner low_inner_corner high_inner_corner low_steep_slope high_steep_slope round_edge round_corner upright_round_edge hollow_edge",
                 String.join(" ", PlateShape.CUT.stream().map(PlateShape::getSerializedName).toList()));
     }
 
