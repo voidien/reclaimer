@@ -231,6 +231,55 @@ public final class DebugReadoutGameTests {
         });
     }
 
+    /** {@code debug charge} fills a Jump Drive at once, though it takes only its charge rate a tick from any source. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void debugChargeFillsAJumpDriveAtOnce(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_600, 230, 3_400);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            space.setBlockAndUpdate(pos, com.voidreclaimer.registry.ModBlocks.JUMP_DRIVE.get().defaultBlockState());
+            var drive = (com.voidreclaimer.ship.jump.JumpDriveBlockEntity) space.getBlockEntity(pos);
+            List<String> lines = com.voidreclaimer.debug.DebugCharge.lines(com.voidreclaimer.debug.DebugCharge.near(space, Vec3.atCenterOf(pos), 8), 8, 12);
+            long stored = drive.stored();
+            long capacity = drive.capacity();
+            space.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            helper.assertTrue(capacity > drive.chargeRate() && stored == capacity, "the Jump Drive holds " + stored + " of " + capacity + " FE: " + lines);
+            helper.succeed();
+        });
+    }
+
+    /** {@code debug sit} takes the Helm nearest the player, whichever of two ships in reach that is. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void debugSitTakesTheNearestHelm(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_600, 230, 3_800);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 3, () -> {
+            java.util.function.BiConsumer<ServerLevel, BlockPos> helm = (level, top) -> level.setBlockAndUpdate(top,
+                    com.voidreclaimer.registry.ModBlocks.HELM.get().defaultBlockState());
+            HeldDecks.Deck one = HeldDecks.build(space, pos, 2, new org.joml.Quaterniond(), helm);
+            HeldDecks.Deck two = HeldDecks.build(space, pos.offset(24, 0, 0), 2, new org.joml.Quaterniond(), helm);
+            helper.runAfterDelay(5, () -> {
+                List<String> wrong = new java.util.ArrayList<>();
+                for (HeldDecks.Deck near : List.of(one, two)) {
+                    Vec3 beside = near.world(near.local(0.0, 4.0, 0.0));
+                    net.minecraft.server.level.ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, beside.x, beside.y, beside.z);
+                    boolean sat = com.voidreclaimer.ship.HelmSeats.sitNearest(player, 64.0);
+                    boolean right = player.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat
+                            && com.voidreclaimer.ship.Ships.shipAt(space, seat.helmPos()) == near.ship();
+                    if (!sat || !right) {
+                        wrong.add((near == one ? "beside the first ship: " : "beside the second ship: ") + (sat ? "at the other's Helm" : "no Helm found"));
+                    }
+                    player.stopRiding();
+                    TestPlayers.remove(player);
+                }
+                one.remove(space);
+                two.remove(space);
+                helper.assertTrue(wrong.isEmpty(), "debug sit took the wrong Helm: " + wrong);
+                helper.succeed();
+            });
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theReadoutNamesTheFirstBlockAlongTheViewWithItsContents(GameTestHelper helper) {
         BlockPos origin = new BlockPos(93_000, 300, 0);
