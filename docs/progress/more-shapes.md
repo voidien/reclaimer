@@ -16,6 +16,6 @@ Old wording: "the seventeen cut". A lamp still has the six sloping shapes.
 Client look: 2026-12-25, long roofs and a basin with their corners, a round box from above and below, steep slopes both ways up and hollow edges, in Hull Plate and Cyan Hull Plate, a viewport canopy, and the wheel at 640 x 360 and 320 x 240: no gaps, seams run on over the corners. Not looked at: the new shapes on a covered Cover Frame and a Wired Hull Plate.
 
 ## Decisions pending (for the owner)
-- (n1225m-da-upright-round) An upright round edge was added beside the round edge and corner: without it a rounded box could be only two blocks high. Options: keep it (taken); take it off the wheel.
-- (n1225m-da-hollow-look) The hollow edge is the curved hollow of the sketch, the exact reverse of a round edge, not an L of thin panels. Options: curved (taken); an L of two thin panels.
-- (n1225m-da-lamp-corners) Viewports have the long slope's corners, Hull Lamps do not (2,048 states). Options: windows only (taken); lamps too; neither.
+- (n1225h-shapes-upright) An upright round edge was added beside the round edge and corner: without it a rounded box could be only two blocks high. Options: keep it (taken); take it off the wheel.
+- (n1225h-shapes-hollow) The hollow edge is the curved hollow of the sketch, the exact reverse of a round edge, not an L of thin panels. Options: curved (taken); an L of two thin panels.
+- (n1225h-shapes-lamps) Viewports have the long slope's corners, Hull Lamps do not (2,048 states). Options: windows only (taken); lamps too; neither.
