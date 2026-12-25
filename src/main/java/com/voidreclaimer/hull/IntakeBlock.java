@@ -118,7 +118,10 @@ public class IntakeBlock extends Block implements IWrenchable {
     /** How a block state file draws one: the model whose mouth looks north, or the one whose mouth looks west ({@code across}), turned by x and then y. */
     public record Laid(boolean across, int x, int y) {
         public static Laid of(BlockState state) {
-            Direction facing = state.getValue(FACING), mouth = mouth(state);
+            return of(state.getValue(FACING), mouth(state));
+        }
+
+        static Laid of(Direction facing, Direction mouth) {
             for (boolean across : new boolean[] {false, true}) {
                 for (int x = 0; x < 360; x += 90) {
                     for (int y = 0; y < 360; y += 90) {
