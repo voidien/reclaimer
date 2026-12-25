@@ -30,9 +30,6 @@
     "shape=high_steep_slope": {
       "sable:mass": 0.1
     },
-    "shape=hollow_edge": {
-      "sable:mass": 0.1172
-    },
     "shape=inner_corner": {
       "sable:mass": 0.2667
     },
