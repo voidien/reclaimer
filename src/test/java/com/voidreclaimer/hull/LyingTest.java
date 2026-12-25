@@ -39,6 +39,19 @@ class LyingTest {
         }
     }
 
+    /** What a mirror turned round has its right on the other hand, its top where it was. */
+    @Test
+    void aFlippedOneIsTheOtherWayRound() {
+        for (Direction facing : Direction.values()) {
+            for (int turn = 0; turn < 4; turn++) {
+                Lying plain = new Lying(facing, turn, false);
+                Lying flipped = new Lying(facing, turn, true);
+                assertEquals(plain.right().getOpposite(), flipped.right(), plain.toString());
+                assertEquals(plain.side(0), flipped.side(0), plain.toString());
+            }
+        }
+    }
+
     /** A painted side of a turned block has its top and its right where the block's own turn takes them. */
     @Test
     void aSideLiesAsItsBlockTakesIt() {
