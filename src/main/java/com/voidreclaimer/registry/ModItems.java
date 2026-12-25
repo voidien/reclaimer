@@ -371,6 +371,13 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> GRAB_RAIL = ITEMS.registerSimpleBlockItem(ModBlocks.GRAB_RAIL);
     public static final DeferredItem<BlockItem> CABLE_TRAY = ITEMS.registerSimpleBlockItem(ModBlocks.CABLE_TRAY);
     public static final DeferredItem<BlockItem> ANTENNA_DISH = ITEMS.registerSimpleBlockItem(ModBlocks.ANTENNA_DISH);
+    public static final DeferredItem<BlockItem> CONTAINER_LATCH = ITEMS.registerSimpleBlockItem(ModBlocks.CONTAINER_LATCH);
+    public static final DeferredItem<BlockItem> CARGO_NET = ITEMS.registerSimpleBlockItem(ModBlocks.CARGO_NET);
+    public static final DeferredItem<BlockItem> CARGO_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.CARGO_CRATE);
+    public static final DeferredItem<BlockItem> DOCK_STRUT = ITEMS.registerSimpleBlockItem(ModBlocks.DOCK_STRUT);
+    public static final DeferredItem<BlockItem> TOOL_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.TOOL_RACK);
+    public static final DeferredItem<BlockItem> PARTS_SHELF = ITEMS.registerSimpleBlockItem(ModBlocks.PARTS_SHELF);
+    public static final DeferredItem<BlockItem> CABLE_REEL = ITEMS.registerSimpleBlockItem(ModBlocks.CABLE_REEL);
     public static final DeferredItem<BlockItem> ENGINE_HOUSING = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_HOUSING);
     public static final DeferredItem<BlockItem> HULL_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_VENT);
     public static final DeferredItem<BlockItem> HULL_GRILLE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_GRILLE);

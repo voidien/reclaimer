@@ -546,9 +546,9 @@ public final class ModBlocks {
     /** Rails for the edges of a deck or across it, up to six in a block. A look and a fence. */
     public static final DeferredBlock<com.voidreclaimer.hull.RailingBlock> DECK_RAILING = BLOCKS.registerBlock("deck_railing",
             com.voidreclaimer.hull.RailingBlock::new, seeThrough(1.0f, SoundType.COPPER_GRATE));
-    /** Rungs up a hull: a look and no more, so they stop nobody. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> HULL_RUNGS = BLOCKS.registerBlock("hull_rungs",
-            of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
+    /** Rungs up a hull. They stop nobody, and a body with weight climbs them. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ClimbPieceBlock> HULL_RUNGS = BLOCKS.registerBlock("hull_rungs",
+            of -> new com.voidreclaimer.hull.ClimbPieceBlock(3, false, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
 
     /** An antenna's mast, as tall as it is built: a look and no more, as the leg, the radiator and the porthole after it. */
     public static final DeferredBlock<com.voidreclaimer.hull.ColumnPieceBlock> ANTENNA_MAST = BLOCKS.registerBlock("antenna_mast",
@@ -567,15 +567,37 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.BridgeConsoleBlock> BRIDGE_CONSOLE = BLOCKS.registerBlock("bridge_console",
             com.voidreclaimer.hull.BridgeConsoleBlock::new, seeThrough(1.0f, SoundType.METAL));
 
-    /** A handrail for crew who float: a look and no more, as the tray and the dish after it, and it stops nobody. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> GRAB_RAIL = BLOCKS.registerBlock("grab_rail",
-            of -> new com.voidreclaimer.hull.FacePieceBlock(4, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
-    /** Cables in a tray that carry nothing. They run on into the next tray's. */
+    /** A handrail that stops nobody. A body with weight holds on to one on a wall. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ClimbPieceBlock> GRAB_RAIL = BLOCKS.registerBlock("grab_rail",
+            of -> new com.voidreclaimer.hull.ClimbPieceBlock(4, true, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
+    /** Cables in a tray that carry nothing, a look and no more, as the dish after it. They run on into the next tray's. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CABLE_TRAY = BLOCKS.registerBlock("cable_tray",
             of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.COPPER));
     /** A dish that hears nothing. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> ANTENNA_DISH = BLOCKS.registerBlock("antenna_dish",
             of -> new com.voidreclaimer.hull.FacePieceBlock(12, of), seeThrough(1.0f, SoundType.METAL));
+
+    /** Freight for a hold or a yard: two locking rods for a container's door. A look and no more, as the net and the crate after it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CONTAINER_LATCH = BLOCKS.registerBlock("container_latch",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(2, of), seeThrough(1.0f, SoundType.METAL).noCollission());
+    /** A net over crates, which stops nobody. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CARGO_NET = BLOCKS.registerBlock("cargo_net",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(2, of), seeThrough(0.5f, SoundType.WOOL).noCollission());
+    /** For a shipyard: a post with a padded head that grows toward a parked ship. It holds nothing up: a look, as the three after it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ColumnPieceBlock> DOCK_STRUT = BLOCKS.registerBlock("dock_strut",
+            of -> new com.voidreclaimer.hull.ColumnPieceBlock(8, 12, of), seeThrough(1.5f, SoundType.METAL));
+    /** Tools on a board, for any face. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> TOOL_RACK = BLOCKS.registerBlock("tool_rack",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.METAL));
+    /** Two shelves of parts, which run on into the next one's: they hold no items. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> PARTS_SHELF = BLOCKS.registerBlock("parts_shelf",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(8, of), seeThrough(1.0f, SoundType.METAL));
+    /** A reel of copper cable on its frame. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CABLE_REEL = BLOCKS.registerBlock("cable_reel",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(15, of), seeThrough(1.0f, SoundType.WOOD));
+    /** A crate that holds nothing: a plain block, alike from every side. */
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> CARGO_CRATE = BLOCKS.registerBlock("cargo_crate",
+            net.minecraft.world.level.block.Block::new, seeThrough(1.2f, SoundType.WOOD));
 
     /** A cowling round a thruster: eight in a ring make one eight-sided housing. A look and no more. */
     public static final DeferredBlock<com.voidreclaimer.hull.EngineHousingBlock> ENGINE_HOUSING = BLOCKS.registerBlock("engine_housing",

@@ -361,14 +361,28 @@ public class HullDetailGameTests {
         });
     }
 
-    /** A grab rail, a cable tray and a dish go on any face, a wrench turns them, and only the rail lets a body through. */
+    /** A Cargo Crate stops a body as a whole block does, and holds no items, as its text says. */
+    @GameTest(template = "empty")
+    public static void aCargoCrateIsAWholeBlockThatHoldsNothing(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 2, 1);
+        helper.setBlock(at, ModBlocks.CARGO_CRATE.get());
+        BlockState crate = helper.getBlockState(at);
+        BlockPos there = helper.absolutePos(at);
+        helper.assertTrue(net.minecraft.world.level.block.Block.isShapeFullBlock(crate.getCollisionShape(helper.getLevel(), there)), "a crate's box is " + crate.getCollisionShape(helper.getLevel(), there));
+        helper.assertTrue(helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, there, Direction.UP) == null, "a crate takes items");
+        helper.succeed();
+    }
+
+    /** The flat pieces go on any face, a wrench turns them, and all but a grab rail, a latch and a net stop a body. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void fittingsGoOnAnyFace(GameTestHelper helper) {
         BlockPos hull = new BlockPos(1_786_200, 80, 0);
         TestAreas.inLoadedArea(helper, hull, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 2.5);
-            for (Block piece : java.util.List.of(ModBlocks.GRAB_RAIL.get(), ModBlocks.CABLE_TRAY.get(), ModBlocks.ANTENNA_DISH.get())) {
+            var passes = java.util.Set.of(ModBlocks.GRAB_RAIL.get(), ModBlocks.CONTAINER_LATCH.get(), ModBlocks.CARGO_NET.get());
+            for (Block piece : java.util.List.of(ModBlocks.GRAB_RAIL.get(), ModBlocks.CABLE_TRAY.get(), ModBlocks.ANTENNA_DISH.get(), ModBlocks.CONTAINER_LATCH.get(), ModBlocks.CARGO_NET.get(),
+                    ModBlocks.TOOL_RACK.get(), ModBlocks.PARTS_SHELF.get(), ModBlocks.CABLE_REEL.get())) {
                 try {
                     level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
                     player.setYRot(0);
@@ -379,7 +393,7 @@ public class HullDetailGameTests {
                         BlockState state = level.getBlockState(at);
                         Direction.Axis want = face.getAxis().isHorizontal() ? Direction.Axis.Y : Direction.Axis.Z;
                         helper.assertTrue(state.is(piece) && state.getValue(FacePieceBlock.FACING) == face && FacePieceBlock.runs(state) == want, piece + " on the " + face + " face is " + state);
-                        helper.assertTrue(state.getCollisionShape(level, at).isEmpty() == (piece == ModBlocks.GRAB_RAIL.get()), piece + " stops a body: " + state.getCollisionShape(level, at));
+                        helper.assertTrue(state.getCollisionShape(level, at).isEmpty() == passes.contains(piece), piece + " stops a body: " + state.getCollisionShape(level, at));
                         player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
                         useOn(player, at, face, 0.5, 0.5);
                         BlockState turned = level.getBlockState(at);
@@ -396,7 +410,65 @@ public class HullDetailGameTests {
     }
 
     /**
-     * A mast and a leg grow away from the face they are put on, piece on piece, and only the last one is the end; one broken makes the one before
+     * On Earth a Mech that walks counts as on a ladder in Hull Rungs up a wall and in a Grab Rail on one; on its thrusters it does
+     * not, nor does any body in deep space, and neither do rungs turned a quarter or a rail on a floor.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBodyWithWeightClimbsRungsAndARail(GameTestHelper helper) {
+        ServerPlayer walker = TestPlayers.survivalOnRuinedEarth(helper, 1_786_500.5, 300, 0.5);
+        ServerPlayer floater = TestPlayers.survivalInDeepSpace(helper, 1_786_500.5, 80, 0.5);
+        try {
+            for (ServerPlayer player : List.of(walker, floater)) {
+                com.voidreclaimer.body.Bodies.store(player, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH));
+            }
+            BlockState rungs = ModBlocks.HULL_RUNGS.get().defaultBlockState().setValue(FacePieceBlock.FACING, Direction.WEST);
+            BlockState rail = ModBlocks.GRAB_RAIL.get().defaultBlockState().setValue(FacePieceBlock.FACING, Direction.WEST);
+            helper.assertTrue(climbs(walker, rungs) && climbs(walker, rail) && climbs(walker, rail.setValue(FacePieceBlock.ACROSS, true)),
+                    "a Mech that walks on Earth is on no ladder in rungs or a rail on a wall");
+            helper.assertFalse(climbs(walker, rungs.setValue(FacePieceBlock.ACROSS, true)) || climbs(walker, rungs.setValue(FacePieceBlock.FACING, Direction.UP))
+                    || climbs(walker, rail.setValue(FacePieceBlock.FACING, Direction.UP)), "rungs turned a quarter, or a piece on a floor, are climbed");
+            helper.assertFalse(climbs(floater, rungs) || climbs(floater, rail), "a body in zero-G is on a ladder");
+            walker.setData(com.voidreclaimer.registry.ModAttachments.FLIGHT_INPUT, com.voidreclaimer.flight.FlightInput.NONE.withEngaged(true));
+            helper.assertFalse(climbs(walker, rungs) || climbs(walker, rail), "a Mech on its thrusters is held back by rungs or a rail");
+        } finally {
+            TestPlayers.remove(walker);
+            TestPlayers.remove(floater);
+        }
+        helper.succeed();
+    }
+
+    /** On a ship lying on its side on Earth, its deck is a wall: rungs on it that run up now are climbed, those beside them turned a quarter are not. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void rungsOnATippedShipClimbTheWorldsWay(GameTestHelper helper) {
+        ServerPlayer walker = TestPlayers.survivalOnRuinedEarth(helper, 1_786_700.5, 250, 0.5);
+        com.voidreclaimer.body.Bodies.store(walker, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.MECH));
+        ServerLevel earth = walker.serverLevel();
+        BlockPos pos = new BlockPos(1_786_700, 240, 0);
+        TestAreas.inEntityTickingArea(helper, earth, pos, 2, () -> {
+            BlockState rungs = ModBlocks.HULL_RUNGS.get().defaultBlockState();
+            var deck = com.voidreclaimer.gametest.HeldDecks.build(earth, pos, 1, new org.joml.Quaterniond().rotateX(Math.toRadians(90)), (level, top) -> {
+                level.setBlock(top, rungs, 3);
+                level.setBlock(top.east(), rungs.setValue(FacePieceBlock.ACROSS, true), 3);
+            });
+            BlockPos on = BlockPos.containing(deck.local(0.0, 0.5, 0.0));
+            BlockState up = earth.getBlockState(on);
+            BlockState across = earth.getBlockState(on.east());
+            boolean climbed = up.isLadder(earth, on, walker);
+            boolean acrossClimbed = across.isLadder(earth, on.east(), walker);
+            deck.remove(earth);
+            TestPlayers.remove(walker);
+            helper.assertTrue(up.is(rungs.getBlock()) && across.is(rungs.getBlock()), "the ship has no rungs where the test looks: " + up + ", " + across);
+            helper.assertTrue(climbed && !acrossClimbed, "on a tipped ship, rungs up the wall are climbed: " + climbed + ", those across it: " + acrossClimbed);
+            helper.succeed();
+        });
+    }
+
+    private static boolean climbs(ServerPlayer player, BlockState piece) {
+        return piece.isLadder(player.level(), player.blockPosition(), player);
+    }
+
+    /**
+     * A mast, a leg and a dock strut grow away from the face they are put on, piece on piece, and only the last one is the end; one broken makes the one before
      * it the end again. Turned with a ship, their metal goes along.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
@@ -406,7 +478,7 @@ public class HullDetailGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 3.5);
             try {
-                for (Block column : List.of(ModBlocks.ANTENNA_MAST.get(), ModBlocks.LANDING_LEG.get())) {
+                for (Block column : List.of(ModBlocks.ANTENNA_MAST.get(), ModBlocks.LANDING_LEG.get(), ModBlocks.DOCK_STRUT.get())) {
                     for (Direction face : Direction.values()) {
                         clear(level, hull);
                         level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);

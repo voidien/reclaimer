@@ -49,6 +49,7 @@ Structures are written by `tools/ponder_structures.py` to `assets/void_reclaimer
 | Dyson Shell Truss Module | `truss_line` | Making Dyson Shell Truss Modules on Two Belts (the 11-23 playtest's truss line: 15 stations on a belt of its own, the Frames' one-pass line on a second belt, and a Fluid Tank, pump and pipe to the three Spouts, clear of the Solar Trackers; not a rig, and nothing in it runs) |
 | Carbon Paste, Silicon-Carbide Slurry, Doped Silicon Ingot | `heater` | Mixing Parts in a Basin |
 | Station Core (`station_core`) and Docking Clamp (`docking_clamp`) | `station` | Building a Station and Docking at It |
+| Hangar Cradle | `hangar_cradle` | Parking a Vessel on Hangar Cradles (a ship drawn down on a pad of nine and let go, a lamp on its comparator, a lever that switches it off) |
 | Station Anchor | `station_anchor` | Holding a First Station Still with a Station Anchor |
 | Blueprint Printer | `blueprint_printer` | Printing a Blueprint |
 | Hull Battery | `hull_battery` | Storing a Vessel's Power in a Hull Battery |

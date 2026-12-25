@@ -63,6 +63,29 @@ class ShipMotionTest {
         assertEquals(0.3, new ShipMotion().perTick(ship, 100L, POINT).x, 1e-9);
     }
 
+    /** A ship a client has only just been sent goes from there to where it is in its first tick (23 b/s read of a ship at 5, 2026-12-24). */
+    @Test
+    void aShipJustSentHasNoSpeedUntilItIsSeenToMove() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        motion.added(ship, 98L);
+        ship.moveTo(1.17);
+        assertEquals(0.0, motion.perTick(ship, 100L, POINT).x, 1e-9, "its first tick is where it was sent");
+        assertEquals(0.0, motion.steadyPerTick(ship, 100L, POINT).x, 1e-9, "the frame's reading too");
+        ship.moveTo(1.17 + 0.25);
+        assertEquals(0.25, motion.steadyPerTick(ship, 101L, POINT).x, 1e-9, "seen twice, it reads what it did");
+    }
+
+    /** One this side has had for a while and only now comes near still goes by its last tick. */
+    @Test
+    void aShipHadForAWhileGoesByItsLastTick() {
+        Ship ship = new Ship();
+        ShipMotion motion = new ShipMotion();
+        motion.added(ship, 100L - ShipMotion.FRESH_TICKS - 1L);
+        ship.moveTo(0.3);
+        assertEquals(0.3, motion.steadyPerTick(ship, 100L, POINT).x, 1e-9);
+    }
+
     @Test
     void oneBadTickHardlyMovesTheAverage() {
         Ship ship = new Ship();
