@@ -272,6 +272,8 @@ public class EnginePiecesGameTests {
                         aboard.add(tank(level, at));
                     }
                 }
+                // A vessel lists its blocks in no order: the second along the row is the one to break.
+                aboard.sort(java.util.Comparator.comparing(StrappedTankBlockEntity::getBlockPos));
                 helper.assertTrue(aboard.size() == 3 && aboard.get(0).row().pieces().size() == 3 && aboard.get(0).row().total() == 7000 && aboard.get(0).row().fluid().is(Fluids.WATER),
                         "aboard: " + aboard.size() + " pieces with " + (aboard.isEmpty() ? 0 : aboard.get(0).row().total()));
                 level.destroyBlock(aboard.get(1).getBlockPos(), false);
