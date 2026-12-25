@@ -5,7 +5,7 @@ The owner's answers of the afternoon of 2026-12-25 on `usable-storage`, `suit-ra
 - **On a Create contraption** a locker, a cabinet and a crate are storage on the way, as a barrel is: its drills, harvesters and deployers fill them and take from them (`#create:simple_mounted_storage`).
 - **Wall Shelf and Tool Hooks:** a whole stack on each place. One thing shows as one, more than one as two; goggles and a computer give the number.
 - **Hull Redstone Link:** sneaking with an empty hand keeps it to its own vessel, where it hears only links there that are kept so too. Peripheral: `isOwnVessel`, `setOwnVessel`.
-- **Intake:** 0.2 dust a block (0.02 before), twice a body's, and Comet Dust in a comet's tail. A server whose config file already has `intakeScoop` keeps its old number.
+- **Intake:** 0.2 dust a block (0.02 before), twice a body's, and Comet Dust in a comet's tail. A server whose config file already has `intakeScoop` keeps its old number, and says so as it loads (`ConfigStale`).
 - **Suit Rack:** it shows its suit only while a set hangs there; the icon keeps it. A turtle changes the set for a player who stands still before the rack: `suit.swap()`, `suit.swapUp()`, `suit.swapDown()` (`docs/CC_PERIPHERALS.md`, "The suit API").
 - Tests: `StowageGameTests`, `LifterGameTests`, `ShelfGameTests`, `HullLinkGameTests`, `CometTailGameTests.anIntakeScoopsCometDustInTheTail`, `CCRealTurtleGameTests.aTurtleChangesTheSetOfAPlayerStillBeforeTheRack`, `CCPeripheralGameTests.theHullLinkIsAPeripheral` and `theShelfIsAPeripheral`.
 - Seen to fail: 12 of 12 faults caught (`tools/fault.py`), one of them only after its line named the right test: links kept to two different vessels are told apart by `aLinkAboardTalksToOneOffTheVessel`.
