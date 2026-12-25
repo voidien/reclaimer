@@ -143,6 +143,14 @@ check "the other prefix's shots are there after the first look" "2" "$(ls "$work
 check "a look of twin leaves twin-sheet's shots" "2" "$(ls "$work/shots" | grep -c '^twin-sheet-a')"
 check "a look of twin clears its own last shots" "0" "$(ls "$work/shots" | grep -c '^twin-b')"
 
+# A worktree whose client never ran has no JEI config: LOOK_NOJEI makes one with the list off, and look_done takes it away.
+mv "$work/run/config/jei" "$tmp/jei-aside"
+( cd "$work"; export LOOK_NOJEI=1; source tools/client-test/look_lib.sh; look_init lkj >/dev/null; look_start >/dev/null 2>&1
+  grep -c 'overlaysEnabled = false' run/config/jei/client/default/jei-client.ini > "$tmp/jei-made" 2>/dev/null; look_done )
+check "no JEI config yet: its list is off all the same" "1" "$(cat "$tmp/jei-made")"
+check "and the made config is gone again" "no" "$([ -f "$work/run/config/jei/client/default/jei-client.ini" ] && echo yes || echo no)"
+rm -rf "$work/run/config/jei"; mv "$tmp/jei-aside" "$work/run/config/jei"
+
 # look_done puts things back under LOOK_ROOT even when the caller has gone to another folder (an exit trap runs wherever it is).
 echo level > "$work/run/saves/vrtest/level.dat"; echo "screenOpacityPercent = 50" > "$work/run/config/client.toml"
 mkdir -p "$tmp/elsewhere/run/saves/vrtest" "$tmp/elsewhere/run/config"
