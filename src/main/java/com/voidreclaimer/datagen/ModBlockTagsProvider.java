@@ -264,7 +264,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.CLOUD_SIPHON.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.LAUNCH_CONTROLLER.get(),
                 ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.BACKUP_CORE.get());
         // What a Fabricator counts as storage, and nothing it never does (a pack fills the second).
-        tag(com.voidreclaimer.registry.ModTags.LINKED_STORAGE).add(ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.RELIC_LOCKER.get())
+        tag(com.voidreclaimer.registry.ModTags.LINKED_STORAGE).add(ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.RELIC_LOCKER.get(),
+                        ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.CARGO_CRATE.get())
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "chests"))
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "barrels"))
                 // Vanilla's own tag: NeoForge has no c:shulker_boxes for blocks, only for items, so that one alone named no box at all.

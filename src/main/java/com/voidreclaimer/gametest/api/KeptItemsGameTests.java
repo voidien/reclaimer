@@ -619,6 +619,18 @@ public class KeptItemsGameTests {
                 List.of("gone_mod:part", "minecraft:iron_pickaxe"));
     }
 
+    /** The same for a Crew Locker, and so for the Medicine Cabinet and the Cargo Crate, which hold in the same block entity. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrewLockerItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(1_905_000, 80, 0), ModBlocks.CREW_LOCKER.get().defaultBlockState(), KeptItemsGameTests::plainSaved,
+                List.of("gone_mod:part", "minecraft:iron_pickaxe"));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrewLockerKeepsWhatItCantRead(GameTestHelper helper) {
+        container(helper, new BlockPos(1_906_000, 80, 0), ModBlocks.CREW_LOCKER.get().defaultBlockState(), be -> (Container) be, null);
+    }
+
     /**
      * The same for a locker whose loot table was not yet rolled, its kept stacks saved beside it (L134): broken, it rolls the loot once and
      * drops what it can read, and its item carries the two it can't.
