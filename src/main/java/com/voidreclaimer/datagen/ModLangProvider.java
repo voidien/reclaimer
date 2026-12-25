@@ -4304,7 +4304,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("blast_door", "A thick panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("hangar_door", "A door that folds clear of its opening. Touching ones join, up to 16 by 16. By hand, redstone or a computer. Wrench: how it folds. Hull plate: its paint.");
         blockLine("airlock_panel", "Turns a room into an airlock: its hull doors take turns, one shut before the next opens.");
-        blockLine("hull_link", "Shares a redstone signal with every link that has the same two items in its slots, Create's too. An empty hand beside the slots switches it between sending and receiving; a sneaking one keeps it to its own vessel.");
+        blockLine("hull_link", "Shares a redstone signal with links that have the same two items, Create's too. An empty hand switches sending and receiving; sneaking, it keeps the link to its vessel.");
         blockLine("sliding_hatch", "A steel panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("station_anchor", "A small starter station core. Build it into a platform and sneak-use it: the blocks connected to it become one floating station.");
         blockLine("station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station. Right-click opens its chest.");

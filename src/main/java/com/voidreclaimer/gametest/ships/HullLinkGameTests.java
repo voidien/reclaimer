@@ -274,7 +274,7 @@ public final class HullLinkGameTests {
     /** Two kept to their own vessel hear each other and nothing else, on no vessel too, with empty slots too; neither their items nor the setting is lost in a save. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aLinkKeptToItsVesselHearsOnlyThoseKeptThereToo(GameTestHelper helper) {
-        BlockPos at = new BlockPos(1_918_000, 80, 0);
+        BlockPos at = new BlockPos(1_918_400, 80, 0);
         TestAreas.inEntityTickingArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ItemStack boots = new ItemStack(Items.LEATHER_BOOTS);

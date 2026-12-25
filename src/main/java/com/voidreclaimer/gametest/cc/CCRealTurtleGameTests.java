@@ -689,14 +689,17 @@ public final class CCRealTurtleGameTests {
                 }
                 int step = slots.getItem(0).getCount();
                 var tracker = wearer[0].getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER);
-                if (lines.size() == 3) {
-                    // Up and down on the spot, faster than one who stands: the turtle asks once that is what the server sees.
+                if (step == 1 && lines.size() == 3) {
+                    // Up and down on the spot, faster than one who stands: the turtle asks once that is what the server sees. A test player has no tick of its own.
                     wearer[0].setPos(foot.getX() + 0.5, foot.getY() + (ticks[0]++ % 2 == 0 ? 0.1 : 0.4), foot.getZ() - 0.5);
+                    wearer[0].doTick();
                     if (tracker.lastSpeed() > 0.2) {
                         slots.setItem(0, new ItemStack(Items.STONE, 2));
                     }
                 }
-                if (step == 2 && lines.size() == 4 && tracker.lastSpeed() == 0) {
+                if (step == 2 && lines.size() == 4) {
+                    wearer[0].doTick();
+                    helper.assertTrue(tracker.lastSpeed() == 0, "standing it still goes " + tracker.lastSpeed());
                     helper.assertTrue(rack.set().isEmpty() && com.voidreclaimer.body.Bodies.data(wearer[0]).equals(worn[0]), "it changed the set of one flying past: " + lines);
                     slots.setItem(0, new ItemStack(Items.STONE, 3));
                 }
