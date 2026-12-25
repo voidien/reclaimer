@@ -12,6 +12,7 @@ import com.voidreclaimer.registry.SavedStacks;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -35,7 +36,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * The set of modules on a {@link SuitRackBlock}, each with the mount it was worn on, so that it goes back where it was ({@link ModuleSet}). The
  * lower half has it. Hands only: no hopper or funnel reaches a set.
  */
-public class SuitRackBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, KeepsUnread, Clearable {
+public class SuitRackBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, KeepsUnread, Clearable, DropsWhole {
     private static final String SET = "set";
     private static final String MOUNT = "mount";
     private static final String ITEM = "item";
@@ -72,6 +73,15 @@ public class SuitRackBlockEntity extends BlockEntity implements IHaveGoggleInfor
             Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), piece.item().copy());
         }
         kept = SavedStacks.dropKept(level, worldPosition, kept, entry -> entry.getCompound(ITEM), "A Suit Rack");
+    }
+
+    /** What {@link #drop} leaves in the world, handed over where Create drops the block itself: Create carries none of it as storage. */
+    @Override
+    public void dropBeside(Consumer<ItemStack> drops) {
+        set.forEach(piece -> drops.accept(piece.item().copy()));
+        if (level != null) {
+            SavedStacks.readable(kept, entry -> entry.getCompound(ITEM), level.registryAccess()).forEach(drops);
+        }
     }
 
     /** Empties it without dropping anything: Sable has copied the block into a ship, or out of one, and removes this one next. */

@@ -1,23 +1,40 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.contraptions.AssemblyException;
+import com.simibubi.create.content.contraptions.StructureTransform;
+import com.simibubi.create.content.contraptions.bearing.BearingContraption;
+import com.voidreclaimer.api.body.ModuleKind;
+import com.voidreclaimer.body.BodyData;
+import com.voidreclaimer.body.ModuleSet;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.hull.ShelfBlockEntity;
 import com.voidreclaimer.hull.StowageBlockEntity;
+import com.voidreclaimer.hull.SuitRackBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -70,5 +87,65 @@ public final class StowageGameTests {
             level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
+    }
+
+    /**
+     * Riding a Create contraption, a locker, a cabinet, a crate, a shelf and a Suit Rack go down again with all they held, and where the
+     * contraption stops at a block it can't break, as bedrock, they drop with it, once: Create carries none of it as storage.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void onAContraptionEachKeepsWhatItHoldsAndDropsItWhereThereIsNoRoom(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_907_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos bearing = pos.below();
+            ItemStack named = new ItemStack(Items.IRON_PICKAXE);
+            named.set(DataComponents.CUSTOM_NAME, Component.literal("keepsake"));
+            for (Block block : List.of(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.CARGO_CRATE.get(), ModBlocks.WALL_SHELF.get(), ModBlocks.SUIT_RACK.get())) {
+                for (boolean room : new boolean[] {true, false}) {
+                    String what = block.getName().getString() + (room ? ", with room" : ", with none");
+                    level.setBlock(bearing, AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
+                    level.setBlock(pos, block.defaultBlockState(), 3);
+                    fill(level.getBlockEntity(pos), named);
+                    BearingContraption contraption = new BearingContraption(false, Direction.UP);
+                    try {
+                        helper.assertTrue(contraption.assemble(level, bearing), "the bearing took nothing up: " + what);
+                    } catch (AssemblyException e) {
+                        helper.fail("the bearing could not take it up: " + what + ": " + e.getMessage());
+                    }
+                    contraption.removeBlocksFromWorld(level, BlockPos.ZERO);
+                    contraption.getStorage().initialize();
+                    helper.assertTrue(level.getBlockState(pos).isAir() && fell(level, pos).isEmpty(), what + ": it dropped " + fell(level, pos) + " as it was taken up");
+                    if (!room) {
+                        level.setBlock(pos, Blocks.BEDROCK.defaultBlockState(), 3);
+                    }
+                    contraption.addBlocksToWorld(level, new StructureTransform(contraption.anchor, Direction.Axis.Y, Rotation.NONE, Mirror.NONE));
+                    if (room) {
+                        helper.assertTrue(level.getBlockState(pos).is(block) && fell(level, pos).isEmpty(), what + ": it dropped " + fell(level, pos));
+                        level.destroyBlock(pos, true);
+                    }
+                    List<ItemStack> fell = fell(level, pos);
+                    helper.assertTrue(fell.size() == 2 && fell.stream().filter(stack -> ItemStack.matches(stack, named)).count() == 1
+                            && fell.stream().filter(stack -> stack.is(block.asItem()) && stack.getCount() == 1).count() == 1, what + ": it dropped as " + fell);
+                    level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4)).forEach(ItemEntity::discard);
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(bearing, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+            helper.succeed();
+        });
+    }
+
+    private static void fill(BlockEntity entity, ItemStack item) {
+        switch (entity) {
+            case StowageBlockEntity stowage -> stowage.setItem(3, item.copy());
+            case ShelfBlockEntity shelf -> shelf.slots().setStackInSlot(0, item.copy());
+            case SuitRackBlockEntity rack -> rack.hang(List.of(new ModuleSet.Piece(new BodyData.Mount("hull", ModuleKind.STORAGE, 0), item.copy())));
+            default -> throw new IllegalStateException("holds nothing: " + entity);
+        }
+    }
+
+    private static List<ItemStack> fell(ServerLevel level, BlockPos pos) {
+        return level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(4)).stream().map(ItemEntity::getItem).toList();
     }
 }
