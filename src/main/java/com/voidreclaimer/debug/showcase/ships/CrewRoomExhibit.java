@@ -133,6 +133,7 @@ public final class CrewRoomExhibit implements Exhibit {
             for (int across = 0; across < WIDE; across++) {
                 CompoundTag painted = new CompoundTag();
                 painted.putString("marking", "landing_circle");
+                painted.putString("color", "blue"); // white hardly shows on this floor
                 painted.putInt("ring_wide", WIDE);
                 painted.putInt("ring_across", across);
                 painted.putInt("ring_down", down);
