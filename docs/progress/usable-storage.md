@@ -1,6 +1,6 @@
 ## 2026-12-25: a Crew Locker, a Medicine Cabinet and a Cargo Crate hold items (`usable-storage`)
 The owner's answer of 2026-12-25: these pieces store items, with a peripheral, and keep them when the ship moves, jumps or docks. It replaces the 2026-12-24 answer that a crate is a look only.
-- A right-click opens the game's own chest screen: two rows of nine in a Crew Locker, one row in a Medicine Cabinet and in a Cargo Crate. Create's wrench still turns them.
+- A right-click opens the game's own chest screen: two rows of nine in a Crew Locker, one row in a Medicine Cabinet and in a Cargo Crate. Create's wrench turns a locker or a cabinet and does not open it: `FloorPieceBlock` and `FacePieceBlock` hand a wrench's click on, so it also turns an Airlock Panel instead of pressing it (`aWrenchTurnsAPieceThatAnswersAClick`).
 - Hoppers, funnels and pipes reach them from every side, a comparator reads how full they are, and CC's inventory functions list and move what they hold.
 - A Fabricator aboard counts them as storage (`#void_reclaimer:linked_storage`).
 - What they hold goes with them aboard a ship or a station and back, once. Broken, they drop it. A stack of a mod that is gone is kept as saved and goes with the block's own item.
