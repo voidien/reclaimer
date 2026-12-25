@@ -6,7 +6,7 @@
 - **An Intake's crumb** (less than a millibucket) of cloud dust is kept when its tank won't take Comet Dust.
 - Known issue kept: `suit-turtle-still-aboard` (a player who walks aboard counts as still).
 - Tests: `HullLinkGameTests.aLinkKeptToItsVesselHearsOnlyThoseKeptThereToo`, `CCRealTurtleGameTests.aTurtleChangesTheSetOfAPlayerStillBeforeTheRack`, `TwoHalfGhostGameTests` (all three widened). The Intake's crumb beside Comet Dust has no test of its own.
-- Seen to fail: SEEN_FAULTS
+- Seen to fail: each of the first four, broken again, fails its test (4 of 4 caught).
 - Not seen in a client: nothing drawn changes; the turtle's refusal text is in the CC help page.
 - Old wording: none.
 - Ref: the reviewer's report on `usable-answers`; row `n1225w-rack-anyone`, its default changed.
