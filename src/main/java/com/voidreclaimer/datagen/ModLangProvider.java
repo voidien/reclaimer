@@ -3732,6 +3732,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("tooltip.void_reclaimer.dome_builder.mend", "Click a dome to fill its holes; a dye tints it");
         add("tooltip.void_reclaimer.dome_builder.width", "Set to %1$s blocks wide, which takes %2$s Viewports (hold %3$s to change)");
         add("message.void_reclaimer.dome_builder.blocked", "No room for a dome %1$s wide: %2$s is in the way");
+        add("message.void_reclaimer.dome_builder.adrift", "A dome %1$s wide would touch nothing here: pick a narrower one, or a wider floor");
         add("message.void_reclaimer.dome_builder.whole", "This dome is whole");
         add("message.void_reclaimer.dome_builder.short", "Not enough Viewports: this takes %1$s, and you have %2$s");
         add("message.void_reclaimer.dome_builder.in_the_way", "Someone or something is standing where the glass goes");

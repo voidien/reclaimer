@@ -228,6 +228,17 @@ public class WindowGameTests {
                 read.loadWithComponents(level.getBlockEntity(hole).saveWithoutMetadata(level.registryAccess()), level.registryAccess());
                 helper.assertTrue(was.equals(read.standing()) && read.tint() == GlassTint.CYAN, "read again it is " + read.standing() + ", " + read.tint());
 
+                // Another block in one of its places: the other holes are filled round it, and with none it is what is in the way.
+                BlockPos other = glassRound(level, pos, 5).stream().filter(each -> !each.equals(beside) && !each.equals(hole)).findFirst().orElseThrow();
+                level.setBlock(hole, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+                level.removeBlock(other, false);
+                give(player, 2);
+                int had = count(player, glass);
+                click(player, beside, Direction.UP);
+                click(player, beside, Direction.UP);
+                helper.assertTrue(DomeBlock.at(level, other) != null && level.getBlockState(hole).is(Blocks.STONE) && count(player, glass) == had - 1,
+                        "round a stone it mended " + level.getBlockState(other) + ", the stone is " + level.getBlockState(hole) + ", and " + (had - count(player, glass)) + " Viewports went");
+
                 // One short, something in the way, and a mod that says no: nothing goes up and nothing is paid.
                 clear(level, pos, 5);
                 level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);

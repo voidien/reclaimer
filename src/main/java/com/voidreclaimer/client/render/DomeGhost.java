@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /**
  * The ribs of the dome a click of the Dome Builder would put up where the player aims: cyan when it fits and there is glass for it, amber when there
- * is not enough, and red where something stands in its way, with that block outlined.
+ * is not enough, and red where something stands in its way, with that block outlined, or where it would touch nothing of the ship it is aboard.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class DomeGhost {
@@ -63,8 +63,10 @@ public final class DomeGhost {
             return;
         }
         if (!dome.blocked().isEmpty()) {
-            PlateShapeGhost.outline(event, mc, dome.origin(), ribs, 1f, 0.3f, 0.25f);
             PlateShapeGhost.outline(event, mc, dome.blocked().get(0), CUBE, 1f, 0.3f, 0.25f);
+        }
+        if (dome.stopped() || dome.adrift()) {
+            PlateShapeGhost.outline(event, mc, dome.origin(), ribs, 1f, 0.3f, 0.25f);
         } else if (!mc.player.hasInfiniteMaterials() && DomeBuilderItem.count(mc.player) < dome.missing().size()) {
             PlateShapeGhost.outline(event, mc, dome.origin(), ribs, 1f, 0.72f, 0.3f);
         } else {

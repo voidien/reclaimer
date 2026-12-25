@@ -61,10 +61,12 @@ public final class DomeBuilderItem extends Item {
     private static void build(ServerPlayer player, Dome dome) {
         int need = dome.missing().size();
         int has = count(player);
-        if (!dome.blocked().isEmpty()) {
+        if (dome.stopped()) {
             say(player, Component.translatable("message.void_reclaimer.dome_builder.blocked", dome.width(), player.level().getBlockState(dome.blocked().get(0)).getBlock().getName()));
         } else if (need == 0) {
             say(player, Component.translatable("message.void_reclaimer.dome_builder.whole"));
+        } else if (dome.adrift()) {
+            say(player, Component.translatable("message.void_reclaimer.dome_builder.adrift", dome.width()));
         } else if (!player.hasInfiniteMaterials() && has < need) {
             say(player, Component.translatable("message.void_reclaimer.dome_builder.short", need, has));
         } else if (!dome.clear(player.level())) {
