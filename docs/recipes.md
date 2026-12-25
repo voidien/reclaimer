@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-236 rows, with the 16 envelope colours as one and shells at the default price. 147 open in survival today.
+237 rows, with the 16 envelope colours as one and shells at the default price. 148 open in survival today.
 
 ## Replicator
 
@@ -85,6 +85,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `hull_truss` | Hull Truss x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
 | `hull_vent` | Hull Vent x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `landing_leg` | Landing Leg x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
+| `marking` | Marking x12 | blocks | 1 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 0 |  |  |
 | `medicine_cabinet` | Medicine Cabinet x4 | blocks | 1 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 2 / 0 / 0 |  |  |
 | `parts_shelf` | Parts Shelf x4 | blocks | 1 / 0 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 2 |  |  |
 | `porthole` | Porthole x4 | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
