@@ -787,6 +787,11 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('#', standard.block().get()).define('B', net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/brass")))
                 .pattern(" # ").pattern("#B#").pattern(" # ").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/strapped_fuel_tank"));
+        // An Intake: a grille under a hood of plate.
+        replicator(output, "intake", ModItems.INTAKE.get(), 4, DustCost.of(5, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.INTAKE.get(), 4)
+                .define('#', standard.block().get()).define('G', ModItems.DECK_GRATING.get()).pattern("#  ").pattern("G# ").pattern("G##")
+                .unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get())).save(output, VoidReclaimer.id("hull/intake"));
         // Vents, grilles and pipes: from grating and plates, or a copper sheet either side of a plate.
         replicator(output, "hull_vent", ModItems.HULL_VENT.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_grille", ModItems.HULL_GRILLE.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);

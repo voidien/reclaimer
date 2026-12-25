@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 332 | 0 | 0 | 2 | 0 | 0 | 330 |
+| Blocks | 345 | 0 | 0 | 2 | 0 | 0 | 343 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -289,7 +289,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (332)
+### Blocks (345)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -338,6 +338,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | tread_plating | `block/tread_plating.png` | 16x16 | yes | made in code | dark steel deck plate with raised slanting bars, worn bright on top | Made in code: tools/art/plates/looks.py. |
 | padded_plating | `block/padded_plating.png` | 16x16 | yes | made in code | tan cushions with a brass button where four meet | Made in code: tools/art/plates/looks.py. |
 | container_plating | `block/container_plating.png` | 16x16 | yes | made in code | a freight container's red ribbed wall, worn to primer along its rails | Made in code: tools/art/plates/looks.py. |
+| heat_tile_plating | `block/heat_tile_plating.png` | 16x16 | yes | made in code | black glassy heat-shield tiles laid as bricks with thin gaps | Made in code: tools/art/plates/looks.py. |
 | light_alloy_plating_sheet | `block/light_alloy_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | hull_plating_sheet | `block/hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | armored_plating_sheet | `block/armored_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
@@ -352,6 +353,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | tread_plating_sheet | `block/tread_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | padded_plating_sheet | `block/padded_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | container_plating_sheet | `block/container_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| heat_tile_plating_sheet | `block/heat_tile_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | viewport | `block/viewport.png` | 16x16 | yes | made in code | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty |  |
 | viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | made in code | the edge of a thin viewport: steel frame seen end on |  |
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | made in code | open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open |  |
@@ -370,6 +372,13 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | copper_trim_strip_face | `block/copper_trim_strip.png` | 16x16 | yes | made in code | the same strips in copper | Made in code: tools/art/plates/make_plates.py. |
 | engine_housing | `block/engine_housing.png` | 16x16 | no | made in code | the side of an engine cowling: a heat-stained copper lip at the top, a dark gap, upright cooling ribs, a brass band and a foot | Made in code: tools/art/plates/make_plates.py. The exhaust end is up. |
 | engine_housing_end | `block/engine_housing_end.png` | 16x16 | no | made in code | the end of the same cowling: dark plate with a grid of round heads | Made in code: tools/art/plates/make_plates.py. |
+| strapped_fuel_tank | `block/strapped_fuel_tank.png` | 16x16 | yes | made in code | a side of a round pale tank, a weld at each end | Made in code: tools/art/plates/make_plates.py. |
+| strapped_fuel_tank_end | `block/strapped_fuel_tank_end.png` | 16x16 | no | made in code | the same tank's domed end from its steel lid out | Made in code: tools/art/plates/make_plates.py. |
+| strapped_fuel_tank_strap | `block/strapped_fuel_tank_strap.png` | 16x16 | yes | made in code | a brass strap with a bolt | Made in code: tools/art/plates/make_plates.py. |
+| engine_bell | `block/engine_bell.png` | 16x16 | yes | made in code | a rocket nozzle's outer wall: upright steel cooling tubes, two texels each | Made in code: tools/art/plates/make_plates.py. |
+| engine_bell_inside | `block/engine_bell_inside.png` | 16x16 | yes | made in code | the same tubes burnt near-black, a few stained copper | Made in code: tools/art/plates/make_plates.py. |
+| engine_bell_trim | `block/engine_bell_trim.png` | 16x16 | no | made in code | the nozzle's copper lip (top half) and brass hoops (bottom half) | Made in code: tools/art/plates/make_plates.py. |
+| engine_bell_mount | `block/engine_bell_mount.png` | 16x16 | yes | made in code | the dark bolted plate the nozzle stands on | Made in code: tools/art/plates/make_plates.py. |
 | hull_vent_slat | `block/hull_vent_slat.png` | 16x16 | yes | made in code | a grey steel louvre, lit along its upper edge, a dark joint every eight pixels | Made in code: tools/art/plates/make_plates.py. |
 | hull_vent_well | `block/hull_vent_well.png` | 16x16 | yes | made in code | the dark duct behind the louvres, a faint mesh | Made in code: tools/art/plates/make_plates.py. |
 | registry_plate_rim | `block/registry_plate_rim.png` | 16x16 | yes | made in code | a brass rim, a rivet every eight pixels | Made in code: tools/art/plates/make_plates.py. |
@@ -563,6 +572,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | greenhouse_particle | `block/greenhouse_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of greenhouse | Change the spec in tools/art/models/specs/block, not the picture. |
 | holo_projector | `block/holo_projector.png` | 64x64 | no | made in code (model kit) | a projector table: an iron plinth with vents and a brass rim, four fins leaning in at the corners, a cyan lens in a copper ring, an andesite control ledge in front | Change the spec in tools/art/models/specs/block, not the picture. Static |
 | holo_projector_particle | `block/holo_projector_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of holo_projector | Change the spec in tools/art/models/specs/block, not the picture. |
+| intake | `block/intake.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| intake_particle | `block/intake_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of intake | Change the spec in tools/art/models/specs/block, not the picture. |
+| intake_across | `block/intake_across.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| intake_across_particle | `block/intake_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of intake_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | ion_thruster | `block/ion_thruster.png` | 64x64 | no | made in code (model kit) | an ion thruster: an iron drum in three copper coils, four brass clamps down the sides, a flat grid over a cyan disc, a cathode arm beside the mouth | Change the spec in tools/art/models/specs/block, not the picture. Static |
 | ion_thruster_particle | `block/ion_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of ion_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | landing_leg | `block/landing_leg.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |

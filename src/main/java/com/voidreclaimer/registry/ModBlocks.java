@@ -624,6 +624,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.StrappedTankBlock> STRAPPED_FUEL_TANK = BLOCKS.registerBlock("strapped_fuel_tank",
             com.voidreclaimer.hull.StrappedTankBlock::new, seeThrough(2.0f, SoundType.METAL));
 
+    /** An air scoop that takes in nothing. */
+    public static final DeferredBlock<com.voidreclaimer.hull.IntakeBlock> INTAKE = BLOCKS.registerBlock("intake",
+            com.voidreclaimer.hull.IntakeBlock::new, seeThrough(2.0f, SoundType.METAL));
+
     /** A Hull Plate with louvres on one side. A look and no more, as the two after it. */
     public static final DeferredBlock<com.voidreclaimer.hull.HullVentBlock> HULL_VENT = BLOCKS.registerBlock("hull_vent",
             com.voidreclaimer.hull.HullVentBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL));

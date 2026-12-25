@@ -385,6 +385,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> ENGINE_HOUSING = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_HOUSING);
     public static final DeferredItem<BlockItem> ENGINE_BELL = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_BELL);
     public static final DeferredItem<BlockItem> STRAPPED_FUEL_TANK = ITEMS.registerSimpleBlockItem(ModBlocks.STRAPPED_FUEL_TANK);
+    public static final DeferredItem<BlockItem> INTAKE = ITEMS.registerSimpleBlockItem(ModBlocks.INTAKE);
     public static final DeferredItem<BlockItem> HULL_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_VENT);
     public static final DeferredItem<BlockItem> HULL_GRILLE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_GRILLE);
     public static final DeferredItem<BlockItem> HULL_PIPE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_PIPE);

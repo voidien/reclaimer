@@ -504,6 +504,14 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         simpleBlockItem(ModBlocks.ENGINE_BELL.get(), mount);
         // A Strapped Fuel Tank: the client draws it round (StrappedTankModel); the whole block stands in, for its break dust and how it is held.
         simpleBlockWithItem(ModBlocks.STRAPPED_FUEL_TANK.get(), cubeAll(ModBlocks.STRAPPED_FUEL_TANK.get()));
+        // An Intake: one model with its mouth to the north and one to the west, and turns of those for every face and side.
+        var scoop = models().getExistingFile(modLoc("block/intake"));
+        var across = models().getExistingFile(modLoc("block/intake_across"));
+        getVariantBuilder(ModBlocks.INTAKE.get()).forAllStates(state -> {
+            var laid = com.voidreclaimer.hull.IntakeBlock.Laid.of(state);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(laid.across() ? across : scoop).rotationX(laid.x()).rotationY(laid.y()).build();
+        });
+        simpleBlockItem(ModBlocks.INTAKE.get(), scoop);
         vents();
         // Doors and hatches, cut out for the window.
         doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");

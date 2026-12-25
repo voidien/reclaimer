@@ -506,6 +506,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.STRAPPED_FUEL_TANK.get(), "Strapped Fuel Tank");
         add("goggles.void_reclaimer.strapped_fuel_tank.empty", "Empty, room for %s mB");
         add("goggles.void_reclaimer.strapped_fuel_tank.pieces", "One tank of %s blocks");
+        add(ModItems.INTAKE.get(), "Intake");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
         add(ModItems.HULL_GRILLE.get(), "Hull Grille");
         add(ModItems.REGISTRY_PLATE.get(), "Registry Plate");
@@ -3827,6 +3828,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
         add("replicator.void_reclaimer.description.engine_bell", "Four pieces of an engine's nozzle. A square of them, up to 6 by 6, is one big bell. It gives no thrust, but glows while the vessel is pushed its way.");
         add("replicator.void_reclaimer.description.strapped_fuel_tank", "Four pieces of a round tank for any fluid, eight buckets each. In a row they are one long tank, which a pipe or a bucket reaches from any piece.");
+        add("replicator.void_reclaimer.description.intake", "Four air scoops for any face of a hull, each with a grille in its mouth. A look only: they take nothing in.");
         add("replicator.void_reclaimer.description.deck_railing", "Eight railings for the edges of a deck, or across it. They stop a body and weigh little.");
         add("replicator.void_reclaimer.description.hull_rungs", "Eight pieces of rungs for any face of a hull. Up a wall, a body with weight climbs them; one that floats or flies passes through.");
         add("replicator.void_reclaimer.description.antenna_mast", "Six lengths of mast to stand on a hull or a station, as tall as you like. A look only: it sends nothing.");
@@ -4096,6 +4098,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("engine_bell", "Put them side by side in a square, up to 6 by 6, and they are one bell. It pushes nothing, and glows while thrusters push the vessel its way.");
         blockLine("strapped_fuel_tank", "Holds eight buckets of any fluid. Pieces in a row are one tank: fill or drain any of them. A broken piece leaves its fluid to the rest, if they have room.");
+        blockLine("intake", "Goes on any face, its mouth toward you. Create's wrench turns it a quarter.");
         blockLine("engine_housing", "Put eight round a thruster and they make one eight-sided housing, copper lip at the exhaust. More rows make it longer; a wrench turns one.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
         blockLine("helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down to steer. The nose is the way it faces. Forge Energy charges its pilot.");
