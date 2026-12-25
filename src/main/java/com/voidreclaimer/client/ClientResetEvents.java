@@ -89,6 +89,8 @@ public final class ClientResetEvents {
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.HoldLiftOverlay.command()));
         // /vrclient pins: the HUD pins and where each is drawn; pins add <radius> and pins clear (PinsClient).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PinsClient.command()));
+        // /vrclient goggles nearest <block> [radius] and goggles at <pos>: what the goggles overlay says about a block (GogglesClient).
+        event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.GogglesClient.command()));
         // /vrclient record start|stop|status and /vrclient mark [text]: the play-test recorder's client files (PlaytestRecorder).
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PlaytestRecorder.recordCommand()));
         event.getDispatcher().register(Commands.literal("vrclient").then(com.voidreclaimer.client.debug.PlaytestRecorder.markCommand()));
