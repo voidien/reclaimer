@@ -85,9 +85,14 @@ public class StrappedTankBlockEntity extends BlockEntity implements IHaveGoggleI
 
     /** The tank this piece is part of, looked up each time: pieces come and go. */
     public Row row() {
+        return row(FluidStack.EMPTY);
+    }
+
+    /** The same for {@code wanted}: an empty piece between two fluids is part of the tank with that one, and not of the one at its low end. */
+    private Row row(FluidStack wanted) {
         Deque<StrappedTankBlockEntity> pieces = new ArrayDeque<>();
         pieces.add(this);
-        FluidStack fluid = share;
+        FluidStack fluid = share.isEmpty() ? wanted : share;
         if (level != null && unread == null && getBlockState().hasProperty(StrappedTankBlock.AXIS)) {
             Direction.Axis axis = getBlockState().getValue(StrappedTankBlock.AXIS);
             for (int way = -1; way <= 1; way += 2) {
@@ -121,21 +126,24 @@ public class StrappedTankBlockEntity extends BlockEntity implements IHaveGoggleI
         }
         FluidStack left = share;
         share = FluidStack.EMPTY;
-        IFluidHandler low = beside(level, axis, -1), high = beside(level, axis, 1);
-        int[] shares = TankShares.handOver(left.getAmount(), low == null ? 0 : low.fill(left.copyWithAmount(Integer.MAX_VALUE), IFluidHandler.FluidAction.SIMULATE),
-                high == null ? 0 : high.fill(left.copyWithAmount(Integer.MAX_VALUE), IFluidHandler.FluidAction.SIMULATE));
+        Row low = beside(level, axis, -1, left), high = beside(level, axis, 1, left);
+        int[] shares = TankShares.handOver(left.getAmount(), low == null ? 0 : low.room(), high == null ? 0 : high.room());
         if (shares[0] > 0) {
-            low.fill(left.copyWithAmount(shares[0]), IFluidHandler.FluidAction.EXECUTE);
+            low.set(left, low.total() + shares[0]);
         }
         if (shares[1] > 0) {
-            high.fill(left.copyWithAmount(shares[1]), IFluidHandler.FluidAction.EXECUTE);
+            high.set(left, high.total() + shares[1]);
         }
     }
 
+    /** The tank on one side that takes {@code fluid}, or null for none. */
     @Nullable
-    private IFluidHandler beside(ServerLevel level, Direction.Axis axis, int way) {
+    private Row beside(ServerLevel level, Direction.Axis axis, int way, FluidStack fluid) {
         StrappedTankBlockEntity piece = piece(level, worldPosition.relative(axis, way), axis);
-        return piece == null ? null : piece.handler;
+        if (piece == null || piece.unread != null || !piece.share.isEmpty() && !FluidStack.isSameFluidSameComponents(piece.share, fluid)) {
+            return null;
+        }
+        return piece.row(fluid);
     }
 
     /** The piece at {@code at} of a tank along {@code axis}. One that is being broken has its block entity a moment longer than its block, and is none. */

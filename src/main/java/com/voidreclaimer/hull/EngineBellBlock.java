@@ -50,6 +50,8 @@ public class EngineBellBlock extends BaseEntityBlock implements IWrenchable {
     public static final IntegerProperty UP = IntegerProperty.create("up", 0, BellSquares.MOST - 1);
     /** The most blocks of one patch that are looked at: a wall of 64 by 64. */
     private static final int PATCH = 4096;
+    /** The blocks whose patch was cut this tick: a patch set at once has a tick for each of its blocks, and one cut does for all. */
+    private static final TickMarks SETTLED = new TickMarks();
 
     public EngineBellBlock(Properties properties) {
         super(properties);
@@ -112,14 +114,16 @@ public class EngineBellBlock extends BaseEntityBlock implements IWrenchable {
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        settle(level, pos);
+        if (!SETTLED.has(level, level.getGameTime(), pos)) {
+            settle(level, pos).forEach(at -> SETTLED.add(level, level.getGameTime(), at));
+        }
     }
 
-    /** Cuts the patch {@code pos} is in into bells, and tells each block its place. A patch that is right already is left alone. */
-    static void settle(ServerLevel level, BlockPos pos) {
+    /** Cuts the patch {@code pos} is in into bells, and tells each block its place; the patch. One that is right already is left alone. */
+    static List<BlockPos> settle(ServerLevel level, BlockPos pos) {
         BlockState start = level.getBlockState(pos);
         if (!(start.getBlock() instanceof EngineBellBlock)) {
-            return;
+            return List.of();
         }
         Direction facing = start.getValue(FACING);
         Direction.Axis axis = facing.getAxis();
@@ -134,6 +138,7 @@ public class EngineBellBlock extends BaseEntityBlock implements IWrenchable {
                 level.setBlock(at, at(state, place), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
         });
+        return patch;
     }
 
     private static boolean joins(BlockState state, Direction facing) {

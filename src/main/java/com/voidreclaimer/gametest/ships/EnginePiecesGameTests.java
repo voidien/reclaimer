@@ -218,6 +218,18 @@ public class EnginePiecesGameTests {
             row(level, from.east(2), Direction.Axis.X, 1);
             helper.assertTrue(total(level, from.east()) == each && total(level, from.east(4)) == 1500 && tank(level, from.east(4)).share().is(Fluids.LAVA),
                     "a piece between two fluids: " + total(level, from.east()) + " and " + total(level, from.east(4)));
+            // That piece takes what a piece broken beside it held, whichever of the two fluids it was.
+            level.removeBlock(from.east(3), false);
+            helper.assertTrue(total(level, from.east()) == each, "an empty piece broken out took " + (each - total(level, from.east())));
+            BlockPos.betweenClosed(from, from.offset(5, 0, 0)).forEach(at -> level.removeBlock(at, false));
+            row(level, from, Direction.Axis.X, 1);
+            fill(tank(level, from), Fluids.LAVA, 700);
+            row(level, from.east(2), Direction.Axis.X, 1);
+            fill(tank(level, from.east(2)), Fluids.WATER, 900);
+            row(level, from.east(), Direction.Axis.X, 1);
+            level.removeBlock(from.east(2), false);
+            helper.assertTrue(tank(level, from).share().is(Fluids.LAVA) && tank(level, from).share().getAmount() == 700 && tank(level, from.east()).share().is(Fluids.WATER)
+                    && tank(level, from.east()).share().getAmount() == 900, "lava, an empty piece and water, the water's broken: " + tank(level, from).share() + " and " + tank(level, from.east()).share());
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, from.getX() + 0.5, from.getY() + 3.5, from.getZ() + 0.5);
             try {
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
