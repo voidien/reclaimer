@@ -34,3 +34,6 @@ Verified on `main`: 228 GameTests in `runGameTestServer`, 36 Aeronautics GameTes
 - The owner has no time to playtest: do not wait for feedback, but list what to look at.
 
 **Not seen in a real client yet (list these when the owner asks what to try):** docking, ships through the portal, and the launch complex's orientation relative to its controller from the player's side. No RD tool has run against the real service: that needs the owner's key in `$RD_API_KEY`; never ask for it, store it or print it.
+
+## Older pages of the owner's, from HANDOFF.md (moved 2026-12-25)
+The audit of 2026-11-13 and its 13 answers: https://claude.ai/artifact/STtBuAoXGUd5GqvSmh1bFf. The Next Stretch Calls of 2026-11-16 and their 21 answers: https://claude.ai/artifact/2PV6mJoXsAiJyLqMb46gb6.
