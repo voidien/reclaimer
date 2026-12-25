@@ -8,8 +8,8 @@ The other half of the owner's answer "Both." (`n1225d-marks-how`): beside the th
 - The Marking now keeps which way up it lies on a contraption that tips over (`TransformableBlock`): Create turned the face it is on, and not that.
 - Art: the Stencil's icon, in `tools/art/plates/make_plates.py`.
 - A painted plate broken aboard a ship is put back by a repair with its paint (`#void_reclaimer:ghost_keeps_data`). Unlike the plain plate, a vanilla piston does not push it, as it pushes no block that holds data; Create's contraptions carry it.
-- Tests: `LyingTest`, `StencilGameTests` (4), `StencilShipGameTests` (aero), `CCPeripheralGameTests.theStenciledPlateIsAPeripheral`. FAULTS_LINE
-LOOK_LINE
+- Tests: `LyingTest`, `StencilGameTests` (4), `StencilShipGameTests` (aero), `CCPeripheralGameTests.theStenciledPlateIsAPeripheral`. Faults (`tools/fault.py`): 21 of 21 caught.
+Client look: 2026-12-25, a floor and a wall of gray, dark and pale hull plates with letters, numbers, warning signs, arrows, lines, hazard stripes and landing circles 3, 4 and 5 wide painted in, a Marking's sheet beside the same arrow painted, worn, damaged and failing plates under paint; edge on and close up no flicker and no seam; the same as a ship, tilted; a letter picked on the wheel and painted with a click, the outline, the icon in hand. White reads well on gray and dark, black and blue on pale. All as meant.
 
 ## Decisions pending (for the owner)
 - (n1225h-marks-stencil) **How a painted plate is saved:** as the row's (a), a painted plate of each grade that holds up to six painted sides and is the plain plate again once wiped. Taken for the build; the row is open, and the branch waits for it. A world saved with painted plates and opened in a version without them loses those plates.
