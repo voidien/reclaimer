@@ -6,8 +6,10 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.AirlockRoom;
+import com.voidreclaimer.hull.Dome;
 import com.voidreclaimer.hull.DomeBlock;
 import com.voidreclaimer.hull.DomeBlockEntity;
+import com.voidreclaimer.hull.DomeBuilderItem;
 import com.voidreclaimer.hull.DomePiece;
 import com.voidreclaimer.hull.DomeShape;
 import com.voidreclaimer.hull.GlassTint;
@@ -260,6 +262,15 @@ public class WindowGameTests {
                     TestEventListeners.REFUSED_PLACES.remove(way);
                 }
                 helper.assertTrue(glassRound(level, pos, 5).isEmpty() && count(player, glass) == need, "refused, it left " + glassRound(level, pos, 5).size() + " blocks and " + count(player, glass) + " Viewports");
+                // Somebody in the glass: the click is refused, and what is drawn before it says so too.
+                Dome over = Dome.at(level, new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.UP, 0.5), Direction.UP, pos, false), 5);
+                helper.assertTrue(DomeBuilderItem.refusal(player, over) == null, "with nothing against it: " + DomeBuilderItem.refusal(player, over));
+                Vec3 stood = player.position();
+                player.setPos(Vec3.atBottomCenterOf(way));
+                helper.assertTrue(DomeBuilderItem.refusal(player, over) != null, "with the player in the glass nothing is said against it");
+                click(player, pos, Direction.UP);
+                helper.assertTrue(glassRound(level, pos, 5).isEmpty() && count(player, glass) == need, "it built through the player");
+                player.setPos(stood);
                 click(player, pos, Direction.UP);
                 helper.assertTrue(glassRound(level, pos, 5).size() == need && count(player, glass) == 0, "with nothing against it, it did not build");
             } finally {

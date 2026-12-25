@@ -3,6 +3,7 @@ package com.voidreclaimer.hull;
 import com.voidreclaimer.body.MayBuild;
 import com.voidreclaimer.registry.ModDataComponents;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,28 +60,38 @@ public final class DomeBuilderItem extends Item {
     }
 
     private static void build(ServerPlayer player, Dome dome) {
-        int need = dome.missing().size();
-        int has = count(player);
-        if (dome.stopped()) {
-            say(player, Component.translatable("message.void_reclaimer.dome_builder.blocked", dome.width(), player.level().getBlockState(dome.blocked().get(0)).getBlock().getName()));
-        } else if (need == 0) {
-            say(player, Component.translatable("message.void_reclaimer.dome_builder.whole"));
-        } else if (dome.adrift()) {
-            say(player, Component.translatable("message.void_reclaimer.dome_builder.adrift", dome.width()));
-        } else if (!player.hasInfiniteMaterials() && has < need) {
-            say(player, Component.translatable("message.void_reclaimer.dome_builder.short", need, has));
-        } else if (!dome.clear(player.level())) {
-            say(player, Component.translatable("message.void_reclaimer.dome_builder.in_the_way"));
+        Component no = refusal(player, dome);
+        if (no != null) {
+            player.displayClientMessage(no, true);
         } else if (dome.build(player)) {
             if (!player.hasInfiniteMaterials()) {
-                take(player, need);
+                take(player, dome.missing().size());
             }
             player.level().playSound(null, dome.origin(), SoundType.GLASS.getPlaceSound(), SoundSource.BLOCKS, 1f, 0.8f);
         }
     }
 
-    private static void say(Player player, Component what) {
-        player.displayClientMessage(what, true);
+    /** Why a click of {@code player} would not put {@code dome} up, or null when it would: one answer for the click and for what is drawn before it. */
+    @Nullable
+    public static Component refusal(Player player, Dome dome) {
+        if (dome.stopped()) {
+            return Component.translatable("message.void_reclaimer.dome_builder.blocked", dome.width(), player.level().getBlockState(dome.blocked().get(0)).getBlock().getName());
+        }
+        if (dome.missing().isEmpty()) {
+            return Component.translatable("message.void_reclaimer.dome_builder.whole");
+        }
+        if (dome.adrift()) {
+            return Component.translatable("message.void_reclaimer.dome_builder.adrift", dome.width());
+        }
+        if (isShort(player, dome)) {
+            return Component.translatable("message.void_reclaimer.dome_builder.short", dome.missing().size(), count(player));
+        }
+        return dome.clear(player.level()) ? null : Component.translatable("message.void_reclaimer.dome_builder.in_the_way");
+    }
+
+    /** Whether {@code player} has too few Viewports for what {@code dome} lacks. */
+    public static boolean isShort(Player player, Dome dome) {
+        return !player.hasInfiniteMaterials() && count(player) < dome.missing().size();
     }
 
     /** Whether a dome may take of {@code stack}: Viewports as they are made. One with a name is somebody's own. */
