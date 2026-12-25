@@ -135,7 +135,7 @@ public class AirlockGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 700)
     public static void thePanelKeepsUpWithItsRoom(GameTestHelper helper) {
-        BlockPos floor = new BlockPos(1_799_800, 80, 0);
+        BlockPos floor = new BlockPos(1_798_800, 80, 0);
         TestAreas.inEntityTickingArea(helper, floor.east(), 4, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos at = AirlockRooms.build(level, floor);
