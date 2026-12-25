@@ -9,10 +9,11 @@ Last updated 2026-12-25.
 **Next is the UI redo (the owner, 2026-12-02):** the whole UI, aligned with Space Engineers; the answers, the plan and its open rows: `docs/design/ui.md`, "Redo (2026-12)". Built in that plan's order through the Body tab (2026-12-03). The Control Panel's 64 PRs (the plan: `~/Projects/reclaimer-audit/control-panel-plan-1203/cp-plan-final.json`), the Dyson plan and vanilla kit 3 are all built (2026-12-10); older approved ideas: `docs/approved-ideas.md`. Still under way: the known-issues sweep of `docs/known-issues.md` (asked 2026-11-22; worst for a player first, one branch per issue; most of what is left is accepted, waits on the owner or is the T14's: CC: Tweaked, Machines and materials and Earth; the design questions among them are Running-page rows).
 
 **The Next list:**
-- **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill. Its pack, from d795c7d48 (12-25, with the owner's patched Sable and CC): `~/Projects/reclaimer-audit/solo-1224/pack-1225/` (`void-reclaimer-0.1.0-d795c7d.zip`; `server/`). Every player needs this pack (protocol 28; rebuilt by `solo-1224/pack-1225.sh`).
-- **The server (the owner, 12-24):** a fresh world for two players on this PC. The server folder is `~/void-reclaimer-server` (`tools/pack/server_home.py`, hourly backups; a newer pack: `update`). The owner accepts the EULA, starts it and switches on WireGuard (`docs/PLAYTEST.md`, section 9g); an agent never does. It holds the pack of d795c7d48 since 12-25; the long run was on 89f810d6c (`docs/progress/wrap-1223f.md`).
+- **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill. Its pack, from 2623187c1 (12-25, with the owner's patched Sable and CC): `~/Projects/reclaimer-audit/solo-1225/pack/` (`void-reclaimer-0.1.0-2623187.zip`; `server/`). Every player needs this pack (protocol 32; rebuilt by `solo-1225/pack.sh`).
+- **The server (the owner, 12-24):** a fresh world for two players on this PC. The server folder is `~/void-reclaimer-server` (`tools/pack/server_home.py`, hourly backups; a newer pack: `update`). The owner accepts the EULA, starts it and switches on WireGuard (`docs/PLAYTEST.md`, section 9g); an agent never does. It holds the pack of 2623187c1 since 12-25; the long run was on 89f810d6c (`docs/progress/wrap-1223f.md`).
 - **Parked (the owner, 12-15):** `orbit-log` (w87; a Later). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
-- **Decorative pieces (the owner, 12-25):** doors, hull shapes, markings, engine pieces, windows, station and lived-in pieces, each on a branch of its own, off `main` until the owner's Keep on the agent board (https://claude.ai/artifact/JKSp2Bk3U2s8ZYhFhC7WbB); state: `~/Projects/reclaimer-audit/solo-1224/STATE.md`.
+- **Decorative pieces (the owner, 12-25):** every kept family and usable piece is in main; rows on the agent board (https://claude.ai/artifact/JKSp2Bk3U2s8ZYhFhC7WbB). Being built: the Powered Press (`press-plan.md` in `~/Projects/reclaimer-audit/solo-1225/`), a working Bunk, Parts Shelf and Galley Counter.
+- **Room air and greenhouses (12-25):** plan: `solo-1225/room-air-plan.md`; no code before `n1225z-air-go`.
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - Perf asks (12-01, 12-02), left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
@@ -21,7 +22,7 @@ Last updated 2026-12-25.
 - **Exploration (12-19):** `docs/design/world-and-dust.md`, "Exploration: discoveries", built through item 11 (12-20); item 12 (signals, ruins) waits on the owner reading the drafts (`n1219d-q-discovery-log-text`).
 - **Logistics (the owner, 12-21: more automation, an endgame with no hand-grinding):** dust is a Create fluid (one fluid, its kind a component); drones ferry fluid; Station Cores keep their drones' chunks loaded (miners too); our fluids pour into the world (blocks, touch effects, gases shimmer, dust pools keep their kind). Its rows were answered 12-22 (any field flows, a Dust Bucket).
 - **The CC `assist` program** is built (through 27e2e597e) but untried on the real API: that needs the owner's own key.
-- **The full CI runs on the GitHub mirror** (the owner, 2026-12-09), not on the T14 or the Omen: `python3 tools/ci_gh.py` reads it (`docs/testing.md`, "CI"). The T14's last work before then: `docs/history/handoff-built-2026-12-03.md`.
+- **The full CI runs on the GitHub mirror** (the owner, 2026-12-09), not on the T14 or the Omen. The T14's last work before then: `docs/history/handoff-built-2026-12-03.md`.
 
 **The full mod review of 2026-11-06** (https://claude.ai/artifact/37fKWDEtjot1uaKyD2A4es; its calls: https://claude.ai/artifact/NRVwQp1Q4or8ceYdKQ6SRM): what is left of it is helper drones on ships and across dimensions, the T14's by the owner's audit answer.
 
@@ -31,7 +32,7 @@ Last updated 2026-12-25.
 
 **The wikis** (the CC wiki, Reclaimer's Handbook) are rebuilt at a stretch's end: `docs/wiki/README.md`, "Publish".
 
-**Full CI** last ran green on 042932f82 (2026-12-25, on GitHub Actions, 1104 s: batch order seed 69808888; run 51824011816). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on 2623187c1 (2026-12-25, on GitHub Actions, 1232 s: batch order seed 639834236; run 51860786986). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
 
 What is built in an area: its design doc; older states: `docs/history.md`, `git show 17ac0bc0:HANDOFF.md`.
 
