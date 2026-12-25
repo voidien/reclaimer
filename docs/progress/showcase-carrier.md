@@ -12,4 +12,4 @@ and the ship lights stand together on one vessel. `showcase build ship_carrier`,
   every power user on the wired net, nothing charged. Seen to fail: FAULTS PENDING.
 - **Client look:** PENDING
 - Decided alone (a debug aid): the exhibit itself, its look and its slot.
-- The green full CI of 0cfb67574 is recorded here too.
+- The green full CI of 733a3baf7 is recorded here too.
