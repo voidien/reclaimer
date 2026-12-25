@@ -35,6 +35,10 @@ public class SlidingHatchBlockEntity extends BlockEntity {
     private AABB ownBox;
     private AABB slideBox;
     private int slideBoxTravel;
+    /** Client: the blocks of its door between it and the frame, and the tick they were counted; counted again after {@link #COUNT_AGAIN}. */
+    private int beyond;
+    private long beyondAt = Long.MIN_VALUE / 2;
+    private static final int COUNT_AGAIN = 20;
     private Direction slideBoxWay;
 
     public SlidingHatchBlockEntity(BlockPos pos, BlockState state) {
@@ -88,6 +92,15 @@ public class SlidingHatchBlockEntity extends BlockEntity {
     /** Whether its panel is still on its way at game time {@code now}. */
     public boolean isMoving(long now) {
         return opennessAt(now, 0f) != target;
+    }
+
+    /** How many blocks of its door lie between it and the frame it slides into ({@link SlidingHatches#beyond}), kept a second. For its renderer. */
+    public int beyond(long tick) {
+        if (level != null && (tick - beyondAt >= COUNT_AGAIN || tick < beyondAt)) {
+            beyond = SlidingHatches.beyond(level, worldPosition, getBlockState());
+            beyondAt = tick;
+        }
+        return beyond;
     }
 
     /** Where its panel is drawn on the client: in the chunk mesh or by its renderer. */
@@ -189,6 +202,8 @@ public class SlidingHatchBlockEntity extends BlockEntity {
         target = DoorGroups.openness(tag.getFloat(TARGET));
         from = tag.contains(FROM) ? DoorGroups.openness(tag.getFloat(FROM)) : target;
         speed = tag.contains(SPEED) ? DoorGroups.speed(tag.getFloat(SPEED)) : 1f;
+        // The door may have grown or shrunk: count again when next drawn.
+        beyondAt = Long.MIN_VALUE / 2;
         // On the client this is the server's word on the door's motion: a door that set off leaves the chunk mesh.
         if (level != null && level.isClientSide() && mesh.leave(isShutAndStill(level.getGameTime()), level.getGameTime())) {
             meshChanged();
