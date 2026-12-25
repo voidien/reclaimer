@@ -80,11 +80,6 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
         }
     }
 
-    /** The colour it has once it shows {@code to}: the one it was dyed, or that marking's own. */
-    DyeColor colorAs(Marking to) {
-        return color == marking.plain() || !marking.dyed() ? to.plain() : color;
-    }
-
     /** Dyes it, and all of the landing circle it is in. */
     public void dye(DyeColor to) {
         PaintedFace.dye(this, near(), to);

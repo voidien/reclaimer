@@ -320,7 +320,7 @@ public final class StencilGameTests {
                     level.setBlock(pos, ModBlocks.HULL.get("hull_plating").stenciled().get().defaultBlockState().rotate(Rotation.CLOCKWISE_90).mirror(Mirror.FRONT_BACK), 3);
                     Map<Direction, StenciledPlateBlockEntity.Side> was = new EnumMap<>(Direction.class);
                     for (Direction face : Direction.values()) {
-                        StenciledPlateBlock.paint(level, pos, face, Marking.of(String.valueOf((char) ('a' + face.ordinal()))), face.ordinal() % 2 == 0 ? Direction.NORTH : Direction.EAST);
+                        StenciledPlateBlock.paint(level, pos, face, Marking.BUILT_IN.get(String.valueOf((char) ('a' + face.ordinal()))), face.ordinal() % 2 == 0 ? Direction.NORTH : Direction.EAST);
                         was.put(face, on(helper, level, pos, face));
                         helper.assertTrue(!was.get(face).lies().flipped() && was.get(face).lies().facing() == face && was.get(face).lies().side(0) == (face == Direction.UP ? Direction.EAST : face == Direction.DOWN ? Direction.SOUTH : Direction.UP),
                                 what + ": painted on a turned plate it lies as " + was.get(face));
