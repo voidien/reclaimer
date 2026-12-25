@@ -14,6 +14,7 @@
     "void_reclaimer:tread_plating_slab",
     "void_reclaimer:padded_plating_slab",
     "void_reclaimer:container_plating_slab",
+    "void_reclaimer:heat_tile_plating_slab",
     "void_reclaimer:deck_grating_slab"
   ]
 }
