@@ -548,6 +548,13 @@ Type `void_reclaimer:crew_station`. Read-only: a computer gives the controls wit
 | `isFlying()` | whether they have the vessel's controls |
 | `hasHelm()` | whether the station works with a Helm: the nearest of its own vessel. With none it is a seat and nothing more |
 
+## Table (`TablePeripheral`)
+Type `void_reclaimer:table`. Read-only: only a hand lays an item on a table or takes it, so a computer reads what lies there and can't move it (no hopper, funnel or inventory function reaches it either).
+
+| Function | Returns |
+|---|---|
+| `getItem()` | what lies on this table: `{ name, displayName }`; nil when nothing does, and nil and `"unread"` when the table keeps an item of a mod that is gone. A long table is several blocks, and each has its own item |
+
 ## Relay (`RelayPeripheral`)
 A Relay is a **modem** (since 2026-11-16): `peripheral.getType` answers `modem` first, so `rednet` and every script that looks for a modem work over the relay network, and `peripheral.find("void_reclaimer:relay")` and `peripheral.hasType(name, "void_reclaimer:relay")` still find it as a Relay (its second type). A script that compared `peripheral.getType(name)` to `"void_reclaimer:relay"` has to ask `hasType` instead, and on a wired network a Relay is named `modem_N`, not `void_reclaimer:relay_N`. The rest is read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.
 
@@ -714,6 +721,15 @@ A plain screen that shows a Hull Camera's picture. Screens placed side by side i
 | `getFeed()` | the id of the camera the joined screen shows, or nil when it shows none |
 | `setFeed(id)` | sets the camera the joined screen shows, by its id; nil, 0 or below clears it. The camera need not be loaded |
 | `getCameras()` | the Hull Cameras loaded now in the screen's dimension, by id: a list of tables `{id=, label=, x=, y=, z=}`, `label` nil when it has none and `x`, `y`, `z` the block the camera is in in the world (aboard a vessel, where the vessel holds it now). A camera with no id yet (set by a command) is left out |
+
+## Wall Screen (`WallScreenPeripheral`)
+Type `void_reclaimer:wall_screen`. A Video Screen as a thin panel: it has `getFeed`, `setFeed` and `getCameras` as above and is a display in the same way (its `getType()` there is `"void_reclaimer:video_screen"`), and it joins other Wall Screens, not Video Screens. With no camera on, it shows one of a few built-in pictures, the same across the joined screen; what a program draws lies over it. For a dark ground to draw on, `setPicture("off")`.
+
+| Function | Returns |
+|---|---|
+| `getPicture()` | the name of the picture the joined screen shows while no camera is on: `"orbits"`, `"waves"`, `"stars"`, `"dawn"`, `"chart"` or `"off"` |
+| `setPicture(name)` | shows that picture on the joined screen; an unknown name is an error |
+| `getPictures()` | every name `setPicture` takes, as a list |
 
 ## Registry Plate (`RegistryPlatePeripheral`)
 A plate on a hull's side with its vessel's name and number in lit letters; plates side by side share one name, and any of them answers for its vessel. Its functions are the Helm's of the same names, so a vessel with no Helm has them too.
@@ -1541,7 +1557,7 @@ entity type's id.
 
 - **Dense Core** (`dense_core`): it keeps nothing of its own. Every Dense Core pulls the same, always on, by the config (`gravity.denseCoreRadius`, `gravity.denseCoreStrength`), so it has nothing to read that a turtle can't already learn by finding the block.
 - **Dust** (`dust`): a pool of poured dust; it keeps only its kind, which shows in its colour, and holds one bucket always; a computer moves dust through a pump into a Dust Tank, whose peripheral reads it (row `n1221i-dust-pour-cc`).
-- **Engine Bell** (`engine_bell`): a look; it keeps nothing and glows as the vessel's thrusters push, and each thruster's own peripheral reads that.
+- **Floating Clutter** (`floating_clutter`): a small thing to look at; it keeps nothing, and its block entity is only there to be drawn.**Engine Bell** (`engine_bell`): a look; it keeps nothing and glows as the vessel's thrusters push, and each thruster's own peripheral reads that.
 - **Relic Core** (`relic_core`): it keeps which kind of logs its wreck holds, and nothing shows that until a log is decoded; a computer that read it would tell the wreck's story before the player had found it.
 - **Relic Locker** (`relic_locker`): a chest of the wreck's finds, so CC's own inventory functions (`list`, `pushItems`, `pullItems`) already reach it, and it has nothing else to read or set.
 

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.voidreclaimer.shipcam.ScreenObjects;
 import com.voidreclaimer.shipcam.ScreenScene;
 import com.voidreclaimer.shipcam.ScreenSpace;
+import com.voidreclaimer.shipcam.VideoScreenBlock;
 import com.voidreclaimer.shipcam.VideoScreenBlockEntity;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -41,7 +42,7 @@ final class ScreenSceneRenderer {
         // Into the face's own frame (VideoScreenRenderer.frame), then to its top-left corner, in pixels with y down as a GUI counts.
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(VideoScreenRenderer.frame(screen.getBlockState()));
-        pose.translate(-0.5, -0.5 + high, 0.5 + LIFT);
+        pose.translate(-0.5, -0.5 + high, VideoScreenBlock.depth(screen.getBlockState()) + LIFT);
         float pixel = 1f / ScreenSpace.PIXELS;
         pose.scale(pixel, -pixel, pixel);
         Matrix4f at = pose.last().pose();

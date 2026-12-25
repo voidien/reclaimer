@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:floating_clutter",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.02
+  }
+}

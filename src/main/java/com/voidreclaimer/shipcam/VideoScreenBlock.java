@@ -77,6 +77,16 @@ public class VideoScreenBlock extends BaseEntityBlock {
         return ScreenPlane.out(state.getValue(FACE), state.getValue(FACING));
     }
 
+    /** How far the picture is out of the middle of its block, toward its viewer: half a block for a whole one. */
+    protected float faceDepth() {
+        return 0.5f;
+    }
+
+    /** {@link #faceDepth} of a screen in {@code state}, for the renderers. */
+    public static float depth(BlockState state) {
+        return state.getBlock() instanceof VideoScreenBlock screen ? screen.faceDepth() : 0.5f;
+    }
+
     @Override
     protected MapCodec<? extends VideoScreenBlock> codec() {
         return CODEC;
@@ -105,15 +115,20 @@ public class VideoScreenBlock extends BaseEntityBlock {
         if (player == null) {
             return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
         }
+        ScreenPlane.Hanging hanging = hanging(context, player, player.isSecondaryUseActive());
+        return defaultBlockState().setValue(FACE, hanging.face()).setValue(FACING, hanging.facing());
+    }
+
+    /** How a flat thing {@code player} sets down hangs: {@code byFace}, out of the face clicked, else by the player's look; its up edge by the look either way. */
+    public static ScreenPlane.Hanging hanging(BlockPlaceContext context, Player player, boolean byFace) {
         SubLevel ship = Ships.shipAt(context.getLevel(), context.getClickedPos());
         Vec3 view = inFrame(ship, player.getViewVector(1.0f));
         Vec3 viewTop = inFrame(ship, viewTopInWorld(player));
         Vec3 worldUp = Holds.worldUp(player);
         Direction up = worldUp == null ? Direction.UP : Direction.getNearest(inFrame(ship, worldUp));
-        Direction out = player.isSecondaryUseActive() ? context.getClickedFace()
+        Direction out = byFace ? context.getClickedFace()
                 : ScreenPlane.outByLook(view, up, Math.sin(Math.toRadians(FLAT_PITCH)));
-        ScreenPlane.Hanging hanging = ScreenPlane.hanging(out, view, up, viewTop);
-        return defaultBlockState().setValue(FACE, hanging.face()).setValue(FACING, hanging.facing());
+        return ScreenPlane.hanging(out, view, up, viewTop);
     }
 
     /** {@code world}, a way in the world, in the frame of {@code ship} (the world's own for none). */

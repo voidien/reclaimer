@@ -7,6 +7,8 @@ import com.voidreclaimer.debug.FrameCost;
 import com.voidreclaimer.shipcam.CameraRules;
 import com.voidreclaimer.shipcam.VideoScreenBlock;
 import com.voidreclaimer.shipcam.VideoScreenBlockEntity;
+import com.voidreclaimer.shipcam.WallPicture;
+import com.voidreclaimer.shipcam.WallScreenBlockEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
@@ -54,6 +56,12 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
             } else if (sensor != null) {
                 drawPicture(screen, sensor, false, pose, buffers);
                 drawSensorTag(screen, pose, buffers);
+            } else if (screen instanceof WallScreenBlockEntity wall && screen.feed() == CameraRules.NO_ID) {
+                if (wall.picture() != WallPicture.OFF) {
+                    float[] seen = WallPicture.seen(screen.wide(), screen.high());
+                    float u = (1 - seen[0]) / 2, v = (1 - seen[1]) / 2;
+                    drawPicture(screen, wall.picture().texture(), u, 1 - v, 1 - u, v, pose, buffers);
+                }
             } else {
                 draw(screen, pose, buffers);
             }
@@ -68,18 +76,23 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
      */
     private static void drawPicture(VideoScreenBlockEntity screen, ResourceLocation picture, boolean bottomUp, PoseStack pose,
             MultiBufferSource buffers) {
+        drawPicture(screen, picture, 0f, bottomUp ? 0f : 1f, 1f, bottomUp ? 1f : 0f, pose, buffers);
+    }
+
+    /** The part of {@code picture} from {@code uLeft, vBottom} to {@code uRight, vTop} over the whole joined face, full bright. */
+    private static void drawPicture(VideoScreenBlockEntity screen, ResourceLocation picture, float uLeft, float vBottom, float uRight, float vTop, PoseStack pose,
+            MultiBufferSource buffers) {
         int wide = screen.wide(), high = screen.high();
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(frame(screen.getBlockState()));
         Matrix4f at = pose.last().pose();
-        float left = -0.5f, bottom = -0.5f, right = left + wide, top = bottom + high, out = 0.5f + LIFT;
+        float left = -0.5f, bottom = -0.5f, right = left + wide, top = bottom + high, out = VideoScreenBlock.depth(screen.getBlockState()) + LIFT;
         VertexConsumer quad = buffers.getBuffer(RenderType.text(picture));
-        float vBottom = bottomUp ? 0f : 1f, vTop = bottomUp ? 1f : 0f;
-        quad.addVertex(at, left, bottom, out).setColor(-1).setUv(0f, vBottom).setLight(LightTexture.FULL_BRIGHT);
-        quad.addVertex(at, right, bottom, out).setColor(-1).setUv(1f, vBottom).setLight(LightTexture.FULL_BRIGHT);
-        quad.addVertex(at, right, top, out).setColor(-1).setUv(1f, vTop).setLight(LightTexture.FULL_BRIGHT);
-        quad.addVertex(at, left, top, out).setColor(-1).setUv(0f, vTop).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, left, bottom, out).setColor(-1).setUv(uLeft, vBottom).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, right, bottom, out).setColor(-1).setUv(uRight, vBottom).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, right, top, out).setColor(-1).setUv(uRight, vTop).setLight(LightTexture.FULL_BRIGHT);
+        quad.addVertex(at, left, top, out).setColor(-1).setUv(uLeft, vTop).setLight(LightTexture.FULL_BRIGHT);
         pose.popPose();
     }
 
@@ -93,7 +106,7 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(frame(screen.getBlockState()));
-        pose.translate(-0.5 + margin, -0.5 + high - margin, 0.5 + 2 * LIFT);
+        pose.translate(-0.5 + margin, -0.5 + high - margin, VideoScreenBlock.depth(screen.getBlockState()) + 2 * LIFT);
         pose.scale(scale, -scale, scale);
         font.drawInBatch(text, 0f, 0f, TAG_COLOUR, false, pose.last().pose(), buffers, Font.DisplayMode.NORMAL, TAG_BACKGROUND,
                 LightTexture.FULL_BRIGHT);
@@ -111,7 +124,7 @@ public class VideoScreenRenderer implements BlockEntityRenderer<VideoScreenBlock
         // above or a ceiling seen from below alike); then to the middle of the joined face.
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(frame(screen.getBlockState()));
-        pose.translate(-0.5 + wide / 2.0, -0.5 + high / 2.0, 0.5 + LIFT);
+        pose.translate(-0.5 + wide / 2.0, -0.5 + high / 2.0, VideoScreenBlock.depth(screen.getBlockState()) + LIFT);
         pose.scale(scale, -scale, scale);
         font.drawInBatch(text, -font.width(text) / 2f, -font.lineHeight / 2f, TEXT_COLOUR, false, pose.last().pose(), buffers,
                 Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,half=lower": {
+      "model": "void_reclaimer:block/suit_rack",
+      "y": 90
+    },
+    "facing=east,half=upper": {
+      "model": "void_reclaimer:block/suit_rack_upper",
+      "y": 90
+    },
+    "facing=north,half=lower": {
+      "model": "void_reclaimer:block/suit_rack"
+    },
+    "facing=north,half=upper": {
+      "model": "void_reclaimer:block/suit_rack_upper"
+    },
+    "facing=south,half=lower": {
+      "model": "void_reclaimer:block/suit_rack",
+      "y": 180
+    },
+    "facing=south,half=upper": {
+      "model": "void_reclaimer:block/suit_rack_upper",
+      "y": 180
+    },
+    "facing=west,half=lower": {
+      "model": "void_reclaimer:block/suit_rack",
+      "y": 270
+    },
+    "facing=west,half=upper": {
+      "model": "void_reclaimer:block/suit_rack_upper",
+      "y": 270
+    }
+  }
+}

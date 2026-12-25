@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "facing=east,plants=greens": {
+      "model": "void_reclaimer:block/plant_tray_greens",
+      "y": 90
+    },
+    "facing=east,plants=herbs": {
+      "model": "void_reclaimer:block/plant_tray_herbs",
+      "y": 90
+    },
+    "facing=east,plants=sprouts": {
+      "model": "void_reclaimer:block/plant_tray_sprouts",
+      "y": 90
+    },
+    "facing=east,plants=tomatoes": {
+      "model": "void_reclaimer:block/plant_tray_tomatoes",
+      "y": 90
+    },
+    "facing=north,plants=greens": {
+      "model": "void_reclaimer:block/plant_tray_greens"
+    },
+    "facing=north,plants=herbs": {
+      "model": "void_reclaimer:block/plant_tray_herbs"
+    },
+    "facing=north,plants=sprouts": {
+      "model": "void_reclaimer:block/plant_tray_sprouts"
+    },
+    "facing=north,plants=tomatoes": {
+      "model": "void_reclaimer:block/plant_tray_tomatoes"
+    },
+    "facing=south,plants=greens": {
+      "model": "void_reclaimer:block/plant_tray_greens",
+      "y": 180
+    },
+    "facing=south,plants=herbs": {
+      "model": "void_reclaimer:block/plant_tray_herbs",
+      "y": 180
+    },
+    "facing=south,plants=sprouts": {
+      "model": "void_reclaimer:block/plant_tray_sprouts",
+      "y": 180
+    },
+    "facing=south,plants=tomatoes": {
+      "model": "void_reclaimer:block/plant_tray_tomatoes",
+      "y": 180
+    },
+    "facing=west,plants=greens": {
+      "model": "void_reclaimer:block/plant_tray_greens",
+      "y": 270
+    },
+    "facing=west,plants=herbs": {
+      "model": "void_reclaimer:block/plant_tray_herbs",
+      "y": 270
+    },
+    "facing=west,plants=sprouts": {
+      "model": "void_reclaimer:block/plant_tray_sprouts",
+      "y": 270
+    },
+    "facing=west,plants=tomatoes": {
+      "model": "void_reclaimer:block/plant_tray_tomatoes",
+      "y": 270
+    }
+  }
+}

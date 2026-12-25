@@ -237,6 +237,9 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - hasHelm() -> boolean: Whether there is a Helm aboard for this station to work with
 - isFlying() -> boolean: Whether whoever sits here flies the vessel
 
+## table: Table (void_reclaimer:table)
+- getItem() -> values: What lies on the table
+
 ## relay: Relay (modem, void_reclaimer:relay)
 - close(channel: number): Closes `channel` for the calling computer
 - closeAll(): Closes every channel the calling computer has open on this relay
@@ -344,10 +347,15 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setZoom(zoom: number) -> number: Sets its zoom, kept between 1 (its whole view) and 4; returns the zoom...
 - turn(yaw: number, pitch: number) -> values: Turns it `yaw` degrees right of its facing (left below 0) and `pitch`...
 
-## video-screen: Video Screen (void_reclaimer:video_screen)
+## video-screen: Video Screen (void_reclaimer:video_screen, void_reclaimer:wall_screen)
 - getCameras() -> list: The Hull Cameras loaded now in the screen's dimension, by id, each a...
 - getFeed() -> number or nil: The id of the camera the joined screen shows, or nil when it shows none
 - setFeed([id: number]): Sets the camera the joined screen shows, by its id; nil, 0 or below...
+
+## wall-screen: Wall Screen (void_reclaimer:wall_screen)
+- getPicture() -> string: The picture the joined screen shows while no camera is on, by name;...
+- getPictures() -> list: The names of every picture
+- setPicture(name: string): Shows that picture on the joined screen while no camera is on
 
 ## registry-plate: Registry Plate (void_reclaimer:registry_plate)
 - getLogbook() -> table or nil: The vessel's log, or nil when it has none

@@ -607,6 +607,27 @@ public final class ModBlocks {
     /** A worktop with a hob and a sink that cook and pour nothing. */
     public static final DeferredBlock<com.voidreclaimer.hull.FloorPieceBlock> GALLEY_COUNTER = BLOCKS.registerBlock("galley_counter",
             of -> new com.voidreclaimer.hull.FloorPieceBlock(15, 12, of), seeThrough(1.0f, SoundType.METAL));
+    /** A table that joins the next one, and shows an item laid on it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.TableBlock> TABLE = BLOCKS.registerBlock("table",
+            com.voidreclaimer.hull.TableBlock::new, seeThrough(1.0f, SoundType.METAL));
+    /** A stool to sit on, with no controls. */
+    public static final DeferredBlock<com.voidreclaimer.hull.StoolBlock> STOOL = BLOCKS.registerBlock("stool",
+            com.voidreclaimer.hull.StoolBlock::new, seeThrough(1.0f, SoundType.METAL));
+    /** A Video Screen as a thin panel, with calm pictures of its own. */
+    public static final DeferredBlock<com.voidreclaimer.shipcam.WallScreenBlock> WALL_SCREEN = BLOCKS.registerBlock("wall_screen",
+            com.voidreclaimer.shipcam.WallScreenBlock::new, seeThrough(1.0f, SoundType.METAL));
+    /** A mug, a spanner, a notebook or a pouch adrift in its block. A look and no more. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FloatingClutterBlock> FLOATING_CLUTTER = BLOCKS.registerBlock("floating_clutter",
+            com.voidreclaimer.hull.FloatingClutterBlock::new, seeThrough(0.2f, SoundType.WOOL).noCollission());
+    /** Something green under a small lamp. A look and a little light. */
+    public static final DeferredBlock<com.voidreclaimer.hull.PlantTrayBlock> PLANT_TRAY = BLOCKS.registerBlock("plant_tray",
+            com.voidreclaimer.hull.PlantTrayBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> com.voidreclaimer.hull.PlantTrayBlock.LIGHT));
+    /** A pressure suit on a rack two blocks high. A look and no more. */
+    public static final DeferredBlock<com.voidreclaimer.hull.SuitRackBlock> SUIT_RACK = BLOCKS.registerBlock("suit_rack",
+            com.voidreclaimer.hull.SuitRackBlock::new, seeThrough(1.0f, SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    /** A printed poster, flat on any face, with eight pictures. */
+    public static final DeferredBlock<com.voidreclaimer.hull.PosterBlock> POSTER = BLOCKS.registerBlock("poster",
+            com.voidreclaimer.hull.PosterBlock::new, seeThrough(0.2f, SoundType.WOOL).noCollission());
     /** Bottles behind glass, for any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> MEDICINE_CABINET = BLOCKS.registerBlock("medicine_cabinet",
             of -> new com.voidreclaimer.hull.FacePieceBlock(6, of), seeThrough(1.0f, SoundType.METAL));

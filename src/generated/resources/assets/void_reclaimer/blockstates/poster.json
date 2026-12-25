@@ -1,0 +1,428 @@
+{
+  "variants": {
+    "face=ceiling,facing=east,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=east,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "x": 90,
+      "y": 90
+    },
+    "face=ceiling,facing=north,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "x": 90
+    },
+    "face=ceiling,facing=north,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "x": 90
+    },
+    "face=ceiling,facing=north,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "x": 90
+    },
+    "face=ceiling,facing=north,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "x": 90
+    },
+    "face=ceiling,facing=north,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "x": 90
+    },
+    "face=ceiling,facing=north,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "x": 90
+    },
+    "face=ceiling,facing=north,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "x": 90
+    },
+    "face=ceiling,facing=north,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "x": 90
+    },
+    "face=ceiling,facing=south,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=south,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "x": 90,
+      "y": 180
+    },
+    "face=ceiling,facing=west,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "x": 90,
+      "y": 270
+    },
+    "face=ceiling,facing=west,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "x": 90,
+      "y": 270
+    },
+    "face=floor,facing=east,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=east,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=east,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=east,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=east,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=east,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=east,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=east,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "x": 270,
+      "y": 270
+    },
+    "face=floor,facing=north,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=north,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=north,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=north,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=north,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=north,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=north,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=north,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "x": 270,
+      "y": 180
+    },
+    "face=floor,facing=south,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "x": 270
+    },
+    "face=floor,facing=south,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "x": 270
+    },
+    "face=floor,facing=south,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "x": 270
+    },
+    "face=floor,facing=south,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "x": 270
+    },
+    "face=floor,facing=south,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "x": 270
+    },
+    "face=floor,facing=south,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "x": 270
+    },
+    "face=floor,facing=south,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "x": 270
+    },
+    "face=floor,facing=south,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "x": 270
+    },
+    "face=floor,facing=west,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=west,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=west,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=west,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=west,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=west,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=west,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "x": 270,
+      "y": 90
+    },
+    "face=floor,facing=west,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "x": 270,
+      "y": 90
+    },
+    "face=wall,facing=east,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "y": 90
+    },
+    "face=wall,facing=east,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "y": 90
+    },
+    "face=wall,facing=east,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "y": 90
+    },
+    "face=wall,facing=east,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "y": 90
+    },
+    "face=wall,facing=east,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "y": 90
+    },
+    "face=wall,facing=east,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "y": 90
+    },
+    "face=wall,facing=east,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "y": 90
+    },
+    "face=wall,facing=east,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "y": 90
+    },
+    "face=wall,facing=north,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet"
+    },
+    "face=wall,facing=north,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap"
+    },
+    "face=wall,facing=north,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens"
+    },
+    "face=wall,facing=north,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold"
+    },
+    "face=wall,facing=north,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet"
+    },
+    "face=wall,facing=north,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet"
+    },
+    "face=wall,facing=north,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals"
+    },
+    "face=wall,facing=north,picture=up": {
+      "model": "void_reclaimer:block/poster_up"
+    },
+    "face=wall,facing=south,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "y": 180
+    },
+    "face=wall,facing=south,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "y": 180
+    },
+    "face=wall,facing=south,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "y": 180
+    },
+    "face=wall,facing=south,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "y": 180
+    },
+    "face=wall,facing=south,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "y": 180
+    },
+    "face=wall,facing=south,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "y": 180
+    },
+    "face=wall,facing=south,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "y": 180
+    },
+    "face=wall,facing=south,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "y": 180
+    },
+    "face=wall,facing=west,picture=comet": {
+      "model": "void_reclaimer:block/poster_comet",
+      "y": 270
+    },
+    "face=wall,facing=west,picture=gap": {
+      "model": "void_reclaimer:block/poster_gap",
+      "y": 270
+    },
+    "face=wall,facing=west,picture=greens": {
+      "model": "void_reclaimer:block/poster_greens",
+      "y": 270
+    },
+    "face=wall,facing=west,picture=hold": {
+      "model": "void_reclaimer:block/poster_hold",
+      "y": 270
+    },
+    "face=wall,facing=west,picture=planet": {
+      "model": "void_reclaimer:block/poster_planet",
+      "y": 270
+    },
+    "face=wall,facing=west,picture=quiet": {
+      "model": "void_reclaimer:block/poster_quiet",
+      "y": 270
+    },
+    "face=wall,facing=west,picture=seals": {
+      "model": "void_reclaimer:block/poster_seals",
+      "y": 270
+    },
+    "face=wall,facing=west,picture=up": {
+      "model": "void_reclaimer:block/poster_up",
+      "y": 270
+    }
+  }
+}

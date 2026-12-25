@@ -104,6 +104,7 @@ public final class FrameCost {
 
     // Block entity renderers.
     public static final String AIRSHIP_PROPELLER = "render/AirshipPropellerRenderer";
+    public static final String FLOATING_CLUTTER = "render/FloatingClutterRenderer";
     public static final String THRUSTER_PLUME = "render/ThrusterPlumeRenderer";
     public static final String GRAVITY_PREVIEW = "render/GravityPreviewRenderer";
     public static final String HELM = "render/HelmRenderer";
@@ -119,6 +120,7 @@ public final class FrameCost {
     public static final String STORAGE_LABEL = "render/StorageLabelRenderer";
     public static final String SLIDING_HATCH = "render/SlidingHatchRenderer";
     public static final String SPIRE_TOWER = "render/SpireTowerRenderer";
+    public static final String TABLE = "render/TableRenderer";
     public static final String VIDEO_SCREEN = "render/VideoScreenRenderer";
 
     // Entity renderers, the body and its layer.
@@ -345,8 +347,8 @@ public final class FrameCost {
             CAMERA_FEEDS_FRAME_START, CAMERA_FEED, CAMERA_SENSOR, CAMERA_SENSOR_WORLD, CAMERA_SENSOR_VESSELS, CAMERA_SENSOR_DRAW,
             CAMERA_SENSOR_UPLOAD,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
-            AIRSHIP_PROPELLER, THRUSTER_PLUME, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, ENGINE_BELL, IRIS_HATCH, REGISTRY_PLATE, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST, STORAGE_LABEL,
-            SLIDING_HATCH, SPIRE_TOWER, VIDEO_SCREEN,
+            AIRSHIP_PROPELLER, THRUSTER_PLUME, FLOATING_CLUTTER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, ENGINE_BELL, IRIS_HATCH, REGISTRY_PLATE, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST, STORAGE_LABEL,
+            SLIDING_HATCH, SPIRE_TOWER, TABLE, VIDEO_SCREEN,
             BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_GPU, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE,
             HELD_BEFORE_LIVING, HELD_AFTER_LIVING,
             CAMERA_SETTLE_ANGLES, FLIGHT_CAMERA_ANGLES, HELD_CAMERA_ANGLES, ORBIT_CAMERA_ANGLES, PHOTO_MODE_ANGLES, SHIP_CAMERA_ANGLES,

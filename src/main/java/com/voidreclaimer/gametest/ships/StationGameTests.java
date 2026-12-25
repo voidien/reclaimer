@@ -402,6 +402,7 @@ public final class StationGameTests {
                     be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
             new Holder("blueprint printer", com.voidreclaimer.registry.ModBlocks.BLUEPRINT_PRINTER::get, new BlockPos(0, 1, 4),
                     be -> ((com.voidreclaimer.blueprint.BlueprintPrinterBlockEntity) be).slot()),
+            new Holder("table", com.voidreclaimer.registry.ModBlocks.TABLE::get, new BlockPos(0, 1, 5), be -> ((com.voidreclaimer.hull.TableBlockEntity) be).slot()),
             new Holder("matter extractor", com.voidreclaimer.registry.ModBlocks.MATTER_EXTRACTOR::get, new BlockPos(1, 0, 5),
                     be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
             new Holder("heater", com.voidreclaimer.registry.ModBlocks.HEATER::get, new BlockPos(-1, 0, 5),
