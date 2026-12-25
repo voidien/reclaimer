@@ -85,12 +85,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 83 | 0 | 0 | 2 | 0 | 0 | 81 |
+| Tools & modules | 85 | 0 | 0 | 2 | 0 | 0 | 83 |
 | Body sections | 30 | 0 | 0 | 16 | 0 | 0 | 14 |
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 425 | 0 | 0 | 2 | 0 | 0 | 423 |
+| Blocks | 515 | 0 | 0 | 2 | 0 | 0 | 513 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -100,7 +100,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Entity and block models (GeckoLib) | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
-### Tools & modules (83)
+### Tools & modules (85)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -145,6 +145,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | sensor_card | `item/sensor_card.png` | 16x16 | no | made in code | a flat dark card with a cyan circuit line and a brass contact strip |  |
 | brass_trim_strip | `item/brass_trim_strip.png` | 16x16 | no | made in code | two slanting brass strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
 | copper_trim_strip | `item/copper_trim_strip.png` | 16x16 | no | made in code | two slanting copper strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
+| marking | `item/marking.png` | 16x16 | no | made in code | a thin sheet with a white painted arrow and a yellow and black hazard edge | Made in code: tools/art/markings/make_markings.py. |
+| stencil | `item/stencil.png` | 16x16 | no | made in code | a square brass stencil card with an arrow cut through it, on a short dark grip | Made in code: tools/art/plates/make_plates.py. |
 | plate_carver | `item/plate_carver.png` | 16x16 | no | made in code | a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge |  |
 | dome_builder | `item/dome_builder.png` | 16x16 | no | made in code | a small half ball of pale blue glass with dark ribs on a brass ring, on a short iron grip | Made in code: tools/art/plates/make_plates.py. |
 | feed_card | `item/feed_card.png` | 16x16 | no | made in code | a flat dark card with a small camera lens printed on it and a brass contact strip |  |
@@ -290,7 +292,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (425)
+### Blocks (515)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -388,6 +390,70 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_frame | `block/hull_frame.png` | 16x16 | yes | made in code | side of a steel I-beam running up the block: flanges at both edges, a row of brass rivets down the web |  |
 | hull_frame_end | `block/hull_frame_end.png` | 16x16 | yes | made in code | the end of the same steel I-beam: an I profile on dark steel |  |
 | brass_trim_strip_face | `block/brass_trim_strip.png` | 16x16 | yes | made in code | thin brass strips along the four edges and through the middle, a rivet every eight pixels | Made in code: tools/art/plates/make_plates.py. Each strip of the block shows its own two rows or columns. |
+| marking_line | `block/marking/line.png` | 16x16 | yes | made in code | the line marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_dashed_line | `block/marking/dashed_line.png` | 16x16 | yes | made in code | the dashed line marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_line_corner | `block/marking/line_corner.png` | 16x16 | yes | made in code | the line corner marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_line_tee | `block/marking/line_tee.png` | 16x16 | yes | made in code | the line tee marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_line_cross | `block/marking/line_cross.png` | 16x16 | yes | made in code | the line cross marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_double_line | `block/marking/double_line.png` | 16x16 | yes | made in code | the double line marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_double_corner | `block/marking/double_corner.png` | 16x16 | yes | made in code | the double corner marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_hazard_stripes | `block/marking/hazard_stripes.png` | 16x16 | yes | made in code | the hazard stripes marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_hazard_corner | `block/marking/hazard_corner.png` | 16x16 | yes | made in code | the hazard corner marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_arrow | `block/marking/arrow.png` | 16x16 | yes | made in code | the arrow marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_arrow_right | `block/marking/arrow_right.png` | 16x16 | yes | made in code | the arrow right marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_arrow_left | `block/marking/arrow_left.png` | 16x16 | yes | made in code | the arrow left marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_arrow_both_ways | `block/marking/arrow_both_ways.png` | 16x16 | yes | made in code | the arrow both ways marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_chevrons | `block/marking/chevrons.png` | 16x16 | yes | made in code | the chevrons marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_caution | `block/marking/caution.png` | 16x16 | yes | made in code | the caution marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_high_voltage | `block/marking/high_voltage.png` | 16x16 | yes | made in code | the high voltage marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_radiation | `block/marking/radiation.png` | 16x16 | yes | made in code | the radiation marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_fire | `block/marking/fire.png` | 16x16 | yes | made in code | the fire marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_moving_parts | `block/marking/moving_parts.png` | 16x16 | yes | made in code | the moving parts marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_landing_circle_1 | `block/marking/landing_circle_1.png` | 16x16 | yes | made in code | the landing circle 1 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_landing_circle_2 | `block/marking/landing_circle_2.png` | 16x16 | yes | made in code | the landing circle 2 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_landing_circle_3 | `block/marking/landing_circle_3.png` | 16x16 | yes | made in code | the landing circle 3 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_landing_circle_4 | `block/marking/landing_circle_4.png` | 16x16 | yes | made in code | the landing circle 4 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_landing_circle_5 | `block/marking/landing_circle_5.png` | 16x16 | yes | made in code | the landing circle 5 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_landing_circle_6 | `block/marking/landing_circle_6.png` | 16x16 | yes | made in code | the landing circle 6 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_landing_circle_7 | `block/marking/landing_circle_7.png` | 16x16 | yes | made in code | the landing circle 7 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_landing_circle_8 | `block/marking/landing_circle_8.png` | 16x16 | yes | made in code | the landing circle 8 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_landing_circle_9 | `block/marking/landing_circle_9.png` | 16x16 | yes | made in code | the landing circle 9 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_0 | `block/marking/0.png` | 16x16 | yes | made in code | the 0 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_1 | `block/marking/1.png` | 16x16 | yes | made in code | the 1 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_2 | `block/marking/2.png` | 16x16 | yes | made in code | the 2 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_3 | `block/marking/3.png` | 16x16 | yes | made in code | the 3 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_4 | `block/marking/4.png` | 16x16 | yes | made in code | the 4 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_5 | `block/marking/5.png` | 16x16 | yes | made in code | the 5 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_6 | `block/marking/6.png` | 16x16 | yes | made in code | the 6 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_7 | `block/marking/7.png` | 16x16 | yes | made in code | the 7 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_8 | `block/marking/8.png` | 16x16 | yes | made in code | the 8 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_9 | `block/marking/9.png` | 16x16 | yes | made in code | the 9 marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_a | `block/marking/a.png` | 16x16 | yes | made in code | the a marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_b | `block/marking/b.png` | 16x16 | yes | made in code | the b marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_c | `block/marking/c.png` | 16x16 | yes | made in code | the c marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_d | `block/marking/d.png` | 16x16 | yes | made in code | the d marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_e | `block/marking/e.png` | 16x16 | yes | made in code | the e marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_f | `block/marking/f.png` | 16x16 | yes | made in code | the f marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_g | `block/marking/g.png` | 16x16 | yes | made in code | the g marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_h | `block/marking/h.png` | 16x16 | yes | made in code | the h marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_i | `block/marking/i.png` | 16x16 | yes | made in code | the i marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_j | `block/marking/j.png` | 16x16 | yes | made in code | the j marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_k | `block/marking/k.png` | 16x16 | yes | made in code | the k marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_l | `block/marking/l.png` | 16x16 | yes | made in code | the l marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_m | `block/marking/m.png` | 16x16 | yes | made in code | the m marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_n | `block/marking/n.png` | 16x16 | yes | made in code | the n marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_o | `block/marking/o.png` | 16x16 | yes | made in code | the o marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_p | `block/marking/p.png` | 16x16 | yes | made in code | the p marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_q | `block/marking/q.png` | 16x16 | yes | made in code | the q marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_r | `block/marking/r.png` | 16x16 | yes | made in code | the r marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_s | `block/marking/s.png` | 16x16 | yes | made in code | the s marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_t | `block/marking/t.png` | 16x16 | yes | made in code | the t marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_u | `block/marking/u.png` | 16x16 | yes | made in code | the u marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_v | `block/marking/v.png` | 16x16 | yes | made in code | the v marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_w | `block/marking/w.png` | 16x16 | yes | made in code | the w marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_x | `block/marking/x.png` | 16x16 | yes | made in code | the x marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_y | `block/marking/y.png` | 16x16 | yes | made in code | the y marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
+| marking_z | `block/marking/z.png` | 16x16 | yes | made in code | the z marking, white where a dye colours it, cut out | Made in code: tools/art/markings/make_markings.py. |
 | copper_trim_strip_face | `block/copper_trim_strip.png` | 16x16 | yes | made in code | the same strips in copper | Made in code: tools/art/plates/make_plates.py. |
 | engine_housing | `block/engine_housing.png` | 16x16 | no | made in code | the side of an engine cowling: a heat-stained copper lip at the top, a dark gap, upright cooling ribs, a brass band and a foot | Made in code: tools/art/plates/make_plates.py. The exhaust end is up. |
 | engine_housing_end | `block/engine_housing_end.png` | 16x16 | no | made in code | the end of the same cowling: dark plate with a grid of round heads | Made in code: tools/art/plates/make_plates.py. |
@@ -459,6 +525,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | nav_light | `block/nav_light.png` | 16x16 | yes | made in code | a Nav Light's glass, dark and white, for a dye to colour |  |
 | nav_light_on | `block/nav_light_on.png` | 16x16 | yes | made in code | a Nav Light's glass, lit and white, for a dye to colour |  |
 | nav_light_flash | `block/nav_light_flash.png` | 16x16 | yes | made in code | a Nav Light's glass flashing: two frames, dark and lit |  |
+| alarm_light | `block/alarm_light.png` | 16x16 | yes | made in code | an Alarm Light's glass, dark and white, for a dye to colour |  |
+| alarm_light_on | `block/alarm_light_on.png` | 16x16 | yes | made in code | an Alarm Light's glass, lit and white: four frames, the beam going round |  |
 | nav_light_foot | `block/nav_light_foot.png` | 16x16 | yes | made in code | a Nav Light's andesite foot, with its brass collar in the corner |  |
 | light_strip_on | `block/light_strip_on.png` | 16x16 | yes | made in code | the same light panel lit: the band glows pale cyan-white |  |
 | pylon_stone | `block/pylon_stone.png` | 16x16 | yes | made in code | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
@@ -555,6 +623,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | airlock_panel_ready_particle | `block/airlock_panel_ready_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel_ready | Change the spec in tools/art/models/specs/block, not the picture. |
 | airlock_panel_ready_across | `block/airlock_panel_ready_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | airlock_panel_ready_across_particle | `block/airlock_panel_ready_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel_ready_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| alarm_panel | `block/alarm_panel.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| alarm_panel_particle | `block/alarm_panel_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of alarm_panel | Change the spec in tools/art/models/specs/block, not the picture. |
+| alarm_panel_across | `block/alarm_panel_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| alarm_panel_across_particle | `block/alarm_panel_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of alarm_panel_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| alarm_panel_on | `block/alarm_panel_on.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| alarm_panel_on_particle | `block/alarm_panel_on_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of alarm_panel_on | Change the spec in tools/art/models/specs/block, not the picture. |
+| alarm_panel_on_across | `block/alarm_panel_on_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| alarm_panel_on_across_particle | `block/alarm_panel_on_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of alarm_panel_on_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_dish | `block/antenna_dish.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_dish_particle | `block/antenna_dish_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_dish | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_dish_across | `block/antenna_dish_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
@@ -623,6 +699,22 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | greenhouse_particle | `block/greenhouse_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of greenhouse | Change the spec in tools/art/models/specs/block, not the picture. |
 | holo_projector | `block/holo_projector.png` | 64x64 | no | made in code (model kit) | a projector table: an iron plinth with vents and a brass rim, four fins leaning in at the corners, a cyan lens in a copper ring, an andesite control ledge in front | Change the spec in tools/art/models/specs/block, not the picture. Static |
 | holo_projector_particle | `block/holo_projector_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of holo_projector | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link | `block/hull_link.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_particle | `block/hull_link_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of hull_link | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_across | `block/hull_link_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_across_particle | `block/hull_link_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of hull_link_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_in | `block/hull_link_in.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_in_particle | `block/hull_link_in_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of hull_link_in | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_in_across | `block/hull_link_in_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_in_across_particle | `block/hull_link_in_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of hull_link_in_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_in_on | `block/hull_link_in_on.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_in_on_particle | `block/hull_link_in_on_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of hull_link_in_on | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_in_on_across | `block/hull_link_in_on_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_in_on_across_particle | `block/hull_link_in_on_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of hull_link_in_on_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_on | `block/hull_link_on.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_on_particle | `block/hull_link_on_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of hull_link_on | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_on_across | `block/hull_link_on_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| hull_link_on_across_particle | `block/hull_link_on_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of hull_link_on_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | intake | `block/intake.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | intake_particle | `block/intake_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of intake | Change the spec in tools/art/models/specs/block, not the picture. |
 | intake_across | `block/intake_across.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |

@@ -1,0 +1,9 @@
+{
+  "arms": [
+    "east",
+    "south"
+  ],
+  "group": "lines",
+  "line": "double",
+  "order": 6
+}

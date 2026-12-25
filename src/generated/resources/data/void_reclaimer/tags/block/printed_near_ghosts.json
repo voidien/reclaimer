@@ -13,6 +13,7 @@
     "void_reclaimer:brass_hull_plating_stenciled",
     "void_reclaimer:tread_plating_stenciled",
     "void_reclaimer:padded_plating_stenciled",
-    "void_reclaimer:container_plating_stenciled"
+    "void_reclaimer:container_plating_stenciled",
+    "void_reclaimer:heat_tile_plating_stenciled"
   ]
 }

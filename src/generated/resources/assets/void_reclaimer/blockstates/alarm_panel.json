@@ -1,0 +1,108 @@
+{
+  "variants": {
+    "across=false,facing=down,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel",
+      "x": 180
+    },
+    "across=false,facing=down,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on",
+      "x": 180
+    },
+    "across=false,facing=east,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel",
+      "x": 90,
+      "y": 90
+    },
+    "across=false,facing=east,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on",
+      "x": 90,
+      "y": 90
+    },
+    "across=false,facing=north,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel",
+      "x": 90
+    },
+    "across=false,facing=north,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on",
+      "x": 90
+    },
+    "across=false,facing=south,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel",
+      "x": 90,
+      "y": 180
+    },
+    "across=false,facing=south,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on",
+      "x": 90,
+      "y": 180
+    },
+    "across=false,facing=up,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel"
+    },
+    "across=false,facing=up,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on"
+    },
+    "across=false,facing=west,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel",
+      "x": 90,
+      "y": 270
+    },
+    "across=false,facing=west,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on",
+      "x": 90,
+      "y": 270
+    },
+    "across=true,facing=down,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel_across",
+      "x": 180
+    },
+    "across=true,facing=down,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on_across",
+      "x": 180
+    },
+    "across=true,facing=east,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel_across",
+      "x": 90,
+      "y": 90
+    },
+    "across=true,facing=east,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on_across",
+      "x": 90,
+      "y": 90
+    },
+    "across=true,facing=north,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel_across",
+      "x": 90
+    },
+    "across=true,facing=north,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on_across",
+      "x": 90
+    },
+    "across=true,facing=south,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel_across",
+      "x": 90,
+      "y": 180
+    },
+    "across=true,facing=south,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on_across",
+      "x": 90,
+      "y": 180
+    },
+    "across=true,facing=up,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel_across"
+    },
+    "across=true,facing=up,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on_across"
+    },
+    "across=true,facing=west,sounding=false": {
+      "model": "void_reclaimer:block/alarm_panel_across",
+      "x": 90,
+      "y": 270
+    },
+    "across=true,facing=west,sounding=true": {
+      "model": "void_reclaimer:block/alarm_panel_on_across",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

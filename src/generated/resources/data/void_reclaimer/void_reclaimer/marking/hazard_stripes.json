@@ -1,0 +1,10 @@
+{
+  "arms": [
+    "east",
+    "west"
+  ],
+  "color": "yellow",
+  "group": "lines",
+  "line": "hazard",
+  "order": 7
+}
