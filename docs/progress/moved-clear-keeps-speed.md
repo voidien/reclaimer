@@ -1,5 +1,0 @@
-## 2026-12-24: a flyer the server moves a short way aboard a ship keeps the ship's speed (`moved-clear-keeps-speed`)
-- **The fault** (seen in play run 52, the second part of the known issue `hitch-frame-speed`): the server moves a body that a hitch put in a ship's blocks to the nearest clear spot. That move left it at rest in the world, so the ship's wall hit it at the ship's speed or, with the dampener off, the ship flew on without it. A carried passenger and a pilot just out of the seat kept the speed already.
-- Now any body flying or drifting in a vessel's frame keeps it when the move sets it down within 8 blocks of where it was (`ShipFrame.SHORT_MOVE`). Not one standing on something, and not after a longer move, such as an admin's /tp.
-- Test: `AeronauticsGameTests.aPilotGettingUpKeepsTheShipsSpeed`, whose last part moves the flyer by 1 block and by 9.
-Not seen in a client: the fault needs a hitch at the right moment. The rule is the client's own, and the test calls what the client's teleport calls.
