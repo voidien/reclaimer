@@ -1194,7 +1194,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var link = place(level, at, ModBlocks.HULL_LINK.get(), com.voidreclaimer.hull.HullLinkBlockEntity.class);
             var lua = new com.voidreclaimer.compat.cc.HullLinkPeripheral();
-            for (String name : List.of("isReceiver", "setReceiver", "getSignal", "send", "getFrequency", "setFrequency")) {
+            for (String name : List.of("isReceiver", "setReceiver", "getSignal", "send", "getFrequency", "setFrequency", "isOwnVessel", "setOwnVessel")) {
                 requireLuaFunction(helper, com.voidreclaimer.compat.cc.HullLinkPeripheral.class, name);
             }
             try {
@@ -1212,6 +1212,10 @@ public final class CCPeripheralGameTests {
                 lua.setReceiver(link, true);
                 helper.assertTrue(lua.isReceiver(link) && lua.getSignal(link) == 0, "switched over it reads " + lua.getSignal(link));
                 refused(helper, "sending from a receiver", () -> lua.send(link, 5));
+                lua.setOwnVessel(link, true);
+                boolean kept = lua.isOwnVessel(link) && link.ownVessel();
+                lua.setOwnVessel(link, false);
+                helper.assertTrue(kept && !lua.isOwnVessel(link) && !link.ownVessel(), "kept to its vessel it reads " + kept + ", let go " + lua.isOwnVessel(link));
                 level.removeBlock(at, false);
                 helper.succeed();
             });

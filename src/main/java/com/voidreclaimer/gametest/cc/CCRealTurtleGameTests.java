@@ -646,6 +646,10 @@ public final class CCRealTurtleGameTests {
             BlockState rackState = ModBlocks.SUIT_RACK.get().defaultBlockState().setValue(com.voidreclaimer.hull.SuitRackBlock.FACING, Direction.NORTH);
             level.setBlock(foot, rackState, 2 | 16);
             level.setBlock(foot.above(), rackState.setValue(com.voidreclaimer.hull.SuitRackBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2 | 16);
+            // Still, but three blocks before the rack: too far for the turtle's first look.
+            net.minecraft.server.level.ServerPlayer[] wearer = {TestPlayers.survivalInDeepSpace(helper, foot.getX() + 0.5, foot.getY() + 0.2, foot.getZ() - 3.5)};
+            com.voidreclaimer.body.Bodies.store(wearer[0], com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DIVER, true));
+            com.voidreclaimer.body.BodyData[] worn = {com.voidreclaimer.body.Bodies.data(wearer[0])};
             WritableMount folder;
             try {
                 folder = startWith(helper, level, at, Direction.NORTH, SUIT_TURTLE, CCRealComputerGameTests.WRITE_WHOLE + """
@@ -671,8 +675,6 @@ public final class CCRealTurtleGameTests {
                 return;
             }
             var rack = (com.voidreclaimer.hull.SuitRackBlockEntity) level.getBlockEntity(foot);
-            net.minecraft.server.level.ServerPlayer[] wearer = {null};
-            com.voidreclaimer.body.BodyData[] worn = {null};
             int[] ticks = {0};
             helper.succeedWhen(() -> {
                 CCRealComputerGameTests.pace();
@@ -686,13 +688,8 @@ public final class CCRealTurtleGameTests {
                     return;
                 }
                 int step = slots.getItem(0).getCount();
-                if (step == 1 && lines.size() == 3) {
-                    wearer[0] = TestPlayers.survivalInDeepSpace(helper, foot.getX() + 0.5, foot.getY() + 0.2, foot.getZ() - 0.5);
-                    com.voidreclaimer.body.Bodies.store(wearer[0], com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DIVER, true));
-                    worn[0] = com.voidreclaimer.body.Bodies.data(wearer[0]);
-                }
-                var tracker = wearer[0] == null ? null : wearer[0].getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER);
-                if (wearer[0] != null && lines.size() == 3) {
+                var tracker = wearer[0].getData(com.voidreclaimer.registry.ModAttachments.FLIGHT_TRACKER);
+                if (lines.size() == 3) {
                     // Up and down on the spot, faster than one who stands: the turtle asks once that is what the server sees.
                     wearer[0].setPos(foot.getX() + 0.5, foot.getY() + (ticks[0]++ % 2 == 0 ? 0.1 : 0.4), foot.getZ() - 0.5);
                     if (tracker.lastSpeed() > 0.2) {
@@ -714,7 +711,7 @@ public final class CCRealTurtleGameTests {
                     rack.hang(List.of());
                     slots.setItem(0, new ItemStack(Items.STONE, 5));
                 }
-                helper.assertTrue(lines.size() == 7, "at step " + step + " the turtle was told " + lines + ", speed " + (tracker == null ? "of nobody" : tracker.lastSpeed()) + ": " + whereItIs(level, at));
+                helper.assertTrue(lines.size() == 7, "at step " + step + " the turtle was told " + lines + ", speed " + tracker.lastSpeed() + ": " + whereItIs(level, at));
                 TestPlayers.remove(wearer[0]);
                 helper.assertTrue(lines.equals(List.of("false No Suit Rack there", "false No Suit Rack there", "false Nobody stands before the rack", "false Nobody stands before the rack",
                         "true nil", "true nil", "false The player wears no module to hang up")), "the turtle was told " + lines);
