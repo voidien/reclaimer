@@ -373,7 +373,7 @@ public class HullDetailGameTests {
         helper.succeed();
     }
 
-    /** A grab rail, a cable tray, a dish, a latch and a net go on any face, a wrench turns them, and only the tray and the dish stop a body. */
+    /** The flat pieces go on any face, a wrench turns them, and all but a grab rail, a latch and a net stop a body. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void fittingsGoOnAnyFace(GameTestHelper helper) {
         BlockPos hull = new BlockPos(1_786_200, 80, 0);
@@ -381,7 +381,8 @@ public class HullDetailGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 2.5);
             var passes = java.util.Set.of(ModBlocks.GRAB_RAIL.get(), ModBlocks.CONTAINER_LATCH.get(), ModBlocks.CARGO_NET.get());
-            for (Block piece : java.util.List.of(ModBlocks.GRAB_RAIL.get(), ModBlocks.CABLE_TRAY.get(), ModBlocks.ANTENNA_DISH.get(), ModBlocks.CONTAINER_LATCH.get(), ModBlocks.CARGO_NET.get())) {
+            for (Block piece : java.util.List.of(ModBlocks.GRAB_RAIL.get(), ModBlocks.CABLE_TRAY.get(), ModBlocks.ANTENNA_DISH.get(), ModBlocks.CONTAINER_LATCH.get(), ModBlocks.CARGO_NET.get(),
+                    ModBlocks.TOOL_RACK.get(), ModBlocks.PARTS_SHELF.get(), ModBlocks.CABLE_REEL.get())) {
                 try {
                     level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
                     player.setYRot(0);
@@ -467,7 +468,7 @@ public class HullDetailGameTests {
     }
 
     /**
-     * A mast and a leg grow away from the face they are put on, piece on piece, and only the last one is the end; one broken makes the one before
+     * A mast, a leg and a dock strut grow away from the face they are put on, piece on piece, and only the last one is the end; one broken makes the one before
      * it the end again. Turned with a ship, their metal goes along.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
@@ -477,7 +478,7 @@ public class HullDetailGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 3.5);
             try {
-                for (Block column : List.of(ModBlocks.ANTENNA_MAST.get(), ModBlocks.LANDING_LEG.get())) {
+                for (Block column : List.of(ModBlocks.ANTENNA_MAST.get(), ModBlocks.LANDING_LEG.get(), ModBlocks.DOCK_STRUT.get())) {
                     for (Direction face : Direction.values()) {
                         clear(level, hull);
                         level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
