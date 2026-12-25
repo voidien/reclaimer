@@ -50,7 +50,12 @@ public class VideoScreenBlockEntity extends BlockEntity implements com.simibubi.
     private Map<Integer, Map<String, ScreenScene.Layer>> sceneLayers = Map.of();
 
     public VideoScreenBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.VIDEO_SCREEN.get(), pos, state);
+        this(ModBlockEntities.VIDEO_SCREEN.get(), pos, state);
+    }
+
+    /** For another kind of screen, of its own type. */
+    protected VideoScreenBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     /** The id of the camera the joined screen shows, or {@link CameraRules#NO_ID}. */

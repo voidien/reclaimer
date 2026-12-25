@@ -35,3 +35,8 @@ void_reclaimer:relic_locker  Found in wrecks.
 void_reclaimer:relic_pod_cradle  Found in wrecks.
 void_reclaimer:relic_seat  Found in wrecks.
 void_reclaimer:relic_smashed_instruments  Found in wrecks.
+void_reclaimer:solar_wing_sheet  Unfolds from a Folded Solar Wing.
+void_reclaimer:tube_bend_long  Set down by the Tube Bend, where it ends a slanting tube.
+void_reclaimer:tube_diagonal  Set down by the Tube Section, after a Tube Bend.
+void_reclaimer:wide_tube_bend_long  Set down by the Wide Tube Bend, where it ends a slanting tube.
+void_reclaimer:wide_tube_diagonal  Set down by the Wide Tube Section, after a Wide Tube Bend.

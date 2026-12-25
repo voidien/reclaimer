@@ -131,8 +131,25 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.BUNK.get());
         dropSelf(ModBlocks.CREW_LOCKER.get());
         dropSelf(ModBlocks.GALLEY_COUNTER.get());
+        dropSelfCarryingUnread(ModBlocks.TABLE.get());
+        dropSelf(ModBlocks.STOOL.get());
+        dropSelf(ModBlocks.WALL_SCREEN.get());
+        dropSelf(ModBlocks.FLOATING_CLUTTER.get());
+        dropSelf(ModBlocks.PLANT_TRAY.get());
+        add(ModBlocks.SUIT_RACK.get(), this::createDoorTable);
+        dropSelf(ModBlocks.POSTER.get());
         dropSelf(ModBlocks.MEDICINE_CABINET.get());
         dropSelf(ModBlocks.ENGINE_HOUSING.get());
+        dropSelf(ModBlocks.ENGINE_BELL.get());
+        dropSelf(ModBlocks.STRAPPED_FUEL_TANK.get());
+        dropSelf(ModBlocks.INTAKE.get());
+        ModBlocks.TUBES.values().forEach(block -> {
+            if (block.get() instanceof EntityBlock) {
+                dropSelf(block.get());
+            } else {
+                dropOther(block.get(), block.get().asItem());
+            }
+        });
         dropSelf(ModBlocks.HULL_VENT.get());
         dropSelf(ModBlocks.HULL_GRILLE.get());
         dropSelf(ModBlocks.REGISTRY_PLATE.get());
@@ -141,6 +158,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.HULL_HATCH.get());
         dropSelf(ModBlocks.SLIDING_HATCH.get());
         dropSelf(ModBlocks.BLAST_DOOR.get());
+        dropSelf(ModBlocks.HANGAR_DOOR.get());
         dropSelf(ModBlocks.AIRLOCK_PANEL.get());
         add(ModBlocks.PRESSURE_DOOR.get(), createDoorTable(ModBlocks.PRESSURE_DOOR.get()));
         dropSelf(ModBlocks.IRIS_HATCH.get());
@@ -214,6 +232,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.SOLAR_TRACKER_MK2.get());
         dropSelfCarryingUnread(ModBlocks.STEAM_TURBINE.get());
         dropSelf(ModBlocks.SOLAR_PANEL.get());
+        dropSelf(ModBlocks.SOLAR_WING.get());
         dropSelf(ModBlocks.SWARM_DISH.get());
         // What the Matter Harvester takes out whole; the Mechanical Drill grinds the block to dust instead.
         dropSelf(ModBlocks.ASTEROID_SILICATE.get());

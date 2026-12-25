@@ -54,6 +54,10 @@ public final class PlateShapeGhost {
     /** The edges of a trim's strip or of stairs, by the shape their block keeps for it. */
     private static final Map<net.minecraft.world.phys.shapes.VoxelShape, float[]> STRIPS = new java.util.IdentityHashMap<>();
 
+    /** The edges of each piece of station tube that was aimed at, and of each part an item would set down, by its first piece. */
+    private static final Map<BlockState, float[]> TUBES = new HashMap<>();
+    private static final Map<BlockState, float[]> TUBE_PARTS = new HashMap<>();
+
     static {
         com.voidreclaimer.client.ClientResets.register("plate shape picked", () -> PlateShapeChoice.client() == null ? 0 : 1, () -> PlateShapeChoice.setClient(null));
     }
@@ -85,6 +89,9 @@ public final class PlateShapeGhost {
     /** The edges of a placed shape as it is drawn; null for any other block, whose own outline is right. */
     @Nullable
     static float[] trueEdges(BlockState state) {
+        if (state.getBlock() instanceof com.voidreclaimer.hull.tube.TubeBlock tube) {
+            return TUBES.computeIfAbsent(state, piece -> tube.way(piece).points(tube.part().edges(tube.spot(piece))));
+        }
         PlateShape shape = ShapedBlock.shape(state);
         return shape == null ? null : EDGES.computeIfAbsent((shape.ordinal() * 4 + state.getValue(ShapedBlock.FACING).get2DDataValue()) * 2 + state.getValue(ShapedBlock.HALF).ordinal(),
                 key -> PlateShape.edges(shape.sides(state.getValue(ShapedBlock.FACING), state.getValue(ShapedBlock.HALF))));
@@ -153,6 +160,12 @@ public final class PlateShapeGhost {
 
     /** With any other block of ours in hand: that block as a click would set it down, a door with its upper half, and a diamond on the front of one whose outline is a plain cube. */
     private static void part(RenderLevelStageEvent event, Minecraft mc, BlockHitResult hit) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            if (mc.player.getItemInHand(hand).getItem() instanceof com.voidreclaimer.hull.tube.TubeItem tube) {
+                tube(event, mc, tube, new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit));
+                return;
+            }
+        }
         InteractionHand hand = mc.player.getMainHandItem().isEmpty() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         ItemStack stack = mc.player.getItemInHand(hand);
         NextPlaced next = NextPlaced.shows(stack) ? NextPlaced.of(new BlockPlaceContext(mc.player, hand, stack, hit)) : null;
@@ -170,6 +183,17 @@ public final class PlateShapeGhost {
         if (next.state().getOptionalValue(BlockStateProperties.DOUBLE_BLOCK_HALF).filter(DoubleBlockHalf.LOWER::equals).isPresent()) {
             outline(event, mc, next.pos().above(), lastEdges, RED, GREEN, BLUE);
         }
+    }
+
+    /** With pieces of station tube in hand: the whole part a click would set down, in red when it can't be, or there are too few pieces for it. */
+    private static void tube(RenderLevelStageEvent event, Minecraft mc, com.voidreclaimer.hull.tube.TubeItem item, BlockPlaceContext context) {
+        com.voidreclaimer.hull.tube.TubePlan plan = item.plan(context);
+        if (plan.why() == com.voidreclaimer.hull.tube.TubePlan.Refusal.TAKEN || plan.why() == com.voidreclaimer.hull.tube.TubePlan.Refusal.SLANTING) {
+            return;
+        }
+        float[] edges = TUBE_PARTS.computeIfAbsent(plan.block().state(plan.turn(), 0), first -> plan.edges());
+        boolean fits = plan.why() == null && plan.missing().size() <= item.pieces(context);
+        outline(event, mc, plan.start(), edges, fits ? RED : 1f, fits ? GREEN : 0.35f, fits ? BLUE : 0.3f);
     }
 
     private static float[] edges(net.minecraft.world.phys.shapes.VoxelShape shape) {

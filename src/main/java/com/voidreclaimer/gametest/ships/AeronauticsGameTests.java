@@ -1726,12 +1726,21 @@ public final class AeronauticsGameTests {
     /** A passenger who gets up from a Create seat aboard keeps the ship's speed as a pilot does: vanilla zeroes any rider's speed. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPassengerGettingUpKeepsTheShipsSpeed(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(98_700, 200, 3_000);
+        gettingUpKeepsTheShipsSpeed(helper, new BlockPos(98_700, 200, 3_000), "create:white_seat");
+    }
+
+    /** The same on our own Stool. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPassengerOnAStoolIsCarriedAndKeepsTheShipsSpeed(GameTestHelper helper) {
+        gettingUpKeepsTheShipsSpeed(helper, new BlockPos(1_874_000, 200, 3_000), "void_reclaimer:stool");
+    }
+
+    private static void gettingUpKeepsTheShipsSpeed(GameTestHelper helper, BlockPos pos, String chair) {
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         BlockPos built = pos.offset(1, 1, 0);
         helmShip(helper, pos, false, log -> log.addAll(command(server, space, pos, "setblock " + built.getX() + " " + built.getY() + " " + built.getZ()
-                + " create:white_seat")), log -> helper.runAfterDelay(1, () -> {
+                + " " + chair)), log -> helper.runAfterDelay(1, () -> {
             nameShip(server, space, pos);
             var ship = StationGameTests.shipNamed(space, "vr_test_" + pos.getX());
             BlockPos seat = null;
@@ -1740,7 +1749,7 @@ public final class AeronauticsGameTests {
                     seat = p.immutable();
                 }
             }
-            helper.assertTrue(seat != null, "no Create seat aboard: " + log);
+            helper.assertTrue(seat != null, "no " + chair + " aboard: " + log);
             Vec3 where = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(seat));
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, where.x, where.y + 1, where.z);
             com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(space, seat, player);
@@ -4603,6 +4612,45 @@ public final class AeronauticsGameTests {
         dockAtAStationThatWas(helper, new BlockPos(394_000, 200, 3_000), "turned 30 degrees", 30, ship -> {
             var body = dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of(ship);
             body.teleport(new org.joml.Vector3d(ship.logicalPose().position()), new org.joml.Quaterniond(ship.logicalPose().orientation()).rotateY(Math.toRadians(30)));
+        });
+    }
+
+    /**
+     * The rig with a Docking Collar on the station in its clamp's place and one on the vessel's bow: the command brings opening to opening, and the
+     * vessel is taken, told once.
+     */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aScriptsApproachDockBringsCollarToCollar(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_885_700, 200, 3_000);
+        ServerLevel space = helper.getLevel().getServer().getLevel(ModDimensions.DEEP_SPACE);
+        String[] said = new String[3];
+        boolean[] kept = new boolean[2];
+        String[] built = {"not built"};
+        approachDock(helper, pos, true, 600, station -> {
+            BlockPos clamp = StationGameTests.clampOf(space, station.getName()).getBlockPos();
+            var ships = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(space).getAllSubLevels().stream()
+                    .filter(ship -> !ship.isRemoved() && ship != station && new Vec3(ship.logicalPose().position().x(), ship.logicalPose().position().y(),
+                            ship.logicalPose().position().z()).distanceTo(Vec3.atCenterOf(pos)) < 16).toList();
+            helper.assertTrue(ships.size() == 1, ships.size() + " vessels beside the station, not one");
+            var blocks = com.voidreclaimer.station.StationAssembly.blocksOf(space, ships.getFirst());
+            BlockPos bow = blocks.stream().min(java.util.Comparator.comparingInt(net.minecraft.core.Vec3i::getZ)).orElseThrow();
+            // Each ring hangs on its ship by one block, over the one behind its opening.
+            space.setBlockAndUpdate(clamp.north().above(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            space.setBlockAndUpdate(clamp, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            CollarRig.put(space, clamp, com.voidreclaimer.hull.tube.TubeKind.COLLAR, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.DOWN);
+            space.setBlockAndUpdate(clamp.above(2), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState());
+            space.setBlockAndUpdate(bow.above(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+            CollarRig.put(space, bow.north(), com.voidreclaimer.hull.tube.TubeKind.COLLAR, net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.DOWN);
+            built[0] = "a collar at " + clamp.toShortString() + " and one at " + bow.north().toShortString() + ", " + blocks.size() + " blocks before it";
+        }, said, kept, null, (docked, ended) -> {
+            VoidReclaimer.LOGGER.info("Collar to collar: {}; ended {}; {}", built[0], ended, said[1]);
+            if (!kept[1]) {
+                helper.fail("approachDock was not kept with a collar in range (" + built[0] + "); " + said[1]);
+            } else if (!ended.equals(List.of("approachDock docked"))) {
+                helper.fail("collar to collar the game bus was told " + ended + " (" + built[0] + "); " + said[1]);
+            } else {
+                helper.succeed();
+            }
         });
     }
 

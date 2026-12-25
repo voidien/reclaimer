@@ -51,7 +51,7 @@ public enum PlateShape implements StringRepresentable {
     HALF_BEAM(Way.AGAINST, box(0, 0, 8, 16, 8, 16), (x, y, z) -> z >= 8 && y <= 8),
     HALF_CUBE(Way.CORNER, box(8, 0, 8, 16, 8, 16), (x, y, z) -> x >= 8 && z >= 8 && y <= 8),
     POST(Way.UPRIGHT, box(4, 0, 4, 12, 16, 12), (x, y, z) -> x >= 4 && x <= 12 && z >= 4 && z <= 12),
-    ROUND_PILLAR(Way.UPRIGHT, pillar(), (x, y, z) -> eightSided(x, z, y <= 2 || y >= 14 ? 8 : 7)),
+    ROUND_PILLAR(Way.UPRIGHT, 100, pillar(), (x, y, z) -> eightSided(x, z, y <= 2 || y >= 14 ? 8 : 7)),
     /**
      * Stairs, the high side at its facing: the one shape that is a block of its own ({@link PlateFamily#stairs}), the grade's stairs, so that a
      * flight joins at its corners. No shaped block's state has it ({@link #CUT}); what is written here is a straight step.
@@ -59,7 +59,38 @@ public enum PlateShape implements StringRepresentable {
     STAIRS(Way.EDGE, new int[][] {{0, 0, 16, 0, 0, 0, 16, 0, 0, 16, 0, 16}, {0, 0, 0, 0, 8, 0, 16, 8, 0, 16, 0, 0}, {0, 8, 0, 0, 8, 8, 16, 8, 8, 16, 8, 0},
             {0, 8, 8, 0, 16, 8, 16, 16, 8, 16, 8, 8}, {0, 16, 8, 0, 16, 16, 16, 16, 16, 16, 16, 8}, {16, 0, 16, 16, 16, 16, 0, 16, 16, 0, 0, 16},
             {0, 0, 0, 0, 0, 16, 0, 16, 16, 0, 16, 8, 0, 8, 8, 0, 8, 0}, {16, 0, 0, 16, 0, 16, 16, 16, 16, 16, 16, 8, 16, 8, 8, 16, 8, 0}},
-            (x, y, z) -> y <= 8.001 || z >= 7.999);
+            (x, y, z) -> y <= 8.001 || z >= 7.999),
+    /**
+     * The long slope's outer corner, two blocks along both ways (more-shapes, 2026-12-25; the owner's answer n1225d-shapes): the low half at the
+     * tip, the high half behind it across the corner, and a {@link #LOW_SLOPE} on each side between them.
+     */
+    LOW_CORNER(Way.CORNER, new int[][] {{0, 0, 0, 16, 8, 16, 16, 0, 0}, {0, 0, 0, 0, 0, 16, 16, 8, 16}, {16, 0, 0, 16, 0, 16, 16, 8, 16},
+            {0, 0, 16, 16, 0, 16, 16, 8, 16}, {0, 0, 16, 0, 0, 0, 16, 0, 0, 16, 0, 16}}, (x, y, z) -> 2 * y <= z && 2 * y <= x),
+    HIGH_CORNER(Way.CORNER, new int[][] {{0, 8, 0, 16, 16, 16, 16, 8, 0}, {0, 8, 0, 0, 8, 16, 16, 16, 16}, {16, 0, 0, 16, 0, 16, 16, 16, 16, 16, 8, 0},
+            {0, 0, 16, 16, 0, 16, 16, 16, 16, 0, 8, 16}, {0, 0, 0, 16, 0, 0, 16, 8, 0, 0, 8, 0}, {0, 0, 0, 0, 0, 16, 0, 8, 16, 0, 8, 0},
+            {0, 0, 16, 0, 0, 0, 16, 0, 0, 16, 0, 16}}, (x, y, z) -> 2 * y - 16 <= z && 2 * y - 16 <= x),
+    /** The long slope's inner corner: the low half in the bend, the high half behind it, and a {@link #HIGH_SLOPE} on each side between them. */
+    LOW_INNER_CORNER(Way.CORNER, new int[][] {{0, 0, 0, 16, 8, 0, 16, 8, 16}, {0, 0, 0, 16, 8, 16, 0, 8, 16}, {0, 0, 0, 16, 8, 0, 16, 0, 0},
+            {0, 0, 0, 0, 8, 16, 0, 0, 16}, {16, 0, 0, 16, 8, 0, 16, 8, 16, 16, 0, 16}, {0, 0, 16, 16, 0, 16, 16, 8, 16, 0, 8, 16},
+            {0, 0, 16, 0, 0, 0, 16, 0, 0, 16, 0, 16}}, (x, y, z) -> 2 * y <= z || 2 * y <= x),
+    HIGH_INNER_CORNER(Way.CORNER, new int[][] {{0, 8, 0, 16, 16, 0, 16, 16, 16}, {0, 8, 0, 16, 16, 16, 0, 16, 16}, {0, 0, 0, 16, 0, 0, 16, 16, 0, 0, 8, 0},
+            {0, 0, 0, 0, 0, 16, 0, 16, 16, 0, 8, 0}, {16, 0, 0, 16, 16, 0, 16, 16, 16, 16, 0, 16}, {0, 0, 16, 16, 0, 16, 16, 16, 16, 0, 16, 16},
+            {0, 0, 16, 0, 0, 0, 16, 0, 0, 16, 0, 16}}, (x, y, z) -> 2 * y - 16 <= z || 2 * y - 16 <= x),
+    /** A slope two blocks high over one: the foot it stands on, which reaches the block's middle at its top. */
+    LOW_STEEP_SLOPE(Way.EDGE, run(16, 16, 0, 0, 0, 8, 16, 16, 16), (x, y, z) -> y <= 2 * z),
+    /** The upper half of a steep slope: from the block's middle to its far side. */
+    HIGH_STEEP_SLOPE(Way.EDGE, run(16, 16, 0, 8, 0, 16, 16), (x, y, z) -> y + 16 <= 2 * z),
+    /** A quarter of an eight-sided pillar two blocks across (the owner's answer n1225d-round): two flats round the turn from the foot to the top. */
+    ROUND_EDGE(Way.EDGE, 100, run(1600, 1600, 0, 0, 0, 469, 1131, 1600, 1600), (x, y, z) -> eighth(16 - z, y) <= 16),
+    /** Where two round edges meet, and the cap of an {@link #UPRIGHT_ROUND_EDGE}. */
+    ROUND_CORNER(Way.CORNER, 100, new int[][] {{0, 0, 1600, 469, 1131, 1600, 800, 1131, 800, 469, 0, 469}, {469, 0, 469, 800, 1131, 800, 1600, 1131, 469, 1600, 0, 0},
+            {469, 1131, 1600, 1600, 1600, 1600, 800, 1131, 800}, {800, 1131, 800, 1600, 1600, 1600, 1600, 1131, 469},
+            {1600, 0, 1600, 0, 0, 1600, 469, 1131, 1600, 1600, 1600, 1600}, {1600, 0, 1600, 1600, 0, 0, 1600, 1131, 469, 1600, 1600, 1600},
+            {1600, 0, 1600, 0, 0, 1600, 469, 0, 469, 1600, 0, 0}}, (x, y, z) -> eighth(eighth(16 - x, 16 - z), y) <= 16),
+    /** A round edge stood on its end: the round corner carried down a wall more than one block high. */
+    UPRIGHT_ROUND_EDGE(Way.CORNER, 100, stood(run(1600, 1600, 1600, 0, 1600, 469, 469, 1600, 0)), (x, y, z) -> eighth(16 - x, 16 - z) <= 16),
+    /** What a round edge leaves of its block: a hollow between a floor and a wall. A round edge turned over lies in it and fills it. */
+    HOLLOW_EDGE(Way.EDGE, 100, run(1600, 1600, 0, 1600, 1600, 1131, 469, 0, 0), (x, y, z) -> eighth(z, 16 - y) >= 16);
 
     /** How a shape is turned when it is placed ({@code ShapedPlateBlock}) and what its other half is. */
     public enum Way {
@@ -114,10 +145,12 @@ public enum PlateShape implements StringRepresentable {
 
     /** The shapes a shaped block's state holds, a window's too: all but {@link #STAIRS}. A saved block names its shape, so none may go. */
     public static final List<PlateShape> CUT = java.util.Arrays.stream(values()).filter(shape -> shape != STAIRS).toList();
-    /** The shapes a plain plate comes in, as the wheel shows them: every one, stairs after the slab. */
+    /** The shapes a plain plate comes in: every one, stairs after the slab. */
     public static final List<PlateShape> PLATE = CUT.stream().flatMap(shape -> shape == SLAB ? java.util.stream.Stream.of(SLAB, STAIRS) : java.util.stream.Stream.of(shape)).toList();
 
     private final Way way;
+    /** How many of the polygons' steps make a sixteenth: 1, or 100 for a round shape, whose corners are no whole sixteenths. */
+    private final int fine;
     private final int[][] polygons;
     private final Solid solid;
     @SuppressWarnings("unchecked")
@@ -125,7 +158,12 @@ public enum PlateShape implements StringRepresentable {
     private final VoxelShape[] boxes = new VoxelShape[8];
 
     PlateShape(Way way, int[][] polygons, Solid solid) {
+        this(way, 1, polygons, solid);
+    }
+
+    PlateShape(Way way, int fine, int[][] polygons, Solid solid) {
         this.way = way;
+        this.fine = fine;
         this.polygons = polygons;
         this.solid = solid;
     }
@@ -207,15 +245,9 @@ public enum PlateShape implements StringRepresentable {
         for (int[] polygon : polygons) {
             float[] corners = new float[polygon.length];
             for (int i = 0; i < polygon.length; i += 3) {
-                float x = polygon[i] / 16f;
-                float y = polygon[i + 1] / 16f;
-                float z = polygon[i + 2] / 16f;
-                if (this == ROUND_PILLAR) {
-                    // Kept in hundredths, for an eight-sided ring's corners are no whole sixteenths.
-                    x /= 100;
-                    y /= 100;
-                    z /= 100;
-                }
+                float x = polygon[i] / 16f / fine;
+                float y = polygon[i + 1] / 16f / fine;
+                float z = polygon[i + 2] / 16f / fine;
                 if (half == Half.TOP) {
                     float t = y;
                     if (way != Way.UPRIGHT) {
@@ -257,15 +289,11 @@ public enum PlateShape implements StringRepresentable {
         nx /= length;
         ny /= length;
         nz /= length;
-        float x = 0;
-        float y = 0;
-        float z = 0;
+        // The middle of the first three corners: on the side also when it is hollow, for each is drawn as a fan from its first corner.
+        float x = (corners[0] + corners[3] + corners[6]) / 3;
+        float y = (corners[1] + corners[4] + corners[7]) / 3;
+        float z = (corners[2] + corners[5] + corners[8]) / 3;
         int count = corners.length / 3;
-        for (int i = 0; i < corners.length; i += 3) {
-            x += corners[i] / count;
-            y += corners[i + 1] / count;
-            z += corners[i + 2] / count;
-        }
         float step = 0.004f;
         double px = x + nx * step;
         double py = y + ny * step;
@@ -393,6 +421,44 @@ public enum PlateShape implements StringRepresentable {
         return new int[][] {{x, y, z, x, toY, z, toX, toY, z, toX, y, z}, {toX, y, toZ, toX, toY, toZ, x, toY, toZ, x, y, toZ},
                 {x, y, toZ, x, toY, toZ, x, toY, z, x, y, z}, {toX, y, z, toX, toY, z, toX, toY, toZ, toX, y, toZ},
                 {x, toY, z, x, toY, toZ, toX, toY, toZ, toX, toY, z}, {x, y, toZ, x, y, z, toX, y, z, toX, y, toZ}};
+    }
+
+    /** A shape the same all along x, {@code to} long: the corners of its end as z and y, the first one that sees all the others. */
+    private static int[][] run(int to, int... end) {
+        int count = end.length / 2;
+        int[][] out = new int[count + 2][];
+        out[count] = new int[3 * count];
+        out[count + 1] = new int[3 * count];
+        for (int i = 0; i < count; i++) {
+            int z = end[2 * i];
+            int y = end[2 * i + 1];
+            int nextZ = end[2 * ((i + 1) % count)];
+            int nextY = end[2 * ((i + 1) % count) + 1];
+            out[i] = new int[] {0, y, z, 0, nextY, nextZ, to, nextY, nextZ, to, y, z};
+            for (int side = 0; side < 2; side++) {
+                out[count + side][3 * i] = side * to;
+                out[count + side][3 * i + 1] = y;
+                out[count + side][3 * i + 2] = z;
+            }
+        }
+        return out;
+    }
+
+    /** The same polygons with x and y changed over: what ran along x stands upright. */
+    private static int[][] stood(int[][] polygons) {
+        for (int[] polygon : polygons) {
+            for (int i = 0; i < polygon.length; i += 3) {
+                int x = polygon[i];
+                polygon[i] = polygon[i + 1];
+                polygon[i + 1] = x;
+            }
+        }
+        return polygons;
+    }
+
+    /** How far out the eight-sided ring round a middle is that has a corner straight along both ways and goes through the point {@code a}, {@code b} from it. */
+    private static double eighth(double a, double b) {
+        return Math.max(a + EIGHTH_TURN * b, b + EIGHTH_TURN * a);
     }
 
     /** The tangent of an eighth of a half turn. Written out: the shapes above are made before a worked-out constant would be set. */

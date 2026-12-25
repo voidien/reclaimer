@@ -1,6 +1,7 @@
 {
   "values": [
     "void_reclaimer:dust_tank",
+    "void_reclaimer:strapped_fuel_tank",
     {
       "id": "create:spout",
       "required": false

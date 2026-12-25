@@ -13,13 +13,13 @@ class BlockCategoriesTest {
     @Test
     void everyHullPlateGradeAndPaintWithItsSlabAndStairsIsHull() {
         for (String grade : List.of("light_alloy_plating", "hull_plating", "armored_plating", "plum_hull_plating", "cyan_hull_plating",
-                "pale_hull_plating", "dark_hull_plating", "hazard_plating", "steel_hull_plating", "freighter_hull_plating", "brass_hull_plating", "tread_plating", "padded_plating", "container_plating")) {
+                "pale_hull_plating", "dark_hull_plating", "hazard_plating", "steel_hull_plating", "freighter_hull_plating", "brass_hull_plating", "tread_plating", "padded_plating", "container_plating", "heat_tile_plating")) {
             for (String path : List.of(grade, grade + "_slab", grade + "_stairs")) {
                 assertEquals(Gallery.HULL, BlockCategories.of(path), path);
             }
         }
         for (String path : List.of("viewport", "viewport_pane", "deck_grating", "deck_grating_slab", "hull_frame", "hull_truss", "hull_door",
-                "hull_hatch", "sliding_hatch", "iris_hatch", "hull_lamp", "light_strip", "nav_light", "pressure_door", "blast_door", "airlock_panel")) {
+                "hull_hatch", "sliding_hatch", "iris_hatch", "hull_lamp", "light_strip", "nav_light", "pressure_door", "blast_door", "hangar_door", "airlock_panel")) {
             assertEquals(Gallery.HULL, BlockCategories.of(path), path);
         }
     }

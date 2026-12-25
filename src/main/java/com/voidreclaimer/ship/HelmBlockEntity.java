@@ -1700,9 +1700,10 @@ public class HelmBlockEntity extends BlockEntity implements ShipChair, com.voidr
         }
         approachSeating = approach.readyToSeat(approachSeating);
         long now = server.getGameTime();
-        // The block that goes to the cell: the nearest, looked for again as the ship turns, but kept while it is going in.
+        // The block that goes to the cell: the nearest, looked for again as the ship turns, but kept while it is going in. A collar's opening is air
+        // and looked for each tick, among the collars alone.
         if (approachHull == null || server.getBlockState(approachHull).isAir() || !approachSeating && now - approachHullPicked >= APPROACH_TICKS) {
-            approachHull = DockingApproach.hullBlock(server, ship, approach);
+            approachHull = DockingApproach.hullBlock(server, ship, approach, approachClamp);
             approachHullPicked = now;
         }
         if (approachHull == null) {

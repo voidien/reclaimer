@@ -61,6 +61,10 @@
     "void_reclaimer:container_plating",
     "void_reclaimer:container_plating_slab",
     "void_reclaimer:container_plating_stairs",
-    "void_reclaimer:container_plating_shaped"
+    "void_reclaimer:container_plating_shaped",
+    "void_reclaimer:heat_tile_plating",
+    "void_reclaimer:heat_tile_plating_slab",
+    "void_reclaimer:heat_tile_plating_stairs",
+    "void_reclaimer:heat_tile_plating_shaped"
   ]
 }

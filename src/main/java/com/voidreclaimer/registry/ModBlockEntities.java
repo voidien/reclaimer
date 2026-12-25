@@ -39,6 +39,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.QuantumReceiverBlockEntity::new, ModBlocks.QUANTUM_RECEIVER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarTrackerBlockEntity>> SOLAR_TRACKER = BLOCK_ENTITIES.register("solar_tracker",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarTrackerBlockEntity::new, ModBlocks.SOLAR_TRACKER.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarWingBlockEntity>> SOLAR_WING = BLOCK_ENTITIES.register("folded_solar_wing",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarWingBlockEntity::new, ModBlocks.SOLAR_WING.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SolarPanelBlockEntity>> SOLAR_PANEL = BLOCK_ENTITIES.register("solar_panel",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarPanelBlockEntity::new, ModBlocks.SOLAR_PANEL.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.dyson.SwarmDishBlockEntity>> SWARM_DISH = BLOCK_ENTITIES.register("swarm_dish",
@@ -80,6 +82,8 @@ public final class ModBlockEntities {
 
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.RepairBayBlockEntity>> REPAIR_BAY = BLOCK_ENTITIES.register("repair_bay",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.RepairBayBlockEntity::new, ModBlocks.REPAIR_BAY.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.station.DockingCollarBlockEntity>> DOCKING_COLLAR = BLOCK_ENTITIES.register("docking_collar",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.station.DockingCollarBlockEntity::new, ModBlocks.TUBES.get("docking_collar").get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.station.DockingClampBlockEntity>> DOCKING_CLAMP = BLOCK_ENTITIES.register("docking_clamp",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.station.DockingClampBlockEntity::new, ModBlocks.DOCKING_CLAMP.get()).build(null));
 
@@ -96,6 +100,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.link.UplinkSeatBlockEntity::new, ModBlocks.UPLINK_SEAT.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.SlidingHatchBlockEntity>> SLIDING_HATCH = BLOCK_ENTITIES.register("sliding_hatch",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.SlidingHatchBlockEntity::new, ModBlocks.SLIDING_HATCH.get(), ModBlocks.BLAST_DOOR.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.HangarDoorBlockEntity>> HANGAR_DOOR = BLOCK_ENTITIES.register("hangar_door",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HangarDoorBlockEntity::new, ModBlocks.HANGAR_DOOR.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.AirlockPanelBlockEntity>> AIRLOCK_PANEL = BLOCK_ENTITIES.register("airlock_panel",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.AirlockPanelBlockEntity::new, ModBlocks.AIRLOCK_PANEL.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.IrisHatchBlockEntity>> IRIS_HATCH = BLOCK_ENTITIES.register("iris_hatch",
@@ -119,6 +125,10 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.CoverFrameBlockEntity>> COVER_FRAME = BLOCK_ENTITIES.register("cover_frame",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.CoverFrameBlockEntity::new, ModBlocks.COVER_FRAMES.values().stream()
                     .flatMap(set -> java.util.stream.Stream.of(set.block().get(), set.shaped().get())).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.EngineBellBlockEntity>> ENGINE_BELL = BLOCK_ENTITIES.register("engine_bell",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.EngineBellBlockEntity::new, ModBlocks.ENGINE_BELL.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.StrappedTankBlockEntity>> STRAPPED_FUEL_TANK = BLOCK_ENTITIES.register("strapped_fuel_tank",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.StrappedTankBlockEntity::new, ModBlocks.STRAPPED_FUEL_TANK.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.HullBatteryBlockEntity>> HULL_BATTERY = BLOCK_ENTITIES.register("hull_battery",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HullBatteryBlockEntity::new, ModBlocks.HULL_BATTERY.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.ship.jump.JumpDriveBlockEntity>> JUMP_DRIVE = BLOCK_ENTITIES.register("jump_drive",
@@ -168,6 +178,13 @@ public final class ModBlockEntities {
     /** Which kind of dust a poured pool is. */
     public static final Supplier<BlockEntityType<com.voidreclaimer.dust.DustPoolBlockEntity>> DUST_POOL = BLOCK_ENTITIES.register("dust",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.dust.DustPoolBlockEntity::new, ModBlocks.DUST_POOL.get()).build(null));
+    /** The item on a table. */
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.TableBlockEntity>> TABLE = BLOCK_ENTITIES.register("table",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.TableBlockEntity::new, ModBlocks.TABLE.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.WallScreenBlockEntity>> WALL_SCREEN = BLOCK_ENTITIES.register("wall_screen",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.shipcam.WallScreenBlockEntity::new, ModBlocks.WALL_SCREEN.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.FloatingClutterBlockEntity>> FLOATING_CLUTTER = BLOCK_ENTITIES.register("floating_clutter",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.FloatingClutterBlockEntity::new, ModBlocks.FLOATING_CLUTTER.get()).build(null));
 
     private ModBlockEntities() {}
 }

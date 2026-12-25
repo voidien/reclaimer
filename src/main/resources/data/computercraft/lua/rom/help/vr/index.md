@@ -189,7 +189,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
 - events: vr_mag_let_go, vr_mag_locked
 
-## docking-clamp: Docking Clamp (void_reclaimer:docking_clamp)
+## docking-clamp: Docking Clamp (void_reclaimer:docking_clamp, void_reclaimer:docking_collar)
 - dock() -> string: Docks the ship touching the clamp's face, or keeps a rock there a ship...
 - getDockedName() -> string: The docked ship's name, or an empty string
 - getKeepRocks() -> boolean: Whether the clamp keeps a loose rock at its face a ship, held by a...
@@ -236,6 +236,9 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getSitter() -> string or nil: The name of whoever sits here, or nil
 - hasHelm() -> boolean: Whether there is a Helm aboard for this station to work with
 - isFlying() -> boolean: Whether whoever sits here flies the vessel
+
+## table: Table (void_reclaimer:table)
+- getItem() -> values: What lies on the table
 
 ## relay: Relay (modem, void_reclaimer:relay)
 - close(channel: number): Closes `channel` for the calling computer
@@ -297,7 +300,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## sealed-door: Sealed Door (void_reclaimer:wreck_door)
 - isOpen() -> boolean: Whether it is open
 
-## sliding-hatch-and-blast-door: Sliding Hatch and Blast Door (void_reclaimer:iris_hatch, void_reclaimer:sliding_hatch)
+## sliding-hatch-blast-door-and-hangar-door: Sliding Hatch, Blast Door and Hangar Door (void_reclaimer:iris_hatch, void_reclaimer:sliding_hatch)
 - close() -> boolean: Shuts the door; false if it was shut already or redstone holds it open
 - getOpenness() -> number: How far open the door is going, from 0 shut to 1 open
 - getSize() -> table: The door's size
@@ -344,10 +347,15 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setZoom(zoom: number) -> number: Sets its zoom, kept between 1 (its whole view) and 4; returns the zoom...
 - turn(yaw: number, pitch: number) -> values: Turns it `yaw` degrees right of its facing (left below 0) and `pitch`...
 
-## video-screen: Video Screen (void_reclaimer:video_screen)
+## video-screen: Video Screen (void_reclaimer:video_screen, void_reclaimer:wall_screen)
 - getCameras() -> list: The Hull Cameras loaded now in the screen's dimension, by id, each a...
 - getFeed() -> number or nil: The id of the camera the joined screen shows, or nil when it shows none
 - setFeed([id: number]): Sets the camera the joined screen shows, by its id; nil, 0 or below...
+
+## wall-screen: Wall Screen (void_reclaimer:wall_screen)
+- getPicture() -> string: The picture the joined screen shows while no camera is on, by name;...
+- getPictures() -> list: The names of every picture
+- setPicture(name: string): Shows that picture on the joined screen while no camera is on
 
 ## registry-plate: Registry Plate (void_reclaimer:registry_plate)
 - getLogbook() -> table or nil: The vessel's log, or nil when it has none
@@ -447,13 +455,20 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getStressCapacity() -> number: Stress capacity it adds, in SU (capacity per RPM times its speed)
 - getSunlight() -> number: The effective sky light it turns by, 0 to 15; deep space's sun is 10,...
 
-## solar-panel: Solar Panel (void_reclaimer:solar_panel)
+## solar-panel: Solar Panel (void_reclaimer:folded_solar_wing, void_reclaimer:solar_panel)
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
 - getFacing() -> number: How much its top faces the sky, 0 to 1
 - getGeneration() -> number: Forge Energy it makes each tick in the light it has now
 - getOutputShare() -> number: The share of its full output the light gives, 0 to 1
 - getSunlight() -> number: The effective sky light it makes energy by, 0 to 15; deep space's sun...
+
+## folded-solar-wing: Folded Solar Wing (void_reclaimer:folded_solar_wing)
+- getOpenness() -> number: How far out it is now, 0 folded to 1 all the way; it makes power only...
+- getWings() -> number: How many wings move as one with it, itself among them
+- hasRoom() -> boolean: Whether it has the room to unfold
+- isOpen() -> boolean: Whether it is out, or on its way out
+- setOpen(open: boolean): Unfolds or folds it and the wings beside it; an error with what is in...
 
 ## swarm-dish: Swarm Dish (void_reclaimer:swarm_dish)
 - getDishesSharing() -> number: How many loaded dishes that see the sun share the swarm's power now
@@ -522,6 +537,11 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getCapacity() -> number: The most it holds of each kind (`dust.tankCapacity`)
 - getDust() -> table: What it holds
 - getTotal() -> number: All it holds, every kind together
+
+## strapped-fuel-tank: Strapped Fuel Tank (void_reclaimer:strapped_fuel_tank)
+- getFilled() -> number: How full it is, 0 to 1
+- getPieces() -> number: How many blocks the tank is made of
+- getTank() -> table: What the tank holds
 
 ## storage-link-cable: Storage Link Cable (void_reclaimer:storage_link_cable)
 - getNetwork() -> table: The run this cable is in

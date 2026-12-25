@@ -103,6 +103,9 @@ public final class SlidingHatches {
     /** The door's blocks set off toward {@code target}: each block's collision, how far it slides and where to. */
     private static void apply(Level level, List<BlockPos> door, float target) {
         Direction slide = level.getBlockState(door.get(0)).getValue(SlidingHatchBlock.SLIDE);
+        if (level.getBlockState(door.get(0)).getBlock() instanceof SlidingHatchBlock kind) {
+            kind.settingOff(level, door, !(level.getBlockEntity(door.get(0)) instanceof SlidingHatchBlockEntity hatch) || hatch.isShutAndStill(level.getGameTime()));
+        }
         List<Integer> along = door.stream().map(at -> along(at, slide)).toList();
         int width = DoorGroups.extent(along);
         int wall = along.stream().mapToInt(Integer::intValue).max().orElse(0);
@@ -134,6 +137,11 @@ public final class SlidingHatches {
             next.move(slide);
         }
         return count;
+    }
+
+    /** How many blocks a door is long, along the way it opens. */
+    static int width(List<BlockPos> door, Direction slide) {
+        return DoorGroups.extent(door.stream().map(at -> along(at, slide)).toList());
     }
 
     /** A block's place along the way the door slides: larger nearer the wall it slides into. */

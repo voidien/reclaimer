@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "item": "void_reclaimer:wide_tube_section"
+  },
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:wide_tube_end_cap"
+  }
+}

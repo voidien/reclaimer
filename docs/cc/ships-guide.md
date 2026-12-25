@@ -51,11 +51,12 @@ The blocks a ship script uses:
 | Reaction Wheel Gyroscope | `void_reclaimer:gyroscope` | `setTurn(pitch, yaw, roll)` (each -1 to 1, as the Helm's axes; held from the Helm until `release()` or the computer goes or reboots; out of range is clamped), `getTurn()` and its energy |
 | Airship Propeller | `void_reclaimer:airship_propeller` | `setPower(0 to 15)`, `setPowerNormalized(0 to 1)` (its push from none to full while held, out of range clamped; full with no computer), `getPower()`, `release()`, `isActive()`, `getThrust()`, `getAirflow()` |
 | Hull Battery | `void_reclaimer:hull_battery` | `getEnergy()`, `getEnergyCapacity()`, `getTransferRate()` |
+| Strapped Fuel Tank | `void_reclaimer:strapped_fuel_tank` | `getTank()`, `getFilled()`, `getPieces()`, each for the whole tank |
 | Jump Drive | `void_reclaimer:jump_drive` | jumps to the owner's places |
 | Vessel Sensor | `void_reclaimer:vessel_sensor` | other vessels in reach, the `range()` rangefinder |
 | Sky Sensor | `void_reclaimer:sky_sensor` | `getWeather()`, `getCloud()` |
 | Mag Clamp, Asteroid Tug | `void_reclaimer:mag_clamp`, `asteroid_tug` | holding another ship, towing a rock |
-| Hull Door and Pressure Door, Sliding Hatch and Blast Door, Iris Hatch | `void_reclaimer:hull_door`, `sliding_hatch`, `iris_hatch` | doors |
+| Hull Door and Pressure Door, Sliding Hatch, Blast Door and Hangar Door, Iris Hatch | `void_reclaimer:hull_door`, `sliding_hatch`, `iris_hatch` | doors |
 | Airlock Panel | `void_reclaimer:airlock_panel` | `cycle()`, `openDoor(door)`, `getState()`: a room whose doors open one at a time |
 | Hull Lamp, Light Strip, Nav Light | `void_reclaimer:ship_light` | lights |
 

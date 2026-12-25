@@ -4,7 +4,7 @@
     python3 tools/art/plates/make_plates.py            # writes the textures
     python3 tools/art/plates/make_plates.py --check    # says whether the files are what this makes (exit 1 if not)
     python3 tools/art/plates/make_plates.py --sheet OUT.png   # one picture of them all, five times their size, to look at
-    python3 tools/art/plates/make_plates.py --sheets OUT.png  # the same of the joined sheets (NAME_sheet.png), each twice across
+    python3 tools/art/plates/make_plates.py --sheets OUT.png  # the same of the joined sheets (NAME_sheet.png and a door's, NAME_door.png), each twice across
 
 Another look of a plate is another ramp here and one run of this script.
 """
@@ -112,7 +112,7 @@ def plate(name, alone):
     """One plate's picture: the face of a block alone, or the sheet of 4 x 4 blocks that repeats over a hull (client/render/JoinedPlateModel)."""
     painter, ramp, *lift = PLATES[name]
     px = painter(RAMPS[ramp], alone, *lift)
-    if name == 'armored_plating':
+    if name == 'armored_plating' and alone is not None:
         for y in (7,) if alone else (15, 47):
             copper_band(px, y)
     if name == 'hazard_plating':
@@ -123,6 +123,14 @@ def plate(name, alone):
 def sheets():
     out = {name + '_sheet': plate(name, False) for name in PLATES}
     out.update({name + '_sheet': paint(False) for name, paint in looks.PAINTS.items()})
+    out.update(doors())
+    return out
+
+
+def doors():
+    """What a Hangar Door wears in each paint (client/render/HangarDoorModel): the same metal with no panel lines, bolts or marks."""
+    out = {name + '_door': plate(name, None) for name in PLATES}
+    out.update({name + '_door': paint(None) for name, paint in looks.PAINTS.items()})
     return out
 
 
@@ -217,6 +225,144 @@ def housing_end():
             return iron[0]
         return iron[4 if (x // 4 + y // 4) % 2 else 3]
     return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+
+
+def engine_bell():
+    """The Engine Bell: its wall of cooling tubes, two texels each, the same tubes burnt dark inside, the trim (copper for the lip in the top
+    half, brass for the hoops in the bottom one, light at the top of each) and the plate it is mounted on."""
+    steel, iron, copper, brass = (RAMPS[r] for r in ('andesite', 'iron', 'copper', 'brass'))
+
+    def wall(x, y):
+        burnt = 1 if looks.chance(x // 2, y // 3, 5) < .16 else 0
+        return steel[(4, 3, 3, 1)[x % 4] - burnt] if y % 8 else steel[(3, 2, 2, 1)[x % 4]]
+
+    def inside(x, y):
+        if looks.chance(x // 2, y // 4, 8) < .1:
+            return copper[(1, 0)[x % 2]]
+        return iron[(4, 3, 3, 1)[x % 4]] if y % 8 else iron[(3, 2, 2, 1)[x % 4]]
+
+    def trim(x, y):
+        metal = copper if y < 8 else brass
+        return metal[(4, 3, 3, 3, 2, 2, 2, 1)[y % 8] + (1 if y % 8 < 2 and (x * 7 + y) % 9 == 0 else 0)]
+
+    def mount(x, y):
+        if (x % 8, y % 8) in ((2, 2), (5, 5)):
+            return steel[4]
+        if (x % 8, y % 8) in ((3, 3), (6, 6)):
+            return iron[0]
+        return iron[2] if x % 16 == 15 or y % 16 == 15 else iron[5 if x % 16 == 0 or y % 16 == 0 else 4 if looks.chance(x, y, 3) < .8 else 3]
+    return {name: [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+            for name, one in (('engine_bell', wall), ('engine_bell_inside', inside), ('engine_bell_trim', trim), ('engine_bell_mount', mount))}
+
+
+def fuel_tank():
+    """The Strapped Fuel Tank: a side of its barrel (the middle six texels across are what shows) with a weld at each end, its domes from the lid
+    out, and the strap: its edge in the first row, its face in the three under it."""
+    white, steel, brass = (RAMPS[r] for r in ('white', 'andesite', 'brass'))
+
+    def side(x, y):
+        if y in (0, 15):
+            return steel[3]
+        step = 4 if x < 6 else 2 if x > 9 else 3
+        if y in (1, 14):
+            step += 1
+        elif looks.chance(x, y // 2, 21) < .12:
+            step -= 1
+        return white[max(1, min(5, step))]
+
+    def end(x, y):
+        if y == 0:
+            return steel[4]
+        if y < 3:
+            return steel[3 if y == 1 else 2]
+        return white[4 if y < 6 else 3 if x < 9 else 2]
+
+    def strap(x, y):
+        if y % 4 == 0:
+            return brass[2]
+        if y % 4 == 2 and x in (7, 8):
+            return brass[5] if x == 7 else brass[0]
+        return brass[(0, 4, 3, 2)[y % 4]]
+    return {name: [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+            for name, one in (('strapped_fuel_tank', side), ('strapped_fuel_tank_end', end), ('strapped_fuel_tank_strap', strap))}
+def tubes():
+    """A station tube's pieces, the tube running left to right: pale plates with a seam and heads, the ribs, a cut end, and the lining inside."""
+    white, metal, steel, iron = (RAMPS[r] for r in ('white', 'metallic', 'andesite', 'iron'))
+
+    def plate_(x, y):
+        if x in (3, 12) and y % 8 == 3:
+            return white[1]
+        if x in (4, 13) and y % 8 == 4:
+            return white[5]
+        if x in (7, 8):
+            return white[2 if x == 7 else 4]
+        return white[2 if x in (1, 14) else 4 if (x * 5 + y * 11) % 17 == 0 else 3]
+
+    def rib(x, y):
+        return metal[(3, 2)[x % 2] if x < 2 else (2, 1)[x % 2] if x > 13 else 3 if (x + y) % 8 else 2]
+
+    def end(x, y):
+        edge = min(x, y, 15 - x, 15 - y)
+        if edge == 0:
+            return steel[2]
+        return iron[5] if x % 5 == 0 and y % 5 == 0 else steel[1 if (x + y) % 4 else 0]
+
+    def lining(x, y):
+        edge = min(x, y, 15 - x, 15 - y)
+        if edge == 0:
+            return metal[1]
+        if edge == 1:
+            return metal[5 if 1 in (x, y) else 3]
+        if y in (7, 8):
+            return metal[2 if y == 7 else 5]
+        return metal[4 if (x * 3 + y * 7) % 13 else 3]
+    brass, yellow = RAMPS['brass'], RAMPS['yellow']
+
+    def band(x, y):
+        if y in (0, 15) or x in (0, 15):
+            return brass[1 if y == 15 or x == 15 else 4]
+        if y % 5 == 2 and x in (4, 11):
+            return brass[5]
+        return brass[3 if (x + y) % 7 else 2]
+
+    def latch(x, y):
+        if (x + y) // 4 % 2:
+            return yellow[3 if (x + y) % 4 else 4]
+        return iron[2 if (x + y) % 4 else 3]
+    collar = {'docking_collar_' + name: [[one(x, y) + (255,) for x in range(16)] for y in range(16)] for name, one in (('band', band), ('latch', latch))}
+    return collar | {'tube_' + name: [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+            for name, one in (('plate', plate_), ('rib', rib), ('end', end), ('lining', lining))}
+
+
+def wing():
+    """The Folded Solar Wing: its cells (a sheet is half the texture, hinges along top and middle), the sheets' backs, and the brass of its root."""
+    blue = [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in '#0B1430 #13224C #1D3470 #2B4C98 #4470BE #9CC2EE'.split()]
+    metal, brass = RAMPS['metallic'], RAMPS['brass']
+
+    def cells(x, y):
+        row = y % 8
+        if row in (0, 7):
+            return metal[3 if row == 0 else 2]
+        if x % 4 == 0 and x:
+            return blue[4]
+        if (x * 3 + row * 2) % 11 == 0 and row in (2, 3):
+            return blue[5]
+        return blue[2 if row < 3 else 1] if row != 4 else blue[3]
+
+    def back(x, y):
+        row = y % 8
+        if row in (0, 7):
+            return metal[2 if row == 0 else 1]
+        return metal[1 if x in (3, 4, 11, 12) else 2 if (x + row) % 5 else 3]
+
+    def root(x, y):
+        edge = min(x, y, 15 - x, 15 - y)
+        if edge == 0:
+            return brass[4 if 0 in (x, y) else 1]
+        if (x, y) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+            return brass[5]
+        return brass[2] if y in (7, 8) else brass[3]
+    return {'solar_wing_' + name: [[one(x, y) + (255,) for x in range(16)] for y in range(16)] for name, one in (('cells', cells), ('back', back), ('root', root))}
 
 
 def vent():
@@ -347,7 +493,11 @@ def drawn():
     out = {name: frame(RAMPS[ramp]) for name, ramp in FRAMES.items()}
     out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
     out.update(engine_housing=housing(), engine_housing_end=housing_end())
+    out.update(engine_bell())
+    out.update(fuel_tank())
     out.update(vent())
+    out.update(tubes())
+    out.update(wing())
     out.update(registry_plate())
     out.update(walkways())
     out.update(hangar_cradle())

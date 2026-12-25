@@ -19,22 +19,22 @@ import org.junit.jupiter.api.Test;
  * wears is its whole model at stage 0 and, worn, damaged and failing, the same cube with that stage's crack drawn over it, cut out.
  */
 class WearLookModelsTest {
-    /** Every full block that wears: the hull plating's fourteen grades and paints, the gondola hull, the viewport, the deck grating, the truss. */
+    /** Every full block that wears: the hull plating's fifteen grades and paints, the gondola hull, the viewport, the deck grating, the truss. */
     private static final List<String> CUBES = List.of("light_alloy_plating", "hull_plating", "armored_plating", "plum_hull_plating",
             "cyan_hull_plating", "pale_hull_plating", "dark_hull_plating", "hazard_plating",
-            "steel_hull_plating", "freighter_hull_plating", "brass_hull_plating", "tread_plating", "padded_plating", "container_plating", "gondola_hull", "viewport", "deck_grating",
+            "steel_hull_plating", "freighter_hull_plating", "brass_hull_plating", "tread_plating", "padded_plating", "container_plating", "heat_tile_plating", "gondola_hull", "viewport", "deck_grating",
             "hull_truss");
 
-    /** Every slab that wears: the hull plating's fourteen and the deck grating's; each one's double is its full block (block wear PR 4b). */
+    /** Every slab that wears: the hull plating's fifteen and the deck grating's; each one's double is its full block (block wear PR 4b). */
     private static final List<String> SLABS = List.of("light_alloy_plating_slab", "hull_plating_slab", "armored_plating_slab",
             "plum_hull_plating_slab", "cyan_hull_plating_slab", "pale_hull_plating_slab", "dark_hull_plating_slab", "hazard_plating_slab",
-            "steel_hull_plating_slab", "freighter_hull_plating_slab", "brass_hull_plating_slab", "tread_plating_slab", "padded_plating_slab", "container_plating_slab",
+            "steel_hull_plating_slab", "freighter_hull_plating_slab", "brass_hull_plating_slab", "tread_plating_slab", "padded_plating_slab", "container_plating_slab", "heat_tile_plating_slab",
             "deck_grating_slab");
 
-    /** Every stairs that wears: the hull plating's fourteen (block wear PR 4d). */
+    /** Every stairs that wears: the hull plating's fifteen (block wear PR 4d). */
     private static final List<String> STAIRS = List.of("light_alloy_plating_stairs", "hull_plating_stairs", "armored_plating_stairs",
             "plum_hull_plating_stairs", "cyan_hull_plating_stairs", "pale_hull_plating_stairs", "dark_hull_plating_stairs", "hazard_plating_stairs",
-            "steel_hull_plating_stairs", "freighter_hull_plating_stairs", "brass_hull_plating_stairs", "tread_plating_stairs", "padded_plating_stairs", "container_plating_stairs");
+            "steel_hull_plating_stairs", "freighter_hull_plating_stairs", "brass_hull_plating_stairs", "tread_plating_stairs", "padded_plating_stairs", "container_plating_stairs", "heat_tile_plating_stairs");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();

@@ -441,7 +441,7 @@ print(clamp.isLocked() and "Locked on" or clamp.getStatus())
 ```
 
 ## Docking Clamp (`DockingClampPeripheral`)
-What sneak-use and redstone do.
+What sneak-use and redstone do. A **Docking Collar** has the same functions and events, at the piece of its ring with the brass box; `getStatus()` is `failed` while a piece of the ring is missing, and `release()` at a collar docked to another collar lets go whichever of the two holds.
 
 | Function | Returns |
 |---|---|
@@ -548,6 +548,13 @@ Type `void_reclaimer:crew_station`. Read-only: a computer gives the controls wit
 | `isFlying()` | whether they have the vessel's controls |
 | `hasHelm()` | whether the station works with a Helm: the nearest of its own vessel. With none it is a seat and nothing more |
 
+## Table (`TablePeripheral`)
+Type `void_reclaimer:table`. Read-only: only a hand lays an item on a table or takes it, so a computer reads what lies there and can't move it (no hopper, funnel or inventory function reaches it either).
+
+| Function | Returns |
+|---|---|
+| `getItem()` | what lies on this table: `{ name, displayName }`; nil when nothing does, and nil and `"unread"` when the table keeps an item of a mod that is gone. A long table is several blocks, and each has its own item |
+
 ## Relay (`RelayPeripheral`)
 A Relay is a **modem** (since 2026-11-16): `peripheral.getType` answers `modem` first, so `rednet` and every script that looks for a modem work over the relay network, and `peripheral.find("void_reclaimer:relay")` and `peripheral.hasType(name, "void_reclaimer:relay")` still find it as a Relay (its second type). A script that compared `peripheral.getType(name)` to `"void_reclaimer:relay"` has to ask `hasType` instead, and on a wired network a Relay is named `modem_N`, not `void_reclaimer:relay_N`. The rest is read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.
 
@@ -646,8 +653,8 @@ The door of a locked room in a wreck, a plain block found through the peripheral
 |---|---|
 | `isOpen()` | whether it is open; once open it stays open |
 
-## Sliding Hatch and Blast Door (`SlidingHatchPeripheral`, a `MovingDoorPeripheral`)
-A plain block, found through the peripheral capability; a Blast Door joins only Blast Doors, and its type is `void_reclaimer:sliding_hatch` too. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
+## Sliding Hatch, Blast Door and Hangar Door (`SlidingHatchPeripheral`, a `MovingDoorPeripheral`)
+A plain block, found through the peripheral capability; a Blast Door joins only Blast Doors and a Hangar Door only its own kind, and the type of all three is `void_reclaimer:sliding_hatch`. A Hangar Door clears its whole opening too, whichever way it folds. Every call moves the whole door the hatch is part of (touching hatches across the same axis that slide the same way, up to 16 x 16). A computer can open it partway and set its speed (the owner's ask of 2026-11-04); a redstone signal at any block of the door holds it fully open, and a script can't move it then.
 
 | Function | Returns |
 |---|---|
@@ -714,6 +721,15 @@ A plain screen that shows a Hull Camera's picture. Screens placed side by side i
 | `getFeed()` | the id of the camera the joined screen shows, or nil when it shows none |
 | `setFeed(id)` | sets the camera the joined screen shows, by its id; nil, 0 or below clears it. The camera need not be loaded |
 | `getCameras()` | the Hull Cameras loaded now in the screen's dimension, by id: a list of tables `{id=, label=, x=, y=, z=}`, `label` nil when it has none and `x`, `y`, `z` the block the camera is in in the world (aboard a vessel, where the vessel holds it now). A camera with no id yet (set by a command) is left out |
+
+## Wall Screen (`WallScreenPeripheral`)
+Type `void_reclaimer:wall_screen`. A Video Screen as a thin panel: it has `getFeed`, `setFeed` and `getCameras` as above and is a display in the same way (its `getType()` there is `"void_reclaimer:video_screen"`), and it joins other Wall Screens, not Video Screens. With no camera on, it shows one of a few built-in pictures, the same across the joined screen; what a program draws lies over it. For a dark ground to draw on, `setPicture("off")`.
+
+| Function | Returns |
+|---|---|
+| `getPicture()` | the name of the picture the joined screen shows while no camera is on: `"orbits"`, `"waves"`, `"stars"`, `"dawn"`, `"chart"` or `"off"` |
+| `setPicture(name)` | shows that picture on the joined screen; an unknown name is an error |
+| `getPictures()` | every name `setPicture` takes, as a list |
 
 ## Registry Plate (`RegistryPlatePeripheral`)
 A plate on a hull's side with its vessel's name and number in lit letters; plates side by side share one name, and any of them answers for its vessel. Its functions are the Helm's of the same names, so a vessel with no Helm has them too.
@@ -985,6 +1001,17 @@ Read-only: sunlight sets what it makes.
 | `getFacing()` | how much its top faces the sky, 0 to 1: 1 off a ship, less as its ship turns away |
 | `getOutputShare()` | the share of its full output the light gives, 0 to 1 |
 
+## Folded Solar Wing (`SolarWingPeripheral`)
+Every Solar Panel function reads it too, for all its sheets together: `getGeneration()` is 0 until it is all the way out.
+
+| Function | Returns |
+|---|---|
+| `isOpen()` | whether it is out, or on its way out |
+| `getOpenness()` | how far out it is now, 0 folded to 1 all the way |
+| `setOpen(open)` | unfolds (`true`) or folds (`false`) it and the wings beside it that open the same way; an error naming what is in its own way when it has no room |
+| `hasRoom()` | whether it has the room to unfold; `true` when it is out |
+| `getWings()` | how many wings move as one with it, itself among them |
+
 ## Swarm Dish (`SwarmDishPeripheral`)
 The swarm and the sky set what it takes; the mapping split is set at any dish, one for the whole swarm.
 
@@ -1072,6 +1099,15 @@ Read-only: dust goes in and out by hand, or to a Fabricator.
 | `getDust()` | what it holds: dust kind id to amount (`void_reclaimer:metallic = 12.5`), kinds it holds none of left out |
 | `getTotal()` | all it holds, every kind together |
 | `getCapacity()` | the most it holds of each kind (`dust.tankCapacity`) |
+
+## Strapped Fuel Tank (`StrappedTankPeripheral`)
+Read-only. Pieces in a row are one tank, and any of them answers for all of it. CC's own fluid functions (`tanks`, `pushFluid`, `pullFluid`) work on it too.
+
+| Function | Returns |
+|---|---|
+| `getTank()` | `{ name, amount, capacity }` in millibuckets; an empty tank's name is `minecraft:empty` |
+| `getFilled()` | how full it is, 0 to 1 |
+| `getPieces()` | how many blocks the tank is made of |
 
 ## Storage Link Cable (`StorageLinkCablePeripheral`)
 A block with no power and no setup, with no block entity, so CC finds it through the block capability, as with the Sky Sensor. It is the cable that carries a Fabricator's (or a Blueprint Printer's) storage link along: a container touching any cable of a run that touches the Fabricator counts as touching it, as far as the config `fabricator.cableBlocks` (64) cables. Read-only: the peripheral says what the run it is in reaches. Every place is an offset from this cable, not a position, as a block on a vessel has coordinates millions of blocks off the world's.
@@ -1533,6 +1569,8 @@ entity type's id.
 - **Dense Core** (`dense_core`): it keeps nothing of its own. Every Dense Core pulls the same, always on, by the config (`gravity.denseCoreRadius`, `gravity.denseCoreStrength`), so it has nothing to read that a turtle can't already learn by finding the block.
 - **Dome Glass** (`dome_glass`): a window that keeps which block of its dome it is and the colour a dye gave it; it does nothing and changes nothing by itself, as a Viewport, which has no peripheral either.
 - **Dust** (`dust`): a pool of poured dust; it keeps only its kind, which shows in its colour, and holds one bucket always; a computer moves dust through a pump into a Dust Tank, whose peripheral reads it (row `n1221i-dust-pour-cc`).
+- **Floating Clutter** (`floating_clutter`): a small thing to look at; it keeps nothing, and its block entity is only there to be drawn.
+- **Engine Bell** (`engine_bell`): a look; it keeps nothing and glows as the vessel's thrusters push, and each thruster's own peripheral reads that.
 - **Relic Core** (`relic_core`): it keeps which kind of logs its wreck holds, and nothing shows that until a log is decoded; a computer that read it would tell the wreck's story before the player had found it.
 - **Relic Locker** (`relic_locker`): a chest of the wreck's finds, so CC's own inventory functions (`list`, `pushItems`, `pullItems`) already reach it, and it has nothing else to read or set.
 

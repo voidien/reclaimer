@@ -20,6 +20,7 @@
     "void_reclaimer:gravity_generator",
     "void_reclaimer:artificial_mass",
     "void_reclaimer:relay",
+    "void_reclaimer:strapped_fuel_tank",
     "void_reclaimer:hull_lamp",
     "void_reclaimer:hull_lamp_shaped",
     "void_reclaimer:light_strip",
@@ -33,6 +34,7 @@
     "void_reclaimer:electrolyzer",
     "void_reclaimer:cloud_siphon",
     "void_reclaimer:solar_panel",
+    "void_reclaimer:folded_solar_wing",
     "void_reclaimer:swarm_dish",
     "void_reclaimer:greenhouse",
     "void_reclaimer:monolith_stone"

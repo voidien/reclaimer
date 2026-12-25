@@ -1,0 +1,22 @@
+{
+  "parent": "void_reclaimer:block/floating_clutter_mug",
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "scale": [
+        1.9,
+        1.9,
+        1.9
+      ],
+      "translation": [
+        1,
+        9.5,
+        0
+      ]
+    }
+  }
+}

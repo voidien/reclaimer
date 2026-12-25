@@ -10676,6 +10676,69 @@ Client look: in the test client, 2026-12-24, as its label says: a Creative Energ
 thrusters, the lights came on, a click opened the hangar's door, the shuttle flew in by keys and the pad took it, and the carrier flew off with it.
 - Decided alone (a debug aid): the exhibit itself, its look and its slot.
 
+## CC docs: a script finds our blocks by the right names (cc-wiki-types, 2026-12-25)
+- **The bug:** the ships guide, the in-game `help vr` index and the CC wiki gave some peripherals the name of their block. CC names a generic peripheral after its block entity's type, so `peripheral.find` with such a name found nothing. The right ones: `void_reclaimer:gyroscope` (was `reaction_wheel_gyroscope`), `ship_light` (`hull_lamp`, `light_strip`, `nav_light`), `wired_plate` (`wired_hull_plate`, `wired_conduit`), `cover_frame` (`cover_frames`). No name a script can use has changed: only what the pages say.
+- `tools/cc_wiki.py` takes the type from `ModBlockEntities`; `--check` reads the guide's table of types too, which it had not.
+- `tools/test_cc_wiki.py` no longer holds the whole list of blocks with no peripheral: a new one needs its reason on `docs/CC_PERIPHERALS.md` alone (`EveryBlockEntityHasAPeripheralOrAReasonTest`).
+- Found by the review of `hull-stencil`. How CC names them was read in its class files (`GenericPeripheralBuilder`), not tried in the game.
+- Known issues: none new.
+
+## Ships: the mod's own write no longer fails in the tick a ship docks (dock-tick-write, 2026-12-25)
+- **The bug:** a ship emptied by a dock, or by its last block broken, stays on Sable's list until the next tick, and Sable can't write it ("Body has been removed"). The game's autosave has taken such ships off first since 2026-12-01 (`ship/ShipSaveGuard`); our own write of the ships (`WorldWrites.vessels`) did not, and failed whole.
+- **What a player met:** a chest that would not be lifted or set down in that tick; and one who got up from a seat by logging out in it had no ship written with them, so a crash before the next save could put the two out of step. Rare: it takes both in one tick (1/20 s).
+- **Fixed:** `WorldWrites.vessels` runs the same guard first.
+- **Found by** `LifterShipGameTests.aChestIsLiftedFromADeckAndSetDownOnIt`, which failed once in the full Aeronautics suite ("lifting said NOT_SAVED") as another test's shuttle docked in the same tick. So that test's one failure was this bug, not a flaky test.
+- Test: `ShipSaveGameTests.aVesselDockedInTheTickOfAWriteDoesNotStopIt`; the guard taken out fails it.
+- Not seen in a client: nothing to see.
+- Known issues: none new.
+
+## 2026-12-25: an opening hatch is lit by the sky before any ship is in sight (`hatch-sky-light`)
+- **The fault:** in a world where no ship had been drawn yet, the moving or half-open panel of a Sliding Hatch or Blast Door was nearly black in open space, beside a well lit frame. A machine's turning shaft uses the same kind of drawing.
+- **The cause:** Sable adds a number of its own, `SableSkyLightScale`, to the shaders of the chunk render types and sets it only as it draws ships (back to 1 after the last). Until the first ship it is 0, and what a block entity's renderer draws with such a shader loses its sky light. Measured: the client's sky light beside the hatch is 15, a sign, a pot and a banner beside it are lit right.
+- **The fix:** `client/render/ShipSkyLight` sets it to 1 at each frame's start, in every one of those shaders. Sable still sets each ship's own share. No file of Sable's is touched; a Sable without the number is passed over.
+- Tests: `ShipSkyLightTest`. Seen to fail (`tools/fault.py`): 3 of 3 (the number set to 0, a shader not loaded yet asked for its number, the check for the number turned round).
+Client look: 2026-12-25, a new world with no ship: a Sliding Hatch in a frame, one in the open and a Blast Door, all part open, are as bright as the hull plates beside them, as placed and after a reload of the chunks. Before the fix the same panels were nearly black.
+- Looks changed: assembly
+- Not by this change: the Drone's gyroscope rings turn all the time in that view, so the picture shows them wherever they were as it was shot. The same code shot on its own gives a third pose, the lighting the same in all of them. `look-idle-still` holds the idle for the whole look check.
+- Known issues: none.
+- Ref: found on the look at the Hangar Door (`hangar-door`), the owner's answer n1225d-fold.
+
+## Looks: the look check holds a body's idle still (look-idle-still, 2026-12-25)
+- The Drone's gyroscope rings turn all the time in the assembly view, so its picture depended on the moment it was shot: `hatch-sky-light`'s look check read 1,927 pixels changed there with nothing changed, and the same code shot alone 42,314. `tools/client-test/look-regress.sh` now sends `/vrphoto still true` once, before the first look; it did so for the two body scenes only.
+- Seen: the 13 looks that draw a body, shot twice (2026-12-25): the assembly view, both inventories and the Body tab came out the same but for the renderer's noise. The assembly view has no wider tolerance now (`look_regress.py`, `ANIMATED`); the scenes keep theirs, as a Mech's sheet still moved by up to 190 pixels.
+- Five looks of the baseline moved, only in how far the rings have turned: `assembly`, `body`, `body_inventory`, `vanilla_inventory`, `vanilla_creative:inventory`. They were looked at side by side and taken into the baseline.
+- Tools only: nothing in the game changes. Test: `tools/test_look_regress.py`.
+- Left: what still moves a Mech's sheet at the arena by up to 190 pixels is not known.
+
+## 2026-12-25: A look script can place a block by hand (look-place)
+- **`look_place ITEM X Y Z [FACE]`** in `tools/client-test/look_lib.sh`: puts the item in the hand and clicks the block it stands against through `debug use`, so it lands at X Y Z as a player sets it down. `/setblock` skips joining and turning: a look at six joined screens showed six pictures and passed for a fault of the block (the crew cabin look, 2026-12-25). A test helper, built under the owner's standing yes; no game code.
+- Listed in `docs/debug-commands.md` beside `look_scene`.
+
+Tests: `tools/test_look_lib.sh` has ten new checks (each of the six faces, the default, a refused use, a bad face, a broken coordinate).
+
+Seen to fail: the up face clicking the block itself, a refused use passing, and the hand left full each failed their check.
+
+Not seen in a client: the helper itself; the same commands by hand placed the joined screens in the crew cabin look. Next: the looks of the deco families can use it.
+
+## 2026-12-25: a blueprint with a piston out prints to its end (`print-no-item`)
+- **Fixed:** a blueprint of a ship or station with a piston out never read done: the piston's head has no item, so the Blueprint Printer passed it by and still counted it as to come, and the Nanite Swarm said the place was blocked. Such a block is no longer waited for (`SchematicPrint.left`); the piston puts its head out itself when it has a signal. Any other block with no item, that Create can't print either, is the same.
+- Found by the review of the station pieces (their solar wing's sheets are such blocks, `blueprint-wing-out-never-done` on that branch); read in the code, then seen in the new test's fault.
+- **Tests:** `BlueprintPrinterGameTests.aBlockWithNoItemIsNotWaitedFor`, seen to fail with the check taken out (`tools/fault.py`).
+- Known issues: none. A block of ours that has an item but nothing to pay it with (a carved block of a gone mod) is still counted, as something is missing there.
+- Not seen in a client: nothing a player sees changed but the printer's "done".
+
+## The Replicator's "No known design here matches." stays in its list (2026-12-25)
+- The sentence was drawn as one line and ran out of a narrow list into the panel beside it. It wraps to the list's width now, and the lines under it ("1 more in Parts") start below however many lines it takes (`SearchElsewhere.NO_MATCH_TOP`, `ReplicatorScreen.emptyText`).
+- Found in a client look at the new deco blocks (`deco-stack`).
+- Tests: `SearchElsewhereTest.underASentenceOfTwoLinesTheyStartLower`. Seen to fail: `faults-no-match.txt`, 1 fault.
+Client look: 2026-12-25, at a UI scale of 2: the sentence takes two lines inside its list, for a search that matches nothing. Not seen in a client: the "more in" lines under the two-line sentence (the word searched for had no match in any category); the unit test covers where they start.
+
+## A wrench reaches the Gravity Generator and a lone Spire (2026-12-25)
+- The game asks a block about a click before it asks the item in the hand. The Gravity Generator opened its screen and a Spire tried to start, so Create's wrench never swapped the generator's mode or turned a Spire that has no tower yet, though both were built to. Both pass the wrench on now, as the lamps, wired plates and Nav Light do (`hull/ShapedBlock.wrench`). A wrench on a standing Spire is a click as before.
+- Found in a client look at the Hangar Door, which had the same fault on its own branch (fixed there).
+- Tests: `GravityGameTests.aGravityGeneratorIsSetByHand` and `SpireTowerGameTests.aWrenchCannotTurnAStandingTower` give the whole click now, where they called the block's wrench method themselves and passed; the unit test `WrenchReachesBlockTest` finds any block of ours that answers both and does not pass the wrench on. Seen to fail: `faults-wrench.txt`, 3 faults, run with the ship.
+Not seen in a client: the wrench on either block.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn

@@ -13,40 +13,71 @@ import org.junit.jupiter.api.Test;
 /** The shape wheel's places: the mouse over a cell points at that cell's shape, and every shape has a cell that fits the smallest window. */
 class ShapeWheelScreenTest {
     private static final List<PlateShape> ALL = PlateShape.PLATE;
+    /** What every block that comes in shapes has: a plain plate, a wired one or a Cover Frame, a window, a lamp. */
+    private static final List<List<PlateShape>> FAMILIES = List.of(ALL, PlateShape.CUT, PlateShape.GLAZED, PlateShape.SLOPING);
 
-    private static double[] middle(int place, int places) {
-        double a = -Math.PI / 2 + place * Math.PI * 2 / places;
-        return new double[] {Math.cos(a) * ShapeWheelScreen.RADIUS, Math.sin(a) * ShapeWheelScreen.RADIUS};
+    private static int placeAt(double x, double y, List<PlateShape> shapes) {
+        return ShapeWheelScreen.placeAt(x, y, ShapeWheelScreen.places(shapes), ShapeWheelScreen.inside(shapes));
+    }
+
+    private static int[] middle(int place, List<PlateShape> shapes) {
+        return ShapeWheelScreen.middle(place, ShapeWheelScreen.places(shapes), ShapeWheelScreen.inside(shapes));
     }
 
     @Test
-    void theMouseOnACellPointsAtItsShape() {
-        for (int places : new int[] {ShapeWheelScreen.places(ALL), ShapeWheelScreen.places(PlateShape.SLOPING)}) {
-            for (int place = 0; place < places; place++) {
-                double[] at = middle(place, places);
-                assertEquals(place, ShapeWheelScreen.placeAt(at[0], at[1], places), "the middle of cell " + place);
-                // Halfway in, and just short of the line to the next cell on both sides.
-                assertEquals(place, ShapeWheelScreen.placeAt(at[0] / 2, at[1] / 2, places), "halfway to cell " + place);
-                double edge = Math.PI / places * 0.98;
-                for (double turn : new double[] {edge, -edge}) {
-                    assertEquals(place, ShapeWheelScreen.placeAt(at[0] * Math.cos(turn) - at[1] * Math.sin(turn), at[0] * Math.sin(turn) + at[1] * Math.cos(turn), places),
-                            "cell " + place + ", turned by " + turn);
+    void theMouseAnywhereOnACellPointsAtItsShape() {
+        double half = ShapeWheelScreen.CELL / 2.0;
+        for (List<PlateShape> shapes : FAMILIES) {
+            for (int place = 0; place < ShapeWheelScreen.places(shapes); place++) {
+                int[] at = middle(place, shapes);
+                for (double x = -half; x < half; x++) {
+                    for (double y = -half; y < half; y++) {
+                        assertEquals(place, placeAt(at[0] + x, at[1] + y, shapes), "cell " + place + " of " + ShapeWheelScreen.places(shapes) + " at " + x + ", " + y);
+                    }
                 }
             }
-            assertEquals(-1, ShapeWheelScreen.placeAt(3, -4, places), "the middle points at none");
+            assertEquals(-1, placeAt(3, -4, shapes), "the middle points at none");
         }
+    }
+
+    /** Past a cell the mouse still points at it: out to the window's edge, and in toward the middle on the ring nearest it. */
+    @Test
+    void theWayFromTheMiddlePicksOnTheRingTheMouseIsOn() {
+        int inside = ShapeWheelScreen.inside(ALL);
+        assertEquals(0, placeAt(0, -40, ALL), "straight up inside the inner ring: the whole block");
+        assertEquals(inside, placeAt(0, -200, ALL), "straight up past the outer ring: its first");
+        assertEquals(PlateShape.SLOPE, ShapeWheelScreen.shapeAt(inside, ShapeWheelScreen.order(ALL)));
+        assertEquals(0, placeAt(0, -40, PlateShape.SLOPING), "one ring: the whole block both near");
+        assertEquals(0, placeAt(0, -200, PlateShape.SLOPING), "and far");
     }
 
     @Test
     void theWheelHoldsTheWholeBlockAndEveryShapeOnce() {
-        for (List<PlateShape> shapes : List.of(ALL, PlateShape.SLOPING)) {
-            assertNull(ShapeWheelScreen.shapeAt(0, shapes), "the whole block is at the top");
+        for (List<PlateShape> shapes : FAMILIES) {
+            List<PlateShape> order = ShapeWheelScreen.order(shapes);
+            assertNull(ShapeWheelScreen.shapeAt(0, order), "the whole block is at the top");
             Set<PlateShape> seen = new HashSet<>();
             for (int place = 1; place < ShapeWheelScreen.places(shapes); place++) {
-                assertTrue(seen.add(ShapeWheelScreen.shapeAt(place, shapes)), "place " + place + " has a shape twice");
+                assertTrue(seen.add(ShapeWheelScreen.shapeAt(place, order)), "place " + place + " has a shape twice");
             }
             assertEquals(Set.copyOf(shapes), seen);
         }
+    }
+
+    /** The flat shapes are on the inner ring and the slopes on the outer; a lamp and a window have few enough for one. */
+    @Test
+    void aBlockWithManyShapesHasTwoRingsAndOneWithFewHasOne() {
+        for (List<PlateShape> shapes : List.of(ALL, PlateShape.CUT)) {
+            int inside = ShapeWheelScreen.inside(shapes);
+            List<PlateShape> order = ShapeWheelScreen.order(shapes);
+            for (int place = 1; place < ShapeWheelScreen.places(shapes); place++) {
+                PlateShape shape = ShapeWheelScreen.shapeAt(place, order);
+                assertEquals(place < inside, ShapeWheelScreen.INSIDE.contains(shape), shape + " is on the wrong ring");
+            }
+            assertTrue(ShapeWheelScreen.places(shapes) - inside <= ShapeWheelScreen.ONE_RING, "the outer ring holds too many");
+        }
+        assertEquals(0, ShapeWheelScreen.inside(PlateShape.SLOPING));
+        assertEquals(0, ShapeWheelScreen.inside(PlateShape.GLAZED));
     }
 
     /** A plain plate has stairs, beside its one slab; what has no stairs block shows no cell for them. */
@@ -60,13 +91,40 @@ class ShapeWheelScreenTest {
     @Test
     void theCellsDoNotOverlapAndFitTheSmallestWindow() {
         assertTrue(2 * ShapeWheelScreen.RADIUS + ShapeWheelScreen.CELL <= 240, "the game's smallest window is 240 high");
-        int places = ShapeWheelScreen.places(ALL);
-        for (int place = 0; place < places; place++) {
-            double[] a = middle(place, places);
-            double[] b = middle((place + 1) % places, places);
-            // In whole pixels, as the cells are drawn.
-            assertTrue(Math.max(Math.abs(Math.round(a[0]) - Math.round(b[0])), Math.abs(Math.round(a[1]) - Math.round(b[1]))) >= ShapeWheelScreen.CELL, "cells " + place + " and the next overlap");
+        for (List<PlateShape> shapes : FAMILIES) {
+            for (int place = 0; place < ShapeWheelScreen.places(shapes); place++) {
+                int[] a = middle(place, shapes);
+                for (int other = 0; other < place; other++) {
+                    int[] b = middle(other, shapes);
+                    assertTrue(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) >= ShapeWheelScreen.CELL, "cells " + place + " and " + other + " of "
+                            + ShapeWheelScreen.places(shapes) + " overlap");
+                }
+            }
         }
+    }
+
+    /**
+     * Within the inner ring the name over the picture and the words under it are clear of every cell: the line that says what letting go does, and
+     * four for a plate cut in two or refused; three for a wired plate or a frame, which is never cut in two.
+     */
+    @Test
+    void theNameAndTheWordsFitWithinTheInnerRing() {
+        int name = ShapeWheelScreen.NAME_INSIDE_TOP;
+        int words = ShapeWheelScreen.WORDS_INSIDE_TOP;
+        for (List<PlateShape> shapes : List.of(ALL, PlateShape.CUT)) {
+            for (int place = 0; place < ShapeWheelScreen.inside(shapes); place++) {
+                int[] at = middle(place, shapes);
+                assertTrue(clear(at, 54, name - 2, name + 9), "cell " + place + " is under the name");
+                int lines = shapes == ALL ? 5 : 4;
+                assertTrue(clear(at, ShapeWheelScreen.WORDS_INSIDE / 2 + 2, words - 2, words + lines * 11 + 2), "cell " + place + " is under the words");
+            }
+        }
+    }
+
+    /** Whether a cell round {@code at} is off a plate this wide to each side of the middle, from {@code top} down to {@code foot}. */
+    private static boolean clear(int[] at, int wide, int top, int foot) {
+        int half = ShapeWheelScreen.CELL / 2;
+        return Math.abs(at[0]) - half >= wide || at[1] + half <= top || at[1] - half >= foot;
     }
 
     /** With the plates in the other hand and the main hand empty, a tool is in use: the shared key goes on opening the Module Wheel. */

@@ -501,8 +501,43 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.BUNK.get(), "Bunk");
         add(ModItems.CREW_LOCKER.get(), "Crew Locker");
         add(ModItems.GALLEY_COUNTER.get(), "Galley Counter");
+        add(ModItems.TABLE.get(), "Table");
+        add(ModItems.STOOL.get(), "Stool");
+        add(ModItems.WALL_SCREEN.get(), "Wall Screen");
+        add(ModItems.FLOATING_CLUTTER.get(), "Floating Clutter");
+        add(ModItems.PLANT_TRAY.get(), "Plant Tray");
+        add(ModItems.SUIT_RACK.get(), "Suit Rack");
+        add(ModItems.POSTER.get(), "Poster");
         add(ModItems.MEDICINE_CABINET.get(), "Medicine Cabinet");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
+        add(ModItems.ENGINE_BELL.get(), "Engine Bell");
+        add(ModItems.STRAPPED_FUEL_TANK.get(), "Strapped Fuel Tank");
+        add("goggles.void_reclaimer.strapped_fuel_tank.empty", "Empty, room for %s mB");
+        add("goggles.void_reclaimer.strapped_fuel_tank.pieces", "One tank of %s blocks");
+        add(ModItems.INTAKE.get(), "Intake");
+        for (int width : new int[] {3, 5}) {
+            String wide = width == 3 ? "" : "Wide ";
+            for (com.voidreclaimer.hull.tube.TubeKind kind : com.voidreclaimer.hull.tube.TubeKind.values()) {
+                if (kind == com.voidreclaimer.hull.tube.TubeKind.COLLAR && width != 3) {
+                    continue;
+                }
+                add(com.voidreclaimer.registry.ModBlocks.TUBES.get(com.voidreclaimer.registry.ModBlocks.tube(kind, width)).get(), wide + switch (kind) {
+                    case SECTION -> "Tube Section";
+                    case WINDOW -> "Tube Window";
+                    case CAP -> "Tube End Cap";
+                    case CROSSING -> "Tube Crossing";
+                    case BEND -> "Tube Bend";
+                    case LONG_BEND -> "Long Tube Bend";
+                    case DIAGONAL -> "Slanting Tube Section";
+                    case COLLAR -> "Docking Collar";
+                });
+            }
+        }
+        add("tooltip.void_reclaimer.tube_pieces", "One click sets down a whole part. Pieces it takes: %s");
+        add("message.void_reclaimer.tube_pieces", "Pieces this part takes: %s. You have: %s");
+        add("message.void_reclaimer.tube_blocked", "No room: something stands where this part would go");
+        add("message.void_reclaimer.tube_taken", "Every end of this tube already has a part on it");
+        add("message.void_reclaimer.tube_slanting", "A slanting end takes only a section or a bend");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
         add(ModItems.HULL_GRILLE.get(), "Hull Grille");
         add(ModItems.REGISTRY_PLATE.get(), "Registry Plate");
@@ -512,6 +547,11 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SLIDING_HATCH.get(), "Sliding Hatch");
         add(ModItems.PRESSURE_DOOR.get(), "Pressure Door");
         add(ModItems.BLAST_DOOR.get(), "Blast Door");
+        add(ModItems.HANGAR_DOOR.get(), "Hangar Door");
+        add("message.void_reclaimer.hangar_door.zigzag", "Folds in a zigzag, into the frame");
+        add("message.void_reclaimer.hangar_door.halves_away", "Folds in two halves, flat on the wall on the far side");
+        add("message.void_reclaimer.hangar_door.halves_toward", "Folds in two halves, flat on the wall on this side");
+        add("message.void_reclaimer.hangar_door.crowded", "No room for two halves in front of the door and the wall: it folds in a zigzag");
         add(ModItems.AIRLOCK_PANEL.get(), "Airlock Panel");
         add("message.void_reclaimer.airlock_panel.not_closed", "This room isn't closed, or is over %s blocks big: walls and hull doors must shut it in on every side");
         add("message.void_reclaimer.airlock_panel.few_doors", "An airlock needs two hull doors. This room has %s");
@@ -628,6 +668,14 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.video_screen.no_feed", "NO FEED");
         add("screen.void_reclaimer.video_screen.camera", "CAMERA %s");
         add("screen.void_reclaimer.video_screen.sensor", "SENSOR");
+        add("message.void_reclaimer.wall_screen.readout", "Screen %s by %s: %s");
+        add("goggles.void_reclaimer.wall_screen.picture", "Shows %s");
+        add("wall_picture.void_reclaimer.orbits", "Orbits");
+        add("wall_picture.void_reclaimer.waves", "Waves");
+        add("wall_picture.void_reclaimer.stars", "Stars");
+        add("wall_picture.void_reclaimer.dawn", "Dawn");
+        add("wall_picture.void_reclaimer.chart", "Chart");
+        add("wall_picture.void_reclaimer.off", "Off");
         add("message.void_reclaimer.feed_card.linked", "Feed Card linked to camera %s");
         add("message.void_reclaimer.feed_card.relinked", "Feed Card linked to camera %s, no longer camera %s");
         add("message.void_reclaimer.feed_card.same", "Feed Card already linked to camera %s");
@@ -1100,6 +1148,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.mag_clamp.refused", "The clamp was kept from locking on.");
         add("replicator.void_reclaimer.description.asteroid_tug", "Build it into a vessel face forward and fly into a rock. Powered (or on sneak-use) it grabs the rock, if it is no more than about 8,000 blocks, and holds it fast: the rock comes with you, and its weight slows your turns. Power off, or sneak-use again, lets it go, drifting as it was.");
         add("replicator.void_reclaimer.description.mag_clamp", "Build it into a vessel or station with its face outward. Turned on by redstone or a computer, it pulls in another vessel up to four blocks in front of its face, gently and on Forge Energy, and locks fast to it once they touch, as the two lie, so they move as one. Holding takes no energy. Turned off, it lets go, and the other drifts on as it was.");
+        add("replicator.void_reclaimer.description.docking_collar", "Eight pieces of the round port that goes on the end of a narrow station tube. It docks and holds a vessel as a Docking Clamp does, by the same rules, with an open way through its middle: a vessel with a collar of its own is brought in opening to opening, and the two tubes are one closed room.");
         add("replicator.void_reclaimer.description.docking_clamp", "Build it into a station, face outward. A vessel that touches the face, level and square to the station, is docked while the clamp is powered (or on sneak-use): its blocks join the station and move with it. Power off, or sneak-use again, lets it go as its own vessel.");
         add("replicator.void_reclaimer.description.hangar_cradle", "Nine cradles for the floor of a hangar in a big vessel or a station. Set side by side in a full rectangle they are one pad: a smaller vessel that stops over it, level and square, is drawn down and held, and moves with it. Its pilot holds a flight key to take off. Sneak-use or a redstone signal switches the pad off, and a comparator reads 7 while a vessel comes or goes and 15 while one is parked.");
         add("replicator.void_reclaimer.description.repair_bay", "The heart of a Repair Bay, built in open space or aboard a vessel. Put it on one edge of a box and build Repair Bay Frame along all 12 edges, from 3 to 256 blocks a side: the bay forms when the edges close. Formed, it holds a vessel flown wholly inside still and repairs it (built aboard a vessel, it holds the one inside to its own, which carries it as it flies), paid from the storage and Dust Tanks beside it and with Forge Energy. Use it with empty hands to see whether it is formed, and why not.");
@@ -1654,6 +1703,14 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.SOLAR_TRACKER.get(), "Solar Tracker");
         add(ModItems.SOLAR_TRACKER_MK2.get(), "Solar Tracker Mk II");
         add(ModItems.STEAM_TURBINE.get(), "Steam Turbine");
+        add(ModItems.SOLAR_WING.get(), "Folded Solar Wing");
+        add(ModBlocks.SOLAR_WING_SHEET.get(), "Solar Wing Sheet");
+        add("message.void_reclaimer.solar_wing.opens", "Solar wing unfolding");
+        add("message.void_reclaimer.solar_wing.folds", "Solar wing folding");
+        add("message.void_reclaimer.solar_wing.blocked", "No room to unfold: at block %3$s of %1$s there is %2$s");
+        add("message.void_reclaimer.solar_wing.body", "a body or a vessel");
+        add("message.void_reclaimer.solar_wing.edge", "the edge of the world");
+        add("goggles.void_reclaimer.solar_wing.folded", "Folded: it makes nothing");
         add(ModItems.SOLAR_PANEL.get(), "Solar Panel");
         add("message.void_reclaimer.solar_panel.state", "Solar Panel: making %s FE a tick, holding %s of %s FE");
         add(ModItems.SWARM_DISH.get(), "Swarm Dish");
@@ -2259,6 +2316,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.helm.script_lost", "Its computer was lost: holding still");
         add("goggles.void_reclaimer.helm.script_waits", "A computer waits for the Helm");
         add("goggles.void_reclaimer.helm.no_thrusters", "No thrusters: it cannot move");
+        add("goggles.void_reclaimer.collar.met", "Docked to the collar it meets: one closed tube");
+        add("goggles.void_reclaimer.collar.broken", "A piece of its ring is missing: it docks nothing");
         add("goggles.void_reclaimer.clamp.holding", "Holding %s, %s blocks");
         add("goggles.void_reclaimer.clamp.holding_one", "Holding %1$s, 1 block");
         add("goggles.void_reclaimer.clamp.holding_unnamed", "Holding a vessel, %s blocks");
@@ -3768,7 +3827,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.carve_wheel", "Plate Carver");
         add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window or Plate Carver)");
         add("screen.void_reclaimer.shape_wheel", "Plate shapes");
-        add("screen.void_reclaimer.shape_wheel.let_go", "Let go: place it like this");
+        add("screen.void_reclaimer.shape_wheel.let_go", "Let go: place it");
         add("screen.void_reclaimer.shape_wheel.reshape", "Right-click: reshape what I aim at");
         add("screen.void_reclaimer.shape_wheel.turn", "Right-click: turn what I aim at");
         add("screen.void_reclaimer.shape_wheel.placed_whole", "What I aim at is a full block");
@@ -3827,6 +3886,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.sliding_hatch", "Two steel panels that slide aside, on a floor, a ceiling or a wall. Touching ones facing the same way join into one door, up to 16 by 16, wide enough for a shuttle. They open by hand, by redstone, or from a computer.");
         add("replicator.void_reclaimer.description.pressure_door", "A steel door two blocks tall, with a wheel and a round window. A Hull Door by another look.");
         add("replicator.void_reclaimer.description.blast_door", "Two thick sliding panels that stand a blast. They join and open as Sliding Hatches do, but only with their own kind.");
+        add("replicator.void_reclaimer.description.hangar_door", "Two leaves of a door that folds, on a wall, a floor or a ceiling. They join and open as Sliding Hatches do. Open, the door folds in a zigzag into the frame; a wrench makes it fold in two halves that lie flat on the wall. A hull plate in hand paints the whole door. Set the first one against the side it should fold to.");
         add("replicator.void_reclaimer.description.airlock_panel", "Goes inside a closed room with two hull doors or more, and lets only one stand open. Press it to shut that one and open the next.");
         add("replicator.void_reclaimer.description.iris_hatch", "Four iris segments. Lay them in a square on a floor, a ceiling or a wall, from one block up to 16 by 16, and they are one iris whose blades draw back from the middle until the whole square is clear, wide enough for a shuttle. They open by hand, by redstone, or from a computer, partway too.");
         add("replicator.void_reclaimer.description.hull_battery", "A block of cells that stores Forge Energy for a vessel. It is charged from any side, by a cable, a Solar Panel or a run of wired plates, and feeds everything it touches: lamps, thrusters, Relays, machines. On a run of wired plates it evens out with them, charging while they are fuller and feeding them once they are emptier. It drops empty.");
@@ -3836,6 +3896,19 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.brass_trim_strip", "Twelve brass strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.copper_trim_strip", "Twelve copper strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
+        add("replicator.void_reclaimer.description.engine_bell", "Four pieces of an engine's nozzle. A square of them, up to 6 by 6, is one big bell. It gives no thrust, but glows while the vessel is pushed its way.");
+        add("replicator.void_reclaimer.description.strapped_fuel_tank", "Four pieces of a round tank for any fluid, eight buckets each. In a row they are one long tank, which a pipe or a bucket reaches from any piece.");
+        add("replicator.void_reclaimer.description.intake", "Four air scoops for any face of a hull, each with a grille in its mouth. A look only: they take nothing in.");
+        add("replicator.void_reclaimer.description.tube_section", "Sixteen pieces of a round station tube three blocks across: two sections, each one block long.");
+        add("replicator.void_reclaimer.description.tube_window", "Sixteen pieces of station tube with a window on each side: two sections.");
+        add("replicator.void_reclaimer.description.tube_end_cap", "Sixteen pieces of the cap that closes a station tube.");
+        add("replicator.void_reclaimer.description.tube_crossing", "Sixteen pieces of a place where four station tubes meet.");
+        add("replicator.void_reclaimer.description.tube_bend", "Sixteen pieces of a bend in a station tube. Two bends make a quarter turn, eight a ring.");
+        add("replicator.void_reclaimer.description.wide_tube_section", "Sixteen pieces of a station tube five blocks across: one section, one block long.");
+        add("replicator.void_reclaimer.description.wide_tube_window", "Sixteen pieces of wide station tube with a window on each side: one section.");
+        add("replicator.void_reclaimer.description.wide_tube_end_cap", "Sixteen pieces of the cap that closes a wide station tube.");
+        add("replicator.void_reclaimer.description.wide_tube_crossing", "Sixteen pieces of a place where four wide station tubes meet.");
+        add("replicator.void_reclaimer.description.wide_tube_bend", "Sixteen pieces of a bend in a wide station tube. Two bends make a quarter turn, eight a ring.");
         add("replicator.void_reclaimer.description.deck_railing", "Eight railings for the edges of a deck, or across it. They stop a body and weigh little.");
         add("replicator.void_reclaimer.description.hull_rungs", "Eight pieces of rungs for any face of a hull. Up a wall, a body with weight climbs them; one that floats or flies passes through.");
         add("replicator.void_reclaimer.description.antenna_mast", "Six lengths of mast to stand on a hull or a station, as tall as you like. A look only: it sends nothing.");
@@ -3857,6 +3930,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.bunk", "Four halves of a bunk for a crew's room, two to a bed. A look only: nobody sleeps in it.");
         add("replicator.void_reclaimer.description.crew_locker", "Four lockers for a crew's room. A look only: they hold no items.");
         add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. A look only: they cook nothing.");
+        add("replicator.void_reclaimer.description.table", "Four tables. Lay an item on one for all to see. Side by side they are one long table.");
+        add("replicator.void_reclaimer.description.stool", "Four stools to sit on, aboard a vessel under way too. They have no controls.");
+        add("replicator.void_reclaimer.description.wall_screen", "A thin Video Screen: use a linked Feed Card on it for a camera's picture. With none it shows a calm picture; an empty hand changes it.");
+        add("replicator.void_reclaimer.description.floating_clutter", "Four small things a crew left loose. They drift in place where there is no gravity. A look only.");
+        add("replicator.void_reclaimer.description.plant_tray", "Four trays of green under a grow light, for a room that needs some life. A look only: nothing grows.");
+        add("replicator.void_reclaimer.description.suit_rack", "Four racks two blocks high, each with a pressure suit. A look only: nobody wears it.");
+        add("replicator.void_reclaimer.description.poster", "Four posters for a cabin or a corridor, each with eight pictures to pick from.");
         add("replicator.void_reclaimer.description.medicine_cabinet", "Four cabinets of bottles for any face. A look only: they hold no items.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
@@ -4094,16 +4174,37 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("bunk", "A look only. Set two side by side for a bed: the pillow is on the left.");
         blockLine("crew_locker", "A look only: it holds no items. Set one on another for a tall one.");
         blockLine("galley_counter", "A look only: it cooks nothing. Side by side they are one worktop.");
+        blockLine("table", "Use an item on its top to lay one there for all to see; an empty hand takes it back. Side by side they are one long table.");
+        blockLine("stool", "Use it to sit down, aboard a vessel under way too. It has no controls: a Helm or a Crew Station flies.");
+        blockLine("wall_screen", "A thin Video Screen, joined up to 8 wide and 6 high. With no camera it shows a calm picture: an empty hand changes it.");
+        blockLine("floating_clutter", "A mug, a spanner, a notebook or a pouch: an empty hand changes it. Drifts in place in zero-G and lies still in gravity.");
+        blockLine("plant_tray", "A look only: nothing grows in it. An empty hand changes what is planted. Its lamp gives a little light.");
+        blockLine("suit_rack", "Two blocks high. A look only: the suit stays on it.");
+        blockLine("poster", "Goes flat on any face. An empty hand or a wrench changes the picture.");
         blockLine("medicine_cabinet", "A look only: it holds no items. Goes on any face.");
         blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");
         blockLine("repair_bay", "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side.");
         blockLine("repair_bay_frame", "Build it along the 12 edges of a box, with a Repair Bay on one of them.");
+        blockLine("docking_collar", "A Docking Clamp round a way through: it takes a vessel's hull, or its collar. Two collars that meet are one closed tube. Computers go on the piece with the brass box.");
         blockLine("docking_clamp", "Build it into a station, face outward. A vessel touching the face, level and square, docks while it is powered or sneak-used.");
         blockLine("hangar_cradle", "Lay a full rectangle of them inside a vessel or station. A smaller vessel that stops over it, level and square, is drawn in and parked.");
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
+        blockLine("engine_bell", "Put them side by side in a square, up to 6 by 6, and they are one bell. It pushes nothing, and glows while thrusters push the vessel its way.");
+        blockLine("strapped_fuel_tank", "Holds eight buckets of any fluid. Pieces in a row are one tank: fill or drain any of them. A broken piece leaves its fluid to the rest, if they have room.");
+        blockLine("intake", "Goes on any face, its mouth toward you. Create's wrench turns it a quarter.");
         blockLine("engine_housing", "Put eight round a thruster and they make one eight-sided housing, copper lip at the exhaust. More rows make it longer; a wrench turns one.");
+        blockLine("tube_section", "Click a wall to start a tube, or a tube to make it longer. The way inside is one block wide: a Drone fits. After a bend, sections go on slanting.");
+        blockLine("tube_window", "A tube section with a window on each of its four sides. It goes on a straight end.");
+        blockLine("tube_end_cap", "Closes the end of a tube. Take out the block in the middle and a hatch fits there.");
+        blockLine("tube_crossing", "Joins up to four tubes. Click a side of the middle and it branches that way.");
+        blockLine("tube_bend", "Turns a tube an eighth, toward the side you click. Two make a quarter turn; eight, with sections between, a ring.");
+        blockLine("wide_tube_section", "Click a wall to start a tube, or a tube to make it longer. The way inside is three blocks wide: a Mech fits. After a bend, sections go on slanting.");
+        blockLine("wide_tube_window", "A tube section with a window on each of its four sides. It goes on a straight end.");
+        blockLine("wide_tube_end_cap", "Closes the end of a wide tube. Take out blocks in the middle, up to three by three, and a hatch fits there.");
+        blockLine("wide_tube_crossing", "Joins up to four tubes. Click a side of the middle and it branches that way.");
+        blockLine("wide_tube_bend", "Turns a tube an eighth, toward the side you click. Two make a quarter turn; eight, with sections between, a ring.");
         blockLine("gravity_generator", "Makes gravity in a sphere around it, toward itself or onto the face it stands on. Right-click to set it; it runs on Forge Energy.");
         blockLine("helm", "The pilot's chair of a vessel. Set it in a hull, join the hull with a Station Anchor and sit down to steer. The nose is the way it faces. Forge Energy charges its pilot.");
         blockLine("hull_battery", "Stores Forge Energy for a vessel. Charged from any side by a cable, a Solar Panel or wired plates, and feeds everything it touches.");
@@ -4118,6 +4219,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("sky_sensor", "For computers, no power needed. A CC: Tweaked program beside it reads the dust cloud, the space weather and the Dyson Sphere's growth.");
         blockLine("pressure_door", "A steel door two blocks tall, with a wheel. It opens by hand, by redstone, or from a computer.");
         blockLine("blast_door", "A thick panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
+        blockLine("hangar_door", "A door that folds clear of its opening. Touching ones join, up to 16 by 16. By hand, redstone or a computer. Wrench: how it folds. Hull plate: its paint.");
         blockLine("airlock_panel", "Turns a room into an airlock: its hull doors take turns, one shut before the next opens.");
         blockLine("sliding_hatch", "A steel panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("station_anchor", "A small starter station core. Build it into a platform and sneak-use it: the blocks connected to it become one floating station.");
@@ -4146,6 +4248,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("rcs_thruster", "A small electric jet. Build it in away from the vessel's middle and it turns the vessel; redstone or a Helm fires it, on Forge Energy.");
         blockLine("reaction_wheel_gyroscope", "Turns the vessel it is built into with no thrust, wherever it sits. A Helm calls on it, and it runs on Forge Energy.");
         blockLine("swarm_dish", "Takes Forge Energy from the Dyson swarm's light while it sees the sun, shared among every dish. It feeds the blocks it touches. Right-click reads it.");
+        blockLine("folded_solar_wing", "Unfolds over 8 blocks on a right-click or a redstone signal, and makes what 8 Solar Panels there would. Folded, it makes nothing. Wings side by side move as one.");
         blockLine("solar_panel", "A half-height panel that turns sunlight into Forge Energy, at full power in deep space. It feeds the blocks it touches; touching panels share. Right-click reads it.");
         blockLine("solar_tracker", "Sunlight turns it at 16 RPM. A block within 8 blocks above it takes a tenth of its light. A Mixer wants 30 RPM: a Large Cogwheel driving a small one doubles it.");
         blockLine("solar_tracker_mk2", "A Solar Tracker built round a High-Output Solar Sail: the same sunlight rule and far more power, enough for one alternator.");

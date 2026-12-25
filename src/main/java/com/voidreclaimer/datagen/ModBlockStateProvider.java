@@ -271,6 +271,27 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var panel = models().slab("solar_panel", modLoc("block/solar_panel_side"), modLoc("block/solar_panel_bottom"), modLoc("block/solar_panel_top"));
         simpleBlock(ModBlocks.SOLAR_PANEL.get(), panel);
         simpleBlockItem(ModBlocks.SOLAR_PANEL.get(), panel);
+        // The Folded Solar Wing: a plate on the wall and a brass housing, opening south; its sheets are drawn by SolarWingRenderer, and stand folded on its item.
+        for (String part : java.util.List.of("folded_solar_wing", "folded_solar_wing_item")) {
+            var wing = models().withExistingParent(part, "minecraft:block/block").texture("particle", modLoc("block/solar_wing_root")).texture("root", modLoc("block/solar_wing_root"))
+                    .texture("back", modLoc("block/solar_wing_back")).texture("cells", modLoc("block/solar_wing_cells"));
+            wing.element().from(0, 3, 0).to(16, 13, 2).allFaces((side, face) -> face.texture("#back")).end();
+            wing.element().from(1, 4, 2).to(15, 12, 5).allFaces((side, face) -> face.texture("#root")).end();
+            wing.element().from(0, 5, 2).to(1, 11, 8).allFaces((side, face) -> face.texture("#root")).end();
+            wing.element().from(15, 5, 2).to(16, 11, 8).allFaces((side, face) -> face.texture("#root")).end();
+            wing.element().from(5, 2, 1).to(11, 5, 7).allFaces((side, face) -> face.texture("#back")).end();
+            if (part.endsWith("_item")) {
+                for (int sheet = 0; sheet < 5; sheet++) {
+                    wing.element().from(1, 4, 8 + sheet * 1.6f).to(15, 12, 8.8f + sheet * 1.6f).allFaces((side, face) -> face.texture("#cells")).end();
+                }
+                simpleBlockItem(ModBlocks.SOLAR_WING.get(), wing);
+            } else {
+                getVariantBuilder(ModBlocks.SOLAR_WING.get()).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(wing)
+                        .rotationY((int) state.getValue(com.voidreclaimer.machine.SolarWingBlock.FACING).toYRot()).build(),
+                        com.voidreclaimer.machine.SolarWingBlock.OPEN, com.voidreclaimer.machine.SolarWingBlock.POWERED);
+            }
+        }
+        simpleBlock(ModBlocks.SOLAR_WING_SHEET.get(), models().getBuilder("solar_wing_sheet").texture("particle", modLoc("block/solar_wing_cells")));
         // The Swarm Dish: the Solar Panel's half-height shape, with placeholder faces copied from it until its own art (docs/art/ASSETS.md).
         var dish = models().slab("swarm_dish", modLoc("block/swarm_dish_side"), modLoc("block/swarm_dish_bottom"), modLoc("block/swarm_dish_top"));
         simpleBlock(ModBlocks.SWARM_DISH.get(), dish);
@@ -488,6 +509,37 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         outside();
         // An Engine Housing: the client cuts it to what it touches (HousingModel); the whole block stands in, and is what the item shows.
         simpleBlockWithItem(ModBlocks.ENGINE_HOUSING.get(), models().cubeColumn("engine_housing", modLoc("block/engine_housing"), modLoc("block/engine_housing_end")));
+        // An Engine Bell: only its mount is the block's model, the same for every place in a bell; its renderer draws the rest.
+        var mount = models().getBuilder("engine_bell").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/engine_bell_mount")).texture("mount", modLoc("block/engine_bell_mount"))
+                .element().from(0, 0, 0).to(16, com.voidreclaimer.hull.BellShape.MOUNT, 16)
+                .allFaces((direction, face) -> {
+                    face.texture("#mount").uvs(0, direction.getAxis().isHorizontal() ? 16 - com.voidreclaimer.hull.BellShape.MOUNT : 0, 16, 16);
+                    if (direction != net.minecraft.core.Direction.UP) {
+                        face.cullface(direction);
+                    }
+                }).end();
+        getVariantBuilder(ModBlocks.ENGINE_BELL.get()).forAllStatesExcept(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.EngineBellBlock.FACING);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(mount)
+                    .rotationX(facing == net.minecraft.core.Direction.DOWN ? 180 : facing.getAxis().isHorizontal() ? 90 : 0)
+                    .rotationY(facing.getAxis().isVertical() ? 0 : ((int) facing.toYRot() + 180) % 360).build();
+        }, com.voidreclaimer.hull.EngineBellBlock.SIZE, com.voidreclaimer.hull.EngineBellBlock.ACROSS, com.voidreclaimer.hull.EngineBellBlock.UP);
+        simpleBlockItem(ModBlocks.ENGINE_BELL.get(), mount);
+        // A Strapped Fuel Tank: the client draws it round (StrappedTankModel); the whole block stands in, for its break dust and how it is held.
+        simpleBlockWithItem(ModBlocks.STRAPPED_FUEL_TANK.get(), cubeAll(ModBlocks.STRAPPED_FUEL_TANK.get()));
+        // An Intake: one model with its mouth to the north and one to the west, and turns of those for every face and side.
+        var scoop = models().getExistingFile(modLoc("block/intake"));
+        var across = models().getExistingFile(modLoc("block/intake_across"));
+        getVariantBuilder(ModBlocks.INTAKE.get()).forAllStates(state -> {
+            var laid = com.voidreclaimer.hull.IntakeBlock.Laid.of(state);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(laid.across() ? across : scoop).rotationX(laid.x()).rotationY(laid.y()).build();
+        });
+        simpleBlockItem(ModBlocks.INTAKE.get(), scoop);
+        // Station tubes: the client makes each piece's sides (TubeModel); a cube stands in, and gives the item its turns in the hand.
+        var tube = models().cubeAll("tube_piece", modLoc("block/tube_plate"));
+        ModBlocks.TUBES.values().forEach(block -> simpleBlock(block.get(), tube));
+        com.voidreclaimer.registry.ModItems.TUBES.keySet().forEach(name -> itemModels().withExistingParent(name, modLoc("block/tube_piece")));
         vents();
         // Doors and hatches, cut out for the window.
         doorBlockWithRenderType(ModBlocks.HULL_DOOR.get(), modLoc("block/hull_door_bottom"), modLoc("block/hull_door_top"), "cutout");
@@ -562,6 +614,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationX(axis == net.minecraft.core.Direction.Axis.Y ? 90 : 0).rotationY(axis == net.minecraft.core.Direction.Axis.X ? 90 : 0).build();
         });
         simpleBlockItem(ModBlocks.BLAST_DOOR.get(), blast);
+        hangarDoor();
         // The airlock's panel: one model a lamp, upright and across.
         getVariantBuilder(ModBlocks.AIRLOCK_PANEL.get()).forAllStatesExcept(state -> {
             var look = state.getValue(com.voidreclaimer.hull.AirlockPanelBlock.LOOK);
@@ -632,15 +685,36 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var screen = models().orientable("video_screen", modLoc("block/hull_plating"), modLoc("block/video_screen"), modLoc("block/hull_plating"));
         // A wall's picture faces FACING (the model's front is north); a floor's or a ceiling's faces up or down, its up edge (the
         // front's top) turned to FACING (cam-screen-six-faces).
-        getVariantBuilder(ModBlocks.VIDEO_SCREEN.get()).forAllStates(state -> {
-            int yaw = (int) state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACING).toYRot();
-            return switch (state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACE)) {
-                case WALL -> ConfiguredModel.builder().modelFile(screen).rotationY((yaw + 180) % 360).build();
-                case FLOOR -> ConfiguredModel.builder().modelFile(screen).rotationX(270).rotationY(yaw).build();
-                case CEILING -> ConfiguredModel.builder().modelFile(screen).rotationX(90).rotationY((yaw + 180) % 360).build();
-            };
-        });
+        hung(ModBlocks.VIDEO_SCREEN.get(), state -> screen);
         simpleBlockItem(ModBlocks.VIDEO_SCREEN.get(), screen);
+        // The Wall Screen: the same face on a panel two thick, its back to what is behind it.
+        var thinScreen = models().getBuilder("wall_screen").parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", modLoc("block/hull_plating"))
+                .texture("side", modLoc("block/hull_plating")).texture("front", modLoc("block/video_screen"))
+                .element().from(0, 0, 14).to(16, 16, 16).allFaces((side, face) -> face.texture(side == net.minecraft.core.Direction.NORTH ? "#front" : "#side")).end();
+        hung(ModBlocks.WALL_SCREEN.get(), state -> thinScreen);
+        // In a slot the panel itself is black on black: a small picture of one, as the other panes have.
+        itemModels().withExistingParent("wall_screen", mcLoc("item/generated")).texture("layer0", modLoc("item/wall_screen"));
+        // The state's model is drawn by the renderer alone (FloatingClutterRenderer), where the thing has drifted.
+        getVariantBuilder(ModBlocks.FLOATING_CLUTTER.get()).forAllStates(state -> ConfiguredModel.builder().modelFile(models().getExistingFile(
+                modLoc("block/floating_clutter_" + state.getValue(com.voidreclaimer.hull.FloatingClutterBlock.LOOK).getSerializedName()))).build());
+        // The mug lies low and small in its block: drawn up to fill a slot.
+        itemModels().withExistingParent("floating_clutter", modLoc("block/floating_clutter_mug")).transforms()
+                .transform(net.minecraft.world.item.ItemDisplayContext.GUI).rotation(30, 225, 0).translation(1, 9.5f, 0).scale(1.9f).end().end();
+        horizontalBlock(ModBlocks.PLANT_TRAY.get(), state -> models().getExistingFile(modLoc("block/plant_tray_" + state.getValue(com.voidreclaimer.hull.PlantTrayBlock.PLANTS).getSerializedName())));
+        simpleBlockItem(ModBlocks.PLANT_TRAY.get(), models().getExistingFile(modLoc("block/plant_tray_greens")));
+        horizontalBlock(ModBlocks.SUIT_RACK.get(), state -> models().getExistingFile(modLoc(state.getValue(com.voidreclaimer.hull.SuitRackBlock.HALF)
+                == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER ? "block/suit_rack_upper" : "block/suit_rack")));
+        simpleBlockItem(ModBlocks.SUIT_RACK.get(), models().getExistingFile(modLoc("block/suit_rack_whole")));
+        // The Posters: one thin sheet, printed eight ways, its back and its edges plain paper.
+        java.util.Map<com.voidreclaimer.hull.PosterBlock.Picture, net.neoforged.neoforge.client.model.generators.ModelFile> prints = new java.util.EnumMap<>(com.voidreclaimer.hull.PosterBlock.Picture.class);
+        for (var picture : com.voidreclaimer.hull.PosterBlock.Picture.values()) {
+            String print = "poster_" + picture.getSerializedName();
+            prints.put(picture, models().getBuilder(print).parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", modLoc("block/poster_back"))
+                    .texture("back", modLoc("block/poster_back")).texture("front", modLoc("block/" + print))
+                    .element().from(2, 0, 15.5f).to(14, 16, 16).allFaces((side, face) -> face.texture(side == net.minecraft.core.Direction.NORTH ? "#front" : "#back")).end());
+        }
+        hung(ModBlocks.POSTER.get(), state -> prints.get(state.getValue(com.voidreclaimer.hull.PosterBlock.PICTURE)));
+        itemModels().withExistingParent("poster", mcLoc("item/generated")).texture("layer0", modLoc("block/poster_gap"));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));
@@ -1012,7 +1086,38 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var foot = models().getExistingFile(modLoc("block/bunk"));
         horizontalBlock(ModBlocks.BUNK.get(), state -> state.getValue(com.voidreclaimer.hull.BunkBlock.HEAD) ? head : foot);
         simpleBlockItem(ModBlocks.BUNK.get(), head);
+        simpleBlockWithItem(ModBlocks.STOOL.get(), models().getExistingFile(modLoc("block/stool")));
+        table();
         simpleBlockWithItem(ModBlocks.CARGO_CRATE.get(), models().getExistingFile(modLoc("block/cargo_crate")));
+    }
+
+    /** A thing with a picture on its north face as modelled, hung on a wall, a floor or a ceiling as {@code shipcam/VideoScreenBlock} is. */
+    private void hung(net.minecraft.world.level.block.Block block, java.util.function.Function<net.minecraft.world.level.block.state.BlockState, net.neoforged.neoforge.client.model.generators.ModelFile> model) {
+        getVariantBuilder(block).forAllStates(state -> {
+            int yaw = (int) state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACING).toYRot();
+            var hung = ConfiguredModel.builder().modelFile(model.apply(state));
+            return switch (state.getValue(com.voidreclaimer.shipcam.VideoScreenBlock.FACE)) {
+                case WALL -> hung.rotationY((yaw + 180) % 360).build();
+                case FLOOR -> hung.rotationX(270).rotationY(yaw).build();
+                case CEILING -> hung.rotationX(90).rotationY((yaw + 180) % 360).build();
+            };
+        });
+    }
+
+    /** The Table: its top, a rail on each side where no table joins it, and a leg at each corner with neither neighbour. */
+    private void table() {
+        var parts = getMultipartBuilder(ModBlocks.TABLE.get());
+        parts.part().modelFile(models().getExistingFile(modLoc("block/table_top"))).addModel().end();
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            // As modelled, the long rail is to the north, the short one to the west and the leg between them.
+            boolean along = side.getAxis() == net.minecraft.core.Direction.Axis.Z;
+            var join = com.voidreclaimer.hull.TableBlock.JOINS;
+            parts.part().modelFile(models().getExistingFile(modLoc(along ? "block/table_edge" : "block/table_side")))
+                    .rotationY(side == net.minecraft.core.Direction.SOUTH || side == net.minecraft.core.Direction.EAST ? 180 : 0).addModel().condition(join.get(side), false).end();
+            parts.part().modelFile(models().getExistingFile(modLoc("block/table_leg"))).rotationY(((int) side.toYRot() + 180) % 360).addModel()
+                    .condition(join.get(side), false).condition(join.get(side.getCounterClockWise()), false).end();
+        }
+        simpleBlockItem(ModBlocks.TABLE.get(), models().getExistingFile(modLoc("block/table")));
     }
 
     /** A box of {@code #steel}, its x and z changed over for a piece that lies across. */
@@ -1250,5 +1355,36 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                         face.uvs(5, 0, 11, 1);
                     }
                 }).end();
+    }
+
+    /**
+     * The Hangar Door: a leaf one texel thick across the middle of its block, whichever way it folds. Its paint and its place on the door's sheet come from
+     * {@code HangarDoorModel}. Shaded by the way each side faces, as its renderer does, with no ambient occlusion, so the two look the same. In
+     * the hand it is a few leaves of a zigzag.
+     */
+    private void hangarDoor() {
+        var leaf = models().getBuilder("hangar_door").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/hull_plating")).texture("leaf", modLoc("block/hull_plating_door")).ao(false).renderType("cutout")
+                .element().from(0, 0, 7.5f).to(16, 16, 8.5f).allFaces((direction, face) -> {
+                    face.texture("#leaf");
+                    if (direction.getAxis() != net.minecraft.core.Direction.Axis.Z) {
+                        face.cullface(direction);
+                    }
+                }).end();
+        getVariantBuilder(ModBlocks.HANGAR_DOOR.get()).forAllStatesExcept(state -> {
+            var axis = state.getValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS);
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(leaf)
+                    .rotationX(axis == net.minecraft.core.Direction.Axis.Y ? 90 : 0).rotationY(axis == net.minecraft.core.Direction.Axis.X ? 90 : 0).build();
+        }, com.voidreclaimer.hull.SlidingHatchBlock.SLIDE, com.voidreclaimer.hull.SlidingHatchBlock.OPEN, com.voidreclaimer.hull.SlidingHatchBlock.POWERED,
+                com.voidreclaimer.hull.HangarDoorBlock.FOLD);
+        var item = models().getBuilder("hangar_door_item").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/hull_plating")).texture("leaf", modLoc("block/hull_plating_door"));
+        for (int i = 0; i < 4; i++) {
+            float middle = 2 + 4 * i;
+            item.element().from(0, middle - 3, 7.5f).to(16, middle + 3, 8.5f)
+                    .rotation().origin(8, middle, 8).axis(net.minecraft.core.Direction.Axis.X).angle(i % 2 == 0 ? 45 : -45).end()
+                    .allFaces((direction, face) -> face.texture("#leaf")).end();
+        }
+        simpleBlockItem(ModBlocks.HANGAR_DOOR.get(), item);
     }
 }

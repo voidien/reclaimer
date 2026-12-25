@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "look=mug": {
+      "model": "void_reclaimer:block/floating_clutter_mug"
+    },
+    "look=notebook": {
+      "model": "void_reclaimer:block/floating_clutter_notebook"
+    },
+    "look=pouch": {
+      "model": "void_reclaimer:block/floating_clutter_pouch"
+    },
+    "look=spanner": {
+      "model": "void_reclaimer:block/floating_clutter_spanner"
+    }
+  }
+}

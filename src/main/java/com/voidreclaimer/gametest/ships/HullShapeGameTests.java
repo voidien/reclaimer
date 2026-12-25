@@ -287,6 +287,30 @@ public class HullShapeGameTests {
         helper.assertTrue(!Shapes.joinIsNotEmpty(got, wanted, net.minecraft.world.phys.shapes.BooleanOp.NOT_SAME), from + " " + how + " became " + to);
     }
 
+    /**
+     * A canopy of long slopes turns a corner in glass (more-shapes): where the corner meets a straight slope no pane is drawn between them, on both
+     * sides and in both halves, and each comes back from a save as it was. A lamp has no such corner: its shape says so.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aCanopyOfLongSlopesTurnsItsCorner(GameTestHelper helper) {
+        PlateFamily window = PlateFamily.VIEWPORT;
+        for (Half half : Half.values()) {
+            for (PlateShape[] pair : new PlateShape[][] {{PlateShape.LOW_CORNER, PlateShape.LOW_SLOPE}, {PlateShape.HIGH_CORNER, PlateShape.HIGH_SLOPE}}) {
+                BlockState corner = ShapedBlock.lay(window.shaped().get().defaultBlockState(), pair[0], new PlateTurn(Direction.SOUTH, half));
+                BlockState south = ShapedBlock.lay(window.shaped().get().defaultBlockState(), pair[1], new PlateTurn(Direction.SOUTH, half));
+                BlockState east = ShapedBlock.lay(window.shaped().get().defaultBlockState(), pair[1], new PlateTurn(Direction.EAST, half));
+                helper.assertTrue(corner.skipRendering(south, Direction.EAST) && south.skipRendering(corner, Direction.WEST), corner + " and " + south + " to its east show a pane between them");
+                helper.assertTrue(corner.skipRendering(east, Direction.SOUTH) && east.skipRendering(corner, Direction.NORTH), corner + " and " + east + " to its south show a pane between them");
+                helper.assertTrue(!south.skipRendering(east, Direction.EAST), "a slope's end beside one that climbs another way is hidden");
+                BlockState back = net.minecraft.nbt.NbtUtils.readBlockState(helper.getLevel().holderLookup(net.minecraft.core.registries.Registries.BLOCK),
+                        net.minecraft.nbt.NbtUtils.writeBlockState(corner));
+                helper.assertTrue(back == corner, corner + " came back from a save as " + back);
+            }
+        }
+        helper.assertTrue(PlateFamily.LAMP.next(PlateShape.LOW_CORNER) == null && window.next(PlateShape.LOW_CORNER) == PlateShape.LOW_CORNER, "a lamp's shapes and a window's are the same");
+        helper.succeed();
+    }
+
     private static void ask(ServerPlayer player, PlateShape shape, BlockPos at) {
         PlateShapePayload.take(player, new PlateShapePayload(Optional.ofNullable(shape),
                 Optional.of(new BlockHitResult(new Vec3(at.getX() + 0.5, at.getY() + 1.0, at.getZ() + 0.5), Direction.UP, at, false))));

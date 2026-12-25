@@ -55,7 +55,7 @@ public record PlateTurn(Direction facing, Half half) {
     /** Whether the shape's other half is another way for it to lie: a full-height wall upside down is the same wall. */
     static boolean hasOtherHalf(PlateShape shape) {
         return switch (shape) {
-            case UPRIGHT_SLOPE, WING, HALF_WALL, PANEL -> false;
+            case UPRIGHT_SLOPE, UPRIGHT_ROUND_EDGE, WING, HALF_WALL, PANEL -> false;
             default -> true;
         };
     }

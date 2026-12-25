@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 
 /**
- * A block of the hull that comes in shapes: the whole block, the shaped one, and the shapes it has, in the order the shape wheel shows them. One
+ * A block of the hull that comes in shapes: the whole block, the shaped one, and the shapes it has. One
  * item stands for both ({@link PlateItem}), so every shape costs one and gives one back.
  *
  * @param stairs the stairs block a plain plate goes in as when stairs are picked, or null for a family without. It keeps an item of its own and
