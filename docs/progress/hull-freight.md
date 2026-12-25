@@ -4,4 +4,4 @@ The sixth step of the owner's "more building blocks for ships and stations", tak
 - **Container Latch** and **Cargo Net** (`hull/FacePieceBlock`): two locking rods for a container's door, and a net to lay over crates; both run on from block to block and stop no body. **Cargo Crate**: a whole block that holds no items, as its text says.
 - From the Replicator at First Structure and by crafting; prices, hardness and weights are first guesses (rows for the owner).
 - Tests: `HullDetailGameTests.fittingsGoOnAnyFace`, `aCargoCrateIsAWholeBlockThatHoldsNothing`; the paint is in the tables the unit tests check.
-- Client look: PENDING
+Client look: 2026-12-24, a container of the plates with latched doors and steel corner posts, a low wall of its slabs and stairs, crates under a net, and the four icons. The net was too near the crates' colour at first and is pale now.
