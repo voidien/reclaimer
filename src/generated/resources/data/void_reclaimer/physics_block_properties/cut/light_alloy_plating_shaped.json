@@ -18,20 +18,47 @@
     "shape=half_wall": {
       "sable:mass": 0.15
     },
+    "shape=high_corner": {
+      "sable:mass": 0.2
+    },
+    "shape=high_inner_corner": {
+      "sable:mass": 0.25
+    },
     "shape=high_slope": {
       "sable:mass": 0.225
+    },
+    "shape=high_steep_slope": {
+      "sable:mass": 0.075
+    },
+    "shape=hollow_edge": {
+      "sable:mass": 0.0879
     },
     "shape=inner_corner": {
       "sable:mass": 0.2
     },
+    "shape=low_corner": {
+      "sable:mass": 0.05
+    },
+    "shape=low_inner_corner": {
+      "sable:mass": 0.1
+    },
     "shape=low_slope": {
       "sable:mass": 0.075
+    },
+    "shape=low_steep_slope": {
+      "sable:mass": 0.225
     },
     "shape=panel": {
       "sable:mass": 0.075
     },
     "shape=post": {
       "sable:mass": 0.075
+    },
+    "shape=round_corner": {
+      "sable:mass": 0.1206
+    },
+    "shape=round_edge": {
+      "sable:mass": 0.2121
     },
     "shape=round_pillar": {
       "sable:mass": 0.2048
@@ -44,6 +71,9 @@
     },
     "shape=thin_wall": {
       "sable:mass": 0.075
+    },
+    "shape=upright_round_edge": {
+      "sable:mass": 0.2121
     },
     "shape=upright_slope": {
       "sable:mass": 0.15

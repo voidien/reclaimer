@@ -17,6 +17,7 @@ import com.voidreclaimer.network.PlateShapePayload;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntUnaryOperator;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,18 +37,39 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The shape wheel (the owner's answer n1222b-q-pick, 2026-12-22): hold its key with a hull plate in hand, point at a shape and release (or click) to
  * have the next plates go in as it. A right-click gives the shape to the placed plate the crosshair is on instead, and leaves the wheel open: on
- * the shape that plate has, it turns it. Doesn't pause the game.
+ * the shape that plate has, it turns it. A block that comes in more shapes than one ring holds has two (the owner's answer n1225d-wheel,
+ * 2026-12-25): the whole block and the flat shapes inside, the slopes and rounds outside. Doesn't pause the game.
  */
 public final class ShapeWheelScreen extends Screen {
-    /** From the middle to the middle of a cell; with the cells it fits the smallest window the game gives, 240 high. */
-    static final int RADIUS = 102;
-    static final int CELL = 24;
+    /** From the middle to the middle of a cell on the only ring or the outer one; with the cells it fits the smallest window the game gives, 240 high. */
+    static final int RADIUS = 108;
+    /** The same on the inner ring: as far in as a cell beside another corner to corner needs. */
+    static final int INNER_RADIUS = 76;
+    static final int CELL = 22;
+    /** The most places one ring holds; a block with more has two. */
+    static final int ONE_RING = 19;
+    /** The shapes on the inner ring, clockwise after the whole block at its top; the others are on the outer one. */
+    static final List<PlateShape> INSIDE = List.of(PlateShape.SLAB, PlateShape.STAIRS, PlateShape.FLOOR_PANEL, PlateShape.HALF_BEAM, PlateShape.HALF_CUBE, PlateShape.POST,
+            PlateShape.ROUND_PILLAR, PlateShape.THIN_WALL, PlateShape.PANEL, PlateShape.HALF_WALL);
+    /** The shapes on the outer ring, clockwise from the top: each slope with its corners, then the rounds and the fins. */
+    static final List<PlateShape> OUTSIDE = List.of(PlateShape.SLOPE, PlateShape.CORNER, PlateShape.INNER_CORNER, PlateShape.UPRIGHT_SLOPE,
+            PlateShape.LOW_SLOPE, PlateShape.LOW_CORNER, PlateShape.LOW_INNER_CORNER, PlateShape.HIGH_SLOPE, PlateShape.HIGH_CORNER, PlateShape.HIGH_INNER_CORNER,
+            PlateShape.LOW_STEEP_SLOPE, PlateShape.HIGH_STEEP_SLOPE, PlateShape.HOLLOW_EDGE, PlateShape.ROUND_EDGE, PlateShape.ROUND_CORNER, PlateShape.UPRIGHT_ROUND_EDGE,
+            PlateShape.FIN, PlateShape.WING);
     /** Nothing is pointed at within this of the middle, where the name and the large picture are. */
     static final int DEAD_ZONE = 24;
-    /** The widest a line of words in the middle may be. */
-    private static final int INNER = 2 * (RADIUS - CELL / 2) - 16;
+    /** The widest a line of words in the middle of one ring may be. */
+    private static final int WORDS = 2 * (RADIUS - CELL / 2) - 16;
+    /** The same within the inner of two rings, where the name, a smaller picture and the words are closer together. */
+    static final int WORDS_INSIDE = 88;
+    static final int WORDS_INSIDE_TOP = 1;
+    static final int NAME_INSIDE_TOP = -48;
 
     private final PlateFamily family;
+    /** The family's shapes in the order of the wheel's places after the first. */
+    private final List<PlateShape> shapes;
+    /** How many of the places are on the inner ring; 0 with one ring. */
+    private final int inside;
     /** Whether letting go of the key picks and closes; the look at it with no key held ({@code /vrphoto screen shape_wheel}) stays open. */
     private final boolean untilRelease;
     private int hovered = -1;
@@ -57,6 +79,8 @@ public final class ShapeWheelScreen extends Screen {
     public ShapeWheelScreen(PlateFamily family, boolean untilRelease) {
         super(Component.translatable("screen.void_reclaimer.shape_wheel"));
         this.family = family;
+        this.shapes = order(family.shapes());
+        this.inside = inside(family.shapes());
         this.untilRelease = untilRelease;
     }
 
@@ -73,19 +97,46 @@ public final class ShapeWheelScreen extends Screen {
         return shapes.size() + 1;
     }
 
-    /** The shape at a place of the wheel, clockwise from the top; null for the first, the whole block. */
+    /** {@code shapes} as the wheel shows them: those of the inner ring, then those of the outer one; on one ring the same, one after the other. */
+    static List<PlateShape> order(List<PlateShape> shapes) {
+        return Stream.concat(INSIDE.stream(), OUTSIDE.stream()).filter(shapes::contains).toList();
+    }
+
+    /** How many places are on the inner ring for a block that comes in {@code shapes}: the whole block and the flat shapes, or 0 when one ring holds all. */
+    static int inside(List<PlateShape> shapes) {
+        return places(shapes) <= ONE_RING ? 0 : 1 + (int) INSIDE.stream().filter(shapes::contains).count();
+    }
+
+    /** The shape at a place of the wheel, clockwise from the top, {@code shapes} in the wheel's {@link #order}; null for the first, the whole block. */
     @Nullable
     static PlateShape shapeAt(int place, List<PlateShape> shapes) {
         return place == 0 ? null : shapes.get(place - 1);
     }
 
-    /** The one of {@code places} the mouse points at, by its way from the middle; -1 near the middle. */
+    /** The middle of a place's cell from the wheel's, x and y: the first {@code inside} of the {@code places} are on the inner ring, the rest on the outer. */
+    static int[] middle(int place, int places, int inside) {
+        boolean inner = place < inside;
+        double a = -Math.PI / 2 + (inner ? place : place - inside) * Math.PI * 2 / (inner ? inside : places - inside);
+        int radius = inner ? INNER_RADIUS : RADIUS;
+        return new int[] {(int) Math.round(Math.cos(a) * radius), (int) Math.round(Math.sin(a) * radius)};
+    }
+
+    /** The one of {@code places} on a single ring the mouse points at, by its way from the middle; -1 near the middle. */
     static int placeAt(double dx, double dy, int places) {
-        if (dx * dx + dy * dy <= DEAD_ZONE * DEAD_ZONE) {
+        return placeAt(dx, dy, places, 0);
+    }
+
+    /** The one of {@code places} the mouse points at: on the ring it is nearer to, by its way from the middle; -1 near the middle. */
+    static int placeAt(double dx, double dy, int places, int inside) {
+        double away = dx * dx + dy * dy;
+        if (away <= DEAD_ZONE * DEAD_ZONE) {
             return -1;
         }
-        double each = Math.PI * 2 / places;
-        return Math.floorMod((int) Math.floor((Math.atan2(dy, dx) + Math.PI / 2 + each / 2) / each), places);
+        double between = (INNER_RADIUS + RADIUS) / 2.0;
+        boolean inner = inside > 0 && away < between * between;
+        int ring = inner ? inside : places - inside;
+        double each = Math.PI * 2 / ring;
+        return (inner ? 0 : inside) + Math.floorMod((int) Math.floor((Math.atan2(dy, dx) + Math.PI / 2 + each / 2) / each), ring);
     }
 
     private static Component nameOf(@Nullable PlateShape shape) {
@@ -134,7 +185,7 @@ public final class ShapeWheelScreen extends Screen {
         if (hovered < 0) {
             return;
         }
-        PlateShape shape = shapeAt(hovered, family.shapes());
+        PlateShape shape = shapeAt(hovered, shapes);
         PlateShapeChoice.setClient(shape);
         PacketDistributor.sendToServer(new PlateShapePayload(Optional.ofNullable(shape), Optional.empty()));
     }
@@ -144,7 +195,7 @@ public final class ShapeWheelScreen extends Screen {
         if (button == InputConstants.MOUSE_BUTTON_RIGHT) {
             BlockHitResult aim = aimed(Minecraft.getInstance());
             if (aim != null && hovered >= 0) {
-                PacketDistributor.sendToServer(new PlateShapePayload(Optional.ofNullable(shapeAt(hovered, family.shapes())), Optional.of(aim)));
+                PacketDistributor.sendToServer(new PlateShapePayload(Optional.ofNullable(shapeAt(hovered, shapes)), Optional.of(aim)));
                 reshaped = true;
             }
             return true;
@@ -166,24 +217,25 @@ public final class ShapeWheelScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         int cx = width / 2;
         int cy = height / 2;
-        int places = places(family.shapes());
-        hovered = placeAt(mouseX - cx, mouseY - cy, places);
+        int places = places(shapes);
+        hovered = placeAt(mouseX - cx, mouseY - cy, places, inside);
         PlateShape chosen = mc.player == null ? null : family.next(PlateShapeChoice.of(mc.player));
         for (int i = 0; i < places; i++) {
-            PlateShape shape = shapeAt(i, family.shapes());
-            double a = -Math.PI / 2 + i * Math.PI * 2 / places;
-            int x = cx + (int) Math.round(Math.cos(a) * RADIUS);
-            int y = cy + (int) Math.round(Math.sin(a) * RADIUS);
+            PlateShape shape = shapeAt(i, shapes);
+            int[] middle = middle(i, places, inside);
+            int x = cx + middle[0];
+            int y = cy + middle[1];
             Kit.thin(graphics, x - CELL / 2, y - CELL / 2, x + CELL / 2, y + CELL / 2, ModuleWheelScreen.cellLook(shape == chosen, i == hovered),
                     ClientConfig.SCREEN_OPACITY.get());
-            draw(graphics, shape, x, y, 20);
+            draw(graphics, shape, x, y, 19);
         }
         // The middle: the shape pointed at, or the one picked, large, with its name over it and what a click does under it.
-        PlateShape shown = hovered >= 0 ? shapeAt(hovered, family.shapes()) : chosen;
+        PlateShape shown = hovered >= 0 ? shapeAt(hovered, shapes) : chosen;
         Component name = nameOf(shown);
-        Kit.label(graphics, font, name, cx - font.width(name) / 2, cy - 46, hovered >= 0 ? Kit.ACCENT : Kit.TEXT);
-        draw(graphics, shown, cx, cy - 6, 40);
-        int y = cy + 24;
+        boolean narrow = inside > 0;
+        Kit.label(graphics, font, name, cx - font.width(name) / 2, cy + (narrow ? NAME_INSIDE_TOP : -46), hovered >= 0 ? Kit.ACCENT : Kit.TEXT);
+        draw(graphics, shown, cx, cy - (narrow ? 20 : 6), narrow ? 32 : 40);
+        int y = cy + (narrow ? WORDS_INSIDE_TOP : 24);
         // A wheel used on a placed plate picks nothing when its key is let go.
         if (hovered >= 0 && untilRelease && !reshaped) {
             y = words(graphics, Component.translatable("screen.void_reclaimer.shape_wheel.let_go"), cx, y);
@@ -202,7 +254,7 @@ public final class ShapeWheelScreen extends Screen {
 
     /** {@code text} in the middle of the wheel from {@code y} down, in lines about as long as each other, each on a dark plate; the next free y. */
     private int words(GuiGraphics graphics, Component text, int cx, int y) {
-        for (FormattedCharSequence line : font.split(text, evenWidth(INNER, wide -> font.split(text, wide).size()))) {
+        for (FormattedCharSequence line : font.split(text, evenWidth(inside > 0 ? WORDS_INSIDE : WORDS, wide -> font.split(text, wide).size()))) {
             Kit.label(graphics, font, line, cx - font.width(line) / 2, y, Kit.TEXT);
             y += font.lineHeight + 2;
         }
@@ -227,7 +279,9 @@ public final class ShapeWheelScreen extends Screen {
 
     /** The held plate in a shape (null for the whole block), {@code size} pixels, as an item's picture of a block is turned. */
     private void draw(GuiGraphics graphics, @Nullable PlateShape shape, int x, int y, int size) {
-        BlockState state = shape == null ? family.state(null) : family.state(shape).trySetValue(ShapedBlock.FACING, Direction.EAST);
+        // A slope from its side; a corner from in front of its tip, where both its slopes show and an inner one's bend.
+        Direction facing = shape != null && shape.way() == PlateShape.Way.CORNER ? Direction.SOUTH : Direction.EAST;
+        BlockState state = shape == null ? family.state(null) : family.state(shape).trySetValue(ShapedBlock.FACING, facing);
         PoseStack poses = graphics.pose();
         poses.pushPose();
         poses.translate(x, y, 100);
