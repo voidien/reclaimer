@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 421 | 0 | 0 | 2 | 0 | 0 | 419 |
+| Blocks | 425 | 0 | 0 | 2 | 0 | 0 | 423 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -290,7 +290,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (421)
+### Blocks (425)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -701,12 +701,16 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | table_top_particle | `block/table_top_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of table_top | Change the spec in tools/art/models/specs/block, not the picture. |
 | tether_anchor | `block/tether_anchor.png` | 32x32 | no | made in code (model kit) | a mooring post: an octagonal bolted foot, an iron bollard, a copper cable reel, a big brass clip ring on top with its gate standing open and a cyan light in the hinge | Change the spec in tools/art/models/specs/block, not the picture. |
 | tether_anchor_particle | `block/tether_anchor_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of tether_anchor | Change the spec in tools/art/models/specs/block, not the picture. |
+| tool_hooks | `block/tool_hooks.png` | 32x32 | no | made in code (model kit) | tool hooks: two rails on a thin backboard with two pegs each | Change the spec in tools/art/models/specs/block, not the picture. |
+| tool_hooks_particle | `block/tool_hooks_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of tool_hooks | Change the spec in tools/art/models/specs/block, not the picture. |
 | tool_rack | `block/tool_rack.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | tool_rack_particle | `block/tool_rack_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of tool_rack | Change the spec in tools/art/models/specs/block, not the picture. |
 | tool_rack_across | `block/tool_rack_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | tool_rack_across_particle | `block/tool_rack_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of tool_rack_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | uplink_seat | `block/uplink_seat.png` | 64x64 | no | made in code (model kit) | a link seat: a stout pedestal, a padded seat pan with a foot plate before it, a tall padded back, two arm rests, and over the pan a level head halo with copper windings and three thin cyan contacts, held from the back | Change the spec in tools/art/models/specs/block, not the picture. The front is open. Static |
 | uplink_seat_particle | `block/uplink_seat_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of uplink_seat | Change the spec in tools/art/models/specs/block, not the picture. |
+| wall_shelf | `block/wall_shelf.png` | 32x32 | no | made in code (model kit) | a wall shelf: two bare plates with lips on brackets, for things to stand on | Change the spec in tools/art/models/specs/block, not the picture. |
+| wall_shelf_particle | `block/wall_shelf_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of wall_shelf | Change the spec in tools/art/models/specs/block, not the picture. |
 | helm_particle | `block/helm_particle.png` | 16x16 | no | made in code | dark mossy green-grey speckled metal, plain | Only the break and walk particles of the Helm block (its body is the GeckoLib model block/helm). |
 | wear_crack_1 | `block/wear_crack_1.png` | 16x16 | no | made in code | one short thin dark crack, nothing else drawn | Wear stage 1 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |
 | wear_crack_2 | `block/wear_crack_2.png` | 16x16 | no | made in code | a branching dark crack across the face, nothing else drawn | Wear stage 2 of 3: an overlay drawn over the worn block's own texture (cutout), so everything but the cracks stays transparent. |

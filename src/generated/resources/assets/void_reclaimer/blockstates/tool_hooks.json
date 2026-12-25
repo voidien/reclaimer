@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "void_reclaimer:block/tool_hooks",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "void_reclaimer:block/tool_hooks"
+    },
+    "facing=south": {
+      "model": "void_reclaimer:block/tool_hooks",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "void_reclaimer:block/tool_hooks",
+      "y": 270
+    }
+  }
+}

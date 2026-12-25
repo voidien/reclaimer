@@ -186,6 +186,8 @@
     "void_reclaimer:dock_strut",
     "void_reclaimer:tool_rack",
     "void_reclaimer:parts_shelf",
+    "void_reclaimer:wall_shelf",
+    "void_reclaimer:tool_hooks",
     "void_reclaimer:cable_reel",
     "void_reclaimer:bunk",
     "void_reclaimer:crew_locker",
