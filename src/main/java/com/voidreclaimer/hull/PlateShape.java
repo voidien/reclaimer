@@ -107,12 +107,12 @@ public enum PlateShape implements StringRepresentable {
 
     private final String id = name().toLowerCase(Locale.ROOT);
     /**
-     * The shapes a lamp and a window come in ({@link PlateFamily}): those that carry a hull's own slopes on. A lamp's state also holds its dye
+     * The shapes a lamp comes in ({@link PlateFamily}): those that carry a hull's own slopes on. A lamp's state also holds its dye
      * and its light, so each shape more would add 512 states.
      */
     public static final List<PlateShape> SLOPING = List.of(SLOPE, CORNER, INNER_CORNER, LOW_SLOPE, HIGH_SLOPE, UPRIGHT_SLOPE);
 
-    /** The shapes a shaped block's state holds: all but {@link #STAIRS}. A saved block names its shape, so none may go. */
+    /** The shapes a shaped block's state holds, a window's too: all but {@link #STAIRS}. A saved block names its shape, so none may go. */
     public static final List<PlateShape> CUT = java.util.Arrays.stream(values()).filter(shape -> shape != STAIRS).toList();
     /** The shapes a plain plate comes in, as the wheel shows them: every one, stairs after the slab. */
     public static final List<PlateShape> PLATE = CUT.stream().flatMap(shape -> shape == SLAB ? java.util.stream.Stream.of(SLAB, STAIRS) : java.util.stream.Stream.of(shape)).toList();

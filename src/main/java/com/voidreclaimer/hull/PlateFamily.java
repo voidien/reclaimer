@@ -25,7 +25,7 @@ public record PlateFamily(Supplier<? extends Block> block, Supplier<? extends Bl
                           @Nullable Supplier<? extends Block> slab, List<PlateShape> shapes) {
     public static final PlateFamily WIRED_PLATE = new PlateFamily(ModBlocks.WIRED_HULL_PLATE, ModBlocks.WIRED_HULL_PLATE_SHAPED, null, null, PlateShape.CUT);
     public static final PlateFamily LAMP = new PlateFamily(ModBlocks.HULL_LAMP, ModBlocks.HULL_LAMP_SHAPED, null, null, PlateShape.SLOPING);
-    public static final PlateFamily VIEWPORT = new PlateFamily(ModBlocks.VIEWPORT, ModBlocks.VIEWPORT_SHAPED, null, null, PlateShape.SLOPING);
+    public static final PlateFamily VIEWPORT = new PlateFamily(ModBlocks.VIEWPORT, ModBlocks.VIEWPORT_SHAPED, null, null, PlateShape.CUT);
 
     /** A grade or paint of plain plate, in every shape. */
     public static PlateFamily of(ModBlocks.HullSet set) {

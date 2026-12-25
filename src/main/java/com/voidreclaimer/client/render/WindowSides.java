@@ -9,17 +9,24 @@ import java.util.concurrent.atomic.AtomicReferenceArray;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.Half;
 
-/** The flat sides a {@link Window} is drawn with, before it is known which edges have steel: a cube's, a cut shape's or a thin pane's. All shared. */
+/**
+ * The flat sides a {@link Window} is drawn with, before it is known which edges have steel: a cube's, a cut shape's or a thin pane's. All shared.
+ *
+ * <p>A slope is one sheet of glass and not a wedge: its slant, and the triangles that close the end of a row, each seen from both sides. Its foot and
+ * its back are left out, or a canopy would be a flight of glass steps from the seat under it. It still stops a body as the wedge does.
+ */
 final class WindowSides {
     /** Where a pane's two faces are, from the middle of the block outward: a sixteenth each way. */
     private static final float THIN = 7 / 16f;
     private static final float THICK = 9 / 16f;
-    private static final BooleanProperty[] ARMS = {IronBarsBlock.SOUTH, IronBarsBlock.WEST, IronBarsBlock.NORTH, IronBarsBlock.EAST};
     /** By which of the four arms there are, in the order of {@link Direction#get2DDataValue}. */
     private static final AtomicReferenceArray<List<PlateShape.Side>> PANES = new AtomicReferenceArray<>(16);
     private static final List<PlateShape.Side> CUBE = java.util.Arrays.stream(Direction.values()).map(CoverFrameModel::whole).toList();
+
+    /** By shape, facing and half. */
+    private static final AtomicReferenceArray<List<PlateShape.Side>> SHAPES = new AtomicReferenceArray<>(PlateShape.values().length * 8);
 
     private WindowSides() {}
 
@@ -27,15 +34,13 @@ final class WindowSides {
     static List<PlateShape.Side> of(BlockState state) {
         PlateShape shape = ShapedBlock.shape(state);
         if (shape != null) {
-            return shape.sides(state.getValue(ShapedBlock.FACING), state.getValue(ShapedBlock.HALF));
+            return of(shape, state.getValue(ShapedBlock.FACING), state.getValue(ShapedBlock.HALF));
         }
         if (!(state.getBlock() instanceof IronBarsBlock)) {
             return CUBE;
         }
-        int arms = 0;
-        for (int i = 0; i < 4; i++) {
-            arms |= state.getValue(ARMS[i]) ? 1 << i : 0;
-        }
+        int arms = bit(state.getValue(IronBarsBlock.SOUTH), Direction.SOUTH) | bit(state.getValue(IronBarsBlock.WEST), Direction.WEST)
+                | bit(state.getValue(IronBarsBlock.NORTH), Direction.NORTH) | bit(state.getValue(IronBarsBlock.EAST), Direction.EAST);
         List<PlateShape.Side> made = PANES.get(arms);
         if (made == null) {
             PANES.compareAndSet(arms, null, pane(arms));
@@ -44,8 +49,65 @@ final class WindowSides {
         return made;
     }
 
+    static List<PlateShape.Side> of(PlateShape shape, Direction facing, Half half) {
+        int key = (shape.ordinal() * 4 + facing.get2DDataValue()) * 2 + half.ordinal();
+        List<PlateShape.Side> made = SHAPES.get(key);
+        if (made == null) {
+            SHAPES.compareAndSet(key, null, sheet(shape.sides(facing, half)));
+            made = SHAPES.get(key);
+        }
+        return made;
+    }
+
+    /** The sides as one sheet of glass, when a slant is all there is between the shape's full sides; any other shape's as they are. */
+    private static List<PlateShape.Side> sheet(List<PlateShape.Side> sides) {
+        List<PlateShape.Side> slants = sides.stream().filter(side -> side.on() == null).toList();
+        if (slants.isEmpty() || slants.stream().anyMatch(WindowSides::straight) || sides.stream().noneMatch(WindowSides::whole)) {
+            return sides;
+        }
+        List<PlateShape.Side> out = new ArrayList<>();
+        for (PlateShape.Side side : sides) {
+            if (side.on() == null || slants.stream().noneMatch(slant -> slant.nx() * side.nx() + slant.ny() * side.ny() + slant.nz() * side.nz() < -1e-3f)) {
+                out.add(side);
+                out.add(back(side));
+            }
+        }
+        return List.copyOf(out);
+    }
+
+    private static boolean straight(PlateShape.Side side) {
+        return Math.max(Math.abs(side.nx()), Math.max(Math.abs(side.ny()), Math.abs(side.nz()))) > 0.999f;
+    }
+
+    /** Whether it is a full side of the block. */
+    private static boolean whole(PlateShape.Side side) {
+        if (side.on() == null || side.count() != 4) {
+            return false;
+        }
+        for (int i = 0; i < 4; i++) {
+            float along = 0;
+            for (int axis = 0; axis < 3; axis++) {
+                along += Math.abs(side.corners()[3 * ((i + 1) % 4) + axis] - side.corners()[3 * i + axis]);
+            }
+            if (along < 0.999f) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The same side seen from behind. */
+    private static PlateShape.Side back(PlateShape.Side side) {
+        int count = side.count();
+        float[] corners = new float[3 * count];
+        for (int i = 0; i < count; i++) {
+            System.arraycopy(side.corners(), 3 * i, corners, 3 * (count - 1 - i), 3);
+        }
+        return new PlateShape.Side(corners, -side.nx(), -side.ny(), -side.nz(), side.on());
+    }
+
     /** A post in the middle with an arm to each side that has one; two arms in line make one flat face with the post. */
-    private static List<PlateShape.Side> pane(int arms) {
+    static List<PlateShape.Side> pane(int arms) {
         List<PlateShape.Side> out = new ArrayList<>();
         for (Direction way : Direction.Plane.HORIZONTAL) {
             Direction right = way.getClockWise();
@@ -79,6 +141,10 @@ final class WindowSides {
             }
         }
         return List.copyOf(out);
+    }
+
+    private static int bit(boolean is, Direction way) {
+        return is ? 1 << way.get2DDataValue() : 0;
     }
 
     private static boolean arm(int arms, Direction way) {
