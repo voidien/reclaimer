@@ -590,8 +590,9 @@ public final class CCRealTurtleGameTests {
                         note(marking.place("b"))
                         note(marking.stencilDown("b"))
                         note(pcall(marking.place, "pentagram"))
-                        writeWhole("said.txt", table.concat(said, "\n"))
+                        writeWhole("said.txt", table.concat(said, "\\n"))
                         """, false);
+                CCRealComputerGameTests.forgetWhole(folder, "said.txt");
                 access(level.getBlockEntity(at)).getInventory().setItem(4, new ItemStack(ModBlocks.MARKING.get(), 3));
             } catch (IOException | ReflectiveOperationException e) {
                 helper.fail("setting up the turtle: " + e);

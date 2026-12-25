@@ -38,7 +38,7 @@ public final class MarkingWheelScreen extends Screen {
     /** Out to here the mouse is on the inner ring, past it on the outer one. */
     static final int SPLIT = 60;
     /** The most the outer ring lays out at once; a kind with more (a datapack's) goes on over a page, turned with the mouse wheel. */
-    static final int MOST = 32;
+    static final int MOST = 30;
 
     /** The world's markings by kind; a kind with none is left out. */
     private final Map<MarkingGroup, List<Marking>> markings = byKind();

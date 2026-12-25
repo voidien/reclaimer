@@ -17,4 +17,4 @@ Not seen in a client: the see-through marking in the outline, a turtle painting.
 On the agent board, 2026-12-25: keep the markings (`n1225h-marks-keep`); any square from 2 to 9 joins, one dye for all (`-circle`); a Marking stays when its block goes (`-fall`); painting over is free (`-paint`); white, hazard stripes yellow (`-colour`); the price stays (`-price`); a datapack list (`-set`); only a turtle changes one, and it pays (`-script`, `n1225m-marks-turtle`); the outline shows the marking (`n1225h-idea-marking-outline`).
 
 ## Decisions pending (for the owner)
-- (n1225q-marks-pages) **More than 32 markings of one kind,** which only a datapack can bring: the wheel shows them 32 at a time and the mouse wheel turns the page. Or: a list screen. Taken: pages.
+- (n1225q-marks-pages) **More than 30 markings of one kind,** which only a datapack can bring: the wheel shows them 30 at a time and the mouse wheel turns the page. Or: a list screen. Taken: pages.

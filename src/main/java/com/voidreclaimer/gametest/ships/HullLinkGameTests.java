@@ -88,6 +88,8 @@ public final class HullLinkGameTests {
             level.setBlock(under, Blocks.STONE.defaultBlockState(), 3);
             level.setBlock(creates, AllBlocks.REDSTONE_LINK.getDefaultState().setValue(RedstoneLinkBlock.FACING, Direction.UP).setValue(RedstoneLinkBlock.RECEIVER, true), 3);
             var theirs = (RedstoneLinkBlockEntity) level.getBlockEntity(creates);
+            // Create gives its link its slots when it first reads its saved data, or when it is switched over: set down receiving, it has none yet.
+            theirs.loadWithComponents(new CompoundTag(), level.registryAccess());
             HullLinkBlockEntity sender = place(level, at, false, IRON, GOLD);
             HullLinkBlockEntity receiver = place(level, ears, true, IRON, GOLD);
             HullLinkBlockEntity swapped = place(level, other, true, GOLD, IRON);

@@ -72,6 +72,7 @@ public final class WarmRuns {
             "com.voidreclaimer.compat.cc.ListeningComputers",
             "com.voidreclaimer.dyson.SwarmDishes",
             "com.voidreclaimer.earth.PortalCrew",
+            "com.voidreclaimer.hull.ShipAlarms",
             "com.voidreclaimer.earth.PortalLandings",
             "com.voidreclaimer.earth.SettleHold",
             "com.voidreclaimer.compat.cc.RelayModems",

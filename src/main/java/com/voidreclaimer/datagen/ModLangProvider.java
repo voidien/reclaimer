@@ -579,7 +579,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.hull_link.receives", "Receives, and gives the signal out");
         add("goggles.void_reclaimer.hull_link.sends", "Sends a signal of %s");
         add("goggles.void_reclaimer.hull_link.receives", "Receives a signal of %s");
-        add("goggles.void_reclaimer.hull_link.unread", "Silent: an item in its slots is from a mod that is gone. Set the slot again");
+        add("goggles.void_reclaimer.hull_link.unread", "Silent: a slot has a gone mod's item. Set it again");
         add(ModItems.IRIS_HATCH.get(), "Iris Hatch");
         add(ModItems.HULL_LAMP.get(), "Hull Lamp");
         add(ModItems.WIRED_HULL_PLATE.get(), "Wired Hull Plate");
@@ -4010,7 +4010,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wall_screen", "A thin Video Screen: use a linked Feed Card on it for a camera's picture. With none it shows a calm picture; an empty hand changes it.");
         add("replicator.void_reclaimer.description.floating_clutter", "Four small things a crew left loose. They drift in place where there is no gravity. A look only.");
         add("replicator.void_reclaimer.description.plant_tray", "Four trays of green under a grow light, for a room that needs some life. A look only: nothing grows.");
-        add("replicator.void_reclaimer.description.suit_rack", "Four racks two blocks high. Each keeps a whole set of modules, and swaps it for the set you wear in one step.");
+        add("replicator.void_reclaimer.description.suit_rack", "Keeps a whole set of modules, and swaps it for the set you wear in one step. Four to a batch.");
         add("replicator.void_reclaimer.description.poster", "Four posters for a cabin or a corridor, each with eight pictures to pick from.");
         add("replicator.void_reclaimer.description.medicine_cabinet", "Four cabinets of bottles for any face. Each holds one row of items.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
@@ -4301,7 +4301,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("blast_door", "A thick panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("hangar_door", "A door that folds clear of its opening. Touching ones join, up to 16 by 16. By hand, redstone or a computer. Wrench: how it folds. Hull plate: its paint.");
         blockLine("airlock_panel", "Turns a room into an airlock: its hull doors take turns, one shut before the next opens.");
-        blockLine("hull_link", "Carries a redstone signal to every link with the same two items in its slots, Create's Redstone Links and Linked Controllers too. An empty hand beside the slots switches it between sending and receiving.");
+        blockLine("hull_link", "Shares a redstone signal with every link that has the same two items in its slots, Create's too. An empty hand beside the slots switches it between sending and receiving.");
         blockLine("sliding_hatch", "A steel panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("station_anchor", "A small starter station core. Build it into a platform and sneak-use it: the blocks connected to it become one floating station.");
         blockLine("station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station. Right-click opens its chest.");
