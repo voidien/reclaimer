@@ -6,6 +6,7 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.FloatingClutterBlock;
 import com.voidreclaimer.hull.PlantTrayBlock;
+import com.voidreclaimer.hull.PosterBlock;
 import com.voidreclaimer.hull.SuitRackBlock;
 import com.voidreclaimer.hull.TableBlock;
 import com.voidreclaimer.hull.TableBlockEntity;
@@ -311,5 +312,36 @@ public class LivedInGameTests {
         if (!level.getBlockState(at).is(ModBlocks.SUIT_RACK.get()) || !level.getBlockState(at.above()).is(ModBlocks.SUIT_RACK.get())) {
             throw new net.minecraft.gametest.framework.GameTestAssertException("a rack set down is " + level.getBlockState(at) + " under " + level.getBlockState(at.above()));
         }
+    }
+
+    /** A Poster goes on whichever face is clicked, thin and out of the way; an empty hand and a wrench change its picture and nothing else. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aPosterGoesOnEveryFaceAndChangesItsPicture(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_870_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            clear(level, at);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 1.5);
+            try {
+                level.setBlock(at, Blocks.STONE.defaultBlockState(), 3);
+                for (Direction face : Direction.values()) {
+                    BlockPos on = at.relative(face);
+                    use(player, at, face, new ItemStack(ModBlocks.POSTER.get()));
+                    BlockState hung = level.getBlockState(on);
+                    helper.assertTrue(hung.is(ModBlocks.POSTER.get()) && com.voidreclaimer.shipcam.ScreenPlane.out(hung.getValue(PosterBlock.FACE), hung.getValue(PosterBlock.FACING)) == face, "on the " + face + " side: " + hung);
+                    AABB sheet = hung.getShape(level, on).bounds();
+                    double off = face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? sheet.min(face.getAxis()) : 1 - sheet.max(face.getAxis());
+                    helper.assertTrue(off == 0 && sheet.max(face.getAxis()) - sheet.min(face.getAxis()) < 0.05, "on the " + face + " side it is " + sheet);
+                    helper.assertTrue(hung.getCollisionShape(level, on).isEmpty(), "a poster can be bumped into");
+                    use(player, on, face, ItemStack.EMPTY);
+                    helper.assertTrue(level.getBlockState(on) == hung.cycle(PosterBlock.PICTURE), "an empty hand made " + level.getBlockState(on) + " of " + hung);
+                    use(player, on, face, new ItemStack(com.simibubi.create.AllItems.WRENCH.get()));
+                    helper.assertTrue(level.getBlockState(on) == hung.cycle(PosterBlock.PICTURE).cycle(PosterBlock.PICTURE), "a wrench made " + level.getBlockState(on) + " of " + hung);
+                }
+            } finally {
+                clear(level, at);
+            }
+            helper.succeed();
+        });
     }
 }

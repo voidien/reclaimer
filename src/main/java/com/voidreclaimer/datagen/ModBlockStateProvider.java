@@ -646,6 +646,16 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         horizontalBlock(ModBlocks.SUIT_RACK.get(), state -> models().getExistingFile(modLoc(state.getValue(com.voidreclaimer.hull.SuitRackBlock.HALF)
                 == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER ? "block/suit_rack_upper" : "block/suit_rack")));
         simpleBlockItem(ModBlocks.SUIT_RACK.get(), models().getExistingFile(modLoc("block/suit_rack_whole")));
+        // The Posters: one thin sheet, printed eight ways, its back and its edges plain paper.
+        java.util.Map<com.voidreclaimer.hull.PosterBlock.Picture, net.neoforged.neoforge.client.model.generators.ModelFile> prints = new java.util.EnumMap<>(com.voidreclaimer.hull.PosterBlock.Picture.class);
+        for (var picture : com.voidreclaimer.hull.PosterBlock.Picture.values()) {
+            String print = "poster_" + picture.getSerializedName();
+            prints.put(picture, models().getBuilder(print).parent(models().getExistingFile(mcLoc("block/block"))).texture("particle", modLoc("block/poster_back"))
+                    .texture("back", modLoc("block/poster_back")).texture("front", modLoc("block/" + print))
+                    .element().from(2, 0, 15.5f).to(14, 16, 16).allFaces((side, face) -> face.texture(side == net.minecraft.core.Direction.NORTH ? "#front" : "#back")).end());
+        }
+        hung(ModBlocks.POSTER.get(), state -> prints.get(state.getValue(com.voidreclaimer.hull.PosterBlock.PICTURE)));
+        itemModels().withExistingParent("poster", mcLoc("item/generated")).texture("layer0", modLoc("block/poster_gap"));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_ICE.get(), cubeAll(ModBlocks.RICH_ASTEROID_ICE.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_CARBON.get(), cubeAll(ModBlocks.RICH_ASTEROID_CARBON.get()));
         simpleBlockWithItem(ModBlocks.RICH_ASTEROID_METALLIC.get(), cubeAll(ModBlocks.RICH_ASTEROID_METALLIC.get()));

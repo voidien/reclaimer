@@ -321,11 +321,12 @@ def chart(p):
 
 def main(args):
     files = {'block/poster_' + n: make() for n, make in POSTERS.items()}
+    files['block/poster_back'] = [[(*mix('#C9C6BC', '#A9A59A', noise(x, y, 3) * .5), 255) for x in range(16)] for y in range(16)]
     files.update({'screen/' + n: make() for n, make in SCREENS.items()})
     if args[:1] == ['--sheet']:
         dark, rows = (40, 42, 50, 255), []
         for group, across in (('block/', 8), ('screen/', 3)):
-            pics = [p for n, p in files.items() if n.startswith(group)]
+            pics = [p for n, p in files.items() if n.startswith(group) and n != 'block/poster_back']
             for at in range(0, len(pics), across):
                 line = pics[at:at + across]
                 rows += [[c if c[3] else dark for p in line for c in p[y] + [dark] * 6] for y in range(len(line[0]))] + [[dark]] * 6

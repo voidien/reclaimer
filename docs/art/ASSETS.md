@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 371 | 0 | 0 | 2 | 0 | 0 | 369 |
+| Blocks | 380 | 0 | 0 | 2 | 0 | 0 | 378 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -289,7 +289,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (371)
+### Blocks (380)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -379,6 +379,15 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hangar_cradle_rim | `block/hangar_cradle_rim.png` | 16x16 | yes | made in code | the hazard curb at the edge of a pad | Made in code: tools/art/plates/make_plates.py. |
 | hangar_cradle_rail | `block/hangar_cradle_rail.png` | 16x16 | yes | made in code | a brass rail with a dark rubber top | Made in code: tools/art/plates/make_plates.py. |
 | hangar_cradle_lamp | `block/hangar_cradle_lamp.png` | 16x16 | no | made in code | four lamp colours side by side: off, ready, moving, parked | Made in code: tools/art/plates/make_plates.py. |
+| poster_gap | `block/poster_gap.png` | 32x32 | no | made in code | the sign MIND THE GAP, a foot over a gap | Made in code: tools/art/pictures/make_pictures.py. |
+| poster_planet | `block/poster_planet.png` | 32x32 | no | made in code | a ringed planet | Made in code: tools/art/pictures/make_pictures.py. |
+| poster_hold | `block/poster_hold.png` | 32x32 | no | made in code | HOLD ON, a hand on a rail | Made in code: tools/art/pictures/make_pictures.py. |
+| poster_greens | `block/poster_greens.png` | 32x32 | no | made in code | GROW GREEN, a leafy head | Made in code: tools/art/pictures/make_pictures.py. |
+| poster_seals | `block/poster_seals.png` | 32x32 | no | made in code | CHECK SEALS, a porthole | Made in code: tools/art/pictures/make_pictures.py. |
+| poster_comet | `block/poster_comet.png` | 32x32 | no | made in code | a comet over hills | Made in code: tools/art/pictures/make_pictures.py. |
+| poster_quiet | `block/poster_quiet.png` | 32x32 | no | made in code | QUIET, a crescent moon | Made in code: tools/art/pictures/make_pictures.py. |
+| poster_up | `block/poster_up.png` | 32x32 | no | made in code | THIS WAY UP, an arrow | Made in code: tools/art/pictures/make_pictures.py. |
+| poster_back | `block/poster_back.png` | 16x16 | no | made in code | the plain paper of a poster's back and edges | Made in code: tools/art/pictures/make_pictures.py. |
 | wall_screen_orbits | `screen/orbits.png` | 96x64 | no | made in code | moons on their rings round a teal planet | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
 | wall_screen_waves | `screen/waves.png` | 96x64 | no | made in code | still layered waves under a pale moon | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |
 | wall_screen_stars | `screen/stars.png` | 96x64 | no | made in code | a violet band of stars | Made in code: tools/art/pictures/make_pictures.py. Shown by a Wall Screen, cut from the middle to its shape. |

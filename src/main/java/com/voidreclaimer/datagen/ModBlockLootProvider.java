@@ -135,6 +135,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.FLOATING_CLUTTER.get());
         dropSelf(ModBlocks.PLANT_TRAY.get());
         add(ModBlocks.SUIT_RACK.get(), this::createDoorTable);
+        dropSelf(ModBlocks.POSTER.get());
         dropSelf(ModBlocks.MEDICINE_CABINET.get());
         dropSelf(ModBlocks.ENGINE_HOUSING.get());
         dropSelf(ModBlocks.HULL_VENT.get());

@@ -232,6 +232,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.FLOATING_CLUTTER.get());
                 output.accept(ModItems.PLANT_TRAY.get());
                 output.accept(ModItems.SUIT_RACK.get());
+                output.accept(ModItems.POSTER.get());
                 output.accept(ModItems.MEDICINE_CABINET.get());
                 output.accept(ModItems.HULL_DOOR.get());
                 output.accept(ModItems.PRESSURE_DOOR.get());

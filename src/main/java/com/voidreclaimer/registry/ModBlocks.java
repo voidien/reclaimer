@@ -625,6 +625,9 @@ public final class ModBlocks {
     /** A pressure suit on a rack two blocks high. A look and no more. */
     public static final DeferredBlock<com.voidreclaimer.hull.SuitRackBlock> SUIT_RACK = BLOCKS.registerBlock("suit_rack",
             com.voidreclaimer.hull.SuitRackBlock::new, seeThrough(1.0f, SoundType.METAL).pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    /** A printed poster, flat on any face, with eight pictures. */
+    public static final DeferredBlock<com.voidreclaimer.hull.PosterBlock> POSTER = BLOCKS.registerBlock("poster",
+            com.voidreclaimer.hull.PosterBlock::new, seeThrough(0.2f, SoundType.WOOL).noCollission());
     /** Bottles behind glass, for any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> MEDICINE_CABINET = BLOCKS.registerBlock("medicine_cabinet",
             of -> new com.voidreclaimer.hull.FacePieceBlock(6, of), seeThrough(1.0f, SoundType.METAL));
