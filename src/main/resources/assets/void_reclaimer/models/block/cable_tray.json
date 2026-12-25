@@ -1,0 +1,213 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/cable_tray",
+    "particle": "void_reclaimer:block/cable_tray_particle"
+  },
+  "elements": [
+    {
+      "name": "plate",
+      "from": [3, 0, 0],
+      "to": [13, 0.5, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 10.5, 5, 11],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [0, 10.5, 5, 11],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "up": {
+          "uv": [0, 0, 5, 8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5, 0, 10, 8],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "lip",
+      "from": [2, 0, 0],
+      "to": [3, 2.5, 16],
+      "faces": {
+        "north": {
+          "uv": [13, 0, 13.5, 1.5],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [13, 0, 13.5, 1.5],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [0, 8, 8, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 8, 8, 9.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12, 0, 12.5, 8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12.5, 0, 13, 8],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "lip",
+      "from": [13, 0, 0],
+      "to": [14, 2.5, 16],
+      "faces": {
+        "north": {
+          "uv": [13, 0, 13.5, 1.5],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [13, 0, 13.5, 1.5],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [0, 8, 8, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 8, 8, 9.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12, 0, 12.5, 8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12.5, 0, 13, 8],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "copper cable",
+      "from": [4, 0.5, 0],
+      "to": [6, 2, 16],
+      "faces": {
+        "north": {
+          "uv": [10, 10, 11, 11],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [10, 10, 11, 11],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [8, 8, 16, 9],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 8, 16, 9],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10, 0, 11, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "steel cable",
+      "from": [7, 0.5, 0],
+      "to": [9, 2, 16],
+      "faces": {
+        "north": {
+          "uv": [11, 10, 12, 11],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [11, 10, 12, 11],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [8, 9, 16, 10],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 9, 16, 10],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [11, 0, 12, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "copper cable",
+      "from": [10, 0.5, 0],
+      "to": [12, 2, 16],
+      "faces": {
+        "north": {
+          "uv": [10, 10, 11, 11],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [10, 10, 11, 11],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [8, 8, 16, 9],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 8, 16, 9],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10, 0, 11, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "clip",
+      "from": [3, 2, 7],
+      "to": [13, 2.5, 9],
+      "faces": {
+        "north": {
+          "uv": [0, 11, 5, 11.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 11, 5, 11.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 9.5, 5, 10.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5, 10, 10, 11],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

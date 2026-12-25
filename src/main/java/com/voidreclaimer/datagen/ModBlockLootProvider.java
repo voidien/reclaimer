@@ -109,6 +109,16 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         wearing(ModBlocks.HULL_TRUSS.get(), 0.0625f);
         trim(ModBlocks.BRASS_TRIM_STRIP.get());
         trim(ModBlocks.COPPER_TRIM_STRIP.get());
+        trim(ModBlocks.DECK_RAILING.get());
+        dropSelf(ModBlocks.HULL_RUNGS.get());
+        dropSelf(ModBlocks.ANTENNA_MAST.get());
+        dropSelf(ModBlocks.LANDING_LEG.get());
+        dropSelf(ModBlocks.RADIATOR_PANEL.get());
+        dropSelf(ModBlocks.PORTHOLE.get());
+        dropSelf(ModBlocks.BRIDGE_CONSOLE.get());
+        dropSelf(ModBlocks.GRAB_RAIL.get());
+        dropSelf(ModBlocks.CABLE_TRAY.get());
+        dropSelf(ModBlocks.ANTENNA_DISH.get());
         dropSelf(ModBlocks.ENGINE_HOUSING.get());
         dropSelf(ModBlocks.HULL_VENT.get());
         dropSelf(ModBlocks.HULL_GRILLE.get());
@@ -127,6 +137,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.JUMP_DRIVE.get());
         dropSelfCarryingUnread(ModBlocks.MATTER_EXTRACTOR.get());
         dropSelf(ModBlocks.LIGHT_STRIP.get());
+        dropSelf(ModBlocks.NAV_LIGHT.get());
         dropSelf(ModBlocks.HULL_CAMERA.get());
         dropSelf(ModBlocks.VIDEO_SCREEN.get());
         dropSelf(ModBlocks.CARGO_RAILGUN.get());

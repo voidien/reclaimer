@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 235 | 0 | 0 | 2 | 0 | 0 | 233 |
+| Blocks | 273 | 0 | 0 | 2 | 0 | 0 | 271 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (235)
+### Blocks (273)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -334,6 +334,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | steel_hull_plating | `block/steel_hull_plating.png` | 16x16 | yes | made in code | broad plain blue-grey steel with a crisp bevel and a bolt near each corner | Made in code: tools/art/plates/looks.py. |
 | freighter_hull_plating | `block/freighter_hull_plating.png` | 16x16 | yes | made in code | old olive paint chipped to primer and rust, dark seams, stained bolts | Made in code: tools/art/plates/looks.py. |
 | brass_hull_plating | `block/brass_hull_plating.png` | 16x16 | yes | made in code | warm bronze plate with dark seams and rows of bright brass rivets | Made in code: tools/art/plates/looks.py. |
+| tread_plating | `block/tread_plating.png` | 16x16 | yes | made in code | dark steel deck plate with raised slanting bars, worn bright on top | Made in code: tools/art/plates/looks.py. |
+| padded_plating | `block/padded_plating.png` | 16x16 | yes | made in code | tan cushions with a brass button where four meet | Made in code: tools/art/plates/looks.py. |
 | light_alloy_plating_sheet | `block/light_alloy_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | hull_plating_sheet | `block/hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | armored_plating_sheet | `block/armored_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
@@ -345,6 +347,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | steel_hull_plating_sheet | `block/steel_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | freighter_hull_plating_sheet | `block/freighter_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | brass_hull_plating_sheet | `block/brass_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| tread_plating_sheet | `block/tread_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| padded_plating_sheet | `block/padded_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | viewport | `block/viewport.png` | 16x16 | yes | made in code | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty |  |
 | viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | made in code | the edge of a thin viewport: steel frame seen end on |  |
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | made in code | open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open |  |
@@ -369,6 +373,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hangar_cradle_rim | `block/hangar_cradle_rim.png` | 16x16 | yes | made in code | the hazard curb at the edge of a pad | Made in code: tools/art/plates/make_plates.py. |
 | hangar_cradle_rail | `block/hangar_cradle_rail.png` | 16x16 | yes | made in code | a brass rail with a dark rubber top | Made in code: tools/art/plates/make_plates.py. |
 | hangar_cradle_lamp | `block/hangar_cradle_lamp.png` | 16x16 | no | made in code | four lamp colours side by side: off, ready, moving, parked | Made in code: tools/art/plates/make_plates.py. |
+| deck_railing | `block/deck_railing.png` | 16x16 | yes | made in code | dark steel railing posts, lit on the left, with a lighter lower rail | Made in code: tools/art/plates/make_plates.py. |
+| hull_rungs | `block/hull_rungs.png` | 16x16 | yes | made in code | worn steel rungs with a yellow grip in the middle | Made in code: tools/art/plates/make_plates.py. |
 | hull_grille | `block/hull_grille.png` | 16x16 | no | made in code | a framed panel of steel bars, open between them | Made in code: tools/art/plates/make_plates.py. |
 | hull_pipe | `block/hull_pipe.png` | 16x16 | no | made in code | copper pipe: its barrel at the left, a joint face, a collar edge and the dark open end | Made in code: tools/art/plates/make_plates.py. Each part of the model takes its own patch. |
 | hull_truss | `block/hull_truss.png` | 16x16 | yes | made in code | an open steel lattice: a square frame with an X of struts, brass rivets at the corners; cutout, open between the struts |  |
@@ -392,6 +398,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_battery | `block/hull_battery.png` | 16x16 | no | made in code | a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face |  |
 | jump_drive | `block/jump_drive.png` | 16x16 | no | made in code | a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face |  |
 | light_strip | `block/light_strip.png` | 16x16 | yes | made in code | a thin ship light panel, dark: steel plate with a dim band across the middle |  |
+| nav_light | `block/nav_light.png` | 16x16 | yes | made in code | a Nav Light's glass, dark and white, for a dye to colour |  |
+| nav_light_on | `block/nav_light_on.png` | 16x16 | yes | made in code | a Nav Light's glass, lit and white, for a dye to colour |  |
+| nav_light_flash | `block/nav_light_flash.png` | 16x16 | yes | made in code | a Nav Light's glass flashing: two frames, dark and lit |  |
+| nav_light_foot | `block/nav_light_foot.png` | 16x16 | yes | made in code | a Nav Light's andesite foot, with its brass collar in the corner |  |
 | light_strip_on | `block/light_strip_on.png` | 16x16 | yes | made in code | the same light panel lit: the band glows pale cyan-white |  |
 | pylon_stone | `block/pylon_stone.png` | 16x16 | yes | made in code | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
 | shield_pylon | `block/shield_pylon.png` | 16x16 | no | made in code | pale grey stone with a shaft socket at its middle and a ring of cold blue metal |  |
@@ -471,6 +481,20 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_core_side | `block/station_core_side.png` | 16x16 | no | made in code | steel station core casing with a glowing cyan band and corner rivets |  |
 | station_core_top | `block/station_core_top.png` | 16x16 | no | made in code | top of the station core: a round cyan-lit hub |  |
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | made in code | bottom of the station core: plain steel with a ring of bolts |  |
+| antenna_dish | `block/antenna_dish.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_dish_particle | `block/antenna_dish_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_dish | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_dish_across | `block/antenna_dish_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_dish_across_particle | `block/antenna_dish_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_dish_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_mast | `block/antenna_mast.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_mast_particle | `block/antenna_mast_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_mast | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_mast_end | `block/antenna_mast_end.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| antenna_mast_end_particle | `block/antenna_mast_end_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_mast_end | Change the spec in tools/art/models/specs/block, not the picture. |
+| bridge_console | `block/bridge_console.png` | 64x64 | no | made in code (model kit) | a console desk: keys and lamps on the slope, a screen at the back | Change the spec in tools/art/models/specs/block, not the picture. |
+| bridge_console_particle | `block/bridge_console_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of bridge_console | Change the spec in tools/art/models/specs/block, not the picture. |
+| cable_tray | `block/cable_tray.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| cable_tray_particle | `block/cable_tray_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cable_tray | Change the spec in tools/art/models/specs/block, not the picture. |
+| cable_tray_across | `block/cable_tray_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| cable_tray_across_particle | `block/cable_tray_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cable_tray_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | chemical_thruster | `block/chemical_thruster.png` | 64x64 | no | made in code (model kit) | the heavy ship engine: a square mount with a shaft socket in its back, a banded iron combustion chamber fed by two bent copper pipes, a deep stepped copper bell with an ember throat | Change the spec in tools/art/models/specs/block, not the picture. Nozzle +Y, back y 0; the bell ends at y 17 |
 | chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | cloud_siphon | `block/cloud_siphon.png` | 64x64 | no | made in code (model kit) | a dust vacuum: two wide copper horns on +X and -X, each a deep funnel from a bright lip down to a dark throat with a fan in it, on a ribbed andesite filter drum; a brass cyclone cap on top, a dust drawer below | Change the spec in tools/art/models/specs/block, not the picture. Shaft along Z through a copper bearing at both ends |
@@ -483,18 +507,32 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | electrolyzer_particle | `block/electrolyzer_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of electrolyzer | Change the spec in tools/art/models/specs/block, not the picture. |
 | fabricator | `block/fabricator.png` | 64x64 | no | made in code (model kit) | an open machine bench: cabinet, iron bed, four posts and a frame, a copper gantry with a print and press head over a half-made plate | Change the spec in tools/art/models/specs/block, not the picture. Whole, for the baked model |
 | fabricator_particle | `block/fabricator_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of fabricator | Change the spec in tools/art/models/specs/block, not the picture. |
+| grab_rail | `block/grab_rail.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| grab_rail_particle | `block/grab_rail_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of grab_rail | Change the spec in tools/art/models/specs/block, not the picture. |
+| grab_rail_across | `block/grab_rail_across.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| grab_rail_across_particle | `block/grab_rail_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of grab_rail_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | greenhouse | `block/greenhouse.png` | 64x64 | no | made in code (model kit) | a greenhouse: an andesite tray on brass feet with a copper water pipe round it, rows of plain green plants in dark soil, a faceted glass dome on brass ribs, a vent cap | Change the spec in tools/art/models/specs/block, not the picture. Static, translucent |
 | greenhouse_particle | `block/greenhouse_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of greenhouse | Change the spec in tools/art/models/specs/block, not the picture. |
 | holo_projector | `block/holo_projector.png` | 64x64 | no | made in code (model kit) | a projector table: an iron plinth with vents and a brass rim, four fins leaning in at the corners, a cyan lens in a copper ring, an andesite control ledge in front | Change the spec in tools/art/models/specs/block, not the picture. Static |
 | holo_projector_particle | `block/holo_projector_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of holo_projector | Change the spec in tools/art/models/specs/block, not the picture. |
 | ion_thruster | `block/ion_thruster.png` | 64x64 | no | made in code (model kit) | an ion thruster: an iron drum in three copper coils, four brass clamps down the sides, a flat grid over a cyan disc, a cathode arm beside the mouth | Change the spec in tools/art/models/specs/block, not the picture. Static |
 | ion_thruster_particle | `block/ion_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of ion_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
+| landing_leg | `block/landing_leg.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| landing_leg_particle | `block/landing_leg_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of landing_leg | Change the spec in tools/art/models/specs/block, not the picture. |
+| landing_leg_end | `block/landing_leg_end.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| landing_leg_end_particle | `block/landing_leg_end_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of landing_leg_end | Change the spec in tools/art/models/specs/block, not the picture. |
 | mag_clamp | `block/mag_clamp.png` | 64x64 | no | made in code (model kit) | an electromagnet: a horseshoe of dark iron in an andesite cradle, thick copper windings round both legs, a brass yoke, two flat pole shoes with an open gap, a junction box with two cables | Change the spec in tools/art/models/specs/block, not the picture. Poles +Y, ending at y 16; back y 0 |
 | mag_clamp_particle | `block/mag_clamp_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of mag_clamp | Change the spec in tools/art/models/specs/block, not the picture. |
+| porthole | `block/porthole.png` | 64x64 | no | made in code (model kit) | a round window through a hull block, a brass rim each side | Change the spec in tools/art/models/specs/block, not the picture. |
+| porthole_particle | `block/porthole_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of porthole | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver | `block/quantum_receiver.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver_particle | `block/quantum_receiver_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of quantum_receiver | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver_upright | `block/quantum_receiver_upright.png` | 64x64 | no | made in code (model kit) | the grand dish aimed straight up: a generator drum with copper windings round the upright shaft, four brass posts, a wide shallow dish with a brass rim, and a feed mast in its middle with one cyan focus, stayed by four struts | Change the spec in tools/art/models/specs/block, not the picture. Part dish turns about y through 0,18,0; part focus moves with it (its light may follow the power) |
 | quantum_receiver_upright_particle | `block/quantum_receiver_upright_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of quantum_receiver_upright | Change the spec in tools/art/models/specs/block, not the picture. |
+| radiator_panel | `block/radiator_panel.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| radiator_panel_particle | `block/radiator_panel_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of radiator_panel | Change the spec in tools/art/models/specs/block, not the picture. |
+| radiator_panel_across | `block/radiator_panel_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| radiator_panel_across_particle | `block/radiator_panel_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of radiator_panel_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | rcs_thruster | `block/rcs_thruster.png` | 32x32 | no | made in code (model kit) | a small jet cluster: a thin mount, a low iron valve block, four copper nozzles splayed round a brass cap with a cyan pip, two feed lines | Change the spec in tools/art/models/specs/block, not the picture. Jets +Y, plate y 0; 14 x 14, 10 high |
 | rcs_thruster_particle | `block/rcs_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of rcs_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | reaction_wheel_gyroscope | `block/reaction_wheel_gyroscope.png` | 32x32 | no | made in code (model kit) | a reaction wheel: a square andesite cage with brass corners, a heavy copper-rimmed iron wheel on an upright spindle, a leaning brass gimbal | Change the spec in tools/art/models/specs/block, not the picture. Parts wheel (spins about y through 0,8,0) and ring (rocks about x through 0,8,0; its rest lean is in the file, so turn it 0 to -45) |

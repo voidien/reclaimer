@@ -678,6 +678,51 @@ public final class ModRecipeProvider extends RecipeProvider {
             net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, trim.get(), 16)
                     .define('#', sheets).pattern("##").unlockedBy("has_sheet", has(sheets)).save(output, VoidReclaimer.id("hull/" + name));
         }
+        // Walkways: railings of bars and rungs of a frame, each as light on metal as the grille is.
+        replicator(output, "deck_railing", ModItems.DECK_RAILING.get(), 8, DustCost.of(3, 0, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "hull_rungs", ModItems.HULL_RUNGS.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.DECK_RAILING.get(), 16)
+                .define('B', net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/brass"))).define('T', ModItems.HULL_TRUSS.get())
+                .pattern("BBB").pattern("T T").unlockedBy("has_hull_truss", has(ModItems.HULL_TRUSS.get())).save(output, VoidReclaimer.id("hull/deck_railing"));
+        net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(net.minecraft.world.item.crafting.Ingredient.of(ModItems.HULL_TRUSS.get()),
+                        net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.HULL_RUNGS.get(), 2)
+                .unlockedBy("has_hull_truss", has(ModItems.HULL_TRUSS.get())).save(output, VoidReclaimer.id("hull/hull_rungs_cut"));
+        // Outside pieces: a mast and a leg from the open frames, a radiator from grilles on copper, a porthole from plates, glass and a brass rim.
+        var copperSheet = net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/copper"));
+        var rim = net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/brass"));
+        replicator(output, "antenna_mast", ModItems.ANTENNA_MAST.get(), 6, DustCost.of(3, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "landing_leg", ModItems.LANDING_LEG.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "radiator_panel", ModItems.RADIATOR_PANEL.get(), 8, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "porthole", ModItems.PORTHOLE.get(), 4, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ANTENNA_MAST.get(), 6)
+                .define('C', copperSheet).define('T', ModItems.HULL_TRUSS.get()).pattern("C").pattern("T").pattern("T")
+                .unlockedBy("has_hull_truss", has(ModItems.HULL_TRUSS.get())).save(output, VoidReclaimer.id("hull/antenna_mast"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.LANDING_LEG.get(), 4)
+                .define('#', standard.block().get()).define('F', ModItems.HULL_FRAME.get()).pattern("F").pattern("F").pattern("#")
+                .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/landing_leg"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.RADIATOR_PANEL.get(), 8)
+                .define('G', ModItems.HULL_GRILLE.get()).define('C', copperSheet).pattern("GGG").pattern("CCC")
+                .unlockedBy("has_hull_grille", has(ModItems.HULL_GRILLE.get())).save(output, VoidReclaimer.id("hull/radiator_panel"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.PORTHOLE.get(), 4)
+                .define('#', standard.block().get()).define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS).define('B', rim).pattern("#G#").pattern("GBG").pattern("#G#")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/porthole"));
+        replicator(output, "bridge_console", ModItems.BRIDGE_CONSOLE.get(), 2, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.BRIDGE_CONSOLE.get(), 2)
+                .define('#', standard.block().get()).define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS).define('B', rim).pattern(" G").pattern("B#")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/bridge_console"));
+        // Fittings: a handrail from brass on a frame, a tray of cables from copper on a plate, a dish from copper on a truss.
+        replicator(output, "grab_rail", ModItems.GRAB_RAIL.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "cable_tray", ModItems.CABLE_TRAY.get(), 8, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "antenna_dish", ModItems.ANTENNA_DISH.get(), 2, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.GRAB_RAIL.get(), 8)
+                .define('B', rim).define('F', ModItems.HULL_FRAME.get()).pattern("BB").pattern("F ")
+                .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/grab_rail"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.CABLE_TRAY.get(), 8)
+                .define('C', copperSheet).define('#', standard.block().get()).pattern("CCC").pattern(" # ")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/cable_tray"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ANTENNA_DISH.get(), 2)
+                .define('C', copperSheet).define('T', ModItems.HULL_TRUSS.get()).pattern("C C").pattern(" C ").pattern(" T ")
+                .unlockedBy("has_hull_truss", has(ModItems.HULL_TRUSS.get())).save(output, VoidReclaimer.id("hull/antenna_dish"));
         // A ring of engine housing: as eight plates are painted, round a copper sheet for its lip.
         replicator(output, "engine_housing", ModItems.ENGINE_HOUSING.get(), 8, DustCost.of(6, 1, 0, 0), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_HOUSING.get(), 8)
@@ -742,6 +787,11 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.LIGHT_STRIP.get(), 6)
                 .define('#', ModItems.HULL_LAMP.get()).pattern("###").unlockedBy("has_hull_lamp", has(ModItems.HULL_LAMP.get()))
                 .save(output, VoidReclaimer.id("hull/light_strip"));
+        // Placeholder price: a lamp's, for twice as many of a quarter its size.
+        replicator(output, "nav_light", ModItems.NAV_LIGHT.get(), 8, DustCost.of(2, 3, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.NAV_LIGHT.get(), 4)
+                .requires(ModItems.HULL_LAMP.get()).requires(rim).unlockedBy("has_hull_lamp", has(ModItems.HULL_LAMP.get()))
+                .save(output, VoidReclaimer.id("hull/nav_light"));
     }
 
     /**

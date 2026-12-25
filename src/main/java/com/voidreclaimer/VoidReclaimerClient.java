@@ -306,6 +306,8 @@ public final class VoidReclaimerClient {
         event.register((state, level, pos, tintIndex) -> com.voidreclaimer.hull.LightTint.of(
                 state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR), state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), lamp,
                 com.voidreclaimer.registry.ModBlocks.HULL_LAMP_SHAPED.get(), strip);
+        event.register((state, level, pos, tintIndex) -> com.voidreclaimer.hull.LightTint.lens(state.getValue(com.voidreclaimer.hull.ShipLightBlock.COLOR),
+                state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)), com.voidreclaimer.registry.ModBlocks.NAV_LIGHT.get());
         // A Carved Block's pieces take the colours their own blocks would have there.
         event.register((state, level, pos, tintIndex) -> {
             var carving = level != null && pos != null && level.getBlockEntity(pos) instanceof com.voidreclaimer.hull.CarvedBlockEntity carved ? carved.carving() : null;

@@ -543,6 +543,40 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.TrimBlock> COPPER_TRIM_STRIP = BLOCKS.registerBlock("copper_trim_strip",
             com.voidreclaimer.hull.TrimBlock::new, trim(MapColor.COLOR_ORANGE));
 
+    /** Rails for the edges of a deck or across it, up to six in a block. A look and a fence. */
+    public static final DeferredBlock<com.voidreclaimer.hull.RailingBlock> DECK_RAILING = BLOCKS.registerBlock("deck_railing",
+            com.voidreclaimer.hull.RailingBlock::new, seeThrough(1.0f, SoundType.COPPER_GRATE));
+    /** Rungs up a hull. They stop nobody, and a body with weight climbs them. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ClimbPieceBlock> HULL_RUNGS = BLOCKS.registerBlock("hull_rungs",
+            of -> new com.voidreclaimer.hull.ClimbPieceBlock(3, false, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
+
+    /** An antenna's mast, as tall as it is built: a look and no more, as the leg, the radiator and the porthole after it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ColumnPieceBlock> ANTENNA_MAST = BLOCKS.registerBlock("antenna_mast",
+            of -> new com.voidreclaimer.hull.ColumnPieceBlock(6, 12, of), seeThrough(1.0f, SoundType.COPPER_GRATE));
+    /** A leg a ship seems to stand on, as long as it is built. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ColumnPieceBlock> LANDING_LEG = BLOCKS.registerBlock("landing_leg",
+            of -> new com.voidreclaimer.hull.ColumnPieceBlock(8, 14, of), seeThrough(2.0f, SoundType.METAL));
+    /** Fins and pipes for any face, whose lines run on into the next panel's. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> RADIATOR_PANEL = BLOCKS.registerBlock("radiator_panel",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(4, of), seeThrough(1.0f, SoundType.COPPER));
+    /** A round window through a hull block. */
+    public static final DeferredBlock<com.voidreclaimer.hull.PortholeBlock> PORTHOLE = BLOCKS.registerBlock("porthole",
+            com.voidreclaimer.hull.PortholeBlock::new, seeThrough(1.2f, SoundType.METAL));
+
+    /** A desk for a bridge or a control room that does nothing. */
+    public static final DeferredBlock<com.voidreclaimer.hull.BridgeConsoleBlock> BRIDGE_CONSOLE = BLOCKS.registerBlock("bridge_console",
+            com.voidreclaimer.hull.BridgeConsoleBlock::new, seeThrough(1.0f, SoundType.METAL));
+
+    /** A handrail that stops nobody. A body with weight holds on to one on a wall. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ClimbPieceBlock> GRAB_RAIL = BLOCKS.registerBlock("grab_rail",
+            of -> new com.voidreclaimer.hull.ClimbPieceBlock(4, true, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
+    /** Cables in a tray that carry nothing, a look and no more, as the dish after it. They run on into the next tray's. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CABLE_TRAY = BLOCKS.registerBlock("cable_tray",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.COPPER));
+    /** A dish that hears nothing. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> ANTENNA_DISH = BLOCKS.registerBlock("antenna_dish",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(12, of), seeThrough(1.0f, SoundType.METAL));
+
     /** A cowling round a thruster: eight in a ring make one eight-sided housing. A look and no more. */
     public static final DeferredBlock<com.voidreclaimer.hull.EngineHousingBlock> ENGINE_HOUSING = BLOCKS.registerBlock("engine_housing",
             com.voidreclaimer.hull.EngineHousingBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL)
@@ -595,6 +629,9 @@ public final class ModBlocks {
     /** A ship light as a thin panel on any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.LightStripBlock> LIGHT_STRIP = BLOCKS.registerBlock("light_strip",
             com.voidreclaimer.hull.LightStripBlock::new, light().noOcclusion());
+    /** A ship light as a small dome that can flash. */
+    public static final DeferredBlock<com.voidreclaimer.hull.NavLightBlock> NAV_LIGHT = BLOCKS.registerBlock("nav_light",
+            com.voidreclaimer.hull.NavLightBlock::new, light().lightLevel(com.voidreclaimer.hull.NavLightBlock::light).noOcclusion());
     /** The Hull Camera: a small camera on any face, looking out from it (ship cameras, docs/design/ships-and-stations.md). */
     public static final DeferredBlock<com.voidreclaimer.shipcam.HullCameraBlock> HULL_CAMERA = BLOCKS.registerBlock("hull_camera",
             com.voidreclaimer.shipcam.HullCameraBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f)

@@ -361,6 +361,16 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HULL_TRUSS = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_TRUSS);
     public static final DeferredItem<BlockItem> BRASS_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.BRASS_TRIM_STRIP);
     public static final DeferredItem<BlockItem> COPPER_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_TRIM_STRIP);
+    public static final DeferredItem<BlockItem> DECK_RAILING = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_RAILING);
+    public static final DeferredItem<BlockItem> HULL_RUNGS = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_RUNGS);
+    public static final DeferredItem<BlockItem> ANTENNA_MAST = ITEMS.registerSimpleBlockItem(ModBlocks.ANTENNA_MAST);
+    public static final DeferredItem<BlockItem> LANDING_LEG = ITEMS.registerSimpleBlockItem(ModBlocks.LANDING_LEG);
+    public static final DeferredItem<BlockItem> RADIATOR_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.RADIATOR_PANEL);
+    public static final DeferredItem<BlockItem> PORTHOLE = ITEMS.registerSimpleBlockItem(ModBlocks.PORTHOLE);
+    public static final DeferredItem<BlockItem> BRIDGE_CONSOLE = ITEMS.registerSimpleBlockItem(ModBlocks.BRIDGE_CONSOLE);
+    public static final DeferredItem<BlockItem> GRAB_RAIL = ITEMS.registerSimpleBlockItem(ModBlocks.GRAB_RAIL);
+    public static final DeferredItem<BlockItem> CABLE_TRAY = ITEMS.registerSimpleBlockItem(ModBlocks.CABLE_TRAY);
+    public static final DeferredItem<BlockItem> ANTENNA_DISH = ITEMS.registerSimpleBlockItem(ModBlocks.ANTENNA_DISH);
     public static final DeferredItem<BlockItem> ENGINE_HOUSING = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_HOUSING);
     public static final DeferredItem<BlockItem> HULL_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_VENT);
     public static final DeferredItem<BlockItem> HULL_GRILLE = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_GRILLE);
@@ -377,6 +387,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> JUMP_DRIVE = ITEMS.registerSimpleBlockItem(ModBlocks.JUMP_DRIVE);
     public static final DeferredItem<BlockItem> MATTER_EXTRACTOR = ITEMS.registerSimpleBlockItem(ModBlocks.MATTER_EXTRACTOR);
     public static final DeferredItem<BlockItem> LIGHT_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.LIGHT_STRIP);
+    public static final DeferredItem<BlockItem> NAV_LIGHT = ITEMS.registerSimpleBlockItem(ModBlocks.NAV_LIGHT);
     public static final DeferredItem<BlockItem> HULL_CAMERA = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_CAMERA);
     public static final DeferredItem<BlockItem> REGISTRY_PLATE = ITEMS.registerSimpleBlockItem(ModBlocks.REGISTRY_PLATE);
     public static final DeferredItem<BlockItem> VIDEO_SCREEN = ITEMS.registerSimpleBlockItem(ModBlocks.VIDEO_SCREEN);

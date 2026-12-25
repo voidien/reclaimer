@@ -1380,7 +1380,7 @@ public final class CCPeripheralGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             var lua = new com.voidreclaimer.compat.cc.ShipLightPeripheral();
             var light = place(level, pos, ModBlocks.HULL_LAMP.get(), com.voidreclaimer.hull.ShipLightBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Ship light", "isLit", "isOn", "setOn", "isHeldByRedstone", "getEnergy", "getEnergyCapacity", "getEnergyUse", "getColor", "setColor");
+            requireMethods(helper, Lookup.of(level, pos), "Ship light", "isLit", "isOn", "setOn", "isHeldByRedstone", "getEnergy", "getEnergyCapacity", "getEnergyUse", "getColor", "setColor", "isFlashing", "setFlashing");
             helper.assertTrue(!lua.isLit(light) && lua.isOn(light) && !lua.isHeldByRedstone(light) && lua.getEnergy(light) == 0, "a new light reads dark, on and empty");
             helper.assertTrue("white".equals(lua.getColor(light)), "a new light reads white: " + lua.getColor(light));
             try {
@@ -1399,6 +1399,23 @@ public final class CCPeripheralGameTests {
             helper.assertTrue("light_blue".equals(lua.getColor(light)), "a name that is no colour leaves it as it was");
             helper.assertTrue(lua.getEnergyCapacity(light) == com.voidreclaimer.Config.SHIP_LIGHT_FE_BUFFER.get()
                     && lua.getEnergyUse(light) == com.voidreclaimer.Config.SHIP_LIGHT_FE_PER_TICK.get(), "buffer and use: " + lua.getEnergyCapacity(light) + ", " + lua.getEnergyUse(light));
+            try {
+                lua.setFlashing(light, true);
+                helper.fail("setFlashing should say a Hull Lamp can't flash");
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.assertTrue(e.getMessage().contains("Nav Light") && !lua.isFlashing(light), "the error names the light that can: " + e.getMessage());
+            }
+            var nav = place(level, pos.above(2), ModBlocks.NAV_LIGHT.get(), com.voidreclaimer.hull.ShipLightBlockEntity.class);
+            for (boolean flashing : new boolean[] {true, false}) {
+                try {
+                    lua.setFlashing(nav, flashing);
+                } catch (dan200.computercraft.api.lua.LuaException e) {
+                    helper.fail("a Nav Light should take setFlashing(" + flashing + "): " + e.getMessage());
+                }
+                helper.assertTrue(lua.isFlashing(nav) == flashing && level.getBlockState(pos.above(2)).getValue(com.voidreclaimer.hull.NavLightBlock.FLASHING) == flashing,
+                        "setFlashing(" + flashing + ") left it " + level.getBlockState(pos.above(2)));
+            }
+            level.removeBlock(pos.above(2), false);
             light.energy().receiveEnergy(200, false);
             helper.assertTrue(lua.getEnergy(light) == 200, "its energy reads " + lua.getEnergy(light));
             helper.runAfterDelay(com.voidreclaimer.hull.LightPower.STEP + 1, () -> {

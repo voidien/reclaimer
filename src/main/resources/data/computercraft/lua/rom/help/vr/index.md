@@ -312,15 +312,17 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 
 ## iris-hatch: Iris Hatch
 
-## hull-lamp-and-light-strip: Hull Lamp and Light Strip (void_reclaimer:hull_lamp, void_reclaimer:hull_lamp_shaped, void_reclaimer:light_strip)
+## hull-lamp-light-strip-and-nav-light: Hull Lamp, Light Strip and Nav Light (void_reclaimer:hull_lamp, void_reclaimer:hull_lamp_shaped, void_reclaimer:light_strip, void_reclaimer:nav_light)
 - getColor() -> string: The dye its face is tinted with, by name
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
 - getEnergyUse() -> number: Forge Energy it uses each tick while it shines
+- isFlashing() -> boolean: Whether it flashes while it shines; false for a Hull Lamp or a Light...
 - isHeldByRedstone() -> boolean: Whether a redstone signal holds it off, which a script can't override
 - isLit() -> boolean: Whether it shines now
 - isOn() -> boolean: Whether it is switched on; it still needs power, and no redstone...
 - setColor(name: string): Dyes it, as a dye does but free
+- setFlashing(flashing: boolean): Makes a Nav Light flash or shine steadily; an error on a light that...
 - setOn(on: boolean): Switches it on or off
 
 ## hull-camera: Hull Camera (void_reclaimer:hull_camera)

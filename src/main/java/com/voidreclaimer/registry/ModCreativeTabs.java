@@ -197,6 +197,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.VIEWPORT_PANE.get());
                 output.accept(ModItems.DECK_GRATING.get());
                 output.accept(ModItems.DECK_GRATING_SLAB.get());
+                output.accept(ModItems.DECK_RAILING.get());
+                output.accept(ModItems.HULL_RUNGS.get());
                 output.accept(ModItems.HULL_FRAME.get());
                 output.accept(ModItems.HULL_TRUSS.get());
                 output.accept(ModItems.BRASS_TRIM_STRIP.get());
@@ -206,6 +208,14 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HULL_GRILLE.get());
                 output.accept(ModItems.REGISTRY_PLATE.get());
                 output.accept(ModItems.HULL_PIPE.get());
+                output.accept(ModItems.ANTENNA_MAST.get());
+                output.accept(ModItems.LANDING_LEG.get());
+                output.accept(ModItems.RADIATOR_PANEL.get());
+                output.accept(ModItems.PORTHOLE.get());
+                output.accept(ModItems.BRIDGE_CONSOLE.get());
+                output.accept(ModItems.GRAB_RAIL.get());
+                output.accept(ModItems.CABLE_TRAY.get());
+                output.accept(ModItems.ANTENNA_DISH.get());
                 output.accept(ModItems.HULL_DOOR.get());
                 output.accept(ModItems.HULL_HATCH.get());
                 output.accept(ModItems.SLIDING_HATCH.get());
@@ -217,6 +227,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.JUMP_DRIVE.get());
                 output.accept(ModItems.MATTER_EXTRACTOR.get());
                 output.accept(ModItems.LIGHT_STRIP.get());
+                output.accept(ModItems.NAV_LIGHT.get());
                 output.accept(ModItems.HULL_CAMERA.get());
                 output.accept(ModItems.VIDEO_SCREEN.get());
                 output.accept(ModItems.FEED_CARD.get());

@@ -356,6 +356,8 @@ block('hazard_plating', 'block/hazard_plating.png', 'the Hull Plate painted in s
 block('steel_hull_plating', 'block/steel_hull_plating.png', 'broad plain blue-grey steel with a crisp bevel and a bolt near each corner', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 block('freighter_hull_plating', 'block/freighter_hull_plating.png', 'old olive paint chipped to primer and rust, dark seams, stained bolts', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 block('brass_hull_plating', 'block/brass_hull_plating.png', 'warm bronze plate with dark seams and rows of bright brass rivets', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
+block('tread_plating', 'block/tread_plating.png', 'dark steel deck plate with raised slanting bars, worn bright on top', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
+block('padded_plating', 'block/padded_plating.png', 'tan cushions with a brass button where four meet', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 for _plate in (*PLATES, *PAINTS):
     add('Blocks', _plate + '_sheet', 'block/%s_sheet.png' % _plate, '64x64', 'yes', 'RD image',
         BLOCK + 'four by four blocks of the same plate, the seams inside each bigger panel painted over', 'Drawn over a hull by client/render/JoinedPlateModel.')
@@ -387,6 +389,8 @@ block('hangar_cradle_side', 'block/hangar_cradle_side.png', 'the side of the dec
 block('hangar_cradle_rim', 'block/hangar_cradle_rim.png', 'the hazard curb at the edge of a pad', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hangar_cradle_rail', 'block/hangar_cradle_rail.png', 'a brass rail with a dark rubber top', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hangar_cradle_lamp', 'block/hangar_cradle_lamp.png', 'four lamp colours side by side: off, ready, moving, parked', tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
+block('deck_railing', 'block/deck_railing.png', 'dark steel railing posts, lit on the left, with a lighter lower rail', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('hull_rungs', 'block/hull_rungs.png', 'worn steel rungs with a yellow grip in the middle', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_grille', 'block/hull_grille.png', 'a framed panel of steel bars, open between them', tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_pipe', 'block/hull_pipe.png', 'copper pipe: its barrel at the left, a joint face, a collar edge and the dark open end', tile='no',
       notes='Made in code: tools/art/plates/make_plates.py. Each part of the model takes its own patch.')
@@ -411,6 +415,10 @@ block('storage_label_overflow', 'block/storage_label_overflow.png', 'the same da
 block('hull_battery', 'block/hull_battery.png', 'a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face', tile='no')
 block('jump_drive', 'block/jump_drive.png', 'a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face', tile='no')
 block('light_strip', 'block/light_strip.png', 'a thin ship light panel, dark: steel plate with a dim band across the middle', tile='yes')
+block('nav_light', 'block/nav_light.png', "a Nav Light's glass, dark and white, for a dye to colour")
+block('nav_light_on', 'block/nav_light_on.png', "a Nav Light's glass, lit and white, for a dye to colour")
+block('nav_light_flash', 'block/nav_light_flash.png', "a Nav Light's glass flashing: two frames, dark and lit")
+block('nav_light_foot', 'block/nav_light_foot.png', "a Nav Light's andesite foot, with its brass collar in the corner")
 block('light_strip_on', 'block/light_strip_on.png', 'the same light panel lit: the band glows pale cyan-white', tile='yes')
 block('pylon_stone', 'block/pylon_stone.png', 'pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon')
 block('shield_pylon', 'block/shield_pylon.png', 'pale grey stone with a shaft socket at its middle and a ring of cold blue metal', tile='no')

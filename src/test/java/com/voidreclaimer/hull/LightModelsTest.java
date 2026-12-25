@@ -59,14 +59,31 @@ class LightModelsTest {
         }
     }
 
+    /** Only the glass of a Nav Light takes a dye; lit it shines by itself, whatever light falls on it. */
+    @Test
+    void aNavLightsGlassAloneIsTintedAndALitOneShinesByItself() throws IOException {
+        for (String model : List.of("nav_light", "nav_light_on", "nav_light_flash")) {
+            for (JsonElement element : read("models/block/" + model + ".json").getAsJsonArray("elements")) {
+                JsonObject faces = element.getAsJsonObject().getAsJsonObject("faces");
+                for (String side : faces.keySet()) {
+                    JsonObject face = faces.getAsJsonObject(side);
+                    boolean glass = face.get("texture").getAsString().equals("#lens");
+                    assertEquals(glass, face.has("tintindex"), model + "'s " + side + " face");
+                    assertEquals(glass && !model.equals("nav_light"), face.has("neoforge_data"), model + "'s " + side + " face shines by itself");
+                }
+            }
+        }
+    }
+
     @Test
     void theBlockStatesLeaveTheColourOutSoOneModelServesEveryDye() throws IOException {
-        for (String block : List.of("hull_lamp", "light_strip")) {
+        for (String block : List.of("hull_lamp", "light_strip", "nav_light")) {
             String text = Files.readString(assets().resolve("blockstates/" + block + ".json"));
             assertFalse(text.contains("color"), block + "'s block state names the colour: sixteen times the variants for one model");
             assertTrue(text.contains("lit=true") && text.contains("lit=false"), block + "'s block state should still tell lit from dark");
         }
         assertEquals(24, read("blockstates/light_strip.json").getAsJsonObject("variants").size(), "the strip: six facings, lit or not, powered or not");
         assertEquals(4, read("blockstates/hull_lamp.json").getAsJsonObject("variants").size(), "the lamp: lit or not, powered or not");
+        assertEquals(24, read("blockstates/nav_light.json").getAsJsonObject("variants").size(), "the nav light: six facings, lit or not, flashing or not");
     }
 }

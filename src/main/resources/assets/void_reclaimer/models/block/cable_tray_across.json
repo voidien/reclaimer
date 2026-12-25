@@ -1,0 +1,213 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/cable_tray_across",
+    "particle": "void_reclaimer:block/cable_tray_across_particle"
+  },
+  "elements": [
+    {
+      "name": "plate",
+      "from": [0, 0, 3],
+      "to": [16, 0.5, 13],
+      "faces": {
+        "east": {
+          "uv": [0, 11, 5, 11.5],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [0, 11, 5, 11.5],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [0, 0, 8, 5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8, 0, 16, 5],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "lip",
+      "from": [0, 0, 2],
+      "to": [16, 2.5, 3],
+      "faces": {
+        "north": {
+          "uv": [2, 5, 10, 6.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [2, 5, 10, 6.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10, 5, 10.5, 6.5],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [10, 5, 10.5, 6.5],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [0, 10.5, 8, 11],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8, 10.5, 16, 11],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "lip",
+      "from": [0, 0, 13],
+      "to": [16, 2.5, 14],
+      "faces": {
+        "north": {
+          "uv": [2, 5, 10, 6.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [2, 5, 10, 6.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10, 5, 10.5, 6.5],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [10, 5, 10.5, 6.5],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [0, 10.5, 8, 11],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [8, 10.5, 16, 11],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "copper cable",
+      "from": [0, 0.5, 4],
+      "to": [16, 2, 6],
+      "faces": {
+        "north": {
+          "uv": [2, 6.5, 10, 7.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [2, 6.5, 10, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10.5, 5, 11.5, 6],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [10.5, 5, 11.5, 6],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [2, 7.5, 10, 8.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "steel cable",
+      "from": [0, 0.5, 7],
+      "to": [16, 2, 9],
+      "faces": {
+        "north": {
+          "uv": [2, 8.5, 10, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [2, 8.5, 10, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [11.5, 5, 12.5, 6],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [11.5, 5, 12.5, 6],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [2, 9.5, 10, 10.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "copper cable",
+      "from": [0, 0.5, 10],
+      "to": [16, 2, 12],
+      "faces": {
+        "north": {
+          "uv": [2, 6.5, 10, 7.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [2, 6.5, 10, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [10.5, 5, 11.5, 6],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [10.5, 5, 11.5, 6],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [2, 7.5, 10, 8.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "clip",
+      "from": [7, 2, 3],
+      "to": [9, 2.5, 13],
+      "faces": {
+        "east": {
+          "uv": [5, 11, 10, 11.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [5, 11, 10, 11.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 5, 1, 10],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [1, 5, 2, 10],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}
