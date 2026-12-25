@@ -161,15 +161,17 @@ public class WindowGameTests {
         helper.assertTrue(!AirlockRoom.around(level, inside).closed(), what + " with a block out still closes the room");
     }
 
-    /** Puts a dome up with just the glass it takes, and leaves the player with none. */
+    /** Puts a dome up with a few Viewports more than it takes, which it must leave, and then takes those away. */
     private static void dome(GameTestHelper helper, ServerPlayer player, BlockPos on, Direction face, int width) {
         player.getInventory().clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DOME_BUILDER.get()));
         DomeWidthPayload.take(player, new DomeWidthPayload(width));
         int need = DomeShape.of(width).glass();
-        give(player, need);
+        int spare = 20;
+        give(player, need + spare);
         click(player, on, face);
-        helper.assertTrue(count(player, ModItems.VIEWPORT.get()) == 0, "a dome " + width + " wide of " + need + " Viewports left " + count(player, ModItems.VIEWPORT.get()) + " Viewports");
+        helper.assertTrue(count(player, ModItems.VIEWPORT.get()) == spare, "a dome " + width + " wide of " + need + " Viewports left " + count(player, ModItems.VIEWPORT.get()) + " of " + (need + spare));
+        player.getInventory().clearOrCountMatchingItems(stack -> stack.is(ModItems.VIEWPORT.get()), -1, player.inventoryMenu.getCraftSlots());
     }
 
     private static void give(ServerPlayer player, int glass) {
