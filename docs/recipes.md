@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-236 rows, with the 16 envelope colours as one and shells at the default price. 147 open in survival today.
+239 rows, with the 16 envelope colours as one and shells at the default price. 150 open in survival today.
 
 ## Replicator
 
@@ -71,6 +71,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `deck_grating` | Deck Grating x8 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `deck_railing` | Deck Railing x8 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
 | `dock_strut` | Dock Strut x6 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
+| `engine_bell` | Engine Bell x4 | blocks | 3 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 5 / 1 / 0 / 0 |  |  |
 | `engine_housing` | Engine Housing x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 6 / 1 / 0 / 0 |  |  |
 | `galley_counter` | Galley Counter x4 | blocks | 1 / 1 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 1 |  |  |
 | `grab_rail` | Grab Rail x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
@@ -84,6 +85,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `hull_rungs` | Hull Rungs x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
 | `hull_truss` | Hull Truss x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
 | `hull_vent` | Hull Vent x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
+| `intake` | Intake x4 | blocks | 3 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 5 / 0 / 0 / 0 |  |  |
 | `landing_leg` | Landing Leg x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `medicine_cabinet` | Medicine Cabinet x4 | blocks | 1 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 2 / 0 / 0 |  |  |
 | `parts_shelf` | Parts Shelf x4 | blocks | 1 / 0 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 2 |  |  |
@@ -92,6 +94,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `radiator_panel` | Radiator Panel x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
 | `registry_plate` | Registry Plate x4 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
 | `station_anchor` | Station Anchor | blocks | 22 / 12 / 10 / 20 | 60 s | 1 #void_reclaimer:components/circuit, 2 #void_reclaimer:components/plate | 30 / 20 / 10 / 20 |  |  |
+| `strapped_fuel_tank` | Strapped Fuel Tank x4 | blocks | 1 / 1 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate | 5 / 1 / 0 / 1 |  |  |
 | `tether_anchor` | Tether Anchor | blocks | 11 / 5 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 15 / 5 / 0 / 0 |  |  |
 | `tool_rack` | Tool Rack x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `vessel_sensor` | Vessel Sensor | blocks | 22 / 4 / 10 / 20 | 50 s | 2 #void_reclaimer:components/circuit | 30 / 20 / 10 / 20 |  |  |
