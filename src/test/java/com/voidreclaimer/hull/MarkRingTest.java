@@ -70,6 +70,22 @@ class MarkRingTest {
         assertCircle(3, 0, 3, "and one touching it");
     }
 
+    /** Three in a row along any side of a circle fill a square with two thirds of it, which is not theirs to take. */
+    @Test
+    void aRowAlongAnySideTakesNothingFromACircle() {
+        for (int side = 0; side < 4; side++) {
+            floor.clear();
+            for (int i = 0; i < 9; i++) {
+                put(i % 3, i / 3);
+            }
+            for (int i = 0; i < 3; i++) {
+                int out = side < 2 ? 3 : -1;
+                put(side % 2 == 0 ? out : i, side % 2 == 0 ? i : out);
+            }
+            assertCircle(0, 0, 3, "side " + side);
+        }
+    }
+
     @Test
     void oneTakenOffAndPutBackMakesItWhole() {
         for (int i = 0; i < 25; i++) {

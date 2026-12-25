@@ -7,7 +7,7 @@ The owner's answers on the decoration page (`n1225d-marks`, 2026-12-25): all fiv
 - **For scripts:** `MarkingPeripheral` reads and sets the marking and its colour.
 - From the Replicator at First Structure at the trim's price, twelve at a time, or sixteen from an iron sheet and white dye. Weight 0.01.
 - Art: `tools/art/markings/make_markings.py`, checked by `tools/verify.sh`.
-- Tests: `MarkingTest`, `MarkRingTest`, `MarkingWheelScreenTest`, `MarkingGameTests` (2), `MarkingShipGameTests` (aero), `CCPeripheralGameTests.theMarkingIsAPeripheral`. Faults: @FAULTS@
+- Tests: `MarkingTest`, `MarkRingTest`, `MarkingWheelScreenTest`, `MarkingGameTests` (2), `MarkingShipGameTests` (aero), `CCPeripheralGameTests.theMarkingIsAPeripheral`. Faults (`tools/fault.py`): 10 of 10 caught.
 Client look: 2026-12-25, a hangar of hull plates and white concrete: landing circles 5 and 3 wide, hazard stripes along two edges, lines with a corner and a three-way, arrows, letters, numbers and all five signs in ten dyes; the same hangar as a ship, turned and tilted; a letter picked by holding the wheel's key and put down with a click; the outline and the icon in hand. All as meant.
 
 ### Decisions pending (for the owner)
