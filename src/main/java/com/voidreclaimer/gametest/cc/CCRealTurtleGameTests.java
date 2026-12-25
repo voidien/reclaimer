@@ -669,11 +669,17 @@ public final class CCRealTurtleGameTests {
                         note(5, suit.swap)
                         """, false);
                 CCRealComputerGameTests.forgetWhole(folder, "said.txt");
-                access(level.getBlockEntity(at)).getInventory().setItem(0, new ItemStack(Items.STONE));
+                ITurtleAccess turtle = access(level.getBlockEntity(at));
+                turtle.getClass().getMethod("setOwningPlayer", com.mojang.authlib.GameProfile.class).invoke(turtle, wearer[0].getGameProfile());
+                turtle.getInventory().setItem(0, new ItemStack(Items.STONE));
             } catch (IOException | ReflectiveOperationException e) {
                 helper.fail("setting up the turtle: " + e);
                 return;
             }
+            // Someone else, still and right before the rack from the first: never this turtle's to change.
+            net.minecraft.server.level.ServerPlayer other = TestPlayers.survivalInDeepSpace(helper, foot.getX() + 0.5, foot.getY() + 0.2, foot.getZ() - 0.5);
+            com.voidreclaimer.body.Bodies.store(other, com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DIVER, true));
+            com.voidreclaimer.body.BodyData others = com.voidreclaimer.body.Bodies.data(other);
             var rack = (com.voidreclaimer.hull.SuitRackBlockEntity) level.getBlockEntity(foot);
             int[] ticks = {0};
             helper.succeedWhen(() -> {
@@ -715,8 +721,11 @@ public final class CCRealTurtleGameTests {
                     slots.setItem(0, new ItemStack(Items.STONE, 5));
                 }
                 helper.assertTrue(lines.size() == 7, "at step " + step + " the turtle was told " + lines + ", speed " + tracker.lastSpeed() + ": " + whereItIs(level, at));
+                boolean kept = com.voidreclaimer.body.Bodies.data(other).equals(others);
                 TestPlayers.remove(wearer[0]);
-                helper.assertTrue(lines.equals(List.of("false No Suit Rack there", "false No Suit Rack there", "false Nobody stands before the rack", "false Nobody stands before the rack",
+                TestPlayers.remove(other);
+                helper.assertTrue(kept, "it changed what somebody else wears: " + lines);
+                helper.assertTrue(lines.equals(List.of("false No Suit Rack there", "false No Suit Rack there", "false The player who placed this turtle does not stand before the rack", "false The player who placed this turtle does not stand before the rack",
                         "true nil", "true nil", "false The player wears no module to hang up")), "the turtle was told " + lines);
                 level.removeBlock(at, false);
                 level.setBlock(foot.above(), Blocks.AIR.defaultBlockState(), 2 | 16);

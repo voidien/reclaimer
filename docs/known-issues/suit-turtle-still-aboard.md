@@ -1,0 +1,3 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+
+A turtle's `suit.swap()` asks that the player before the Suit Rack is still (`SuitRackBlock.swapForOneBefore`), read from the flight tracker's speed. That speed reads 0 for a player who is not in thruster flight, who walks in a vessel's frame, or who is on a tether recall (`ServerFlightHandler.onPlayerTick` clears the tracker then), so such a player counts as still while they pass the rack. The harm is small: only the player who placed the turtle can have their set changed, only right in front of the rack, and a second swap gives it back. A fix: measure the player's own movement against the rack's frame over the last few ticks. (found by the review of `usable-answers`, 2026-12-25)

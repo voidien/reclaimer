@@ -173,7 +173,9 @@ public class IntakeBlockEntity extends BlockEntity implements IHaveGoggleInforma
             return tank.dust.give(Map.of(found, dust), false) ? dust : 0f;
         }
         IntakeScoop.Put put = IntakeScoop.fill(tank.fluid, found, dust, found.equals(kind) ? crumb : 0f);
-        crumb = put.crumb();
+        if (put.in() > 0f) {
+            crumb = put.crumb(); // what the tank would not take leaves another kind's crumb be
+        }
         return put.in();
     }
 

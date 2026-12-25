@@ -1,5 +1,6 @@
 package com.voidreclaimer.compat.cc;
 
+import com.mojang.authlib.GameProfile;
 import com.voidreclaimer.hull.SuitRackBlock;
 import dan200.computercraft.api.component.ComputerComponents;
 import dan200.computercraft.api.lua.ILuaAPI;
@@ -14,7 +15,8 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * The global {@code suit} on a turtle (docs/CC_PERIPHERALS.md, "The suit API"), and on no other computer: a turtle beside a Suit Rack changes the set on it for
- * the one worn by a player who stands still before the rack (the owner's answer n1225q-rack-hands, 2026-12-25), as that player's own empty hand would.
+ * the one worn by a player who stands still before the rack (the owner's answer n1225q-rack-hands, 2026-12-25), as that player's own empty hand would. Only for the
+ * player who placed the turtle: nobody else's modules come off by a program.
  * Each function takes the turtle's turn, and gives {@code true}, or {@code false} and why.
  */
 public final class SuitApi implements ILuaAPI {
@@ -60,7 +62,8 @@ public final class SuitApi implements ILuaAPI {
             if (!(turtle.getLevel() instanceof ServerLevel level)) {
                 return TurtleCommandResult.failure();
             }
-            String refused = SuitRackBlock.swapForOneBefore(level, turtle.getPosition().relative(way.apply(turtle)));
+            GameProfile owner = turtle.getOwningPlayer();
+            String refused = SuitRackBlock.swapForOneBefore(level, turtle.getPosition().relative(way.apply(turtle)), owner == null ? null : owner.getId());
             return refused == null ? TurtleCommandResult.success() : TurtleCommandResult.failure(refused);
         });
     }

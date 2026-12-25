@@ -337,6 +337,13 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
         }
     }
 
+    /** A print and a Repair Bay's copy keep its two items by Create's own link; that it is kept to its vessel goes with them. */
+    @Override
+    public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
+        super.writeSafe(tag, registries);
+        tag.putBoolean(OWN_VESSEL, ownVessel);
+    }
+
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);

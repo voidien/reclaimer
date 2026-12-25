@@ -229,7 +229,9 @@ public final class BayWork {
         });
         can.removeIf(place -> {
             BlockPos second = Ghosts.secondHalf(place, ghosts.get(place));
-            return second != null && (ghosts.containsKey(second) ? !can.contains(second) : landsWrong.test(second));
+            // A block of the vessel's own may stand in the second's place now, its ghost gone: the first can't go back then either.
+            return second != null && (ghosts.containsKey(second) ? !can.contains(second)
+                    : landsWrong.test(second) || !level.isLoaded(second) || !level.getBlockState(second).isAir());
         });
         Set<BlockPos> reached = new HashSet<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();

@@ -8,6 +8,7 @@ import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.ship.Ships;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -110,37 +111,35 @@ public class SuitRackBlock extends FloorPieceBlock implements EntityBlock, IProx
         return true;
     }
 
-    /** A turtle's change on the rack one half of which is at {@code half}, for the player who stands before it: null when it is done, else why not. */
+    /**
+     * A turtle's change on the rack one half of which is at {@code half}, for {@code owner}, who put the turtle there, when they stand before it: null when it is
+     * done, else why not. Nobody else's: a turtle could else take the modules off a player who is away from the keys.
+     */
     @Nullable
-    public static String swapForOneBefore(ServerLevel level, BlockPos half) {
+    public static String swapForOneBefore(ServerLevel level, BlockPos half, @Nullable UUID owner) {
         BlockState state = level.getBlockState(half);
         if (!(state.getBlock() instanceof SuitRackBlock) || !(level.getBlockEntity(lower(half, state)) instanceof SuitRackBlockEntity rack)) {
             return "No Suit Rack there";
         }
-        ServerPlayer wearer = before(level, rack.getBlockPos().relative(state.getValue(FACING)));
+        ServerPlayer wearer = before(level, rack.getBlockPos().relative(state.getValue(FACING)), owner);
         if (wearer == null) {
-            return "Nobody stands before the rack";
+            return "The player who placed this turtle does not stand before the rack";
         }
         boolean empty = rack.set().isEmpty();
         return swap(wearer, rack) ? null : empty ? "The player wears no module to hang up" : "Nothing on the rack fits the player";
     }
 
-    /** The nearest player whose body reaches into the two blocks from {@code foot} up and who is still: one who only flies past keeps what they wear. */
+    /** {@code owner}, when their body reaches into the two blocks from {@code foot} up and is still: one who only flies past keeps what they wear. */
     @Nullable
-    private static ServerPlayer before(ServerLevel level, BlockPos foot) {
+    private static ServerPlayer before(ServerLevel level, BlockPos foot, @Nullable UUID owner) {
         Vec3 low = Ships.worldCentre(level, foot);
         Vec3 high = Ships.worldCentre(level, foot.above());
-        ServerPlayer nearest = null;
-        double least = BEFORE * BEFORE;
-        for (ServerPlayer player : low == null || high == null ? List.<ServerPlayer>of() : level.players()) {
-            double away = Math.min(player.getBoundingBox().distanceToSqr(low), player.getBoundingBox().distanceToSqr(high));
-            if (away <= least && player.isAlive() && !player.isSpectator() && !(player instanceof FakePlayer)
-                    && player.getData(ModAttachments.FLIGHT_TRACKER).lastSpeed() <= STILL) {
-                nearest = player;
-                least = away;
-            }
+        if (owner == null || low == null || high == null || !(level.getPlayerByUUID(owner) instanceof ServerPlayer player)) {
+            return null;
         }
-        return nearest;
+        double away = Math.min(player.getBoundingBox().distanceToSqr(low), player.getBoundingBox().distanceToSqr(high));
+        return away <= BEFORE * BEFORE && player.isAlive() && !player.isSpectator() && !(player instanceof FakePlayer)
+                && player.getData(ModAttachments.FLIGHT_TRACKER).lastSpeed() <= STILL ? player : null;
     }
 
     @Override
