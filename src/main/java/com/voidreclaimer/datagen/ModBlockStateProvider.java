@@ -928,7 +928,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         itemModels().withExistingParent("hull_rungs", modLoc("block/hull_rungs"));
     }
 
-    /** The outside pieces, drawn by the model kit: the mast, the leg and the strut with an end of their own, the radiator both ways, the porthole along its axis. */
+    /** The outside pieces, drawn by the model kit: the mast, the leg and the strut with an end of their own, the radiator both ways, the porthole along its axis; and the rooms' pieces, that look one way. */
     private void outside() {
         for (var piece : java.util.List.of(ModBlocks.ANTENNA_MAST, ModBlocks.LANDING_LEG, ModBlocks.DOCK_STRUT)) {
             String name = piece.getId().getPath();
@@ -944,7 +944,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var radiator = models().getExistingFile(modLoc("block/radiator_panel"));
         facePiece(ModBlocks.RADIATOR_PANEL.get(), radiator, models().getExistingFile(modLoc("block/radiator_panel_across")));
         simpleBlockItem(ModBlocks.RADIATOR_PANEL.get(), radiator);
-        for (var piece : java.util.List.of(ModBlocks.GRAB_RAIL, ModBlocks.CABLE_TRAY, ModBlocks.ANTENNA_DISH, ModBlocks.CONTAINER_LATCH, ModBlocks.CARGO_NET, ModBlocks.TOOL_RACK, ModBlocks.PARTS_SHELF, ModBlocks.CABLE_REEL)) {
+        for (var piece : java.util.List.of(ModBlocks.GRAB_RAIL, ModBlocks.CABLE_TRAY, ModBlocks.ANTENNA_DISH, ModBlocks.CONTAINER_LATCH, ModBlocks.CARGO_NET, ModBlocks.TOOL_RACK, ModBlocks.PARTS_SHELF, ModBlocks.CABLE_REEL, ModBlocks.MEDICINE_CABINET)) {
             var upright = models().getExistingFile(modLoc("block/" + piece.getId().getPath()));
             facePiece(piece.get(), upright, models().getExistingFile(modLoc("block/" + piece.getId().getPath() + "_across")));
             simpleBlockItem(piece.get(), upright);
@@ -959,6 +959,15 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var console = models().getExistingFile(modLoc("block/bridge_console"));
         horizontalBlock(ModBlocks.BRIDGE_CONSOLE.get(), console);
         simpleBlockItem(ModBlocks.BRIDGE_CONSOLE.get(), console);
+        for (var piece : java.util.List.of(ModBlocks.CREW_LOCKER, ModBlocks.GALLEY_COUNTER)) {
+            var model = models().getExistingFile(modLoc("block/" + piece.getId().getPath()));
+            horizontalBlock(piece.get(), model);
+            simpleBlockItem(piece.get(), model);
+        }
+        var head = models().getExistingFile(modLoc("block/bunk_head"));
+        var foot = models().getExistingFile(modLoc("block/bunk"));
+        horizontalBlock(ModBlocks.BUNK.get(), state -> state.getValue(com.voidreclaimer.hull.BunkBlock.HEAD) ? head : foot);
+        simpleBlockItem(ModBlocks.BUNK.get(), head);
         simpleBlockWithItem(ModBlocks.CARGO_CRATE.get(), models().getExistingFile(modLoc("block/cargo_crate")));
     }
 

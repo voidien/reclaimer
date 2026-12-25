@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 301 | 0 | 0 | 2 | 0 | 0 | 299 |
+| Blocks | 313 | 0 | 0 | 2 | 0 | 0 | 311 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (301)
+### Blocks (313)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -493,6 +493,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | antenna_mast_end_particle | `block/antenna_mast_end_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_mast_end | Change the spec in tools/art/models/specs/block, not the picture. |
 | bridge_console | `block/bridge_console.png` | 64x64 | no | made in code (model kit) | a console desk: keys and lamps on the slope, a screen at the back | Change the spec in tools/art/models/specs/block, not the picture. |
 | bridge_console_particle | `block/bridge_console_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of bridge_console | Change the spec in tools/art/models/specs/block, not the picture. |
+| bunk | `block/bunk.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| bunk_particle | `block/bunk_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of bunk | Change the spec in tools/art/models/specs/block, not the picture. |
+| bunk_head | `block/bunk_head.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| bunk_head_particle | `block/bunk_head_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of bunk_head | Change the spec in tools/art/models/specs/block, not the picture. |
 | cable_reel | `block/cable_reel.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | cable_reel_particle | `block/cable_reel_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of cable_reel | Change the spec in tools/art/models/specs/block, not the picture. |
 | cable_reel_across | `block/cable_reel_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
@@ -515,6 +519,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | container_latch_particle | `block/container_latch_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of container_latch | Change the spec in tools/art/models/specs/block, not the picture. |
 | container_latch_across | `block/container_latch_across.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | container_latch_across_particle | `block/container_latch_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of container_latch_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| crew_locker | `block/crew_locker.png` | 64x64 | no | made in code (model kit) | a crew locker: two narrow doors with louvres, handles and name cards | Change the spec in tools/art/models/specs/block, not the picture. |
+| crew_locker_particle | `block/crew_locker_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of crew_locker | Change the spec in tools/art/models/specs/block, not the picture. |
 | crew_station | `block/crew_station.png` | 64x64 | no | made in code (model kit) | a crew chair: a low andesite pedestal on an iron foot, a padded brown pan and short back with a brass rail, brass arm rests, and at the knees a small slanted console on an iron post with a dark glass screen and a copper dial | Change the spec in tools/art/models/specs/block, not the picture. Static |
 | crew_station_particle | `block/crew_station_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of crew_station | Change the spec in tools/art/models/specs/block, not the picture. |
 | dock_strut | `block/dock_strut.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
@@ -527,6 +533,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | electrolyzer_particle | `block/electrolyzer_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of electrolyzer | Change the spec in tools/art/models/specs/block, not the picture. |
 | fabricator | `block/fabricator.png` | 64x64 | no | made in code (model kit) | an open machine bench: cabinet, iron bed, four posts and a frame, a copper gantry with a print and press head over a half-made plate | Change the spec in tools/art/models/specs/block, not the picture. Whole, for the baked model |
 | fabricator_particle | `block/fabricator_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of fabricator | Change the spec in tools/art/models/specs/block, not the picture. |
+| galley_counter | `block/galley_counter.png` | 64x64 | no | made in code (model kit) | a galley counter: cupboards, a hob with a pot and a sink with a tap | Change the spec in tools/art/models/specs/block, not the picture. |
+| galley_counter_particle | `block/galley_counter_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of galley_counter | Change the spec in tools/art/models/specs/block, not the picture. |
 | grab_rail | `block/grab_rail.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | grab_rail_particle | `block/grab_rail_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of grab_rail | Change the spec in tools/art/models/specs/block, not the picture. |
 | grab_rail_across | `block/grab_rail_across.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
@@ -543,6 +551,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | landing_leg_end_particle | `block/landing_leg_end_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of landing_leg_end | Change the spec in tools/art/models/specs/block, not the picture. |
 | mag_clamp | `block/mag_clamp.png` | 64x64 | no | made in code (model kit) | an electromagnet: a horseshoe of dark iron in an andesite cradle, thick copper windings round both legs, a brass yoke, two flat pole shoes with an open gap, a junction box with two cables | Change the spec in tools/art/models/specs/block, not the picture. Poles +Y, ending at y 16; back y 0 |
 | mag_clamp_particle | `block/mag_clamp_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of mag_clamp | Change the spec in tools/art/models/specs/block, not the picture. |
+| medicine_cabinet | `block/medicine_cabinet.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| medicine_cabinet_particle | `block/medicine_cabinet_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of medicine_cabinet | Change the spec in tools/art/models/specs/block, not the picture. |
+| medicine_cabinet_across | `block/medicine_cabinet_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| medicine_cabinet_across_particle | `block/medicine_cabinet_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of medicine_cabinet_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | parts_shelf | `block/parts_shelf.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | parts_shelf_particle | `block/parts_shelf_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of parts_shelf | Change the spec in tools/art/models/specs/block, not the picture. |
 | parts_shelf_across | `block/parts_shelf_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |

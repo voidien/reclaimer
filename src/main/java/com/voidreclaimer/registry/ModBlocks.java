@@ -598,6 +598,18 @@ public final class ModBlocks {
     /** A crate that holds nothing: a plain block, alike from every side. */
     public static final DeferredBlock<net.minecraft.world.level.block.Block> CARGO_CRATE = BLOCKS.registerBlock("cargo_crate",
             net.minecraft.world.level.block.Block::new, seeThrough(1.2f, SoundType.WOOD));
+    /** For the rooms people lived in: half a bunk, two of which make a bed nobody sleeps in. A look, as the three after it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.BunkBlock> BUNK = BLOCKS.registerBlock("bunk",
+            com.voidreclaimer.hull.BunkBlock::new, seeThrough(1.0f, SoundType.WOOD));
+    /** A locker that holds nothing; one on another is a tall one. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FloorPieceBlock> CREW_LOCKER = BLOCKS.registerBlock("crew_locker",
+            of -> new com.voidreclaimer.hull.FloorPieceBlock(11, 16, of), seeThrough(1.0f, SoundType.METAL));
+    /** A worktop with a hob and a sink that cook and pour nothing. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FloorPieceBlock> GALLEY_COUNTER = BLOCKS.registerBlock("galley_counter",
+            of -> new com.voidreclaimer.hull.FloorPieceBlock(15, 12, of), seeThrough(1.0f, SoundType.METAL));
+    /** Bottles behind glass, for any face. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> MEDICINE_CABINET = BLOCKS.registerBlock("medicine_cabinet",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(6, of), seeThrough(1.0f, SoundType.METAL));
 
     /** A cowling round a thruster: eight in a ring make one eight-sided housing. A look and no more. */
     public static final DeferredBlock<com.voidreclaimer.hull.EngineHousingBlock> ENGINE_HOUSING = BLOCKS.registerBlock("engine_housing",
