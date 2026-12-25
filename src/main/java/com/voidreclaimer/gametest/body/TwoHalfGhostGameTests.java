@@ -61,6 +61,7 @@ public final class TwoHalfGhostGameTests {
             ServerSubLevel ship = null;
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 2.5, at.getY(), at.getZ() + 4.5);
             List<Block> kinds = List.of(ModBlocks.HULL_DOOR.get(), ModBlocks.SUIT_RACK.get(), Blocks.RED_BED);
+            helper.assertTrue(!Ghosts.leavesAGhost(ModBlocks.HELM_TOP.get().defaultBlockState()), "the Helm's top, which it grows back itself, leaves a ghost");
             try {
                 for (int x = 0; x <= 4; x++) {
                     space.setBlock(at.offset(x, 0, 0), Blocks.IRON_BLOCK.defaultBlockState(), 2);

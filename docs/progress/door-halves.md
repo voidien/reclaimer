@@ -3,4 +3,5 @@
 - A block of two halves now breaks and comes back from its first half (a door's bottom, a bed's foot), for one item. A repair's count, its bill and the vessel's list of missing blocks name it once, not twice.
 - It waits while something stands where its second half goes, where before it wrote over that block. A Repair Bay whose box holds only one half leaves both alone.
 - A top's ghost already saved with no bottom to come with is dropped at the next look; `debug ghosts` calls it a half block.
+- The top of a Helm's chair leaves no ghost (`#void_reclaimer:leaves_no_ghost`): the Helm grows it back, and a repair listed it as a missing block no item could pay for.
 - Not seen in a client: what a repair places is read back by a GameTest.
