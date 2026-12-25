@@ -8,7 +8,7 @@ import net.minecraft.world.item.DyeColor;
 /**
  * What the paint on one face shows, whether on a sheet of its own ({@link MarkingBlockEntity}) or in the side of a plate
  * ({@link StenciledPlateBlockEntity}): a marking, its dye, and its place in a landing circle. A marking saved under a name no datapack has now is
- * kept as it was saved and looks like a line.
+ * kept as it was saved, its place in a circle too, and looks like a line.
  *
  * @param unknown the name it was saved under when that is none there is
  */
@@ -22,6 +22,12 @@ public record Paint(Marking marking, @Nullable String unknown, DyeColor color, M
     /** {@code marking} as it goes on: in its own colour, a circle by itself. */
     public static Paint of(Marking marking) {
         return new Paint(marking, null, marking.plain(), MarkRing.ALONE);
+    }
+
+    /** Its place in its landing circle: alone for a marking that makes none, as one no datapack has now does, though its place is kept. */
+    @Override
+    public MarkRing ring() {
+        return marking.circle() ? ring : MarkRing.ALONE;
     }
 
     /** The name it is saved under. */
@@ -63,6 +69,6 @@ public record Paint(Marking marking, @Nullable String unknown, DyeColor color, M
         Marking marking = known == null ? Marking.plainLine(registries) : known;
         String unknown = known == null && !name.isEmpty() ? name : null;
         return new Paint(marking, unknown, DyeColor.byName(tag.getString(COLOR), marking.plain()),
-                marking.circle() ? MarkRing.of(tag.getInt(WIDE), tag.getInt(ACROSS), tag.getInt(DOWN)) : MarkRing.ALONE);
+                known == null || marking.circle() ? MarkRing.of(tag.getInt(WIDE), tag.getInt(ACROSS), tag.getInt(DOWN)) : MarkRing.ALONE);
     }
 }

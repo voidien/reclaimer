@@ -8,6 +8,7 @@ import com.simibubi.create.content.redstone.link.RedstoneLinkBlock;
 import com.simibubi.create.content.redstone.link.RedstoneLinkBlockEntity;
 import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.infrastructure.config.AllConfigs;
 import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
@@ -198,6 +199,41 @@ public final class HullLinkGameTests {
                         Create.REDSTONE_LINK_NETWORK_HANDLER.removeFromNetwork(level, flyer);
                         level.removeBlock(at, false);
                         check(helper, "back in reach", "the receiver", heard, 9);
+                    })).iterator());
+        });
+    }
+
+    /** A receiver that looks round hears nothing from a sender out of its reach, and leaves Create's own link beside it, which is in reach, as it was. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aReceiverOutOfReachLeavesTheOthersAlone(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_915_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos creates = at.east(8);
+            ItemStack copper = new ItemStack(Items.COPPER_INGOT);
+            level.setBlock(creates.below(), Blocks.STONE.defaultBlockState(), 3);
+            level.setBlock(creates, AllBlocks.REDSTONE_LINK.getDefaultState().setValue(RedstoneLinkBlock.FACING, Direction.UP).setValue(RedstoneLinkBlock.RECEIVER, true), 3);
+            var theirs = (RedstoneLinkBlockEntity) level.getBlockEntity(creates);
+            theirs.loadWithComponents(new CompoundTag(), level.registryAccess());
+            HullLinkBlockEntity ours = place(level, at, true, copper, GOLD);
+            // In reach of Create's link by four blocks, and out of ours by as many.
+            Flyer flyer = new Flyer(at.east(AllConfigs.server().logistics.linkRange.get() + 4));
+            run(helper, List.of(
+                    new Do(PASS, () -> {
+                        LinkBehaviour slots = ((SmartBlockEntity) theirs).getBehaviour(LinkBehaviour.TYPE);
+                        slots.setFrequency(true, copper);
+                        slots.setFrequency(false, GOLD);
+                        Create.REDSTONE_LINK_NETWORK_HANDLER.addToNetwork(level, flyer);
+                    }),
+                    new Do(2 * LOOK, () -> {
+                        int near = theirs.getReceivedSignal();
+                        int far = ours.strength();
+                        Create.REDSTONE_LINK_NETWORK_HANDLER.removeFromNetwork(level, flyer);
+                        for (BlockPos used : List.of(at, creates, creates.below())) {
+                            level.removeBlock(used, false);
+                        }
+                        check(helper, "with the sender in reach of Create's link alone", "Create's link", near, 9);
+                        check(helper, "with the sender in reach of Create's link alone", "ours", far, 0);
                     })).iterator());
         });
     }

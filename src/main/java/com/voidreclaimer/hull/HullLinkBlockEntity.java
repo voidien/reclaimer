@@ -1,14 +1,18 @@
 package com.voidreclaimer.hull;
 
+import com.simibubi.create.Create;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.content.redstone.link.IRedstoneLinkable;
 import com.simibubi.create.content.redstone.link.LinkBehaviour;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
+import com.simibubi.create.infrastructure.config.AllConfigs;
 import com.voidreclaimer.compat.create.GoggleNames;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.SavedStacks;
+import com.voidreclaimer.ship.Ships;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -18,6 +22,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A {@link HullLinkBlock}'s end of Create's link network. Sending, it gives the strongest redstone signal beside it, or what a script set if that is
@@ -214,8 +219,27 @@ public class HullLinkBlockEntity extends SmartBlockEntity implements IHaveGoggle
     public void lazyTick() {
         super.lazyTick();
         if (level != null && !level.isClientSide() && isReceiver()) {
-            link.notifySignalChange();
+            received = inReach();
         }
+    }
+
+    /**
+     * The strongest signal sent on its items from within Create's reach. Only read: asked to look again ({@code notifySignalChange}), Create's network would
+     * give what this one hears to every other receiver near it, and one that hears a sender this one doesn't would go dark. Create's {@code withinRange}
+     * is no use here either: Sable has it measure to a vessel only when the network itself asks.
+     */
+    private int inReach() {
+        Vec3 here = Ships.worldCentre(level, worldPosition);
+        double reach = AllConfigs.server().logistics.linkRange.get();
+        int most = 0;
+        for (IRedstoneLinkable other : Create.REDSTONE_LINK_NETWORK_HANDLER.getNetworkOf(level, link)) {
+            int sent = other == link || !other.isAlive() ? 0 : other.getTransmittedStrength();
+            if (sent > most && here != null) {
+                Vec3 there = Ships.worldCentre(level, other.getLocation());
+                most = there != null && there.closerThan(here, reach) ? sent : most;
+            }
+        }
+        return most;
     }
 
     @Override

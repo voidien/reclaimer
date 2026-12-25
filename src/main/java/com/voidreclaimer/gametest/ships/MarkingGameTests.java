@@ -244,9 +244,12 @@ public final class MarkingGameTests {
                 helper.assertTrue(saved.getString("marking").equals(id) && BlockEntity.loadStatic(put.getBlockPos(), put.getBlockState(), saved, level.registryAccess())
                         instanceof MarkingBlockEntity back && back.marking().equals(put.marking()) && back.color() == DyeColor.LIME, "saved as " + saved);
                 saved.putString("marking", "gone_pack:star");
+                saved.putInt("ring_wide", 5);
+                saved.putInt("ring_across", 3);
+                saved.putInt("ring_down", 1);
                 helper.assertTrue(BlockEntity.loadStatic(put.getBlockPos(), put.getBlockState(), saved, level.registryAccess()) instanceof MarkingBlockEntity gone
                         && gone.marking().equals(Marking.plainLine(level.registryAccess()))
-                        && gone.saveWithFullMetadata(level.registryAccess()).getString("marking").equals("gone_pack:star"), "a gone pack's marking is lost");
+                        && gone.ring().equals(MarkRing.ALONE) && gone.saveWithFullMetadata(level.registryAccess()).equals(saved), "a gone pack's marking, or its place in a circle, is lost");
 
                 // Looking north, a line of ours still turns to go on from the pack's, being of its family.
                 player.setYRot(Direction.NORTH.toYRot());

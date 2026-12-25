@@ -160,7 +160,7 @@ public final class PlateShapeGhost {
         }
     }
 
-    /** With a Stencil in hand: the side of a hull plate a click would paint or wipe, outlined as a Marking put there would be. Returns whether one is held. */
+    /** With a Stencil in hand: the side of a hull plate a click would paint or wipe, outlined as a Marking put there would be, with the picked marking in it when it paints. Returns whether one is held. */
     private static boolean stencil(RenderLevelStageEvent event, Minecraft mc, BlockHitResult hit) {
         ItemStack main = mc.player.getMainHandItem();
         if (!((main.isEmpty() ? mc.player.getOffhandItem() : main).getItem() instanceof com.voidreclaimer.hull.StencilItem)) {
@@ -170,6 +170,7 @@ public final class PlateShapeGhost {
             BlockPos sheet = hit.getBlockPos().relative(hit.getDirection());
             BlockState state = com.voidreclaimer.registry.ModBlocks.MARKING.get().defaultBlockState().setValue(com.voidreclaimer.hull.MarkingBlock.FACING, hit.getDirection());
             outline(event, mc, sheet, STRIPS.computeIfAbsent(state.getShape(mc.level, sheet), PlateShapeGhost::edges), RED, GREEN, BLUE);
+            MarkingGhost.draw(event, mc, hit);
         }
         return true;
     }

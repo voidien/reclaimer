@@ -6,7 +6,8 @@ The owner's briefing answer of 2026-12-25: "More futuristic redstone links".
 - Computers: read and send a signal, switch it over, and change its two items by name (`isReceiver`, `setReceiver`, `getSignal`, `send`, `getFrequency`, `setFrequency`).
 - An item of a gone mod in a slot is kept as saved, and the link stays silent until the slot is set again.
 - No far screen (it has no screen). Its price is a placeholder.
-- **Tests:** `HullLinkGameTests` (Create's network, reach, a kept item, from a vessel), `CCPeripheralGameTests.theHullLinkIsAPeripheral`.
+- **Fixed after the review (2026-12-25):** a receiver that looked round had Create's network tell every receiver near it what it heard itself, so a vessel far from a sender could put out the links of a base between them. It only reads the network now.
+- **Tests:** `HullLinkGameTests` (Create's network, reach, a receiver out of reach beside one in reach, a kept item, from a vessel), `CCPeripheralGameTests.theHullLinkIsAPeripheral`.
 - Client look: 2026-12-25, links with an iron ingot and redstone in their slots, sending and receiving, upright, across and in a floor; an empty hand switched one over ("Sends the redstone signal beside it"), and the one that got its signal went dark.
 
 ## Decisions pending (for the owner)
