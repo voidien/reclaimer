@@ -139,9 +139,11 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 "refined_radiance_casing", "industrial_iron_block", "weathered_iron_block")) {
             magnetic.addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", casing));
         }
-        // Empty: a pack fills them to fix a block the ghost click rule gets wrong (i016).
+        // A pack fills them to fix a block the ghost click rule gets wrong (i016). Of ours, a plate with painted sides holds data and no use of its
+        // own but for a dye, so it is printed on as the plain plate is.
         tag(ModBlocks.USED_NEAR_GHOSTS);
-        tag(ModBlocks.PRINTED_NEAR_GHOSTS);
+        var printedOn = tag(ModBlocks.PRINTED_NEAR_GHOSTS);
+        ModBlocks.HULL.values().forEach(set -> printedOn.add(set.stenciled().get()));
         // A deployed schematic used on these loads them, past Create's schematic tools (blueprint/SchematicClicks).
         tag(com.voidreclaimer.registry.ModTags.TAKES_SCHEMATICS).add(ModBlocks.BLUEPRINT_PRINTER.get());
         // A right-click with an item puts it into these (machine/HandFeeding): nothing thrown falls into a Basin in deep space.

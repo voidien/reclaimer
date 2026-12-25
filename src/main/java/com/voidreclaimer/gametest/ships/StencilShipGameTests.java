@@ -1,18 +1,26 @@
 package com.voidreclaimer.gametest.ships;
 
+import com.voidreclaimer.blockwear.Ghosts;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.helper.RepairWork;
 import com.voidreclaimer.hull.Marking;
 import com.voidreclaimer.hull.StenciledPlateBlock;
 import com.voidreclaimer.hull.StenciledPlateBlockEntity;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.StationAssembly;
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -83,6 +91,48 @@ public final class StencilShipGameTests {
                     });
                 });
             });
+        });
+    }
+
+    /** A painted plate broken off a vessel is put back by a Charging Pad's repair from one plain plate in the chest, with each side painted as it was. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aBrokenPaintedPlateIsPutBackWithItsPaint(GameTestHelper helper) {
+        BlockPos pad = new BlockPos(1_897_000, 80, 0);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pad, 4, () -> {
+            BlockPos chest = pad.east();
+            BlockPos near = pad.north(8);
+            var plate = ModBlocks.HULL.get("dark_hull_plating");
+            space.setBlock(pad, ModBlocks.CHARGING_PAD.get().defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.AIR.defaultBlockState(), 3);
+            space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+            space.setBlock(near, Blocks.IRON_BLOCK.defaultBlockState(), 2);
+            space.setBlock(near.east(), plate.block().get().defaultBlockState(), 2);
+            StenciledPlateBlock.paint(space, near.east(), Direction.UP, Marking.of("7"), Direction.EAST);
+            StenciledPlateBlock.paint(space, near.east(), Direction.SOUTH, Marking.of("f"), Direction.NORTH);
+            ((StenciledPlateBlockEntity) space.getBlockEntity(near.east())).dye(Direction.UP, DyeColor.RED);
+            var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(near, space, 100, null);
+            ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, near, gathered.blocks(), gathered.boundingBox());
+            BlockPos at = StationAssembly.blocksOf(space, ship).stream().filter(pos -> space.getBlockState(pos).is(plate.stenciled().get())).findFirst().orElseThrow();
+            BlockState stood = space.getBlockState(at);
+            var sides = ((StenciledPlateBlockEntity) space.getBlockEntity(at)).sides();
+            ChestBlockEntity store = (ChestBlockEntity) space.getBlockEntity(chest);
+            try {
+                Ghosts.breakLeaving(space, at, false, null);
+                boolean gone = space.getBlockState(at).isAir();
+                store.setItem(0, new ItemStack(plate.block().get(), 3));
+                boolean filled = RepairWork.fill(space, pad, at, null);
+                helper.assertTrue(gone && sides.size() == 2 && filled && store.getItem(0).getCount() == 2, "broken " + gone + ", put back " + filled + ", " + store.getItem(0) + " are left");
+                helper.assertTrue(space.getBlockState(at) == stood && space.getBlockEntity(at) instanceof StenciledPlateBlockEntity back && sides.equals(back.sides()),
+                        "put back it is " + space.getBlockState(at) + (space.getBlockEntity(at) instanceof StenciledPlateBlockEntity back ? " with " + back.sides() + ", and had " + sides : ""));
+            } finally {
+                Ghosts.forget(space, ship.getUniqueId());
+                ship.markRemoved();
+                store.clearContent();
+                space.removeBlock(chest, false);
+                space.removeBlock(pad, false);
+            }
+            helper.succeed();
         });
     }
 }

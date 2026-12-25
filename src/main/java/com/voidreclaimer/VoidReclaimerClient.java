@@ -317,9 +317,10 @@ public final class VoidReclaimerClient {
         // A Marking is the colour of its dye.
         event.register((state, level, pos, tintIndex) -> level != null && pos != null && level.getBlockEntity(pos) instanceof com.voidreclaimer.hull.MarkingBlockEntity marking
                 && marking.marking().dyed() ? marking.color().getTextureDiffuseColor() : -1, com.voidreclaimer.registry.ModBlocks.MARKING.get());
-        // What is painted into a plate's side too: the tint's number is the side's (client/render/StenciledPlateModel).
-        event.register((state, level, pos, tintIndex) -> level != null && pos != null && tintIndex >= 0 && level.getBlockEntity(pos) instanceof com.voidreclaimer.hull.StenciledPlateBlockEntity plate
-                && plate.on(net.minecraft.core.Direction.from3DDataValue(tintIndex)) instanceof com.voidreclaimer.hull.StenciledPlateBlockEntity.Side side ? side.paint().color().getTextureDiffuseColor() : -1,
+        // What is painted into a plate's side too: the tint's number says which side (StenciledPlateModel).
+        event.register((state, level, pos, tintIndex) -> level != null && pos != null && com.voidreclaimer.client.render.StenciledPlateModel.tinted(tintIndex) instanceof net.minecraft.core.Direction side
+                && level.getBlockEntity(pos) instanceof com.voidreclaimer.hull.StenciledPlateBlockEntity plate && plate.on(side) instanceof com.voidreclaimer.hull.StenciledPlateBlockEntity.Side painted
+                ? painted.paint().color().getTextureDiffuseColor() : -1,
                 com.voidreclaimer.registry.ModBlocks.HULL.values().stream().map(set -> set.stenciled().get()).toArray(net.minecraft.world.level.block.Block[]::new));
         // A Cover Frame's look takes the colours the covering block would have there: grass its biome's, a lamp its dye's.
         event.register((state, level, pos, tintIndex) -> {

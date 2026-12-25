@@ -58,7 +58,7 @@ public final class ModBlocks {
     public static final TagKey<Block> USED_NEAR_GHOSTS = BlockTags.create(VoidReclaimer.id("used_near_ghosts"));
     /**
      * Blocks a right-click near a Nanite Swarm ghost always prints on, never using them, whatever use, block entity or menu they have
-     * ({@code nanite/GhostPrint}). Empty by default.
+     * ({@code nanite/GhostPrint}). By default the hull plates with painted sides.
      */
     public static final TagKey<Block> PRINTED_NEAR_GHOSTS = BlockTags.create(VoidReclaimer.id("printed_near_ghosts"));
     /**

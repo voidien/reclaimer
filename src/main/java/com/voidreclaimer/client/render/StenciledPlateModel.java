@@ -103,7 +103,18 @@ public final class StenciledPlateModel extends BakedModelWrapper<BakedModel> {
             vertices[uv] = Float.floatToRawIntBits(sprite.getU(Mth.lerp(shrink, at[corner][0], midU)));
             vertices[uv + 1] = Float.floatToRawIntBits(sprite.getV(Mth.lerp(shrink, at[corner][1], midV)));
         }
-        return new BakedQuad(vertices, marking.dyed() ? key.lies.facing().get3DDataValue() : -1, side.getDirection(), sprite, side.isShade(), side.hasAmbientOcclusion());
+        return new BakedQuad(vertices, marking.dyed() ? tint(key.lies.facing()) : -1, side.getDirection(), sprite, side.isShade(), side.hasAmbientOcclusion());
+    }
+
+    /** The tint number of the paint on {@code side}. Not 0: a broken block's bits ask for that one, and they are the plate's own colour. */
+    static int tint(Direction side) {
+        return 1 + side.get3DDataValue();
+    }
+
+    /** The side whose paint has the tint number {@code index}, null for a number that is no paint's. */
+    @org.jetbrains.annotations.Nullable
+    public static Direction tinted(int index) {
+        return index >= 1 && index <= 6 ? Direction.from3DDataValue(index - 1) : null;
     }
 
     /** Where on the marking's texture (0 to 1 across the whole of a landing circle) {@code corner} of a block is, with paint that lies as {@code lies} on its side. */
