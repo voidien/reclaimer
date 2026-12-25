@@ -10,6 +10,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 /**
  * Counts the frames drawn, for what must know whether a chunk mesh built some frames ago is on screen yet (the Sliding Hatch's hand-off
  * to the mesh, {@link com.voidreclaimer.hull.HatchMesh}). Read from any thread: a mesh build reads it on its worker.
+ * Each frame starts with the blocks' shaders at all of the sky light ({@link ShipSkyLight}).
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID, value = Dist.CLIENT)
 public final class FrameClock {
@@ -26,6 +27,7 @@ public final class FrameClock {
     static void onFrameStart(RenderFrameEvent.Pre event) {
         long started = FrameCost.start();
         frame++;
+        ShipSkyLight.whole();
         FrameCost.end(FrameCost.FRAME_CLOCK_FRAME_START, started);
     }
 }
