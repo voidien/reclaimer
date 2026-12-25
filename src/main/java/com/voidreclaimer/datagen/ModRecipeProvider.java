@@ -753,6 +753,23 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.CABLE_REEL.get(), 4)
                 .define('C', copperSheet).define('P', net.minecraft.tags.ItemTags.PLANKS).define('F', ModItems.HULL_FRAME.get()).pattern("PCP").pattern("PCP").pattern(" F ")
                 .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/cable_reel"));
+        // For the rooms: a bunk from wool, a locker from iron, a counter from planks and copper, a cabinet from glass and green dye, each on plates.
+        replicator(output, "bunk", ModItems.BUNK.get(), 4, DustCost.of(3, 0, 0, 3), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "crew_locker", ModItems.CREW_LOCKER.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "galley_counter", ModItems.GALLEY_COUNTER.get(), 4, DustCost.of(3, 1, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "medicine_cabinet", ModItems.MEDICINE_CABINET.get(), 4, DustCost.of(3, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.BUNK.get(), 4)
+                .define('#', standard.block().get()).define('W', net.minecraft.tags.ItemTags.WOOL).pattern("WW").pattern("##")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/bunk"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.CREW_LOCKER.get(), 4)
+                .define('#', standard.block().get()).define('I', net.neoforged.neoforge.common.Tags.Items.INGOTS_IRON).pattern("#I").pattern("#I")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/crew_locker"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.GALLEY_COUNTER.get(), 4)
+                .define('#', standard.block().get()).define('C', copperSheet).define('P', net.minecraft.tags.ItemTags.PLANKS).pattern("PCP").pattern("# #")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/galley_counter"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.MEDICINE_CABINET.get(), 4)
+                .define('#', standard.block().get()).define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS).define('D', net.neoforged.neoforge.common.Tags.Items.DYES_GREEN).pattern("GD").pattern("##")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/medicine_cabinet"));
         // A ring of engine housing: as eight plates are painted, round a copper sheet for its lip.
         replicator(output, "engine_housing", ModItems.ENGINE_HOUSING.get(), 8, DustCost.of(6, 1, 0, 0), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_HOUSING.get(), 8)

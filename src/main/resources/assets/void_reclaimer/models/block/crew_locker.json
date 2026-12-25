@@ -1,0 +1,207 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/crew_locker",
+    "particle": "void_reclaimer:block/crew_locker_particle"
+  },
+  "elements": [
+    {
+      "name": "case",
+      "from": [0, 0, 7],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 4, 4],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 0, 4, 4],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [4, 0, 6.25, 4],
+          "texture": "#all",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [4, 0, 6.25, 4],
+          "texture": "#all",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [8.25, 0, 12.25, 2.25],
+          "texture": "#all",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [8.25, 2.25, 12.25, 4.5],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "door",
+      "from": [0.5, 0.75, 6],
+      "to": [7.75, 15.25, 7.05],
+      "faces": {
+        "north": {
+          "uv": [6.25, 0, 8, 3.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8, 0, 8.25, 3.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 0, 8.25, 3.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.5, 0, 14.25, 0.25],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14.25, 0, 16, 0.25],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "card",
+      "from": [2.5, 9.5, 5.75],
+      "to": [5.75, 10.75, 6.05],
+      "faces": {
+        "north": {
+          "uv": [12.5, 0.25, 13.25, 0.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14, 0.25, 14.25, 0.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14, 0.25, 14.25, 0.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [13.25, 0.25, 14, 0.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13.25, 0.25, 14, 0.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "door",
+      "from": [8.25, 0.75, 6],
+      "to": [15.5, 15.25, 7.05],
+      "faces": {
+        "north": {
+          "uv": [6.25, 0, 8, 3.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8, 0, 8.25, 3.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 0, 8.25, 3.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.5, 0, 14.25, 0.25],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14.25, 0, 16, 0.25],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "card",
+      "from": [10.25, 9.5, 5.75],
+      "to": [13.5, 10.75, 6.05],
+      "faces": {
+        "north": {
+          "uv": [12.5, 0.25, 13.25, 0.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14, 0.25, 14.25, 0.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14, 0.25, 14.25, 0.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [13.25, 0.25, 14, 0.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [13.25, 0.25, 14, 0.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "handle",
+      "from": [6.25, 5, 5.25],
+      "to": [7.25, 8, 6.05],
+      "faces": {
+        "north": {
+          "uv": [12.25, 0, 12.5, 0.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.25, 0, 12.5, 0.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12.25, 0, 12.5, 0.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14.25, 0.25, 14.5, 0.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14.5, 0.25, 14.75, 0.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "handle",
+      "from": [8.75, 5, 5.25],
+      "to": [9.75, 8, 6.05],
+      "faces": {
+        "north": {
+          "uv": [12.25, 0, 12.5, 0.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.25, 0, 12.5, 0.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12.25, 0, 12.5, 0.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14.25, 0.25, 14.5, 0.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [14.5, 0.25, 14.75, 0.5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

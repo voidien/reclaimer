@@ -151,7 +151,7 @@ public final class RejoinPlace {
     }
 
     /** Whether {@code player}'s client has not yet answered the last teleport the server sent it. */
-    private static boolean unconfirmed(ServerPlayer player) {
+    public static boolean unconfirmed(ServerPlayer player) {
         return ((com.voidreclaimer.mixin.ServerGamePacketListenerImplAccessor) player.connection).void_reclaimer$awaitingPosition() != null;
     }
 
