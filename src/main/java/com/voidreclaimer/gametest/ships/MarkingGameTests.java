@@ -214,10 +214,10 @@ public final class MarkingGameTests {
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDatapacksMarkingGoesOnAndOneThatIsGoneIsKept(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos middle = new BlockPos(1_732_000, 100, 0);
-        TestAreas.whenLoaded(helper, level, middle, () -> {
-            ServerPlayer player = TestPlayers.create(helper, level, Vec3.atCenterOf(middle.above(2)));
+        BlockPos middle = new BlockPos(1_732_000, 80, 0);
+        TestAreas.inLoadedArea(helper, middle, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, middle.getX() + 0.5, middle.getY() + 2.5, middle.getZ() + 0.5);
             try {
                 String id = "void_reclaimer_test:pack_line";
                 List<String> lines = Marking.in(level.registryAccess(), MarkingGroup.LINES).stream().map(Marking::name).toList();
