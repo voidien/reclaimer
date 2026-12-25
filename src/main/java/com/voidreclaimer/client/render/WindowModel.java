@@ -46,8 +46,8 @@ public final class WindowModel extends BakedModelWrapper<BakedModel> {
     private record Look(int key, int[] masks) {}
 
     private static final ModelProperty<Look> LOOK = new ModelProperty<>();
-    private static final ChunkRenderTypeSet CLEAR = ChunkRenderTypeSet.of(RenderType.cutout());
-    private static final ChunkRenderTypeSet TINTED = ChunkRenderTypeSet.of(RenderType.cutout(), RenderType.translucent());
+    static final ChunkRenderTypeSet CLEAR = ChunkRenderTypeSet.of(RenderType.cutout());
+    static final ChunkRenderTypeSet TINTED = ChunkRenderTypeSet.of(RenderType.cutout(), RenderType.translucent());
 
     /** The pictures a window is made of. */
     record Art(TextureAtlasSprite steel, TextureAtlasSprite glass, TextureAtlasSprite tinted, TextureAtlasSprite[] cracks) {}
@@ -133,7 +133,7 @@ public final class WindowModel extends BakedModelWrapper<BakedModel> {
         return out;
     }
 
-    private static List<BakedQuad> with(List<BakedQuad> all, List<BakedQuad> more) {
+    static List<BakedQuad> with(List<BakedQuad> all, List<BakedQuad> more) {
         if (all.isEmpty() || more.isEmpty()) {
             return all.isEmpty() ? more : all;
         }
@@ -226,6 +226,13 @@ public final class WindowModel extends BakedModelWrapper<BakedModel> {
                     event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state),
                             (location, model) -> model instanceof WindowModel ? model : new WindowModel(model, art, made));
                 }
+            }
+            BakedModel[] dome = {null};
+            for (BlockState state : ModBlocks.DOME_GLASS.get().getStateDefinition().getPossibleStates()) {
+                event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (location, model) -> {
+                    dome[0] = model instanceof DomeModel ? model : dome[0] == null ? new DomeModel(model, art) : dome[0];
+                    return dome[0];
+                });
             }
         }
 

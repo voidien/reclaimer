@@ -18,7 +18,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The room round an Airlock Panel, found by looking: every block a body could move through from the panel, as far as the walls and our own
- * doors ({@link HullDoors}), open or shut. Doors that touch are one way out: a double door, or two Sliding Hatch doors that meet in the middle.
+ * doors ({@link HullDoors}), open or shut. A dome's glass closes a room too, though no block of it fills a face. Doors that touch are one way out: a double door, or two Sliding Hatch doors that meet in the middle.
  */
 public final class AirlockRoom {
     /** The most blocks of room it looks through: more is no airlock, or the room is open to space. */
@@ -69,7 +69,7 @@ public final class AirlockRoom {
                 BlockState state = level.getBlockState(to);
                 if (HullDoors.isHullDoor(state)) {
                     doors.add(to);
-                } else if (!stopsEntering(state.getCollisionShape(level, to, CollisionContext.empty()), way)) {
+                } else if (!(state.getBlock() instanceof DomeBlock) && !stopsEntering(state.getCollisionShape(level, to, CollisionContext.empty()), way)) {
                     if (room.size() >= most) {
                         return OPEN;
                     }

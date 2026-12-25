@@ -474,6 +474,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(com.voidreclaimer.registry.ModBlocks.HULL_LAMP_SHAPED.get(), "Shaped Hull Lamp");
         add(com.voidreclaimer.registry.ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), "Shaped Wired Hull Plate");
         add(ModItems.VIEWPORT_PANE.get(), "Viewport Pane");
+        add(com.voidreclaimer.registry.ModBlocks.DOME_GLASS.get(), "Dome Glass");
         add(ModItems.DECK_GRATING.get(), "Deck Grating");
         add(ModItems.DECK_GRATING_SLAB.get(), "Deck Grating Slab");
         add(ModItems.HULL_FRAME.get(), "Hull Frame");
@@ -3726,6 +3727,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.blueprint.gone", "These need a mod that isn't loaded, so they were left out (the blueprint keeps them): %s");
         add("message.void_reclaimer.blueprint.queue_gone_core", "Nothing queued: this design's core needs a mod that isn't loaded, so it can't be built until that mod is back (the blueprint keeps it): %s");
         add("key.void_reclaimer.module_wheel", "Module Wheel (hold)");
+        add(ModItems.DOME_BUILDER.get(), "Dome Builder");
+        add("tooltip.void_reclaimer.dome_builder", "Click a floor, wall or ceiling to put up a glass dome on it");
+        add("tooltip.void_reclaimer.dome_builder.mend", "Click a dome to fill its holes; a dye tints it");
+        add("tooltip.void_reclaimer.dome_builder.width", "Set to %1$s blocks wide, which takes %2$s Viewports (hold %3$s to change)");
+        add("message.void_reclaimer.dome_builder.blocked", "No room for a dome %1$s wide: %2$s is in the way");
+        add("message.void_reclaimer.dome_builder.whole", "This dome is whole");
+        add("message.void_reclaimer.dome_builder.short", "Not enough Viewports: this takes %1$s, and you have %2$s");
+        add("message.void_reclaimer.dome_builder.in_the_way", "Someone or something is standing where the glass goes");
+        add("screen.void_reclaimer.dome_wheel", "Dome Builder");
+        add("screen.void_reclaimer.dome_wheel.width", "%s blocks wide");
+        add("screen.void_reclaimer.dome_wheel.takes", "takes %s Viewports");
+        add("screen.void_reclaimer.dome_wheel.have", "Viewports you have: %s");
         add(ModItems.PLATE_CARVER.get(), "Plate Carver");
         add("tooltip.void_reclaimer.plate_carver", "Click a full block to cut pieces out of it; 128 make a block");
         add("tooltip.void_reclaimer.plate_carver.fill", "Sneak and click to fill pieces in: the block in your other hand, or the last one used");
@@ -3803,6 +3816,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.oak_log", "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.");
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
         add("replicator.void_reclaimer.description.hull_plating", "A plate to build a vessel or station from, lighter than stone. The Fabricator turns it into light alloy or armored plates. Eight to a batch.");
+        add("replicator.void_reclaimer.description.dome_builder", "Puts up a glass dome, 3 to 15 blocks wide, on a floor, a wall or a ceiling, of the Viewports you carry. One Viewport for each block of it.");
         add("replicator.void_reclaimer.description.viewport", "A steel-framed window for a hull, sturdier than glass. Four to a batch; six make sixteen thin panes. Side by side they are one wide window, and a dye tints the glass.");
         add("replicator.void_reclaimer.description.hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door. Eight to a batch. Eight plates around a dye paint them too: plum, cyan, pale, dark, hazard, steel, freighter, brass, tread for a floor, padded for a cabin or ribbed for a container.");
         add("replicator.void_reclaimer.description.hull_frame", "A steel beam, the skeleton of a vessel: stronger than a plate and lighter. Place it along any axis. Four to a batch; three plates in a column make six.");

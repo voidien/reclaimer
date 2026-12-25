@@ -195,6 +195,10 @@ public final class ModDataComponents {
             builder -> builder.persistent(com.voidreclaimer.hull.CarveBrush.CODEC)
                     .networkSynchronized(net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs.enumCodec(com.voidreclaimer.hull.CarveBrush.class)));
 
+    /** How many blocks wide the domes of a Dome Builder are ({@code hull/DomeShape#fits}); absent, or a width no dome has, is {@code DomeBuilderItem#WIDTH}. */
+    public static final Supplier<DataComponentType<Integer>> DOME_WIDTH = COMPONENTS.registerComponentType("dome_width",
+            builder -> builder.persistent(com.mojang.serialization.Codec.INT).networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
+
     /** The cut pieces a Plate Carver holds ({@code hull/CarverPieces}); absent is none. */
     public static final Supplier<DataComponentType<com.voidreclaimer.hull.CarverPieces>> CARVER_PIECES = COMPONENTS.registerComponentType("carver_pieces",
             builder -> builder.persistent(com.voidreclaimer.hull.CarverPieces.CODEC).networkSynchronized(com.voidreclaimer.hull.CarverPieces.STREAM_CODEC).cacheEncoding());

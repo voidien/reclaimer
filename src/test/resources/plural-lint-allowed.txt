@@ -72,3 +72,5 @@ message.void_reclaimer.waker.no_wreck measure  # a distance in blocks
 message.void_reclaimer.waker.too_far measure  # a distance in blocks
 tooltip.void_reclaimer.waker measure  # a distance in blocks
 message.void_reclaimer.runner.home_far measure  # a distance in blocks
+screen.void_reclaimer.dome_wheel.width measure  # a width in blocks, never under 3
+tooltip.void_reclaimer.dome_builder.width measure  # a width in blocks, never under 3

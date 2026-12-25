@@ -85,7 +85,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 82 | 0 | 0 | 2 | 0 | 0 | 80 |
+| Tools & modules | 83 | 0 | 0 | 2 | 0 | 0 | 81 |
 | Body sections | 30 | 0 | 0 | 16 | 0 | 0 | 14 |
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
@@ -100,7 +100,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Entity and block models (GeckoLib) | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
-### Tools & modules (82)
+### Tools & modules (83)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -146,6 +146,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | brass_trim_strip | `item/brass_trim_strip.png` | 16x16 | no | made in code | two slanting brass strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
 | copper_trim_strip | `item/copper_trim_strip.png` | 16x16 | no | made in code | two slanting copper strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
 | plate_carver | `item/plate_carver.png` | 16x16 | no | made in code | a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge |  |
+| dome_builder | `item/dome_builder.png` | 16x16 | no | made in code | a small half ball of pale blue glass with dark ribs on a brass ring, on a short iron grip | Made in code: tools/art/plates/make_plates.py. |
 | feed_card | `item/feed_card.png` | 16x16 | no | made in code | a flat dark card with a small camera lens printed on it and a brass contact strip |  |
 | probe_casing | `item/probe_casing.png` | 16x16 | no | made in code | a narrow dark capsule shell with fins, empty |  |
 | launcher_coil | `item/launcher_coil.png` | 16x16 | no | made in code | a heavy ring of copper windings on a dark core |  |

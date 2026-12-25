@@ -114,6 +114,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.WiredPlateBlockEntity::new, ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.WIRED_CONDUIT.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.CarvedBlockEntity>> CARVED_BLOCK = BLOCK_ENTITIES.register("carved_block",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.CarvedBlockEntity::new, ModBlocks.CARVED_BLOCK.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.DomeBlockEntity>> DOME_GLASS = BLOCK_ENTITIES.register("dome_glass",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.DomeBlockEntity::new, ModBlocks.DOME_GLASS.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.CoverFrameBlockEntity>> COVER_FRAME = BLOCK_ENTITIES.register("cover_frame",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.CoverFrameBlockEntity::new, ModBlocks.COVER_FRAMES.values().stream()
                     .flatMap(set -> java.util.stream.Stream.of(set.block().get(), set.shaped().get())).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));

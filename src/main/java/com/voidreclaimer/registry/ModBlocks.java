@@ -521,6 +521,9 @@ public final class ModBlocks {
     /** A thin viewport, joining its neighbours as a glass pane does. */
     public static final DeferredBlock<net.minecraft.world.level.block.IronBarsBlock> VIEWPORT_PANE = BLOCKS.registerBlock("viewport_pane",
             com.voidreclaimer.hull.WindowPaneBlock::new, seeThrough(0.6f, SoundType.GLASS));
+    /** A block of a glass dome ({@code hull/DomeBlock}), put up with the Dome Builder: it has no item of its own, it is a viewport. */
+    public static final DeferredBlock<com.voidreclaimer.hull.DomeBlock> DOME_GLASS = BLOCKS.registerBlock("dome_glass",
+            com.voidreclaimer.hull.DomeBlock::new, seeThrough(1.0f, SoundType.GLASS));
     /** An open steel floor: you see through it, and it weighs little. */
     public static final DeferredBlock<net.minecraft.world.level.block.TransparentBlock> DECK_GRATING = BLOCKS.registerBlock("deck_grating",
             com.voidreclaimer.blockwear.WearingTransparent::new, seeThrough(1.0f, SoundType.COPPER_GRATE));

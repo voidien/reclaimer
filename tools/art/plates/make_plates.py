@@ -54,7 +54,7 @@ FRAMES = {'light_cover_frame': 'metallic', 'cover_frame': 'andesite', 'armored_c
 # The Plate Carver's icon, drawn here: a letter a texel, each a step of a metal ('.' is nothing).
 ITEMS = os.path.join(ROOT, 'src/main/resources/assets/void_reclaimer/textures/item')
 INK = {'k': ('iron', 0), 'a': ('metallic', 1), 'b': ('metallic', 3), 'c': ('metallic', 5), 'C': ('cyan', 2), 'x': ('brass', 2), 'y': ('brass', 3), 'z': ('brass', 5),
-       'g': ('iron', 3), 'h': ('iron', 5)}
+       'g': ('iron', 3), 'h': ('iron', 5), 'w': ('cyan', 5), 'e': ('cyan', 4)}
 CARVER = '''
 ............kk..
 ...........kCck.
@@ -71,6 +71,26 @@ CARVER = '''
 .kghgk..........
 .khgk...........
 .kkk............
+................
+'''.split()
+
+# The Dome Builder's icon: a ribbed half ball of glass on a brass ring, on a grip.
+DOME = '''
+................
+.....kkkkkk.....
+...kkwekkeekk...
+..kwweekkeeCek..
+..kwekeekeekCk..
+.kweekeekeekeCk.
+.keekeeekeeekCk.
+kkkkkkkkkkkkkkkk
+kzyyyyyyyyyyyyxk
+.kkkkkkgkkkkkkk.
+.....kghggk.....
+.....kghggk.....
+.....kghggk.....
+.....kyyyxk.....
+.....kkkkkk.....
 ................
 '''.split()
 
@@ -337,7 +357,8 @@ def drawn():
 
 def icons():
     out = {name: trim_icon(RAMPS[ramp]) for name, ramp in TRIMS.items()}
-    out['plate_carver'] = [[(0, 0, 0, 0) if c == '.' else RAMPS[INK[c][0]][INK[c][1]] + (255,) for c in row] for row in CARVER]
+    for name, rows in (('plate_carver', CARVER), ('dome_builder', DOME)):
+        out[name] = [[(0, 0, 0, 0) if c == '.' else RAMPS[INK[c][0]][INK[c][1]] + (255,) for c in row] for row in rows]
     return out
 
 

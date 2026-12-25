@@ -101,6 +101,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         wearing(ModBlocks.VIEWPORT.get(), 0.0625f);
         wearing(ModBlocks.VIEWPORT_SHAPED.get(), 0.0625f);
         wearing(ModBlocks.VIEWPORT_PANE.get(), 0.0234375f);
+        // A block of a dome is one viewport.
+        dropOther(ModBlocks.DOME_GLASS.get(), ModBlocks.VIEWPORT.get());
         // Grating eight from a plate, or two cut from a hull plating; its slab two cut from one.
         wearing(ModBlocks.DECK_GRATING.get(), 0.125f);
         wearingSlab(ModBlocks.DECK_GRATING_SLAB.get(), 0.0625f);

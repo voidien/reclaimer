@@ -68,4 +68,21 @@ class WindowSidesTest {
             assertSame(shape.sides(Direction.WEST, Half.TOP), WindowSides.of(shape, Direction.WEST, Half.TOP), shape.toString());
         }
     }
+
+    /** The black ribs of 2026-12-25: a packed normal longer than 1 wraps Sodium's brightness round to nought. */
+    @Test
+    void aPackedNormalIsNeverLongerThanOne() {
+        for (int width = com.voidreclaimer.hull.DomeShape.LEAST; width <= com.voidreclaimer.hull.DomeShape.MOST; width += 2) {
+            for (com.voidreclaimer.hull.DomeShape.Cell cell : com.voidreclaimer.hull.DomeShape.of(width).cells().values()) {
+                for (com.voidreclaimer.hull.DomeShape.Part part : cell.parts()) {
+                    int packed = WindowSides.packed(part.nx(), part.ny(), part.nz());
+                    double x = (byte) packed / 127.0;
+                    double y = (byte) (packed >> 8) / 127.0;
+                    double z = (byte) (packed >> 16) / 127.0;
+                    double length = x * x + y * y + z * z;
+                    assertTrue(length <= 1 + 1e-6 && length > 0.95, "a side of a dome " + width + " wide faces with a length of " + length);
+                }
+            }
+        }
+    }
 }

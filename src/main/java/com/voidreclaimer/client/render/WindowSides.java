@@ -169,4 +169,12 @@ final class WindowSides {
         float[] corners = up == Direction.UP ? new float[] {x, 1, z, x, 1, toZ, toX, 1, toZ, toX, 1, z} : new float[] {x, 0, toZ, x, 0, z, toX, 0, z, toX, 0, toZ};
         return new PlateShape.Side(corners, 0, up.getStepY(), 0, up);
     }
+
+    /**
+     * The way a slanting quad faces, as its vertices keep it. Rounded towards nought, never up: Sodium weighs a quad's light by the squares of these three,
+     * and one a hair longer than 1 comes out as a brightness of 256 in full light, which its byte keeps as 0: a black side.
+     */
+    static int packed(float x, float y, float z) {
+        return (int) (x * 127) & 0xFF | ((int) (y * 127) & 0xFF) << 8 | ((int) (z * 127) & 0xFF) << 16;
+    }
 }

@@ -50,6 +50,8 @@ final class ModShapeWeightProvider implements DataProvider {
         files.add(shapes(cache, ModBlocks.HULL_LAMP_SHAPED.get(), LAMP));
         files.add(shapes(cache, ModBlocks.VIEWPORT_SHAPED.get(), WINDOW));
         files.add(shapes(cache, ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), WIRED));
+        // A block of a dome is one viewport, however little of it is in there.
+        files.add(write(cache, ModBlocks.DOME_GLASS.get(), WINDOW, Map.of()));
         Map<String, Double> eighths = new TreeMap<>();
         for (int halves : CarvedBlock.HALVES.getPossibleValues()) {
             eighths.put("halves=" + halves, HullGrade.STANDARD.mass() * Integer.bitCount(halves) / 8.0);

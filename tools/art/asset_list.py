@@ -127,6 +127,8 @@ item(G, 'copper_trim_strip', 'two slanting copper strips side by side with small
      notes='Made in code: tools/art/plates/make_plates.py.')
 item(G, 'plate_carver', 'a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge',
      notes='Placeholder: made in code (tools/art/plates/make_plates.py).')
+item(G, 'dome_builder', 'a small half ball of pale blue glass with dark ribs on a brass ring, on a short iron grip',
+     notes='Made in code: tools/art/plates/make_plates.py.')
 item(G, 'feed_card', 'a flat dark card with a small camera lens printed on it and a brass contact strip',
      notes='Placeholder: the Sensor Card texture copied.')
 item(G, 'probe_casing', 'a narrow dark capsule shell with fins, empty')

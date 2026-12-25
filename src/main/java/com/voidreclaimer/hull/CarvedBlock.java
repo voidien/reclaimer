@@ -78,7 +78,8 @@ public class CarvedBlock extends Block implements EntityBlock, IWrenchable, Spec
         return carving.count() == 0 ? null : of(defaultBlockState(), carving).setValue(FACING, context.getHorizontalDirection());
     }
 
-    private static VoxelShape collision(BlockState state) {
+    /** The half cubes a state of this block, or of a {@link DomeBlock}, is made of. */
+    static VoxelShape collision(BlockState state) {
         Direction facing = state.getValue(FACING);
         int halves = state.getValue(HALVES);
         int key = halves * 4 + facing.get2DDataValue();

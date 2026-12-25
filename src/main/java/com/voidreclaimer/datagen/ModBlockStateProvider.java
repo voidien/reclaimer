@@ -464,6 +464,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var viewport = modLoc("block/viewport");
         wearingCube(ModBlocks.VIEWPORT.get(), models().cubeAll("viewport", viewport).renderType("cutout"), viewport);
         simpleBlock(ModBlocks.VIEWPORT_SHAPED.get(), models().getExistingFile(modLoc("block/viewport")));
+        // Drawn by client/render/DomeModel.
+        simpleBlock(ModBlocks.DOME_GLASS.get(), models().getExistingFile(modLoc("block/viewport")));
         paneBlockWithRenderType(ModBlocks.VIEWPORT_PANE.get(), viewport, modLoc("block/viewport_pane_top"), "cutout");
         wearingPaneCracks(ModBlocks.VIEWPORT_PANE.get());
         itemModels().withExistingParent("viewport_pane", mcLoc("item/generated")).texture("layer0", viewport).renderType("cutout");

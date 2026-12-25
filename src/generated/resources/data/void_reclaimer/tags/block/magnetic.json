@@ -24,6 +24,7 @@
     "minecraft:netherite_block",
     "void_reclaimer:viewport",
     "void_reclaimer:viewport_shaped",
+    "void_reclaimer:dome_glass",
     "void_reclaimer:hull_lamp_shaped",
     "void_reclaimer:wired_hull_plate_shaped",
     "void_reclaimer:viewport_pane",

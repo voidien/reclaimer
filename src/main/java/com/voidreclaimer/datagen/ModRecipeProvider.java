@@ -646,6 +646,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 DustCost.of(6, 2, 0, 1), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         // Viewports and grating: the Replicator's at First Structure, with crafting routes from plates and glass.
         replicator(output, "viewport", ModItems.VIEWPORT.get(), 4, DustCost.of(2, 4, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        // The Dome Builder: the domes themselves cost their Viewports.
+        replicator(output, "dome_builder", ModItems.DOME_BUILDER.get(), 1, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.TOOLS, ModItems.DOME_BUILDER.get())
+                .define('G', ModItems.VIEWPORT.get()).define('P', standard.block().get()).define('A', com.simibubi.create.AllItems.ANDESITE_ALLOY.get())
+                .pattern(" G ").pattern("GPG").pattern(" A ").unlockedBy("has_viewport", has(ModItems.VIEWPORT.get()))
+                .save(output, VoidReclaimer.id("hull/dome_builder"));
         replicator(output, "deck_grating", ModItems.DECK_GRATING.get(), 8, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.VIEWPORT.get(), 4)
                 .define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS_COLORLESS).define('P', standard.block().get())

@@ -56,9 +56,10 @@ public final class ClientBodyController {
         while (ModKeyMappings.SHAPE_WHEEL.consumeClick()) {
             com.voidreclaimer.hull.PlateItem plate = com.voidreclaimer.hull.PlateItem.held(player);
             boolean carver = !com.voidreclaimer.hull.PlateCarverItem.held(player).isEmpty();
-            if (mc.screen == null && (plate != null || carver) && com.voidreclaimer.client.screen.ShapeWheelScreen.comesFirst(player.getMainHandItem().isEmpty(),
+            boolean dome = !com.voidreclaimer.hull.DomeBuilderItem.held(player).isEmpty();
+            if (mc.screen == null && (plate != null || carver || dome) && com.voidreclaimer.client.screen.ShapeWheelScreen.comesFirst(player.getMainHandItem().isEmpty(),
                     com.voidreclaimer.body.Modules.hasToolMounts(player), ModKeyMappings.SHAPE_WHEEL.same(ModKeyMappings.MODULE_WHEEL)) && !player.isSpectator() && !ClientPilotController.isPiloting(player)) {
-                mc.setScreen(carver ? new com.voidreclaimer.client.screen.CarveWheelScreen(true) : new com.voidreclaimer.client.screen.ShapeWheelScreen(plate.family(), true));
+                mc.setScreen(carver ? new com.voidreclaimer.client.screen.CarveWheelScreen(true) : dome ? new com.voidreclaimer.client.screen.DomeWheelScreen(true) : new com.voidreclaimer.client.screen.ShapeWheelScreen(plate.family(), true));
             }
         }
         while (ModKeyMappings.MODULE_WHEEL.consumeClick()) {

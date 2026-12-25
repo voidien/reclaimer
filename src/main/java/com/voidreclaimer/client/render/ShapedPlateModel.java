@@ -114,7 +114,7 @@ final class ShapedPlateModel implements IDynamicBakedModel {
         int[] vertices = new int[4 * STRIDE];
         boolean flat = Math.abs(nx) > 0.999f || Math.abs(ny) > 0.999f || Math.abs(nz) > 0.999f;
         int light = flat ? 0xFF : Math.round(255 * shade(nx, ny, nz));
-        int normal = (Math.round(nx * 127) & 0xFF) | (Math.round(ny * 127) & 0xFF) << 8 | (Math.round(nz * 127) & 0xFF) << 16;
+        int normal = WindowSides.packed(nx, ny, nz);
         float midU = (u[0] + u[1] + u[2] + u[3]) / 4;
         float midV = (v[0] + v[1] + v[2] + v[3]) / 4;
         float shrink = sprite.uvShrinkRatio();
