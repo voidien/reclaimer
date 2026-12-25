@@ -328,6 +328,24 @@ look_scene() {
     look_goggles on
 }
 
+# look_place ITEM X Y Z [FACE]: ITEM (item components and all) set down by hand so that it lands at X Y Z, on the FACE side (up by default:
+# standing on the block below it) of the block it is put against, through `debug use`. For blocks that join, turn or grow a second half as a
+# player places them: /setblock skips that, so a look at six joined screens once showed six pictures (2026-12-25). Whole block coordinates,
+# in the player's own dimension; the item needs a player who may build there. The hand is empty after. Exit 1, and a line saying why, on a
+# bad face or coordinate and when the game says it was not used (the face is buried).
+look_place() {
+    local item=$1 x=$2 y=$3 z=$4 face=${5:-up} dx=0 dy=0 dz=0 c said
+    for c in "$x" "$y" "$z"; do [[ "$c" =~ ^-?[0-9]+$ ]] || { echo "look_place: $c is not a block coordinate" >&2; return 1; }; done
+    case "$face" in
+        up) dy=-1 ;; down) dy=1 ;; south) dz=-1 ;; north) dz=1 ;; east) dx=-1 ;; west) dx=1 ;;
+        *) echo "look_place: the face is up, down, north, south, east or west, not $face" >&2; return 1 ;;
+    esac
+    $Q cmd "/item replace entity @s weapon.mainhand with $item" >/dev/null
+    said=$($Q cmd "/void_reclaimer debug use $((x + dx)) $((y + dy)) $((z + dz)) $face" 2>&1)
+    $Q cmd "/item replace entity @s weapon.mainhand with minecraft:air" >/dev/null
+    case "$said" in *"Not used"*) echo "look_place: $item at $x $y $z: $said" >&2; return 1 ;; esac
+}
+
 # look_done: the client stopped, then every kept file, the save and the window put back. Runs on exit; safe to call again. Exit 1 after a
 # look_start that failed.
 look_done() {
