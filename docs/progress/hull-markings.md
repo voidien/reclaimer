@@ -1,0 +1,20 @@
+## 2026-12-25: Markings, painted lines, arrows, numbers, letters, warning signs and landing circles for any flat side (`hull-markings`)
+The owner's answers on the decoration page (`n1225d-marks`, 2026-12-25): all five kinds; one item, picked on a wheel; any of the sixteen dyes; warning signs stay yellow and black; "The landing circles doesn't need to look like a heli pad. It's for spaceships."; both the thin sheet and a stencil that paints our plates. This is the thin sheet, whole; the stencil is a design only (below).
+- **Marking** (`marking`, `hull/MarkingBlock`): one item for 55 markings (`hull/Marking`): nine lines, five arrows, the digits, the letters, five warning signs and a landing circle. It goes on the flat side of any block, upright on a wall and turned to the player on a floor or ceiling, stops nothing, and turns with a ship.
+- **Joining:** a line turns to go on from its like beside it; landing circles that fill a square, 2 by 2 to 9 by 9, become one circle.
+- **By hand:** a dye colours it (a landing circle as a whole), another marking paints over it, a wrench turns it and, sneaking, takes it off.
+- **The wheel** (`MarkingWheelScreen`): on the shape wheel's key with a Marking in hand; the kind in the inner ring, its markings in the outer one.
+- **For scripts:** `MarkingPeripheral` reads and sets the marking and its colour.
+- From the Replicator at First Structure at the trim's price, twelve at a time, or sixteen from an iron sheet and white dye. Weight 0.01.
+- Art: `tools/art/markings/make_markings.py`, checked by `tools/verify.sh`.
+- Tests: `MarkingTest`, `MarkRingTest`, `MarkingWheelScreenTest`, `MarkingGameTests` (2), `MarkingShipGameTests` (aero), `CCPeripheralGameTests.theMarkingIsAPeripheral`. Faults: @FAULTS@
+Client look: @LOOK@
+
+### Decisions pending (for the owner)
+- **A Marking whose block goes:** it stays where it is, as trim and Storage Labels do, so nothing pops off into space. Or: it comes off and drops. Taken: it stays.
+- **Landing circles:** any square from 2 by 2 to 9 by 9 joins by itself, and one dye colours the whole circle. Or: only 3, 5, 7 and 9 wide; or a dye for each block. Taken: any square, one dye.
+- **Painting over a placed Marking** with another in hand costs nothing. Or: it takes one. Taken: free.
+- **Colours before a dye:** white, and yellow for the hazard stripes. Taken: these.
+- **Price:** twelve for one plate and 3 / 1 dust, as Copper Trim Strips; by hand sixteen from an iron sheet and a white dye. Taken: these.
+- **The markings are a fixed set in the code,** so an addon cannot add its own yet. Or: a datapack list. Taken: fixed; an unknown name is kept, so a list can come later without hurting a save.
+- **The stencil that paints our plates:** not built, because a painted plate needs a new way of saving. (a) A painted plate of each grade that holds the plate and up to six painted sides and turns back into the plain plate when it is wiped, as the Carved Block and Cover Frame do. (b) The paint kept in the chunk's own data: ships and schematics would lose it. (c) No stencil: the thin sheet does it. Recommended: (a), as a step of its own.

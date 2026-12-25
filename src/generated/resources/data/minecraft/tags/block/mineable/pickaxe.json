@@ -142,6 +142,7 @@
     "void_reclaimer:hull_frame",
     "void_reclaimer:hull_truss",
     "void_reclaimer:brass_trim_strip",
+    "void_reclaimer:marking",
     "void_reclaimer:copper_trim_strip",
     "void_reclaimer:engine_housing",
     "void_reclaimer:hull_vent",
