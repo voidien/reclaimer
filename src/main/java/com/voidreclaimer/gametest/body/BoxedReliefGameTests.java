@@ -291,7 +291,7 @@ public class BoxedReliefGameTests {
             };
             // The eyes' square a tenth of a block into the wall behind (the walls' inner faces are 2.5 off the middle), or into the one ahead.
             double in = 2.5 - player.getBbWidth() * 0.4 + 0.1;
-            boolean[] moved = new boolean[8];
+            boolean[] moved = new boolean[10];
             Vec3[] speed = new Vec3[1];
             helper.startSequence().thenExecuteAfter(5, () -> moved[0] = lookedAt(player, deck, -in))
                     .thenExecute(() -> HeldDecks.setMoving(deck, 0.0, new Vec3(3.0, 0.0, 0.0)))
@@ -300,6 +300,14 @@ public class BoxedReliefGameTests {
                             moved[look] = lookedAt(player, deck, -in);
                         }
                         speed[0] = com.voidreclaimer.flight.ShipFrame.speed(player);
+                        // Once it has moved the body the count starts again, and so it does after a look relief does not take.
+                        for (int look = 1; look <= 4; look++) {
+                            moved[8] |= lookedAt(player, deck, -in);
+                        }
+                        player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                        lookedAt(player, deck, -in);
+                        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                        moved[9] = lookedAt(player, deck, -in);
                         moved[6] = lookedAt(player, deck, in);
                         // A look that finds the body clear starts the count again.
                         lookedAt(player, deck, -in);
@@ -315,6 +323,8 @@ public class BoxedReliefGameTests {
                         helper.assertFalse(moved[1] || moved[2] || moved[3] || moved[4], "a passenger only behind their ship was moved: " + looks);
                         helper.assertTrue(moved[5], "a body still in the wall at the fifth look should be freed: " + looks);
                         helper.assertTrue(moved[6], "a body in the wall ahead of it is not behind its ship, so it should be freed at once: " + looks);
+                        helper.assertFalse(moved[8], "the count of looks should start again after relief has moved the body: " + looks);
+                        helper.assertFalse(moved[9], "the count of looks should start again after a time relief leaves the body alone: " + looks);
                         helper.assertFalse(moved[7], "the count of looks should start again after a clear one: " + looks);
                         helper.succeed();
                     });

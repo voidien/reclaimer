@@ -127,11 +127,13 @@ public final class BodyHarm {
      * none it stays, unharmed. Only when suffocation is harmless to bodies (the tag still says so), the body is not creative, spectating, seated,
      * carried, held in a ship's frame or carried back aboard by a catch-up whose coast still runs, and it really is stuck ({@link #stuck}). A spot it is moved to is clear of the world's blocks and vessels'.
      * A passenger who is only behind their ship ({@link #behind}) is left alone for {@link #BEHIND_LOOKS} looks: lifted a block off the deck, as the
-     * two-player run of 2026-12-24 had it, they were left at rest while the ship flew on.
+     * two-player run of 2026-12-24 had it, they were left at rest while the ship flew on. The count starts again once relief has moved them and
+     * wherever it does not look, so nobody brings old looks out of a seat or a portal.
      */
     public static void relieve(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         if (skipped(player) != null) {
+            player.getData(ModAttachments.FLIGHT_TRACKER).behindLooks(false);
             return;
         }
         AABB box = player.getBoundingBox();
@@ -146,6 +148,7 @@ public final class BodyHarm {
             player.teleportTo(level, player.getX() + offset.getX(), player.getY() + offset.getY(), player.getZ() + offset.getZ(), player.getYRot(), player.getXRot());
             // A move the server made is no flight: the speed check would otherwise pull the body back to where it was stuck.
             player.getData(ModAttachments.FLIGHT_TRACKER).clear();
+            player.getData(ModAttachments.FLIGHT_TRACKER).behindLooks(false);
         });
     }
 
