@@ -36,7 +36,7 @@ public final class SlidingHatches {
                     continue;
                 }
                 BlockPos next = at.relative(direction);
-                if (level.isLoaded(next) && joins(level.getBlockState(next), axis, slide)) {
+                if (level.isLoaded(next) && joins(level.getBlockState(next), start.getBlock(), axis, slide)) {
                     joined.add(next);
                 }
             }
@@ -44,8 +44,8 @@ public final class SlidingHatches {
         }, DoorGroups.MOST);
     }
 
-    private static boolean joins(BlockState state, Direction.Axis axis, Direction slide) {
-        return state.getBlock() instanceof SlidingHatchBlock && state.getValue(SlidingHatchBlock.AXIS) == axis && state.getValue(SlidingHatchBlock.SLIDE) == slide;
+    private static boolean joins(BlockState state, Block kind, Direction.Axis axis, Direction slide) {
+        return state.is(kind) && state.getValue(SlidingHatchBlock.AXIS) == axis && state.getValue(SlidingHatchBlock.SLIDE) == slide;
     }
 
     /** Whether a redstone signal at any block of the door holds it open. */

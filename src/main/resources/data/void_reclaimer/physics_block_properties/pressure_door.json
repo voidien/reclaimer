@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:pressure_door",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.35
+  }
+}

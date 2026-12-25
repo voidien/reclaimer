@@ -1,9 +1,12 @@
 package com.voidreclaimer.hull;
 
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -29,13 +32,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A Sliding Hatch: a steel panel across the middle of its block, on any face (the owner's answers of 2026-11-04), that slides aside into
- * the frame. Touching hatches across the same {@link #AXIS} and sliding the same way join into one door ({@link SlidingHatches}), up to
+ * the frame. Touching hatches of one kind across the same {@link #AXIS} and sliding the same way join into one door ({@link SlidingHatches}), up to
  * 16 x 16; a computer may open it partway and set its speed. {@link #OPEN} says whether this block lets things through: open, it is
  * empty, so a ship can pass. Shut and still, its door is drawn in the chunk mesh like any block; moving or open, by its block entity's
  * renderer, which slides the panel ({@link HatchMesh}).
  */
 public class SlidingHatchBlock extends BaseEntityBlock {
-    public static final MapCodec<SlidingHatchBlock> CODEC = simpleCodec(SlidingHatchBlock::new);
+    public static final MapCodec<SlidingHatchBlock> CODEC = RecordCodecBuilder.mapCodec(of -> of.group(ExtraCodecs.intRange(1, 16).fieldOf("thickness").forGetter(hatch -> hatch.thickness),
+            propertiesCodec()).apply(of, SlidingHatchBlock::new));
     /** The axis the panel lies across: a hatch on a floor is across Y. */
     public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
     /** The way it slides open: never along {@link #AXIS}. */
@@ -44,12 +48,18 @@ public class SlidingHatchBlock extends BaseEntityBlock {
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
     /** A redstone signal at this block; one powered block holds its whole door open. */
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
-    private static final VoxelShape ACROSS_X = Block.box(6, 0, 0, 10, 16, 16);
-    private static final VoxelShape ACROSS_Y = Block.box(0, 6, 0, 16, 10, 16);
-    private static final VoxelShape ACROSS_Z = Block.box(0, 0, 6, 16, 16, 10);
+    /** How thick a Sliding Hatch and an iris are, in sixteenths. */
+    public static final int THIN = 4;
+    private static final Map<Direction.Axis, VoxelShape> THIN_PANELS = panels(THIN);
 
-    public SlidingHatchBlock(Properties properties) {
+    private final int thickness;
+    private final Map<Direction.Axis, VoxelShape> panels;
+
+    /** @param thickness how thick its panel is, in sixteenths, across the middle of its block */
+    public SlidingHatchBlock(int thickness, Properties properties) {
         super(properties);
+        this.thickness = thickness;
+        this.panels = panels(thickness);
         registerDefaultState(stateDefinition.any().setValue(AXIS, Direction.Axis.Z).setValue(SLIDE, Direction.EAST).setValue(OPEN, false)
                 .setValue(POWERED, false));
     }
@@ -64,31 +74,33 @@ public class SlidingHatchBlock extends BaseEntityBlock {
         builder.add(AXIS, SLIDE, OPEN, POWERED);
     }
 
-    /** The panel shut: 4 px across the middle. */
+    /** A thin panel shut: 4 px across the middle. */
     public static VoxelShape panel(Direction.Axis axis) {
-        return switch (axis) {
-            case X -> ACROSS_X;
-            case Y -> ACROSS_Y;
-            case Z -> ACROSS_Z;
-        };
+        return THIN_PANELS.get(axis);
+    }
+
+    private static Map<Direction.Axis, VoxelShape> panels(int thickness) {
+        double from = 8 - thickness / 2.0;
+        double to = 8 + thickness / 2.0;
+        return Map.of(Direction.Axis.X, Block.box(from, 0, 0, to, 16, 16), Direction.Axis.Y, Block.box(0, from, 0, 16, to, 16), Direction.Axis.Z, Block.box(0, 0, from, 16, 16, to));
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         // Open, a hand still finds it to shut it (the look ray reads this outline; hatch-open-clickable); what passes through reads the
         // collision shape, empty while open.
-        return panel(state.getValue(AXIS));
+        return panels.get(state.getValue(AXIS));
     }
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(OPEN) ? Shapes.empty() : panel(state.getValue(AXIS));
+        return state.getValue(OPEN) ? Shapes.empty() : panels.get(state.getValue(AXIS));
     }
 
     /** Its frame can still be hit, opened or broken while it is open, though nothing collides with it. */
     @Override
     protected VoxelShape getInteractionShape(BlockState state, BlockGetter level, BlockPos pos) {
-        return panel(state.getValue(AXIS));
+        return panels.get(state.getValue(AXIS));
     }
 
     /**
@@ -124,7 +136,7 @@ public class SlidingHatchBlock extends BaseEntityBlock {
         Direction slide = null;
         for (Direction direction : Direction.values()) {
             BlockState next = level.getBlockState(pos.relative(direction));
-            if (direction.getAxis() != axis && next.getBlock() instanceof SlidingHatchBlock && next.getValue(AXIS) == axis) {
+            if (direction.getAxis() != axis && next.is(this) && next.getValue(AXIS) == axis) {
                 slide = next.getValue(SLIDE);
                 break;
             }
