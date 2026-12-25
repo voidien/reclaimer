@@ -3074,4 +3074,31 @@ public final class ShipPortalGameTests {
             helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         }).thenSucceed();
     }
+
+    /** What the log says of a crossing's passenger besides what they got: flying or walking, and how far over the deck, measured as the ship lies. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theLogSaysHowFarOverTheDeckAPassengerIs(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(324_600, 230, 4_200);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        com.voidreclaimer.gametest.TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new org.joml.Quaterniond().rotateZ(Math.toRadians(90.0)), (level, top) -> {});
+            helper.runAfterDelay(5, () -> {
+                Vec3 over = deck.world(deck.local(0.0, 3.0, 0.0));
+                ServerPlayer flyer = TestPlayers.survivalInDeepSpace(helper, over.x, over.y, over.z);
+                String near = com.voidreclaimer.ship.motion.RejoinPlace.stance(flyer, deck.ship());
+                Vec3 off = deck.world(deck.local(0.0, 30.0, 0.0));
+                flyer.setPos(off);
+                String far = com.voidreclaimer.ship.motion.RejoinPlace.stance(flyer, deck.ship());
+                TestPlayers.remove(flyer);
+                ServerPlayer walker = TestPlayers.join(helper);
+                String walks = com.voidreclaimer.ship.motion.RejoinPlace.stance(walker, deck.ship());
+                TestPlayers.remove(walker);
+                deck.remove(space);
+                helper.assertTrue(near.equals("they fly, 3.0 blocks over the deck"), "3 blocks over a deck on its side the log says: " + near);
+                helper.assertTrue(far.equals("they fly, no deck within 16 blocks under them"), "30 blocks over it the log says: " + far);
+                helper.assertTrue(walks.startsWith("they walk"), "of one with weight and no thrust the log says: " + walks);
+                helper.succeed();
+            });
+        });
+    }
 }

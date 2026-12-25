@@ -243,15 +243,15 @@ def model():
         own = re.search(r'VoidReclaimer\.id\("(\w+)"\)', tree[cls][2])
         out = []
         for be in sorted({target} | descendants(tree, target)):
-            for _type_id, blocks in bes.get(be, []):
-                out += [(NS + b, [b]) for b in blocks]
+            # CC names a generic peripheral by its block entity's type, not by the block (GenericPeripheralBuilder).
+            out += [(NS + type_id, blocks) for type_id, blocks in bes.get(be, [])]
         if extra and own:
             out.append((NS + own.group(1), []))
             if extra.group(2):
                 out.append((extra.group(2), []))
         return out
 
-    methods = []
+    methods, type_blocks = [], defaultdict(set)
     for f in funcs:
         generic = 'GenericPeripheral' in f['parents'] and f['cls'] in sources
         params = f['params']
@@ -272,6 +272,8 @@ def model():
         ret = lua_type(f['ret'])
         if f['nullable'] and ret:
             ret += ' or nil'
+        for t, blocks in types:
+            type_blocks[t].update(blocks)
         methods.append(dict(f, target=target, generic=generic, types=sorted(set(t for t, _ in types)),
                             blocks=sorted({b for _, bs in types for b in bs}), args=args, lua_ret=ret))
 
@@ -285,7 +287,7 @@ def model():
         e['told_at'] = sorted({s.split('\n', 1)[0].strip() for s in sections[1:] if re.search(r'(?m)^\| `' + e['name'] + '`', s)})
 
     names = json.loads(read(LANG)) if os.path.exists(os.path.join(ROOT, LANG)) else {}
-    return {'methods': methods, 'events': events, 'tree': tree, 'bes': bes, 'block_ids': block_ids, 'sources': sources,
+    return {'methods': methods, 'type_blocks': type_blocks, 'events': events, 'tree': tree, 'bes': bes, 'block_ids': block_ids, 'sources': sources,
             'at_blocks': at_blocks, 'names': names, 'page': page, 'lua': lua_usage(methods)}
 
 
@@ -350,7 +352,7 @@ def lua_usage(methods):
 
 def check_guide(m, text):
     """Problems in the ships guide: a function its Lua calls on one of our peripherals that the peripheral has not, a function named
-    in its text that none of ours has, and an event that is not ours. Empty when the guide is right."""
+    in its text that none of ours has, a type in its table of types and an event that are not ours. Empty when the guide is right."""
     types = by_type(m['methods'])
     known = {x['name'] for x in m['methods']} | CC_GENERIC
     events = {e['name'] for e in m['events']}
@@ -378,6 +380,11 @@ def check_guide(m, text):
                 continue
             if name not in known:
                 problems.append(f'the text names {name}(), which no peripheral of ours has')
+    # The table of types gives the namespace once a row: `void_reclaimer:ion_thruster`, `rcs_thruster`.
+    for row in re.findall(r'(?m)^\|[^|\n]+\|\s*(`' + NS + r'[^|\n]+)\|', prose):
+        for t in re.findall(r'`(?:' + NS + r')?(\w+)`', row):
+            if NS + t not in types:
+                problems.append(f'the table names the type {NS + t}, which is no peripheral type of ours')
     for name in sorted(set(re.findall(r'\bvr_\w+', text))):
         if name not in events:
             problems.append(f'the guide names the event {name}, which is not one of ours')
@@ -632,7 +639,7 @@ def html_page(m):
          [('ref-' + slug(h), re.sub(r' \(`.*', '', h)) for h in re.findall(r'(?m)^## (.*)', reference)])
     idx = []
     for t, ms in by_type(m['methods']).items():
-        names = ', '.join(display(m, b) for b in sorted({b for x in ms for b in x['blocks'] if NS + b == t})) or '-'
+        names = ', '.join(display(m, b) for b in sorted(m['type_blocks'].get(t, ()))) or '-'
         rows = ''.join(f'<tr class="s"><td><code>{html.escape(signature(x))}</code></td><td>{inline(x["doc"])}</td>'
                        f'<td>{html.escape(", ".join(m["lua"].get((t, x["name"]), [])))}</td>'
                        f'<td class="muted">{x["cls"]}</td></tr>' for x in ms)
