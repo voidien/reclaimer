@@ -443,6 +443,44 @@ public class HullDetailGameTests {
         });
     }
 
+    /** No block of ours that Create's wrench turns takes the wrench's click for its own: it would open or read out, and the wrench would never be asked. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void everyBlockAWrenchTurnsLetsTheWrenchThrough(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_786_400, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
+            ItemStack wrench = AllItems.WRENCH.asStack();
+            player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
+            List<String> kept = new java.util.ArrayList<>();
+            int asked = 0;
+            try {
+                for (Block block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+                    var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block);
+                    if (!(block instanceof com.simibubi.create.content.equipment.wrench.IWrenchable) || !id.getNamespace().equals(com.voidreclaimer.VoidReclaimer.MOD_ID)) {
+                        continue;
+                    }
+                    level.setBlock(at, block.defaultBlockState(), 2 | 16);
+                    BlockState state = level.getBlockState(at);
+                    // As the game asks: the item's click first, then the block's own if that one leaves it to the block.
+                    if (state.useItemOn(wrench, level, player, InteractionHand.MAIN_HAND, hit) == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
+                            && state.useWithoutItem(level, player, hit).consumesAction()) {
+                        kept.add(id.getPath());
+                    }
+                    player.closeContainer();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
+                    asked++;
+                }
+            } finally {
+                clear(level, at);
+            }
+            helper.assertTrue(kept.isEmpty(), "a wrench does not turn " + kept);
+            helper.assertTrue(asked > 50, "only " + asked + " blocks asked");
+            helper.succeed();
+        });
+    }
+
     /**
      * On Earth a Mech that walks counts as on a ladder in Hull Rungs up a wall and in a Grab Rail on one; on its thrusters it does
      * not, nor does any body in deep space, and neither do rungs turned a quarter or a rail on a floor.
