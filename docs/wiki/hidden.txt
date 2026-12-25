@@ -95,3 +95,4 @@ word: codex  # the story's book
 !plum_hull_plating_stenciled  # the plate with markings painted into it by the Stencil
 !steel_hull_plating_stenciled  # the plate with markings painted into it by the Stencil
 !tread_plating_stenciled  # the plate with markings painted into it by the Stencil
+!heat_tile_plating_stenciled  # the plate with markings painted into it by the Stencil
