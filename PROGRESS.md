@@ -315,6 +315,72 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1222z-da-fault-groups) `tools/fault.py --group` runs up to eight GameTest faults in one server run. Without the flag a fault runs as before; either way each named test that passed with the fault in is listed (`n1222z-idea-fault-each-test`, in part: it does not yet tell a test's own message from an error).
 - Client look: seen, 2026-12-23 (play run 4). A Drone in survival held Shift and filled a cut: it stayed at the same place to the last decimal, with the blue fill outline showing. Shift with the aim off the hull still flew it down.
 - Client look: seen, 2026-12-23 (play run 4). At the scene ship's Helm, S showed "No thruster pushes this vessel back" in yellow over the hotbar.
+- (n1225h-engines-tiles) **What should the heat tiles be?** A paint of the Hull Plate with blue dye, so it has slopes, slabs and wear at once (taken) / a thin covering for one face of any block / both.
+- (n1225h-engines-tank-size) **How much does a piece of the Strapped Fuel Tank hold?** 8 buckets, as Create's Fluid Tank (taken; `shipBlocks.strappedTankCapacity`) / 16 / 4.
+- (n1225h-engines-tank-break) **A tank piece is broken and the rest of the row is full: what of its share?** It is lost, as a Create tank's is (taken) / it stays in the dropped piece / the piece can't be broken until it is emptied.
+- (n1225h-engines-bell-size) **How far does a big bell stand out?** About three quarters of its width, so a 6 by 6 stands out nearly five blocks, and shorter where something is behind it (taken) / half its width / never past its own block. Only the bell's own row stops a body.
+- (n1225h-engines-glow) **When does a bell glow?** From 5% of the thrust that way, less what pushes back, in one orange (taken) / at any thrust / the colour of the strongest thruster.
+- (n1225h-engines-intake) **Which way does an Intake look when it is put down?** To the player, and a wrench turns it a quarter (taken) / away from the player, as air would come in at the bow.
+- (n1225h-engines-price) **What do they cost?** 4 at a time at First Structure, by the Replicator or by hand (taken, as the pieces so far) / dearer for the tank, since it holds fluid.
+- (n1225h-engines-weight) **How heavy are the bell, the tank and the intake?** 0.3 each (taken) / the tank heavier.
+- (n1225h-engines-two-fluids) **Two tanks with different fluids meet in one row:** they stay two tanks and look like one (taken) / a domed end shows between them.
+- (n1225h-door-keep) Whether the door is kept as built: not on `main` until the owner says so.
+- (n1225h-door-fold) How to choose the fold: a wrench on the door (taken), or two blocks, one for each. A placed door starts as the zigzag, since that never needs room in front.
+- (n1225h-door-paint) What paints it: a hull plate in hand, kept (taken); a plate that is used up; or a dye.
+- (n1225h-door-blocked) Halves with something in front: fold in a zigzag instead (taken); refuse to open; or go through it.
+- (n1225h-door-solid) The open halves are looks only (taken): they lie on the wall, two texels out, and nothing bumps into them.
+- (n1225h-door-cc) A computer opens it and sets its speed as a Sliding Hatch; setting the fold or the paint from a script is not there (the scripting surface is the owner's).
+- (n1225q-marks-pages) **More than 30 markings of one kind,** which only a datapack can bring: the wheel shows them 30 at a time and the mouse wheel turns the page. Or: a list screen. Taken: pages.
+- (n1225q-stencil-bare) **May a turtle paint a bare side of a plate too?** No, only change one that is painted (taken, from "Painted sides only") / yes, for one Marking.
+- (n1225q-intake-rate) **Is the Intake's rate right?** 0.02 dust a block, a fifth of a body's, so 0.2 a second at 10 blocks a second in the thickest dust (taken) / half that / as much as a body. Each Intake on a ship scoops on its own.
+- (n1225q-intake-covered) **Must an Intake's mouth be open?** Yes, a solid block before it stops it (taken) / no.
+- (n1225q-intake-comet) **Does an Intake scoop Comet Dust from a comet's tail?** No, clouds only (taken) / yes.
+- (n1225h-lived-screen-price) **Wall Screen's price** (default taken alone, `lived-in`): the Video Screen's (dust 30/20/10/20, two circuits, a glass, after Starship), as it does all that one does. Else a hull piece's few dust and a plate after First Structure, with no camera or program on it.
+- (n1225h-lived-prices) **The prices of the rest** (default taken alone, `lived-in`): four for a plate and a few dust after First Structure, and a crafting recipe, as the hull pieces. The exact dusts are mine: table 4 metallic; stool 2 metallic, 1 silicate, 1 carbon; clutter 2 metallic, 1 carbon; plant tray 3 metallic, 1 ice, 1 carbon; suit rack 4 metallic, 3 carbon; poster 2 metallic, 2 carbon.
+- (n1225h-lived-posters) **What the posters say** (default taken alone, `lived-in`): MIND THE GAP, HOLD ON, GROW GREEN, CHECK SEALS, QUIET and THIS WAY UP, and two with no words (a ringed planet, a comet). Signs only, no story and no names.
+- (n1225h-lived-table-hoppers) **A table takes from hands only** (default taken alone, `lived-in`): no hopper, funnel or helper drone lays or takes an item. Else open it to them as a one-slot shelf.
+- (n1225h-lived-names) **The new names** (default taken alone, `lived-in`): Table, Stool, Wall Screen, Plant Tray, Floating Clutter, Suit Rack, Poster.
+- (n1225h-shapes-upright) An upright round edge was added beside the round edge and corner: without it a rounded box could be only two blocks high. Options: keep it (taken); take it off the wheel.
+- (n1225h-shapes-hollow) The hollow edge is the curved hollow of the sketch, the exact reverse of a round edge, not an L of thin panels. Options: curved (taken); an L of two thin panels.
+- (n1225h-shapes-lamps) Viewports have the long slope's corners, Hull Lamps do not (2,048 states). Options: windows only (taken); lamps too; neither.
+- (n1225q-alarm-power) **Does an Alarm Light need power?** Yes, Forge Energy as every ship light, and it holds enough for about three minutes of alarm with the power out (default), or none at all.
+- (n1225q-alarm-seconds) **How long does damage sound the alarm?** 10 seconds after the last hit (default), 30, or until a hand silences it.
+- (n1225q-alarm-sound) **Does it make a sound?** No, light only (default), or a siren near each panel.
+- (n1225q-alarm-weather) **Does weather's wear on Earth sound it?** No (default), or yes.
+- (n1225q-shelf-names) **Their names:** Wall Shelf and Tool Hooks (taken), beside the Parts Shelf and Tool Rack that are looks only / the two looks go, and these take their names.
+- (n1225q-shelf-one) **How much goes on a place?** One item (taken, as the Table) / a whole stack.
+- (n1225q-shelf-price) **Price:** four from one hull plate and 3 / 1 dust for the shelf, 4 dust for the hooks, at First Structure; by hand from plates with copper sheets or an iron ingot (taken, as the pieces beside them).
+- (n1225q-link-network) **Whose links does it talk to?** Create's too, on the same two items (default), or only other Hull Redstone Links.
+- (n1225q-link-switch) **How is it switched between sending and receiving?** An empty hand beside the slots (default), or the wrench as Create's, and then nothing turns it.
+- (n1225q-link-computer) **May a computer change its two items?** Yes, by name and for free (default), or a hand only.
+- (n1225q-link-price) **What does it cost?** What an Airlock Panel costs in the replicator, or a Create Redstone Link and a hull plate by hand (default), or dearer.
+- (n1225h-station-wall) **How thick is a tube's wall?** One block: 3 across leaves a way of 1 x 1, 5 across 3 x 3 (default), or thin walls with more room inside, which could not hold blocks on them or close as whole blocks do.
+- (n1225h-station-click) **What does a click cost?** One piece a block, a whole part at a time, each piece coming back when broken (default), or one item a part.
+- (n1225h-station-price) **Prices.** Sixteen pieces for twice an Engine Housing's price in plates; eight collar pieces for a Docking Clamp's price and a little more, or eight sections round a Docking Clamp; a wing for eight Solar Panels and a Hull Plate (default). Say what should be cheaper or dearer.
+- (n1225h-station-wing) **A wing's size.** One block wide and eight long, level only, and a row moves as one (default), or a single wide wing.
+- (n1225h-station-collar-open) **An empty collar's opening** stays open to space, so a tube wants a hatch behind it (default), or it closes itself until something docks.
+- (n1225h-station-collar-reach) **How far off two collars find each other:** one block (default). Further off they are misaligned.
+- (n1225h-station-collar-bow) **A ship with a one-block bow** aimed at the middle of the ring touches nothing and does not dock (default), or it plugs the hole.
+- (n1225q-rack-core) **Does the rack take the parts the body can't be without?** No, a part that can't come off on its own stays on (taken) / yes, it swaps the core too.
+- (n1225q-rack-fit) **What if some of the set does not fit this body?** The rest goes on and those stay on the rack (taken) / nothing changes at all.
+- (n1225q-rack-hands) **May machines and programs change the set?** No, hands only; a program can read it (taken) / a turtle may swap it for a player standing there.
+- (n1225w-rack-anyone) **Whose set may a turtle change?** Only that of the player who placed it (taken since `usable-review-fixes`: else a turtle and a bare rack could take every module off a player who is away from the keys) / any player who stands still at the rack / any player who gives a sign there, such as looking at the rack.
+- (n1225w-intake-twice) **Is twice as much as a body right for the Intake?** Twice, 0.2 dust a block (taken) / four times / one and a half times.
+- (n1225w-link-sneak) **Is sneaking with an empty hand right for keeping a link to its own vessel?** Yes (taken) / undo it.
+- (n1225w-shelf-two) **Is two of a thing enough to show a stack on a shelf?** Yes (taken) / undo it.
+- (n1225w-rack-icon) **May the Suit Rack's icon keep its suit?** Yes (taken) / undo it.
+- (n1225q-stowage-slots) **How much do they hold?** Crew Locker 18 stacks, Medicine Cabinet and Cargo Crate 9 each (taken) / a crate 27, as a chest / all 9. They are cheap: one print gives four lockers, or eight crates.
+- (n1225q-stowage-hoppers) **May hoppers and pipes reach them?** Yes, as any chest (taken) / hands and computers only.
+- (n1225q-stowage-fabricator) **Does a Fabricator use what is in them?** Yes, as in a Relic Locker (taken) / no, they are for people.
+- (n1225q-stowage-far) **Can they be opened from afar?** No, a computer can read them (taken) / yes, on the far screen list as the Station Core.
+- (n1225q-waker-tag) **Is it a tag other mods can fill?** Yes, `used_with_items_only` (default), or a list of our own blocks in the code.
+- (n1225h-windows-dome-name) **What is the dome tool called?** Dome Builder / another name. Taken: Dome Builder, and its glass "Dome Glass".
+- (n1225h-windows-dome-cost) **What does a dome cost?** One Viewport for each block it passes through, each block broken gives one back / fewer, as for the glass alone. **The owner, 2026-12-25: fewer, only as much glass as the dome shows.** Each block takes none, one or two Viewports and gives back what it took; blocks that a turn or a mirror swaps take the same, so a dome turned over never gives back more than went in. The tool: 4 Metallic, 2 Silicate and a plate at the Replicator at First Structure, or crafted of three Viewports, a Hull Plate and an andesite alloy.
+- (n1225h-windows-dome-dye) **How many dyes tint a dome?** One for the whole dome / one for every eight blocks. Taken: one for the whole dome.
+- (n1225h-windows-clear) **How does a tinted window get clear again?** Break it, it gives a clear Viewport / a click with a wet sponge or water clears it. Taken: break it.
+- (n1225h-windows-dome-ribs) **What are a dome's ribs made of?** The grey steel of every other window / brass, as the sketch on the page had them. Taken: steel, so a dome matches the windows beside it.
+- (n1225h-windows-dome-body) **You stop up to half a block short of a dome's glass,** since what stops a body is made of half blocks. **The owner, 2026-12-25: make it fit closer, optimized so that it costs no performance.** A body now bumps into quarter blocks. Each shape is made once and shared by every dome, and a block keeps its own at hand; ships keep the half blocks in the state, which Sable bakes. Measured outside the game (2026-12-25, `Shapes.collide` on three axes beside the glass): a move of a body 0.6, 1.8 and 3.6 blocks across takes 1 to 4 microseconds more, once a tick; a dome's shape takes 5 to 14 ms more to make, once a game for each width.
+- (n1225h-windows-dome-adrift) **A dome aboard a ship is wider than what it stands on. What then?** Refuse it and say why / let it go up, and it drifts off / a ring of glass under it that joins it to the ship. Taken: refuse it.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -10738,6 +10804,300 @@ Client look: 2026-12-25, at a UI scale of 2: the sentence takes two lines inside
 - Found in a client look at the Hangar Door, which had the same fault on its own branch (fixed there).
 - Tests: `GravityGameTests.aGravityGeneratorIsSetByHand` and `SpireTowerGameTests.aWrenchCannotTurnAStandingTower` give the whole click now, where they called the block's wrench method themselves and passed; the unit test `WrenchReachesBlockTest` finds any block of ours that answers both and does not pass the wrench on. Seen to fail: `faults-wrench.txt`, 3 faults, run with the ship.
 Not seen in a client: the wrench on either block.
+
+## 2026-12-25: what else is on a redstone link's two items (`debug-redstonelinks`)
+An idea of the reviewer of the Hull Redstone Link, built under the standing yes for read-only debug commands.
+- `/void_reclaimer debug redstonelinks [pos]`: the link you look at, and the 12 nearest others on its items: where, how far as the world measures it, sending or receiving, how strong, in reach or not.
+- Tests: `RedstoneLinksReadoutTest` (the words), `RedstoneLinksReadoutGameTests` (Create's link and a hull link, in reach and out).
+- Not seen in a client: chat lines only; the test reads the same ones.
+
+## 2026-12-25: a mirrored dome is drawn right in Create's preview (`dome-preview-mirror`)
+- The preview of a mirrored Schematic drew a dome that had been turned before with its blocks out of place; the printed dome was right. A schematic's plan sets a block and does not tell its block entity, so each piece kept the way it had faced and was turned a second time (`DomeBlockEntity.be`). Known issue `dome-mirrored-schematic-preview`, read by the review of `windows-domes`; its file is gone.
+- Tests: `WindowGameTests.aMirroredPlanShowsADomeAsItIsPrinted` makes the two mirrored plans as Create's `SchematicHandler` does, for a dome that was turned and one that was not.
+- Seen to fail: 1 of 1 fault caught (`tools/fault.py`): the piece facing east and mirrored was drawn a turn off.
+- Not seen in a client: where each piece is drawn is what the model asks (`DomeBlockEntity.standing`), and the test reads that.
+
+## 2026-12-25: A door struck on its top is put back whole (`door-halves`)
+- Before, a crash that broke the top half of a Hull Door, a Pressure Door or a Suit Rack left a ghost of the top alone. The Swarm, a repair drone or a Repair Bay then built two tops and no door, for a door's item. Found by reading while the Suit Rack was made to ride contraptions; no one had reported it.
+- A block of two halves now breaks and comes back from its first half (a door's bottom, a bed's foot), for one item. A repair's count, its bill and the vessel's list of missing blocks name it once, not twice.
+- It waits while something stands where its second half goes, where before it wrote over that block. A Repair Bay whose box holds only one half leaves both alone.
+- Neither half goes back onto a player: a repair asked only whether one stood where the bottom goes, and closed a door on whoever was at its top.
+- A top's ghost already saved with no bottom to come with is dropped at the next look; `debug ghosts` calls it a half block.
+- A bed broken by a crash that drops nothing dropped its item all the same, beside the ghost that would bring it back: its head let it fall. Neither half drops anything now.
+- Not seen in a client: what a repair places is read back by a GameTest.
+
+## 2026-12-25: an Engine Bell, an Intake, a Strapped Fuel Tank and Heat Tiles (`engine-pieces`)
+The owner's picks for a vessel's engines (`n1225d-engines`, `-engine-size`: "Go up to 6x6", `-engine-glow`: when the ship thrusts that way, `-prices`: as the pieces so far). Art made in code.
+- **Kept by the owner on the agent board, 2026-12-25:** `n1225h-engines-keep`. Landed with the two other families kept that morning (`keep-stack`).
+- **Engine Bell** (`hull/EngineBellBlock`): one block, or a square of up to 6 by 6 that becomes one round bell, with ribs outside and a dark inside. An unfinished square shows the smaller bells that fit. It glows inside while the vessel's own thrusters push the way the bell would, stronger with more thrust, and gives no thrust.
+- **Strapped Fuel Tank** (`hull/StrappedTankBlock`): round, lying or standing; pieces in a line are one tank with domed ends and brass straps, 8 buckets a piece. Any piece takes a pipe or a bucket; what is in it is kept when the row is cut, saved, and carried aboard a vessel. Peripheral `strapped_fuel_tank` (`getTank`, `getFilled`, `getPieces`).
+- **Intake** (`hull/IntakeBlock`): a scoop with a grille in its mouth, on any face, turned by a wrench. Looks only.
+- **Heat Tile Plate:** a paint (blue dye) of black tiles, in every shape a Hull Plate has.
+- From the Replicator at First Structure and by crafting, 4 at a time.
+- Tests: `EnginePiecesGameTests`, `RemovalPathsGameTests.aStrappedTankKeepsItsFluidAboardAStationAndBack` (aero), `CCPeripheralGameTests.theStrappedTankIsAPeripheral`, `BellSquaresTest`, `BellShapeTest`, `BellThrustTest`, `BellMeshTest`, `TankSharesTest`, `IntakeLaidTest`. Faults (`tools/fault.py`): 12 of 12 caught.
+- **Fixed after the review (2026-12-25):** an empty tank piece between two fluids takes what a piece broken beside it held, whichever of the two it was (it took only the one at its low end); and a patch of Engine Bells set in one go is cut into bells once a tick, not once for each block (`hull/TickMarks`; the review timed 4,096 at 5.6 s; not timed again). Tests: `EnginePiecesGameTests.aRowOfTanksIsOneTank`, `TickMarksTest`; 2 more faults, each caught.
+Client look: 2026-12-25, a vessel's back with bells of 1, 2, 3 and 6 and an unfinished square, cold and lit by three Ion Thrusters; a bell cut short by glass behind it; tanks of 1, 3 and 5 lying and standing; intakes on a deck and a wall, each way; heat tiles as slopes, a slab and stairs; the four icons. The first look showed dark lines between the rings of the glow and a hard edge in its haze; both are gone in the second.
+
+## 2026-12-25: a face that would be black shows before a client is started (`face-light`)
+- **`tools/face_light.sh [NAME]`** (the owner's Build it on `q-9q3tv`): draws the shapes our code makes with Sodium's own rule for light, with no client, and names each side that would be dark or that faces another way than its corners go round. The rule is the one behind the domes' black ribs of 12-25: an outcome of 256 kept in one byte is 0.
+- **`FaceLightTest`** checks all of them in every unit run: every hull shape and window in its eight turns, the domes 3 to 15 wide rising each of the six ways, every tube piece in all its turns.
+- Not covered: models from files (their slants are 22.5 or 45 degrees, whose rounded normals stay under the limit) and what a renderer draws (doors, engine bells), which Sodium does not light this way.
+- Tests: `FaceLightTest`, seen to fail with `WindowSides.packed` rounding to the nearest and with a dome's way turned round.
+- Not seen in a client: a test and a tool, nothing in the game changes.
+
+## 2026-12-25: a Hangar Door that folds into the wall or in two halves, in any hull paint (`hangar-door`)
+The owner's ask of 2026-12-25 and the answers to the rows `n1225d-fold` and those with it: a zigzag that "folds into the adjacent wall" and two big halves, nothing left in the opening, every hull paint, seamless, the name Hangar Door, a Sliding Hatch's price, any way round.
+- **Kept by the owner on the agent board, 2026-12-25:** `n1225h-door-keep`, with the wrench choosing the fold, any hull plate as its paint, a zigzag where the halves have no room, open halves you fly through, and no script functions for the fold or the paint for now. Landed together (`keep-stack-2`).
+- `HangarDoorBlock` is a Sliding Hatch in how it is placed, joined, opened, wired and scripted; `Folding` (pure) says where its leaves are. A wrench goes from the zigzag to halves on the far side to halves on this side.
+- Any hull plate in hand paints the whole door and is kept. A door wears sheets of its own: the plates' metals with no panel lines or bolts. The Heat Tiles of `engine-pieces` have their sheet too.
+- **Reworked on the owner's word of 2026-12-25 ("The folding ones need to fold more and get out of the way, they should be thin hull doors"):** leaves are one texel thick (were two); a zigzag's leaves are half a block long (were a whole one), so it folds twice as often and stands out half as far; open halves swing on past square and lie flat on the wall (they stood straight out in front).
+- **A wrench changes the fold now (fixed 2026-12-25, found in a client look):** the door's own click answered first and opened the door, so the wrench never reached it. The test called the wrench method itself and passed; it gives the whole click now, from a player in the door's own world. Seen to fail: `faults-door.txt`, 1 fault.
+- Halves that would pass through a solid block in front fold in a zigzag that time, and the door says so.
+- Tests: `FoldingTest`, `HullGameTests.aHangarDoorClearsItsOpeningAndTakesPaint`. 5 of 5 faults caught after the rework (`tools/fault.py`); the full `fastTest` passes with `main` merged in.
+Client look: 2026-12-25, doors shut, a third, two thirds and wholly open in both folds, from in front, behind and beside; sideways, down, in a floor and in the other two directions of a wall; eight paints. The leaves are as bright as the Sliding Hatches beside them, and an open door leaves its opening clear. The first look showed nearly black leaves in a world no ship had been drawn in: `hatch-sky-light` fixes that. Seen later that day: a door half open on a vessel that turns and rolls, and its icon in a chest. Seen after that: blocked halves folding as a zigzag, with the door's message, and both folds leaving the opening clear. Seen last: a wrench stepping a shut door through its three folds, each with its message, the door staying shut; the door's row in the Replicator. Not seen: a ship flown through one by hand.
+
+## 2026-12-25: Markings, painted lines, arrows, numbers, letters, warning signs and landing circles for any flat side (`hull-markings`)
+The owner's answers on the decoration page (`n1225d-marks`, 2026-12-25): all five kinds; one item, picked on a wheel; any of the sixteen dyes; warning signs stay yellow and black; "The landing circles doesn't need to look like a heli pad. It's for spaceships."; both the thin sheet and a stencil that paints our plates. This is the thin sheet, whole; the stencil is a design only (below).
+- **Marking** (`marking`, `hull/MarkingBlock`): one item for 56 markings (`hull/Marking`): nine lines, five arrows, the digits, the letters, five warning signs and a landing circle. It goes on the flat side of any block, upright on a wall and turned to the player on a floor or ceiling, stops nothing, and turns with a ship.
+- **Joining:** a line turns to go on from its like beside it; landing circles that fill a square, 2 by 2 to 9 by 9, become one circle.
+- **The list is data** (the owner's answer `n1225h-marks-set`, "Make it a datapack list"): the synced datapack registry `void_reclaimer:marking` (`api/hull/MarkingDesign`), one file for each of our 56 and any a datapack adds, with its place on the wheel, texture, colour and how its line joins. Ours are saved by the bare name as before; one whose pack has gone keeps its id and looks like a line. A kind with none in it has no place on the wheel, and one of over 32 has pages, turned with the mouse wheel.
+- **By hand:** a dye colours it (a landing circle as a whole), another marking paints over it, a wrench turns it and, sneaking, takes it off.
+- **The wheel** (`MarkingWheelScreen`): on the shape wheel's key with a Marking in hand; the kind in the inner ring, its markings in the outer one.
+- **For scripts:** `MarkingPeripheral` only reads the marking and its colour. Changing one is a turtle's work, and it pays (the owner's answers `n1225h-marks-script`, "It takes a Marking", with the note "Computers actually can't do markings themselves. Maybe only a turtle and it pays", and `n1225m-marks-turtle`, "The program names the marking and its colour"): `marking.place`, `placeUp` and `placeDown` (`compat/cc/MarkingApi`), a global only turtles have, take one Marking from any slot each time and nothing when refused.
+- **The outline** (`client/render/MarkingGhost`, the owner's answer `n1225h-idea-marking-outline`, "Build it"): with a Marking in hand the picked one shows see-through where a click would paint it, turned to meet the lines beside it, over a marking already there too, and as the whole of the landing circle it would make. `hull/NextMarking` asks the click's own rules, and the GameTests compare the two on every click.
+- From the Replicator at First Structure at the trim's price, twelve at a time, or sixteen from an iron sheet and white dye. Weight 0.01.
+- Art: `tools/art/markings/make_markings.py`, checked by `tools/verify.sh`.
+- Tests: `MarkingTest`, `MarkRingTest`, `MarkingWheelScreenTest`, `MarkingGameTests` (3), `MarkingShipGameTests` (aero), `CCPeripheralGameTests.theMarkingIsAPeripheral`, `CCRealTurtleGameTests.aTurtlePaintsAMarkingAndPaysForIt`. Faults (`tools/fault.py`): 10 of 10 caught.
+Client look: 2026-12-25, a hangar of hull plates and white concrete: landing circles 5 and 3 wide, hazard stripes along two edges, lines with a corner and a three-way, arrows, letters, numbers and all five signs in ten dyes; the same hangar as a ship, turned and tilted; a letter picked by holding the wheel's key and put down with a click; the outline and the icon in hand. All as meant.
+Client look: 2026-12-25, the see-through line in the outline on a hull wall, and the wheel with its nine lines.
+Not seen in a client: a turtle painting.
+
+## Decided by the owner
+On the agent board, 2026-12-25: keep the markings (`n1225h-marks-keep`); any square from 2 to 9 joins, one dye for all (`-circle`); a Marking stays when its block goes (`-fall`); painting over is free (`-paint`); white, hazard stripes yellow (`-colour`); the price stays (`-price`); a datapack list (`-set`); only a turtle changes one, and it pays (`-script`, `n1225m-marks-turtle`); the outline shows the marking (`n1225h-idea-marking-outline`).
+
+## 2026-12-25: The Stencil, a tool that paints the markings into our hull plates (`hull-stencil`)
+The other half of the owner's answer "Both." (`n1225d-marks-how`): beside the thin sheet, a stencil tool that paints our plates. The owner kept it on 2026-12-25 (`n1225i-stencil-keep`).
+- **Stencil** (`stencil`, `hull/StencilItem`): paints any of the 56 markings into a side of a whole hull plate, all 14 grades and paints. Nothing stands off the side. The same wheel, key and pick as the Marking. It costs nothing and is never used up.
+- **By hand:** a click paints, a sneaking click wipes; a dye colours a painting (a landing circle as a whole), a wrench turns it. Lines meet and landing circles join, as sheets do.
+- **A painted plate** (`<plate>_stenciled`, 14 blocks, `hull/StenciledPlateBlock`): up to six painted sides. It drops, weighs, wears and is as strong as its plate, has its tags and its item, and is the plain plate again with the last side wiped. All of it turns with a ship, a print or a contraption.
+- **For scripts:** `StenciledPlatePeripheral` reads the painted sides (`getSides`, `getMarking`, `getColor`). Changing one is a turtle's work and takes one Marking each time (`n1225m-marks-stencil-turtle`, "Yes, only a turtle, and it pays"): `marking.stencil`, `stencilUp` and `stencilDown`, on sides that are painted already (`n1225i-stencil-script`, "Painted sides only").
+- **The outline** shows the picked marking on the plate before the click, as a Marking's does (`hull/NextMarking`); the tests compare it with every click.
+- From the Fabricator at Expansion, at the Plate Carver's price.
+- The Marking now keeps which way up it lies on a contraption that tips over (`TransformableBlock`): Create turned the face it is on, and not that.
+- Art: the Stencil's icon, in `tools/art/plates/make_plates.py`.
+- A painted plate broken aboard a ship is put back by a repair with its paint (`#void_reclaimer:ghost_keeps_data`). Unlike the plain plate, a vanilla piston does not push it, as it pushes no block that holds data; Create's contraptions carry it.
+- Tests: `LyingTest`, `StencilGameTests` (4), `StencilShipGameTests` (aero), `CCPeripheralGameTests.theStenciledPlateIsAPeripheral`. Faults (`tools/fault.py`): 21 of 21 caught.
+Client look: 2026-12-25, a floor and a wall of gray, dark and pale hull plates with letters, numbers, warning signs, arrows, lines, hazard stripes and landing circles 3, 4 and 5 wide painted in, a Marking's sheet beside the same arrow painted, worn, damaged and failing plates under paint; edge on and close up no flicker and no seam; the same as a ship, tilted; a letter picked on the wheel and painted with a click, the outline, the icon in hand. White reads well on gray and dark, black and blue on pale. All as meant.
+- **Fixed after the review (2026-12-25):** a right-click on a painted plate near a Nanite Swarm ghost prints, as on a plain plate (`#void_reclaimer:printed_near_ghosts`); the bits of a broken one are the plate's colour, not that of the paint on its underside; and the Handbook tells of the Marking and the Stencil. Tests: `StencilShipGameTests.aBrokenPaintedPlateIsPutBackWithItsPaint` (the repair, which only the tag's test covered), `StencilGameTests`, `StenciledPlateModelTest`; 3 more faults, each caught. The in-game help's wrong name for the plate's peripheral is fixed by `cc-wiki-types`.
+- **Fixed after the second review (2026-12-25):** the outline showed only the side's edges with a Stencil in hand, not the picked marking; and a landing circle of a datapack that is gone for a while keeps its place in the circle, painted or as a sheet.
+
+## Decided by the owner
+On the agent board, 2026-12-25: keep it (`n1225i-stencil-keep`); sheets and paint do not join (`-mix`); the Stencil wipes (`-wipe`); the price stays (`-price`); painting by hand is free (`-free`); another shape loses the paint (`-shape`); the Plate Carver refuses a painted plate (`-carver`); a program changes painted sides only (`-script`), by a turtle, which pays (`n1225m-marks-stencil-turtle`).
+
+## 2026-12-25: an Intake's smallest scoops are tested (`intake-crumbs`)
+- What an Intake scoops in a second can be less than the millibucket a fluid tank takes: it waits as a crumb for the next look. That rule had no test (`usable-answers`, "Not tested"). It moved from the block entity to `IntakeScoop.fill`, unchanged, so a plain tank can be asked.
+- Tests: `IntakeGameTests.aLittleDustAtATimeStillFillsAFluidTank`: ten scoops of 0.4 millibuckets are 4 in the tank with nothing lost, and a tank of water takes none.
+- Seen to fail: 3 of 3 faults caught (`tools/fault.py`).
+- Not seen in a client: nothing a player sees changes.
+
+## 2026-12-25: an Intake scoops dust (`intake-dust`)
+The owner's answer of 2026-12-25: an Intake gathers a little dust into a tank it touches while a ship flies through a dust cloud, at a low rate.
+- Flown mouth first through a cloud it puts 0.02 dust a block, at full density, into a tank beside it (`dust.intakeScoop`; a body gathers 0.1). The block it lies on is asked first, then the other sides but the mouth's. A Dust Tank takes it as dust, any fluid tank as the dust fluid.
+- It looks once a second. Sideways and backwards count for nothing, and so does a jump. A solid block before the mouth covers it.
+- It holds nothing and saves nothing. The dust counts toward no milestone, as none taken from a tank does.
+- Goggles and Jade say the kind and the rate, or what it lacks. Peripheral `intake`: `getStatus`, `getRate`, `getKind`, `hasTank`. No screen, so no far screen.
+- Tests: `IntakeScoopTest`, `IntakeGameTests`, `CCPeripheralGameTests.theIntakeIsAPeripheral`.
+- Not seen in a client: an Intake at work; its lines are in the GameTest `anIntakeSaysWhatItLacks`.
+
+## 2026-12-25: a cabin someone lives in: table, stool, wall screen, clutter, plants, suits and posters (`lived-in`)
+The owner's answers `n1225d-lived` (all six), `n1225d-lived-do` ("Stools sit, and a table shows an item you put on it"), `n1225d-clutter` ("Drifts slowly in place") and `n1225d-prices` ("The same as the pieces so far").
+
+- **Kept by the owner on the agent board, 2026-12-25:** `n1225h-lived-keep`, with the prices, posters, names, the Wall Screen as it is and tables for hands only. Landed with the two other families kept that morning (`keep-stack`).
+- **Table** (`table`): side by side they are one long table. Use an item on its top and one of it lies there; an empty hand takes it back; a broken table drops it. Sneak to set a block on it. A script reads what lies there (`getItem`).
+- **Stool** (`stool`): sit on it, aboard a vessel under way too. Create's own seat underneath, so being carried, a crash and getting up work as on any seat. No controls.
+- **Wall Screen** (`wall_screen`): a Video Screen two sixteenths thick, on the same code. It joins its own kind up to 8 by 6, takes a Feed Card, and a CC program draws on it. With no camera on, it shows a calm picture (orbits, waves, stars, dawn, chart, or off) that an empty hand or a script (`setPicture`) changes for the whole screen.
+  **What it cannot do:** none of the Holo Projector's modes. They are drawn by the projector in free space and did not come free. It shows a picture, a camera, or what a program draws.
+- **Floating Clutter** (`floating_clutter`): a mug, a spanner, a notebook or a pouch drifting inside its own block; still where there is gravity. Nothing bumps into it, and nothing about it is saved or sent but which one it is. Drawn within 32 blocks, with its own line in `/vrclient framecost`.
+- **Plant Tray** (`plant_tray`): four looks and a light of 10. **Suit Rack** (`suit_rack`): two blocks high. **Poster** (`poster`): eight pictures, on any face. Looks only.
+- The pictures are drawn by `tools/art/pictures/make_pictures.py`, the models by the model kit. `tools/verify.sh` checks the pictures are what the script makes.
+- Tests: `LivedInGameTests` (7), a peripheral test each for the table and the Wall Screen, `aTableKeepsItsItemOnceThroughEveryRemoval` and `aPassengerOnAStoolIsCarriedAndKeepsTheShipsSpeed` (Aeronautics suite), and the unit tests `ClutterDriftTest` and `WallPictureTest`, all passing. 20 of 20 faults caught. They found three faults, fixed here: a full table let a block in hand be set on it, a Suit Rack did not turn by its upper half, and a broken table dropped only one of what lay on it.
+- Known limits, as vanilla's item frames and chests: an item on a table is in the chunk's save and the hand's in the player's, so a crash between the two saves can lose or double that one item.
+- The two unit tests that read our data files read them from the classpath: the full build runs in another folder, where the source path is not there.
+Client look: seen in the test client, 2026-12-25: a cabin with all seven, a 3 by 2 Wall Screen as one picture in each of its six states and after one block was broken out, a table of three with an item on each, a Diver on a stool, all eight posters and one on the floor each way, and the clutter drifting in deep space and lying still in the Overworld. Seen later that day: a Diver on a stool aboard a turning ship; a camera's live picture on a Wall Screen with a program's drawing over it; 64 pieces of clutter in sight, 0.4 ms a frame (4.9%). Fixed there: in a slot the Wall Screen was black on black and the clutter's mug tiny; the screen has an icon of its own now (`make_pictures.py`), and the mug is drawn larger. Both icons seen since, in a chest: each reads clearly in its slot. Seen in the Replicator's rows too.
+
+## 2026-12-25: ten more shapes for every hull plate, and a shape wheel with two rings (`more-shapes`)
+The owner's answers n1225d-shapes ("all six"), n1225d-round ("Eight-sided") and n1225d-wheel ("Two rings").
+- **Kept by the owner on the agent board, 2026-12-25:** `n1225h-shapes-keep`, with the upright round edge, the curved hollow and long corners for windows only. Landed with the two other families kept that morning (`keep-stack`).
+- **Long slope corners:** an outer and an inner one, each a low and a high half, so a roof of long slopes turns either way.
+- **Steep slope:** two blocks high over one deep, in a low and a high half.
+- **Round edge, round corner, upright round edge:** two flats round the quarter turn, as the Round Pillar has. The corner joins two edges and caps an upright one.
+- **Hollow edge:** what a round edge turned over leaves of its block.
+- In every grade and paint, Cover Frames and Wired Hull Plate. Viewports have the four long corners. Hull Lamps have none of the ten.
+- **The wheel** has the whole block and the flat shapes on an inner ring, the slopes and rounds on an outer one; a lamp's and a window's shapes stay on one ring. Cells are 22 pixels across, two less than before, to fit a window 240 high. "Let go: place it like this" is now "Let go: place it". Corners are now drawn from in front, where both slopes show.
+- The network protocol is 29: an older jar does not know the new shapes.
+- **States:** 13,088 more: 64 a shape for each of 14 plates, 128 for each of three Cover Frames, 16 for the Wired Hull Plate, 32 for the Viewport. The four long corners on the Hull Lamp would have added 2,048.
+- **Tests:** `PlateShapeTest` (each meeting of a corner with its slopes, the steep halves, the rounds, the hollow edge with the round one, volumes, saved names), `ShapeWheelScreenTest` (every pixel of every cell, both rings, the smallest window, the words in the middle), and `HullShapeGameTests` (all 11: placing, turning, mirroring, weight and drops go over every shape; `aCanopyOfLongSlopesTurnsItsCorner` is new).
+- Seen to fail (`tools/fault.py`): 7 of 7 faults caught.
+- Known issues: none.
+Old wording: "the seventeen cut". A lamp still has the six sloping shapes.
+
+- Looks changed: shape_wheel (the ten new shapes, in two rings; the old and the new picture compared 2026-12-25)
+Client look: 2026-12-25, long roofs and a basin with their corners, a round box from above and below, steep slopes both ways up and hollow edges, in Hull Plate and Cyan Hull Plate, a viewport canopy, and the wheel at 640 x 360 and 320 x 240: no gaps, seams run on over the corners. The same pieces as Cover Frames, covered with bricks and bare, and as Wired Hull Plate: whole, the cover's bricks and the wires running on over every edge.
+
+## 2026-12-25: what ship decor holds survives a Create contraption (`rides-keep-contents`)
+- A Crew Locker, a Medicine Cabinet, a Cargo Crate, a Wall Shelf, Tool Hooks, a Table and a Suit Rack that ride a Create contraption (a bearing, a piston, a gantry) and stop at a block that can't be broken, as bedrock, drop with all they held. Create dropped the block alone there, and the items were gone. They ask for it by `hull/DropsWhole`, as a Carved Block and a Cover Frame do; Create carries none of their items as storage, so nothing falls twice.
+- A Suit Rack set down by a contraption where there is room was gone, its set with it: Create asks each block just before it stands whether its neighbours let it, and the first half has no other half yet. A half that does not stand yet is now looked at a tick later, and only one left alone then breaks and drops its set. Its two halves also ride together, glued or not, as a door's do (`machine/MachineSetup`). The test over every piece found it (2026-12-25).
+- The others set down where there is room already kept everything; the test now says so for each.
+- Client look: none needed, nothing a player sees changes.
+- Tests: `StowageGameTests.onAContraptionEachKeepsWhatItHoldsAndDropsItWhereThereIsNoRoom`, each piece with room and with none. Seen to fail: 7 of 7 faults caught (`tools/fault.py`).
+- Old wording: none.
+
+## 2026-12-25: alarm lights and a wall switch for them (`ship-alarms`)
+The owner's briefing answer of 2026-12-25: "Alarm lights (redstone, or when the ship takes damage) with a wall switch panel".
+- **Alarm Light:** a ship light that goes round, red until dyed. It shines on a redstone signal and while its vessel's alarm sounds; like every ship light it needs Forge Energy.
+- **Alarm Panel:** a wall switch. A press sounds the alarm on every Alarm Light aboard with no wiring; a press on any panel aboard silences it. While the alarm sounds, whatever set it off, a panel gives a redstone signal, so it can shut doors.
+- **Damage** sounds the alarm for 10 seconds after the last hit (config `shipBlocks.alarmSeconds`): a crash, a black hole, or wear by anything but weather.
+- Computers: `isSounding`, `getReason`, `sound`, `silence` on the panel; the light has every ship light's functions.
+- No far screen (neither has a screen). Prices are placeholders.
+- **Tests:** `AlarmTimesTest`, `AlarmGameTests` (aboard, and off a vessel), `CCPeripheralGameTests.theAlarmPanelIsAPeripheral`.
+- Client look: 2026-12-25, an Alarm Light lit red by redstone, one dark, a yellow one, and the panel, on a wall. Fixed there: an iron cap hid the glass of a light on a wall from in front; two hoops guard it now, and the beam sweeps over its end.
+
+## 2026-12-25: a Wall Shelf and Tool Hooks show what you put on them (`show-shelves`)
+The owner's pick of 2026-12-25: wall shelves that show items and tool racks, hands only, as the Table.
+- **Wall Shelf** (`wall_shelf`): two boards, six places. **Tool Hooks** (`tool_hooks`): four hooks. Use an item on a place and one of it is there for all to see; an empty hand takes it back.
+- Both hang on a wall. Clicked on a floor they face the player.
+- Hands only: no hopper or funnel reaches them. A computer reads what is on each place.
+- What they hold goes with them aboard a ship or a station and back, once. Broken, they drop it; a thing of a mod that is gone is kept as saved and goes with the block's own item.
+- The Parts Shelf and the Tool Rack, kept by the owner as looks, are unchanged.
+- Art: two models from the model kit (`tools/art/models/specs/block/wall_shelf.js`, `tool_hooks.js`).
+- Tests: `ShelfLayoutTest`, `ShelfGameTests` (2), `RemovalPathsGameTests.aWallShelfKeepsEveryItemOnceThroughEveryRemoval`, `KeptItemsGameTests.aWallShelfItemCarriesWhatItCantReadAndSetDownKeepsIt`, `CCPeripheralGameTests.theShelfIsAPeripheral`, a holder in `StationGameTests`.
+- Client look: 2026-12-25, a shelf with six things and hooks with four tools on a wall, and both on all four sides of a pillar.
+
+## 2026-12-25: a crew room in the showcase world (`showcase-crew-room`)
+One room with every piece of ship decor that does something, to try them side by side: `/void_reclaimer showcase build crew_room`, then `showcase tour crew_room`.
+- Lockers, the crate, the rack, shelves, the alarm and its panel, a pair of links that light a lamp, a landing circle; a chest with a Stencil, Markings and things to put on the shelves (`debug/showcase/ships/CrewRoomExhibit`, `docs/showcase/ships.md`).
+- Test: its own exhibit GameTest, as every exhibit's.
+- The circle is blue: white hardly showed on the pale floor.
+- Client look: the room from two sides, every piece in its place, the lamp lit by the links (`room-front`, `room-near`, 2026-12-25); the blue circle reads well on the pale floor. Two players in the room over LAN (2026-12-25, `two-*`): a pickaxe one hangs on the hooks, an apple on the shelf, the alarm one sounds and the other silences, and what one puts in the open locker, the other sees at once. Not asked: how a Suit Rack looks to the other player as a set is swapped (its figure is the same with a set or none).
+
+## 2026-12-25: a flat redstone link for hulls (`signal-link`)
+The owner's briefing answer of 2026-12-25: "More futuristic redstone links".
+- **Hull Redstone Link:** a flat plate for any face of a hull, with two item slots and cyan lines that light with its signal. It is on Create's own network, so it works with Create's Redstone Links and Linked Controllers on the same two items.
+- An empty hand beside the slots switches it between sending and receiving; Create's wrench turns it.
+- A receiver notices within a second when a vessel flies out of reach or back, which Create's own link does not.
+- Computers: read and send a signal, switch it over, and change its two items by name (`isReceiver`, `setReceiver`, `getSignal`, `send`, `getFrequency`, `setFrequency`).
+- An item of a gone mod in a slot is kept as saved, and the link stays silent until the slot is set again.
+- No far screen (it has no screen). Its price is a placeholder.
+- **Fixed after the review (2026-12-25):** a receiver that looked round had Create's network tell every receiver near it what it heard itself, so a vessel far from a sender could put out the links of a base between them. It only reads the network now.
+- **Tests:** `HullLinkGameTests` (Create's network, reach, a receiver out of reach beside one in reach, a kept item, from a vessel), `CCPeripheralGameTests.theHullLinkIsAPeripheral`.
+- Client look: 2026-12-25, links with an iron ingot and redstone in their slots, sending and receiving, upright, across and in a floor; an empty hand switched one over ("Sends the redstone signal beside it"), and the one that got its signal went dark.
+
+## 2026-12-25: station tubes, a docking collar and a folded solar wing (`station-pieces`)
+The owner's picks on the decorations page (`n1225d-station`, `n1225d-tube-size`, `n1225d-prices`): tubes, ring bends, a docking collar and a folding solar wing, working where it makes sense, tubes 3 and 5 across, at the hull pieces' prices.
+- **Kept by the owner on the agent board, 2026-12-25:** `n1225h-station-keep`, with a wall one block thick, one piece a block, these prices, a solar wing one block wide, and a Docking Collar that stays open, docks within one block and takes no bow. Landed together (`keep-stack-2`).
+- **Station tubes, 3 and 5 blocks across:** section, window, crossing, end cap and ring bend. One click sets a whole part down, with an outline before it, or nothing. Parts join end to end; two bends make a corner, eight a ring. A tube is a closed room for an airlock. A Drone flies through the narrow one, a Mech through the wide one.
+- **Docking Collar:** a Docking Clamp in a ring of eight blocks, on the end of a narrow tube, with an open way through. Two collars dock opening to opening and make one closed tube. It is the clamp's own code (`DockingCollarBlockEntity extends DockingClampBlockEntity`), so saves, computers, events and the Helm's clamp key work as they do there.
+- **Folded Solar Wing:** unfolds eight blocks out on use or a signal, wings side by side together, and makes eight Solar Panels' power; folded, nothing. With something in its way it stays folded and says what. Computers move and read it.
+- `scene tubes` shows all of it (`docs/debug-commands.md`).
+- **Tests:** `TubePartTest` and `SolarWingRulesTest` (shapes, saved orders, closed walls, joints, light), `TubeGameTests`, the wing's GameTests, `DockingCollarGameTests` (four, on Aeronautics ships), the three peripherals, and two restart tests, a docked shuttle over a restart (`aShipAtACollarOutlivesARestart`) and over a crash (`aShipJustDockedAtACollarOutlivesACrash`), both in CI. 18 faults, each caught.
+- **Fixed after the review (2026-12-25):** a signal at the visiting ship's own collar docks it, holds and lets go as one at the station's does; a tube or a solar wing reaches into a part of a ship's plot that Sable has not made yet (`ship/PlotRoom`: set in rounds, out from the hull), and a tube takes only the pieces it set; a script's `approachDock` brings collar to collar, opening to opening. Tests: `PlotRoomTest`, `PlotRoomGameTests`, `DockingCollarGameTests.aSignalAtTheShuttlesOwnCollarHoldsAndLetsGo`, `AeronauticsGameTests.aScriptsApproachDockBringsCollarToCollar`; 6 more faults, each caught.
+- **Two small issues left by the review, fixed (2026-12-25):** a part of a tube that another mod refuses keeps every piece in the inventory, not only the hand's (`TubeItem`, paid once the place event has passed; `TubeGameTests.aRefusedTubeTakesNoPieces`, 2 faults); a blueprint of a vessel with its wing out prints to its end, by `print-no-item` on `main` (the wing folds itself when its sheets are not there, and is unfolded by hand).
+- Client look: `scene tubes`: tubes of both sizes from outside and inside, a ring, both end caps, two docked collars, a collar's face and the wing folded, half way and open; the outlines of a bend and a collar. Fixed there: open corners, black smears and pale patches on slopes, and items drawn as plain blocks. Seen later that day: every tooltip, the goggles lines of a collar and of a folded wing, the icons in a chest. Not seen in a client: a ship flown in by a player.
+
+## 2026-12-25: a Suit Rack keeps a set of modules and swaps it for the one you wear (`suit-rack`)
+The owner's answer of 2026-12-25: the rack holds the worn modules as one set and one click swaps them back, only modules the body can wear.
+- An empty hand on either half hangs up every module the body can take off and puts on the set that hung there, each on the mount it was worn on where that is free. `ModuleSet` works the change out whole before anything moves; what of the rack's set does not fit stays on the rack, beside the set just hung up.
+- Hands only: no hopper, funnel or turtle reaches a set. A computer reads it (`getSet`), goggles name it.
+- The set goes with the rack aboard a ship or a station and back, once. Broken, it drops the modules; one of a mod that is gone is kept as saved and goes with the rack's own item.
+- Tests: `SuitRackGameTests`, `RemovalPathsGameTests.aSuitRackKeepsItsSetOnceThroughEveryRemoval`, `KeptItemsGameTests.aSuitRackItemCarriesAModuleItCantReadAndSetDownKeepsIt`, `CCPeripheralGameTests.theSuitRackIsAPeripheral`.
+- Client look: 2026-12-25, an empty hand on the rack with five modules worn: "Set changed: 0 on, 5 off". Fixed there: Jade said nothing on the rack's upper half (goggles did); it reads the lower one now, a Docking Collar's ring too.
+
+## 2026-12-25: two fluids in one row of Strapped Fuel Tanks have a dome between them (`tank-domed-ends`)
+The owner's answer to n1225h-engines-two-fluids: "A domed end between them".
+- Two pieces beside each other with different fluids each end in a dome there, about half a second after the fluid arrives, and run on into each other again once one of them is empty. A fluid of a mod that is gone counts as another fluid. What the tanks hold and take is as before.
+- An empty piece between two fluids joins both sides until one of them reaches it.
+- Test: `EnginePiecesGameTests.twoFluidsInARowHaveADomeBetweenThem`.
+Client look: 2026-12-25, three pieces of water beside three of lava with a dome each between them, and a row of six of water run on as one.
+
+## Tests: vessels named in a test, and the comet Intake (2026-12-25)
+- **Vessels' names in tests:** `aVesselKeepsItsNumberThroughADock` named its vessel "Homespun", one of the names a new vessel gets by itself. A few more tests in the suite moved the numbers along, another test's vessel was "Homespun", and the dock test found that one and removed it: both failed, every full run and never alone. The four classes that named one so say "Test ..." now.
+- **The comet Intake:** `CometTailGameTests.anIntakeScoopsCometDustInTheTail` guessed the tail's density and the ship's way; it now adds up what the Intake flew through, tick by tick, and holds the tank to that. Under a full run its ship also set off late and flew out of the tail's end: it is built where the comet's own path brings the tail ten seconds on, and flies as the tail comes by.
+- Tests: `GameTestVesselNamesTest` (no test gives a vessel or a station a name a new one may get), the comet test.
+- Seen to fail: a list name put back in `RegistryPlateGameTests`; the comet test by 2 of 2 faults. The comet test passed three runs out of three.
+- Not seen in a client: tests only.
+- Ref: the first landing run of `usable-answers`.
+
+## 2026-12-25: today's answers on the usable pieces (`usable-answers`)
+The owner's answers of the afternoon of 2026-12-25 on `usable-storage`, `suit-rack`, `intake-dust`, `show-shelves` and `signal-link`. Where those notes say otherwise, this one holds.
+- **Cargo Crate:** 27 stacks, as a chest (9 before). What a crate of the smaller size held stays in its first row.
+- **The Lifter** carries a Crew Locker and a Cargo Crate with what they hold (`#void_reclaimer:lifter_can_carry`).
+- **On a Create contraption** a locker, a cabinet and a crate are storage on the way, as a barrel is: its drills, harvesters and deployers fill them and take from them (`#create:simple_mounted_storage`).
+- **Wall Shelf and Tool Hooks:** a whole stack on each place. One thing shows as one, more than one as two; goggles and a computer give the number.
+- **Hull Redstone Link:** sneaking with an empty hand keeps it to its own vessel, where it hears only links there that are kept so too. Peripheral: `isOwnVessel`, `setOwnVessel`.
+- **Intake:** 0.2 dust a block (0.02 before), twice a body's, and Comet Dust in a comet's tail. A server whose config file already has `intakeScoop` keeps its old number, and says so as it loads (`ConfigStale`).
+- **Suit Rack:** it shows its suit only while a set hangs there; the icon keeps it. A turtle changes the set for the player who placed it, standing still before the rack: `suit.swap()`, `suit.swapUp()`, `suit.swapDown()` (`docs/CC_PERIPHERALS.md`, "The suit API").
+- Tests: `StowageGameTests`, `LifterGameTests`, `ShelfGameTests`, `HullLinkGameTests`, `CometTailGameTests.anIntakeScoopsCometDustInTheTail`, `CCRealTurtleGameTests.aTurtleChangesTheSetOfAPlayerStillBeforeTheRack`, `CCPeripheralGameTests.theHullLinkIsAPeripheral` and `theShelfIsAPeripheral`.
+- Seen to fail: 12 of 12 faults caught (`tools/fault.py`), one of them only after its line named the right test: links kept to two different vessels are told apart by `aLinkAboardTalksToOneOffTheVessel`.
+- Client look: 2026-12-25, a shelf and hooks with single things and stacks (one shown as one, a stack as two); a Suit Rack bare, with its suit as a click hung four modules there, and bare again as the next put them back on; a link's "Shares only with this vessel's Hull Redstone Links that are set so too", with Jade's line for it.
+- Left: a stack of a mod that is gone, in a locker that rides a contraption, is lost if the mod comes back while it still rides: Create writes its own copy of the slots back when it stops.
+
+## Ships: what a review of the usable pieces found (2026-12-25)
+- **A turtle changes only its own player's suit:** `suit.swap()` changed the set of whoever stood still before the rack, so a turtle and a bare rack could take every module off a player who is away from the keys. It works for the player who placed the turtle now, and for nobody else.
+- **A Hull Link kept to its vessel stays so** through a blueprint, a print and a Repair Bay's copy (`writeSafe`); it came back open to everyone.
+- **A Repair Bay is done** when a door, a Suit Rack or a bed can't go back because a block was built where its second half stood; it waited for ever.
+- **A placing another mod refuses** takes both halves back: a refused bed left its head, which dropped a bed nobody had paid for.
+- **An Intake's crumb** (less than a millibucket) of cloud dust is kept when its tank won't take Comet Dust.
+- Known issue kept: `suit-turtle-still-aboard` (a player who walks aboard counts as still).
+- Tests: `HullLinkGameTests.aLinkKeptToItsVesselHearsOnlyThoseKeptThereToo`, `CCRealTurtleGameTests.aTurtleChangesTheSetOfAPlayerStillBeforeTheRack`, `TwoHalfGhostGameTests` (all three widened). The Intake's crumb beside Comet Dust has no test of its own.
+- Seen to fail: each of the first four, broken again, fails its test (4 of 4 caught).
+- Not seen in a client: nothing drawn changes; the turtle's refusal text is in the CC help page.
+- Old wording: none.
+- Ref: the reviewer's report on `usable-answers`; row `n1225w-rack-anyone`, its default changed.
+
+## 2026-12-25: a Crew Locker, a Medicine Cabinet and a Cargo Crate hold items (`usable-storage`)
+The owner's answer of 2026-12-25: these pieces store items, with a peripheral, and keep them when the ship moves, jumps or docks. It replaces the 2026-12-24 answer that a crate is a look only.
+- A right-click opens the game's own chest screen: two rows of nine in a Crew Locker, one row in a Medicine Cabinet and in a Cargo Crate. Create's wrench turns a locker or a cabinet and does not open it: `FloorPieceBlock` and `FacePieceBlock` hand a wrench's click on, so it also turns an Airlock Panel instead of pressing it (`aWrenchTurnsAPieceThatAnswersAClick`).
+- Hoppers, funnels and pipes reach them from every side, a comparator reads how full they are, and CC's inventory functions list and move what they hold.
+- A Fabricator aboard counts them as storage (`#void_reclaimer:linked_storage`).
+- What they hold goes with them aboard a ship or a station and back, once. Broken, they drop it. A stack of a mod that is gone is kept as saved and goes with the block's own item.
+- Tests: `StowageGameTests`, three in `RemovalPathsGameTests`, two in `KeptItemsGameTests`, three holders in `StationGameTests`.
+- Client look: 2026-12-25, a Crew Locker, a Medicine Cabinet and a Cargo Crate against a wall, and the locker's screen with its two rows.
+
+## 2026-12-25: the Waker starts on glass, cover frames, markings and painted plates (`waker-painted-plate`)
+Fixes the known issue `waker-painted-plate`, which named the painted plate; windows, domes and cover frames had the same.
+- Holding the use key with an empty hand on one of them did nothing, as each takes a click with a dye or a cover. They are now in a block tag, `#void_reclaimer:used_with_items_only`, which other mods and packs can fill, and an empty hand on them is the Waker's.
+- A click near a Nanite Swarm ghost is as before.
+- Test: `WakerGameTests.whatTheUseKeyDoesAlreadyComesFirst`.
+- Not seen in a client: the rule is asked by the client as the test asks it.
+
+## 2026-12-25: windows: one wide pane, tinted glass, canopies and glass domes (`windows-domes`)
+- **One wide window:** viewports, shaped ones and panes side by side in one plane read as one pane, with steel round the outer edge only, in any outline (`client/render/WindowPane`, `WindowSides`, `WindowModel`). Drawing only: the blocks and their saves are as they were.
+- **Tint:** any of the sixteen dyes on a viewport, a shaped one or a pane colours its glass (`hull/GlassTint`, the property `tint`); a window saved before is clear. A colour only.
+- **Canopy:** glass takes every shape a plate does but the hollow edge (it had the sloping ones), and slopes are drawn as one slanted sheet seen from both sides, so a canopy is not glass steps from the seat under it.
+- **Dome Builder:** a new tool (`dome_builder`) puts a glass dome 3 to 15 blocks wide on a floor, a wall or a ceiling, of the Viewports in the inventory, as many as it has square blocks of glass (12, 36, 72, 120, 182, 254 or 341; it has 17, 45, 101, 157, 249, 333 or 469 blocks). The width is picked on the shape wheel's key; the dome's ribs show where it would stand, red where something is in the way. Whole or not at all, never in another block's place. A click on a dome fills its holes, in its tint; one dye tints it all. Its blocks are `dome_glass` (`hull/DomeShape`, `Dome`, `DomeBlock`), each a Viewport that draws its own part.
+- **Closed rooms:** all of them close a room for the Airlock Panel (`AirlockRoom` counts dome blocks as wall).
+- Tests: units `WindowPaneTest`, `WindowSidesTest`, `GlassTintTest`, `DomeShapeTest`; GameTests `WindowGameTests` and `HullShapeGameTests` (14 of 14 on the last code). Seen to fail: `faults-windows-domes.txt`, 15 of 15 caught. `tools/verify.sh` passes with `main` merged in (2026-12-25).
+- **Fixed after the review (2026-12-25):** a dome aboard a ship goes up where it reaches past the part of the ship's plot Sable has made (`ship/PlotRoom`; it was refused, "Void Air is in the way"); one that would touch no block of its ship is refused, in words and in red, as it would part from the ship at the next load; and a dome with another block in one of its places can be mended round it. Tests: `PlotRoomTest`, `ShipDomeGameTests`, `WindowGameTests.aDomeGoesUpWholeOrNotAtAll`; 3 more faults, each caught.
+Client look: 2026-12-25, with Sodium: a 5x3 pane from both sides, an L of panes, two canopies outside and from the seat, four tints with a ship behind and a tinted canopy, domes 5, 9 and 13 on a deck from outside and inside, one on a wall, one dyed, the ghost (fits, short of glass, blocked) and the wheel. Found and fixed there: black ribs (a packed normal too long wraps Sodium's brightness to nought: from a squared length of about 1.008, which only a dome's sides reached; `ShapedPlateModel` packs the same way now, though none of its shapes was over 1.0072), dark wedges on the rings, the wheel's text over a button. Seen later that day, with every family together: a dome on a ceiling, windows and a dome on a ship that turns, one refused where it would touch nothing, the tool's icon in a chest. Found there and fixed: the outline was cyan with a body standing in the glass, though the click is refused; the two now ask one rule (`DomeBuilderItem.refusal`, tested in `aDomeGoesUpWholeOrNotAtAll`, 1 fault). Seen after the fix: the outline red with a Diver in the glass and the click's message beside it, then cyan with nothing in the way and the dome going up. Not seen: the tool's icon in the Replicator (its search finds the tool, its row was not opened).
+Client look: 2026-12-25, on top of the kept families: the round edge, upright round edge, fin, wing and slope as glass, the dome wheel with "9 blocks wide takes 120 Viewports", a dome 5 wide from its outline to the glass, and a Diver flown up against it.
+- **Fixed before landing (2026-12-25):** a sliver of glass too small for its half cube still filled a quarter cube, so it stopped a body where a ship flew through. A quarter now counts only inside a half that counts (`DomeShapeTest.whatStopsABodyStopsAShip`, seen to fail first; the GameTest `aDomeGoesUpWholeOrNotAtAll` was red on it).
+- Known issues: a ship still bumps into a dome as half cubes, up to half a block before the glass. `viewport_shaped` has 9,248 states now (it had 192); each costs a little memory at start.
+- The network version goes from 30 to 31 (the width picked on the wheel is a new message): server and players need the same pack.
+- Ref: the owner's answers on the decor page, 2026-12-25 (n1225d-windows, n1225d-tint, n1225d-price).
+
+## 2026-12-25: wrap-up of the usable-pieces stretch (`wrap-1225`)
+- `docs/PLAYTEST.md` has a section 9j, "Pieces that do something", for the pieces built today, by the owner's answers and the review's fixes (`usable-answers`, `usable-review-fixes`).
+- The owner's token rules of 2026-12-25 are in `docs/standing-rules.md` ("Tokens"), with a sentence in `CLAUDE.md`'s "Agents": short conversations and a fresh agent per job, long output to a file, commands combined and jobs waited for, searches and log reading to subagents; the same tests, reviews and model for building.
+- The day's notes are folded into `PROGRESS.md`.
+- Tests: docs only, so no new test; `fastTest` was run for the tests that read the docs.
+- Not seen in a client: docs only, nothing to see.
+- Known issues: none.
+
+## 2026-12-25: Create's wrench turns a Strapped Fuel Tank, a Probe Launcher and a Shield Pylon (`wrench-goes-through`)
+- Before, the wrench's click was the block's own: the tank and the pylon read out and the launcher opened, so a pylon set down with its shaft the wrong way had to be broken. The new test found the pylon. Found while fixing the same in the Medicine Cabinet (`usable-storage`).
+- `everyBlockAWrenchTurnsLetsTheWrenchThrough` asks every block of ours that is an `IWrenchable`, so a new block that opens on a click can't bring it back.
+- A tank turned out of a row keeps what its own piece held, as pieces with different fluids do: each piece holds its share (`StrappedTankBlockEntity`), and the ends are worked out anew by `updateShape`.
+- Not seen in a client: it is a click that turns a block, told by GameTests.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
