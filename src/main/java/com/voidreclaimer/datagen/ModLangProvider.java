@@ -2995,7 +2995,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.jump_drive.text_1", "A Jump Drive moves its vessel, and everything aboard, to a place far off in deep space");
         add("void_reclaimer.ponder.jump_drive.text_2", "It charges on Forge Energy. A heavier vessel and a longer way take more, and the drives aboard one vessel add their charge together");
         add("void_reclaimer.ponder.jump_drive.text_3", "Right-click it for the places it can reach: stations and Relays you have been near, your own Backup Cores, and spots you marked from the list");
-        add("void_reclaimer.ponder.jump_drive.text_4", "Sit at the Helm to jump. %1$s opens the same list there, and a click on a place starts the drive");
+        add("void_reclaimer.ponder.jump_drive.text_4", "Sit at the Helm to jump: press %1$s there for the same list, and click a place to start the drive");
         add("void_reclaimer.ponder.jump_drive.text_5", "A few seconds later the vessel is there, in a clear spot, turned and moving as it was");
         add("void_reclaimer.ponder.jump_drive.text_6", "No jump starts or ends in a black hole's pull, and none starts while a clamp or a tug holds something");
         add("void_reclaimer.ponder.matter_extractor.header", "Drawing Matter from a Black Hole");

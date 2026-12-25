@@ -1622,7 +1622,7 @@ final class MachineScenes {
                 .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(drive, Direction.NORTH));
         scene.idle(130);
 
-        scene.overlay().showText(90).text("Sit at the Helm to jump. %1$s opens the same list there, and a click on a place starts the drive",
+        scene.overlay().showText(90).text("Sit at the Helm to jump: press %1$s there for the same list, and click a place to start the drive",
                         boundKeys(ModKeyMappings.JUMP_LIST)).attachKeyFrame()
                 .placeNearTarget().pointAt(util.vector().topOf(helm));
         scene.idle(100);
