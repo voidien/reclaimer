@@ -255,6 +255,43 @@ public class EnginePiecesGameTests {
         });
     }
 
+    /** Two pieces of a row with different fluids each end in a dome there; an empty piece joins both, and they join again once one fluid is gone. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void twoFluidsInARowHaveADomeBetweenThem(GameTestHelper helper) {
+        BlockPos from = new BlockPos(1_900_000, 80, 0);
+        TestAreas.inLoadedArea(helper, from, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos.betweenClosed(from.offset(-1, -1, -1), from.offset(3, 1, 1)).forEach(at -> level.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            row(level, from, Direction.Axis.X, 1);
+            row(level, from.east(2), Direction.Axis.X, 1);
+            fill(tank(level, from), Fluids.WATER, 2000);
+            fill(tank(level, from.east(2)), Fluids.LAVA, 1000);
+            row(level, from.east(), Direction.Axis.X, 1);
+            helper.assertTrue(ends(level, from).equals("1 11 1"), "an empty piece between two fluids joins " + ends(level, from));
+            fill(tank(level, from), Fluids.WATER, 2000);
+            helper.runAfterDelay(12, () -> {
+                helper.assertTrue(ends(level, from).equals("1 10 0"), "water beside lava: the ends that go on are " + ends(level, from));
+                tank(level, from.east(2)).handler().drain(1000, FluidAction.EXECUTE);
+                helper.runAfterDelay(12, () -> {
+                    helper.assertTrue(ends(level, from).equals("1 11 1"), "with the lava gone, the ends that go on are " + ends(level, from));
+                    BlockPos.betweenClosed(from, from.east(2)).forEach(at -> level.removeBlock(at, false));
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** For three pieces: the first one's high end, both ends of the second, and the third one's low end; 1 where the tank goes on. */
+    private static String ends(ServerLevel level, BlockPos from) {
+        BlockState second = level.getBlockState(from.east());
+        return bit(level.getBlockState(from).getValue(StrappedTankBlock.HIGH)) + " " + bit(second.getValue(StrappedTankBlock.LOW)) + bit(second.getValue(StrappedTankBlock.HIGH)) + " "
+                + bit(level.getBlockState(from.east(2)).getValue(StrappedTankBlock.LOW));
+    }
+
+    private static String bit(boolean on) {
+        return on ? "1" : "0";
+    }
+
     /** A Sable vessel that takes a tank aboard has every piece's share, and the ground none. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aTankGoesAboardWithWhatIsInIt(GameTestHelper helper) {
