@@ -172,7 +172,7 @@ public final class SwarmRefill {
 
     /** Whether the block would close on {@code player}'s own body, measured in the vessel's frame. */
     private static boolean inTheWay(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState want) {
-        VoxelShape shape = want.getCollisionShape(level, pos);
+        VoxelShape shape = Ghosts.wouldFill(level, pos, want);
         if (shape.isEmpty()) {
             return false;
         }

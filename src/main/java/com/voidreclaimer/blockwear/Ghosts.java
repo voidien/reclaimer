@@ -27,11 +27,15 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Ghosts (block wear PR 6a, {@code docs/design/plans.md}, "Block wear and repair"): a block broken aboard a vessel by a crash, a debris
@@ -158,7 +162,7 @@ public final class Ghosts {
      */
     public static void breakLeaving(ServerLevel level, BlockPos struck, boolean drop, @Nullable Entity by) {
         BlockPos first = firstHalf(struck, level.getBlockState(struck));
-        BlockPos pos = first != null && level.getBlockState(first).is(level.getBlockState(struck).getBlock()) ? first : struck;
+        BlockPos pos = first != null && isFirst(level, first, level.getBlockState(struck)) ? first : struck;
         BlockState state = level.getBlockState(pos);
         UUID vessel = ghostly(state) ? Ships.idAt(level, pos) : null;
         // What the break may pop off with it (a torch on it, a door's half on it), each a block of the same vessel that would leave a ghost.
@@ -173,14 +177,23 @@ public final class Ghosts {
             }
         }
         CompoundTag data = vessel != null && state.is(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA) ? com.voidreclaimer.station.BayCopies.blockData(level, pos) : null;
+        BlockPos second = secondHalf(pos, state);
+        // Popped off by its first half, the second drops its own loot whatever this break says, and a bed's item is its head's.
+        boolean quiet = !drop && second != null && level.getBlockState(second).is(state.getBlock());
+        if (quiet) {
+            level.setBlock(second, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+        }
         level.destroyBlock(pos, drop, by);
+        if (quiet) {
+            level.blockUpdated(second, state.getBlock());
+            Blocks.AIR.defaultBlockState().updateNeighbourShapes(level, second, Block.UPDATE_ALL);
+        }
         // A vessel the break emptied may be gone now: its ghost would outlive it.
         if (level.getBlockState(pos).isAir() && Ships.sameShipAt(level, pos, vessel)) {
             leave(level, vessel, pos, BlockWear.whole(state), data);
             // A block that lost its support with it leaves its ghost too, so the hull's ghosts and the Swarm put it back (L170). Only one
             // that could not stand there now: a block gone for another reason (a part split off to a vessel of its own) leaves none.
             // The second half of a two-half block goes with its first, whatever it says it could stand on.
-            BlockPos second = secondHalf(pos, state);
             around.forEach((next, there) -> {
                 if (level.getBlockState(next).isAir() && (next.equals(second) || !there.canSurvive(level, next))) {
                     leave(level, vessel, next, BlockWear.whole(there));
@@ -218,13 +231,32 @@ public final class Ghosts {
                 ? pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING)) : null;
     }
 
+    /** What a body would bump into once the ghost {@code state} is put back at {@code pos}, from that place's corner: both halves of a two-half block. */
+    public static VoxelShape wouldFill(ServerLevel level, BlockPos pos, BlockState state) {
+        VoxelShape shape = state.getCollisionShape(level, pos);
+        BlockPos second = secondHalf(pos, state);
+        if (second == null) {
+            return shape;
+        }
+        BlockState other = state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) ? state.setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER)
+                : state.setValue(BlockStateProperties.BED_PART, BedPart.HEAD);
+        BlockPos off = second.subtract(pos);
+        return Shapes.or(shape, other.getCollisionShape(level, second).move(off.getX(), off.getY(), off.getZ()));
+    }
+
     /**
      * Whether a ghost is a second half whose first does not stand: it is shown, and is neither work nor an item of its own, for it comes
      * back with the first.
      */
     public static boolean comesWithItsOther(ServerLevel level, BlockPos pos, BlockState state) {
         BlockPos first = firstHalf(pos, state);
-        return first != null && !(level.isLoaded(first) && level.getBlockState(first).is(state.getBlock()));
+        return first != null && !(level.isLoaded(first) && isFirst(level, first, state));
+    }
+
+    /** Whether the first half of the block {@code second} is of stands at {@code first}: one more second half there, a door's top under another, is none. */
+    private static boolean isFirst(ServerLevel level, BlockPos first, BlockState second) {
+        BlockState there = level.getBlockState(first);
+        return there.is(second.getBlock()) && firstHalf(first, there) == null;
     }
 
     /** Whether a break of {@code state} aboard a vessel leaves a ghost: not air, rock ({@code #void_reclaimer:leaves_no_ghost}) or a block that can be replaced. */
