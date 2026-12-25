@@ -6,6 +6,7 @@ The owner's picks for a vessel's engines (`n1225d-engines`, `-engine-size`: "Go 
 - **Heat Tile Plate:** a paint (blue dye) of black tiles, in every shape a Hull Plate has.
 - From the Replicator at First Structure and by crafting, 4 at a time.
 - Tests: `EnginePiecesGameTests`, `RemovalPathsGameTests.aStrappedTankKeepsItsFluidAboardAStationAndBack` (aero), `CCPeripheralGameTests.theStrappedTankIsAPeripheral`, `BellSquaresTest`, `BellShapeTest`, `BellThrustTest`, `BellMeshTest`, `TankSharesTest`, `IntakeLaidTest`. Faults (`tools/fault.py`): 12 of 12 caught.
+- **Fixed after the review (2026-12-25):** an empty tank piece between two fluids takes what a piece broken beside it held, whichever of the two it was (it took only the one at its low end); and a patch of Engine Bells set in one go is cut into bells once a tick, not once for each block (`hull/TickMarks`; the review timed 4,096 at 5.6 s; not timed again). Tests: `EnginePiecesGameTests.aRowOfTanksIsOneTank`, `TickMarksTest`; 2 more faults, each caught.
 Client look: 2026-12-25, a vessel's back with bells of 1, 2, 3 and 6 and an unfinished square, cold and lit by three Ion Thrusters; a bell cut short by glass behind it; tanks of 1, 3 and 5 lying and standing; intakes on a deck and a wall, each way; heat tiles as slopes, a slab and stairs; the four icons. The first look showed dark lines between the rings of the glow and a hard edge in its haze; both are gone in the second.
 
 ## Decisions pending (for the owner)
