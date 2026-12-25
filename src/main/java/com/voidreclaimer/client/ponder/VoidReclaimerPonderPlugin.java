@@ -87,6 +87,7 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         // One scene for a station and its clamp: a clamp only works on one.
         helper.addStoryBoard(ModBlocks.STATION_CORE.getId(), "station", MachineScenes::station);
         helper.addStoryBoard(ModBlocks.DOCKING_CLAMP.getId(), "station", MachineScenes::station);
+        helper.addStoryBoard(ModBlocks.HANGAR_CRADLE.getId(), "hangar_cradle", MachineScenes::hangarCradle);
         helper.addStoryBoard(ModBlocks.GRAVITY_GENERATOR.getId(), "gravity_generator", MachineScenes::gravityGenerator);
         helper.addStoryBoard(ModBlocks.HOLO_PROJECTOR.getId(), "holo_projector", MachineScenes::holoProjector);
         // The ship cameras' three pieces in one scene (cam-help): each needs the others to show anything.
