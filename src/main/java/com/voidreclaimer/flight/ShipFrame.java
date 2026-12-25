@@ -632,6 +632,13 @@ public final class ShipFrame {
                 : com.voidreclaimer.blackhole.BlackHoleGravity.perTickAt(player.level(), coastMiddle);
     }
 
+    /** The speed {@code player}'s frame coasts at for {@code vessel}, blocks a tick, or null when it does not coast for it. */
+    @Nullable
+    public static Vec3 coastFor(Player player, UUID vessel) {
+        ShipFrame frame = player.getData(ModAttachments.SHIP_FRAME);
+        return settling(frame.coastLeft) && vessel.equals(frame.coasting) ? frame.coast : null;
+    }
+
     /** Ticks {@code player}'s carried frame still coasts: 0 for none ({@link #SETTLE_TICKS}). */
     public static int coastLeft(Player player) {
         return player.getData(ModAttachments.SHIP_FRAME).coastLeft;

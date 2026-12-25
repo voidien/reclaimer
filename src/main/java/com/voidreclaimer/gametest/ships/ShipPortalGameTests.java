@@ -2884,6 +2884,67 @@ public final class ShipPortalGameTests {
     }
 
     /**
+     * The two-player run of 2026-12-24: a ship touched the ground just past the portal, and its floating passenger's frame went on at the old speed
+     * for three seconds, which drove them into its wall until the hits killed them. The frame follows the ship as it is once the two part.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200, batch = "ship_portal_coast_ends")
+    public static void aFloatingPassengersFrameStopsWithTheShipAfterACrossing(GameTestHelper helper) {
+        BlockPos ship = new BlockPos(1_868_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        int x = ship.getX(), y = ship.getY(), z = ship.getZ();
+        String name = "vr_test_" + x;
+        force(space, ship);
+        ServerPlayer[] floats = new ServerPlayer[1];
+        List<List<net.minecraft.network.protocol.Packet<?>>> told = new java.util.ArrayList<>();
+        int[] coasting = new int[2];
+        helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(space.isPositionEntityTicking(ship), "the ship's place does not tick")).thenExecute(() -> {
+            command(server, space, ship, "fill " + (x - 1) + " " + y + " " + (z - 1) + " " + (x + 1) + " " + y + " " + (z + 1) + " minecraft:stone");
+            command(server, space, ship, "sable assemble connected " + x + " " + y + " " + z);
+        }).thenIdle(2).thenExecute(() -> {
+            AeronauticsGameTests.nameShip(server, space, ship);
+            ServerSubLevel body = StationGameTests.shipNamed(space, name);
+            helper.assertTrue(body != null, "no ship");
+            RigidBodyHandle.of(body).addLinearAndAngularVelocity(new Vector3d(0, 0, 7.0), new Vector3d());
+        }).thenIdle(3).thenExecute(() -> {
+            ServerSubLevel body = StationGameTests.shipNamed(space, name);
+            var at = body.logicalPose().position();
+            floats[0] = TestPlayers.survivalInDeepSpace(helper, at.x(), at.y() + 2.0, at.z());
+            told.add(TestPlayers.recordPackets(floats[0], net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket.class));
+            com.voidreclaimer.ship.motion.RejoinPlace.afterCrossing(floats[0], body.getUniqueId(),
+                    com.voidreclaimer.ship.motion.RejoinPlace.placeOf(floats[0], floats[0].position(), body));
+        }).thenExecuteFor(20, () -> {
+            TestPlayers.acceptTeleports(floats[0]);
+            floats[0].doTick();
+        }).thenExecute(() -> {
+            // The hull kept its speed, so the coast goes on. Then it stops.
+            coasting[0] = com.voidreclaimer.flight.ShipFrame.coastLeft(floats[0]);
+            RigidBodyHandle.of(StationGameTests.shipNamed(space, name)).addLinearAndAngularVelocity(new Vector3d(0, 0, -7.0), new Vector3d());
+        }).thenExecuteFor(5, () -> {
+            TestPlayers.acceptTeleports(floats[0]);
+            floats[0].doTick();
+        }).thenExecute(() -> {
+            coasting[1] = com.voidreclaimer.flight.ShipFrame.coastLeft(floats[0]);
+            ServerSubLevel body = StationGameTests.shipNamed(space, name);
+            boolean kept = com.voidreclaimer.flight.ShipFrame.ship(floats[0]) == body;
+            String frame = com.voidreclaimer.flight.ShipFrame.readout(floats[0]);
+            int alone = 0;
+            for (var packet : told.get(0)) {
+                if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket sent
+                        && sent.payload() instanceof com.voidreclaimer.network.AddSpeedPayload payload && payload.frame().isPresent() && !payload.frame().get().coasts()) {
+                    alone++;
+                }
+            }
+            TestPlayers.stopRecording(floats[0]);
+            TestPlayers.remove(floats[0]);
+            command(server, space, ship, "sable remove @e[name=" + name + ",limit=1]");
+            helper.assertTrue(coasting[0] > 0, "the coast ended while the ship kept its speed: " + frame);
+            helper.assertTrue(coasting[1] == 0 && kept, "the ship stopped and its passenger's frame coasts on, " + coasting[1] + " ticks to go: " + frame);
+            helper.assertTrue(alone == 1, "their client was told " + alone + " times to follow the ship as it is");
+        }).thenSucceed();
+    }
+
+    /**
      * The two-player run of 2026-12-24, down to Earth: a passenger who stood on the deck is pulled down on it again and carried by it. Sent the
      * ship's speed as well, they slid off the bow when the pilot braked: they are sent none, only its frame, which they float in until they touch
      * the deck.
