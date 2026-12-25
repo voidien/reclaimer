@@ -39,11 +39,11 @@ class WornDropsTest {
         return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
     }
 
-    /** Every block whose state has the property {@code wear}, by its generated block state. */
+    /** Every block whose state has the property {@code wear}, by its generated block state, but the painted plates: they are {@link #aShapedPlateDropsWhatItsPlateDoes}'s. */
     private static List<String> wearing() throws IOException {
         List<String> names = new ArrayList<>();
         try (Stream<Path> files = Files.list(GENERATED.resolve("assets/void_reclaimer/blockstates"))) {
-            for (Path file : files.sorted().toList()) {
+            for (Path file : files.filter(path -> !path.toString().endsWith("_stenciled.json")).sorted().toList()) {
                 String text = Files.readString(file);
                 if (text.contains("wear=") || text.contains("\"wear\"")) {
                     names.add(file.getFileName().toString().replace(".json", ""));
@@ -226,9 +226,9 @@ class WornDropsTest {
         Path tables = GENERATED.resolve("data/void_reclaimer/loot_table/blocks");
         int seen = 0;
         try (Stream<Path> files = Files.list(tables)) {
-            for (Path file : files.filter(path -> path.getFileName().toString().endsWith("_shaped.json")).toList()) {
+            for (Path file : files.filter(path -> path.toString().endsWith("_shaped.json") || path.toString().endsWith("_stenciled.json")).toList()) {
                 String shaped = file.getFileName().toString().replace(".json", "");
-                String plate = shaped.replace("_shaped", "");
+                String plate = shaped.replace("_shaped", "").replace("_stenciled", "");
                 String whole = Files.readString(tables.resolve(plate + ".json"));
                 // The same tables but for the block whose state they read and the table's own name.
                 assertEquals(whole, Files.readString(file).replace("\"block\": \"void_reclaimer:" + shaped + "\"", "\"block\": \"void_reclaimer:" + plate + "\"")
@@ -236,7 +236,7 @@ class WornDropsTest {
                 seen++;
             }
         }
-        assertEquals(20, seen, "one a grade and paint, the wired plate, the lamp, the window and the three cover frames");
+        assertEquals(34, seen, "two a grade and paint, shaped and stenciled, the wired plate, the lamp, the window and the three cover frames");
     }
 
     @Test
