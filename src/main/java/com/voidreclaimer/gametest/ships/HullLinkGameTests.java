@@ -8,6 +8,7 @@ import com.simibubi.create.content.redstone.link.RedstoneLinkBlock;
 import com.simibubi.create.content.redstone.link.RedstoneLinkBlockEntity;
 import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler.Frequency;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.utility.BlockHelper;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestAreas;
@@ -296,6 +297,11 @@ public final class HullLinkGameTests {
                         HullLinkBlockEntity again = new HullLinkBlockEntity(at, kept.getBlockState());
                         again.loadWithComponents(kept.saveWithoutMetadata(level.registryAccess()), level.registryAccess());
                         helper.assertTrue(again.ownVessel() && ItemStack.matches(again.frequency(true), boots) && again.frequency(false).isEmpty(), "saved and loaded it is " + again.ownVessel() + " on " + again.frequency(true));
+                        CompoundTag printed = BlockHelper.prepareBlockEntityData(level, kept.getBlockState(), kept);
+                        helper.assertTrue(printed != null, "a print keeps nothing of it");
+                        again = new HullLinkBlockEntity(at, kept.getBlockState());
+                        again.loadWithComponents(printed, level.registryAccess());
+                        helper.assertTrue(again.ownVessel() && ItemStack.matches(again.frequency(true), boots), "printed it is " + again.ownVessel() + " on " + again.frequency(true));
                         keptEars.setOwnVessel(false);
                     }),
                     new Do(LOOK, () -> {

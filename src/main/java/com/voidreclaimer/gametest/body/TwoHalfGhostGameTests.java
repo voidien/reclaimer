@@ -1,5 +1,6 @@
 package com.voidreclaimer.gametest.body;
 
+import com.simibubi.create.foundation.utility.BlockHelper;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blockwear.Ghosts;
 import com.voidreclaimer.blockwear.SwarmRefill;
@@ -7,6 +8,7 @@ import com.voidreclaimer.blockwear.WearCensus;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.helper.RepairWork;
+import com.voidreclaimer.nanite.SchematicPrint;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.station.BayShape;
 import com.voidreclaimer.station.BayWork;
@@ -37,6 +39,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -50,6 +53,8 @@ public final class TwoHalfGhostGameTests {
      * A Hull Door, a Suit Rack and a bed aboard a vessel, each struck on its second half (the top, the head) by a break that drops nothing:
      * - both halves go, no item falls, and the vessel's count of what is missing has one of each, not two;
      * - a repair counts and prices three blocks, and a Repair Bay whose box holds only one half of a block leaves both alone;
+     * - one whose second half's place is built over is left out by the bay, and the bay is done without it;
+     * - a repair another mod refuses takes both halves back and drops nothing;
      * - the second half is no work of its own; the first brings both back as they stood, for one item, and no ghost is left;
      * - with a block standing in the second half's place the first waits, and that block stays;
      * - nor does it go back on a body that is only where its second half goes;
@@ -128,7 +133,15 @@ public final class TwoHalfGhostGameTests {
                     space.setBlock(second, Blocks.GLASS.defaultBlockState(), 2);
                     SwarmRefill.Result blocked = SwarmRefill.fill(player, first, Direction.UP);
                     helper.assertTrue(blocked == SwarmRefill.Result.NO_GHOST && space.getBlockState(second).is(Blocks.GLASS), kind + ": over the glass it was " + blocked);
+                    Predicate<BlockPos> over = BayWork.leftOut(space, new BayShape.Box(at.offset(-8, -8, -8), at.offset(8, 8, 8)), null, ship);
+                    helper.assertTrue(over.test(first), "a bay waits for " + kind + " with glass in its second half's place");
                     space.setBlock(second, Blocks.AIR.defaultBlockState(), 2);
+                    Ghosts.leave(space, vessel, second, built.get(second)); // the refused fill's look dropped it for the glass
+                    BlockSnapshot before0 = BlockSnapshot.create(space.dimension(), space, first);
+                    BlockHelper.placeSchematicBlock(space, built.get(first), first, new ItemStack(kind.asItem()), null);
+                    helper.assertTrue(space.getBlockState(second).is(kind), kind + " was set down without its second half");
+                    SchematicPrint.undo(space, first, before0);
+                    helper.assertTrue(space.getBlockState(first).isAir() && space.getBlockState(second).isAir(), kind + " refused left " + space.getBlockState(first) + " and " + space.getBlockState(second));
                     if (kind instanceof BedBlock) {
                         // A body where only the head goes: the foot's cell is free, and the bed still waits.
                         Vec3 inHead = ship.logicalPose().transformPosition(Vec3.atBottomCenterOf(second));

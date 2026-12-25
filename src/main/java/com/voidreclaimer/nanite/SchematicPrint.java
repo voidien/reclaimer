@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.utility.BlockHelper;
 import com.simibubi.create.foundation.utility.CreatePaths;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.api.event.BlueprintPrintEvent;
+import com.voidreclaimer.blockwear.Ghosts;
 import com.voidreclaimer.energy.Energy;
 import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.registry.SavedStacks;
@@ -35,6 +36,8 @@ import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -326,9 +329,15 @@ public final class SchematicPrint {
     /** One item a print takes, as found in the offhand or pack (a creative body's is a copy). */
     public record Paid(ItemStack stack) {}
 
-    /** Takes back a block just placed that another mod refused, emptied first: it was paid for nowhere yet, so it leaves nothing on the ground. */
+    /** Takes back a block just placed that another mod refused, both halves of one that has two, emptied first: it was paid for nowhere yet, so it leaves nothing on the ground. */
     public static void undo(ServerLevel level, BlockPos pos, BlockSnapshot snapshot) {
         Clearable.tryClear(level.getBlockEntity(pos));
+        BlockState placed = level.getBlockState(pos);
+        BlockPos second = Ghosts.secondHalf(pos, placed);
+        if (second != null && level.getBlockState(second).is(placed.getBlock())) {
+            // Left to find its first half gone, a bed's head would drop the bed.
+            level.setBlock(second, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+        }
         snapshot.restore();
     }
 
