@@ -1661,7 +1661,8 @@ public final class AeronauticsGameTests {
 
     /**
      * A pilot who gets up from a ship under way keeps its speed, dampener or none, and through the teleport vanilla sends with it: before, they
-     * stood still in the world and the hull ran into them (play run 21, 2026-12-23).
+     * stood still in the world and the hull ran into them (play run 21, 2026-12-23). Two seconds on, flying in the ship's frame, they keep it
+     * through a short move of the server's too (relief clearing them of a block), but not through a long one (moved-clear-keeps-speed).
      */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aPilotGettingUpKeepsTheShipsSpeed(GameTestHelper helper) {
@@ -1699,8 +1700,19 @@ public final class AeronauticsGameTests {
             }).thenExecute(() -> {
                 Vec3 off = player.position().subtract(ship.logicalPose().transformPosition(new Vec3(ship.logicalPose().rotationPoint().x(),
                         ship.logicalPose().rotationPoint().y(), ship.logicalPose().rotationPoint().z())));
+                Vec3 was = player.position();
+                Vec3[] moved = new Vec3[2];
+                double[] by = {1.0, 9.0};
+                for (int i = 0; i < 2; i++) {
+                    player.setPos(was.add(0.0, by[i], 0.0));
+                    player.setDeltaMovement(Vec3.ZERO);
+                    com.voidreclaimer.flight.ShipFrame.serverMoved(player, false, false, false);
+                    moved[i] = player.getDeltaMovement().scale(20.0);
+                }
                 TestPlayers.remove(player);
                 removeShip(server, space, pos);
+                helper.assertTrue(moved[0].distanceTo(up[0]) < 1.0, "moved clear by a block, the flyer goes " + moved[0] + " b/s, not the ship's " + up[0]);
+                helper.assertTrue(moved[1].lengthSqr() == 0.0, "moved 9 blocks off, the flyer keeps " + moved[1] + " b/s");
                 helper.assertTrue(up[0].z < -5.0, "getting up from a ship at 10 b/s leaves the pilot at " + up[0] + " b/s");
                 helper.assertTrue(left[0] == 0.0, "Sable's inherited speed is still there after the pilot was given the ship's: " + left[0]);
                 helper.assertTrue(up[3].distanceTo(up[0]) < 0.5, "with Sable's inherited speed on top the pilot goes " + up[3] + " b/s, not the ship's " + up[0]);
