@@ -85,12 +85,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 81 | 0 | 0 | 2 | 0 | 0 | 79 |
+| Tools & modules | 82 | 0 | 0 | 2 | 0 | 0 | 80 |
 | Body sections | 30 | 0 | 0 | 16 | 0 | 0 | 14 |
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 301 | 0 | 0 | 2 | 0 | 0 | 299 |
+| Blocks | 320 | 0 | 0 | 2 | 0 | 0 | 318 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -100,7 +100,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Entity and block models (GeckoLib) | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
-### Tools & modules (81)
+### Tools & modules (82)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -172,6 +172,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | running_lights | `item/running_lights.png` | 16x16 | no | made in code | short brass bar with copper ends and three lit lamps, the middle one the largest |  |
 | brass_trim | `item/brass_trim.png` | 16x16 | no | art drop 1 (redo optional) | decorative curved brass trim plate with rivets (cosmetic part) |  |
 | cogwheel_crown | `item/cogwheel_crown.png` | 16x16 | no | made in code | brass crown: a hoop with a cogwheel standing at each side and copper-tipped points (cosmetic part) |  |
+| pressure_door | `item/pressure_door.png` | 16x16 | no | made in code | heavy steel ship door with a round window over a brass wheel, standing upright |  |
 | hull_door | `item/hull_door.png` | 16x16 | no | made in code | steel ship door with a square window in the top half, standing upright |  |
 | core_mk3 | `item/core_mk3.png` | 16x16 | no | made in code | heavy power core: steel shell, bright cyan-white center, three rings of cog teeth |  |
 | core_mk4 | `item/core_mk4.png` | 16x16 | no | made in code | dense dark power core with a blazing white-cyan center and rings of cog teeth like a corona |  |
@@ -288,7 +289,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (301)
+### Blocks (320)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -356,6 +357,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | made in code | open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open |  |
 | hull_door_bottom | `block/hull_door_bottom.png` | 16x16 | no | made in code | lower half of a steel ship door: framed panel with a brass latch and a diagonal tread pattern near the foot |  |
 | hull_door_top | `block/hull_door_top.png` | 16x16 | no | made in code | upper half of the same door: framed panel with a square window hole cut through and a cyan strip below it |  |
+| pressure_door_bottom | `block/pressure_door_bottom.png` | 16x16 | no | made in code | lower half of a heavy steel door: brass dogs at both edges, the lower half of a brass wheel at the top, a dark kick plate with a hazard line |  |
+| pressure_door_top | `block/pressure_door_top.png` | 16x16 | no | made in code | upper half of the same door: a round window hole in a dark bolted ring, the upper half of the brass wheel below it |  |
+| blast_door | `block/blast_door.png` | 16x16 | yes | made in code | a blast door panel: two heavy steel ribs across with brass bolts, a hazard band between them |  |
 | hull_hatch | `block/hull_hatch.png` | 16x16 | no | made in code | a square steel hatch: framed, a dark X brace, a small cyan handle near one edge |  |
 | sliding_hatch | `block/sliding_hatch.png` | 16x16 | yes | made in code | a sliding steel door panel: horizontal ribs, a thin cyan seam down the middle, hazard stripes on the two side edges |  |
 | iris_hatch | `block/iris_hatch.png` | 16x16 | no | made in code | a shut steel iris seen face on: eight curved blades meeting at the middle, in two tones, dark rim, brass corner rivets |  |
@@ -483,6 +487,22 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | station_core_side | `block/station_core_side.png` | 16x16 | no | made in code | steel station core casing with a glowing cyan band and corner rivets |  |
 | station_core_top | `block/station_core_top.png` | 16x16 | no | made in code | top of the station core: a round cyan-lit hub |  |
 | station_core_bottom | `block/station_core_bottom.png` | 16x16 | no | made in code | bottom of the station core: plain steel with a ring of bolts |  |
+| airlock_panel | `block/airlock_panel.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_particle | `block/airlock_panel_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_across | `block/airlock_panel_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_across_particle | `block/airlock_panel_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_cycling | `block/airlock_panel_cycling.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_cycling_particle | `block/airlock_panel_cycling_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel_cycling | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_cycling_across | `block/airlock_panel_cycling_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_cycling_across_particle | `block/airlock_panel_cycling_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel_cycling_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_held | `block/airlock_panel_held.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_held_particle | `block/airlock_panel_held_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel_held | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_held_across | `block/airlock_panel_held_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_held_across_particle | `block/airlock_panel_held_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel_held_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_ready | `block/airlock_panel_ready.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_ready_particle | `block/airlock_panel_ready_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel_ready | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_ready_across | `block/airlock_panel_ready_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| airlock_panel_ready_across_particle | `block/airlock_panel_ready_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of airlock_panel_ready_across | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_dish | `block/antenna_dish.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_dish_particle | `block/antenna_dish_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_dish | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_dish_across | `block/antenna_dish_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |

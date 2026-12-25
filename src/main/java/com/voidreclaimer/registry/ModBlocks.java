@@ -632,9 +632,23 @@ public final class ModBlocks {
 
     /** A steel panel that slides aside; touching ones join into one door up to 16 x 16, a hangar door for a shuttle. */
     public static final DeferredBlock<com.voidreclaimer.hull.SlidingHatchBlock> SLIDING_HATCH = BLOCKS.registerBlock("sliding_hatch",
-            com.voidreclaimer.hull.SlidingHatchBlock::new,
+            of -> new com.voidreclaimer.hull.SlidingHatchBlock(com.voidreclaimer.hull.SlidingHatchBlock.THIN, of),
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 8.0f).sound(SoundType.METAL).noOcclusion()
                     .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false));
+
+    /** A Sliding Hatch ten texels thick, that stands a blast. It joins only its own kind. */
+    public static final DeferredBlock<com.voidreclaimer.hull.SlidingHatchBlock> BLAST_DOOR = BLOCKS.registerBlock("blast_door",
+            of -> new com.voidreclaimer.hull.SlidingHatchBlock(10, of),
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(6.0f, 30.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false));
+    /** A Hull Door with a wheel and a round window. */
+    public static final DeferredBlock<com.voidreclaimer.hull.HullDoorBlock> PRESSURE_DOOR = BLOCKS.registerBlock("pressure_door",
+            p -> new com.voidreclaimer.hull.HullDoorBlock(com.voidreclaimer.hull.HullDoors.HULL, p),
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 8.0f).sound(SoundType.METAL).noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY));
+    /** Lets only one of a closed room's doors stand open. */
+    public static final DeferredBlock<com.voidreclaimer.hull.AirlockPanelBlock> AIRLOCK_PANEL = BLOCKS.registerBlock("airlock_panel",
+            com.voidreclaimer.hull.AirlockPanelBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.hull.AirlockPanelBlock.LOOK) == com.voidreclaimer.hull.AirlockCycle.Look.OFF ? 0 : 3));
 
     /** An iris segment: touching ones are one iris, 1 x 1 up to 16 x 16, whose blades draw back from the middle out. */
     public static final DeferredBlock<com.voidreclaimer.hull.IrisHatchBlock> IRIS_HATCH = BLOCKS.registerBlock("iris_hatch",

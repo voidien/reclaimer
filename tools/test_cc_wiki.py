@@ -47,7 +47,7 @@ class ReadsTheCode(unittest.TestCase):
     def test_types_come_from_the_blocks(self):
         self.assertIn('void_reclaimer:bio_engine', method('void_reclaimer:chemical_thruster', 'getThrottle')['types'],
                       'a block entity that extends the target is served too')
-        self.assertEqual(method('void_reclaimer:hull_door', 'open')['blocks'], ['hull_door', 'hull_hatch'])
+        self.assertEqual(method('void_reclaimer:hull_door', 'open')['blocks'], ['hull_door', 'hull_hatch', 'pressure_door'])
         self.assertIsNotNone(method('void_reclaimer:iris_hatch', 'isOpen'), "an abstract class's functions go to each subclass's type")
         self.assertIsNotNone(method('void_reclaimer:ore_prospector', 'scan'), 'two nested classes named Peripheral keep their own types')
         self.assertIsNotNone(method('void_reclaimer:cortex', 'getBody'))

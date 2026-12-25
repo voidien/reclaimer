@@ -287,7 +287,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - isPowered() -> boolean: Whether a redstone signal switches it off, which a script can't override
 - setMass(asked: number) -> number: Sets the mass, kept to 0 up to 1 and to the nearest twentieth, as the...
 
-## hull-door-and-hull-hatch: Hull Door and Hull Hatch (void_reclaimer:hull_door)
+## hull-door-pressure-door-and-hull-hatch: Hull Door, Pressure Door and Hull Hatch (void_reclaimer:hull_door)
 - close() -> boolean: Closes it; false if it was closed already or redstone holds it open
 - isOpen() -> boolean: Whether it is open
 - isPowered() -> boolean: Whether a redstone signal holds it open, which a script can't override
@@ -297,7 +297,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## sealed-door: Sealed Door (void_reclaimer:wreck_door)
 - isOpen() -> boolean: Whether it is open
 
-## sliding-hatch: Sliding Hatch (void_reclaimer:iris_hatch, void_reclaimer:sliding_hatch)
+## sliding-hatch-and-blast-door: Sliding Hatch and Blast Door (void_reclaimer:iris_hatch, void_reclaimer:sliding_hatch)
 - close() -> boolean: Shuts the door; false if it was shut already or redstone holds it open
 - getOpenness() -> number: How far open the door is going, from 0 shut to 1 open
 - getSize() -> table: The door's size
@@ -309,6 +309,13 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setOpenness(openness: number) -> boolean: Sends the door partway, from 0 shut to 1 open; false if it is there...
 - setSpeed(speed: number) -> number: Sets the door's speed, from 0.25 to 4 times the usual; it is kept with...
 - toggle() -> boolean: Shuts the door if it is open at all, opens it fully if shut; false if...
+
+## airlock-panel: Airlock Panel (void_reclaimer:airlock_panel)
+- cycle() -> boolean: Shuts the open door and opens the next one, as a hand on the panel...
+- getDoorCount() -> number: How many doors its room has, the nearest to the panel counted first; 0...
+- getOpenDoor() -> number or nil: The door that stands open, counted from 1, or nil
+- getState() -> string: What its lamp shows
+- openDoor(door: number) -> boolean: Opens one door, counted from 1, once the others are shut; false if it...
 
 ## iris-hatch: Iris Hatch
 

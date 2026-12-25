@@ -55,9 +55,11 @@ public final class SlidingHatchModel extends BakedModelWrapper<BakedModel> {
 
         @SubscribeEvent
         static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
-            for (BlockState state : ModBlocks.SLIDING_HATCH.get().getStateDefinition().getPossibleStates()) {
-                event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state),
-                        (location, model) -> model instanceof SlidingHatchModel ? model : new SlidingHatchModel(model));
+            for (var kind : List.of(ModBlocks.SLIDING_HATCH, ModBlocks.BLAST_DOOR)) {
+                for (BlockState state : kind.get().getStateDefinition().getPossibleStates()) {
+                    event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state),
+                            (location, model) -> model instanceof SlidingHatchModel ? model : new SlidingHatchModel(model));
+                }
             }
         }
     }
