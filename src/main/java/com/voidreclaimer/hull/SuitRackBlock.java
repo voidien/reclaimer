@@ -1,9 +1,18 @@
 package com.voidreclaimer.hull;
 
 import com.mojang.serialization.MapCodec;
+import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
+import com.voidreclaimer.body.Bodies;
+import com.voidreclaimer.body.ModuleSet;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -14,16 +23,22 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.LevelEvent;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
-/** A rack two blocks high with a pressure suit hung on it, for a hangar or an airlock. Nobody puts it on: a look and no more. Either half goes with the other; the lower one is the item. */
-public class SuitRackBlock extends FloorPieceBlock {
+/**
+ * A rack two blocks high with a pressure suit hung on it, for a hangar or an airlock. It keeps one set of modules ({@link SuitRackBlockEntity}): an
+ * empty hand changes it for the set the body wears. Either half goes with the other; the lower one is the item and has the set.
+ */
+public class SuitRackBlock extends FloorPieceBlock implements EntityBlock, IProxyHoveringInformation {
     public static final MapCodec<SuitRackBlock> CODEC = simpleCodec(SuitRackBlock::new);
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 
@@ -41,6 +56,53 @@ public class SuitRackBlock extends FloorPieceBlock {
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(HALF);
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new SuitRackBlockEntity(pos, state) : null;
+    }
+
+    /** Goggles read the set on either half. */
+    @Override
+    public BlockPos getInformationSource(Level level, BlockPos pos, BlockState state) {
+        return lower(pos, state);
+    }
+
+    private static BlockPos lower(BlockPos pos, BlockState state) {
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+    }
+
+    /** An empty hand on either half: the set the body wears for the one on the rack. What of it does not fit stays there, beside the set just hung up. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!player.getMainHandItem().isEmpty() || player instanceof FakePlayer || !(level.getBlockEntity(lower(pos, state)) instanceof SuitRackBlockEntity rack)) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer wearer) {
+            boolean empty = rack.set().isEmpty();
+            ModuleSet.Change change = Bodies.changeSet(wearer, rack.set());
+            if (change == null) {
+                wearer.displayClientMessage(Component.translatable("message.void_reclaimer.suit_rack." + (empty ? "nothing" : "none_fits")), true);
+                return InteractionResult.CONSUME;
+            }
+            List<ModuleSet.Piece> hung = new ArrayList<>(change.away());
+            hung.addAll(change.left());
+            rack.hang(hung);
+            wearer.displayClientMessage(change.left().isEmpty() ? Component.translatable("message.void_reclaimer.suit_rack.changed", change.on(), change.away().size())
+                    : Component.translatable("message.void_reclaimer.suit_rack.changed_some", change.on(), change.away().size(), change.left().size()), true);
+            level.playSound(null, pos, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), SoundSource.BLOCKS, 0.8f, 1f);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide() && level.getBlockEntity(pos) instanceof SuitRackBlockEntity rack) {
+            rack.drop(level);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     private static Direction toOther(BlockState state) {

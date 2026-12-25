@@ -68,6 +68,54 @@ public final class RemovalPathsGameTests {
                         .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
     }
 
+    /** The Tool Hooks are the same block with fewer places. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aWallShelfKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_737_000, 200, 6_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("wall_shelf", () -> ModBlocks.WALL_SHELF.get().defaultBlockState(), entity -> {
+                    var slots = ((com.voidreclaimer.hull.ShelfBlockEntity) entity).slots();
+                    slots.setStackInSlot(0, new ItemStack(Items.DIAMOND));
+                    slots.setStackInSlot(5, new ItemStack(Items.EMERALD));
+                }).skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aCrewLockerKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        stowage(helper, new BlockPos(1_902_000, 200, 3_000), "crew locker", ModBlocks.CREW_LOCKER.get());
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aMedicineCabinetKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        stowage(helper, new BlockPos(1_903_000, 200, 3_000), "medicine cabinet", ModBlocks.MEDICINE_CABINET.get());
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aCargoCrateKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        stowage(helper, new BlockPos(1_904_000, 200, 3_000), "cargo crate", ModBlocks.CARGO_CRATE.get());
+    }
+
+    private static void stowage(GameTestHelper helper, BlockPos pos, String name, net.minecraft.world.level.block.Block block) {
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos, Subject.of(name, block::defaultBlockState, entity -> {
+            ((Container) entity).setItem(0, new ItemStack(Items.DIAMOND, 3));
+            ((Container) entity).setItem(8, new ItemStack(Items.EMERALD, 2));
+        }).skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
+    /** Its lower half has the set; the upper one stands on it, and goes with it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSuitRackKeepsItsSetOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_729_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("suit rack", () -> ModBlocks.SUIT_RACK.get().defaultBlockState(), entity -> {
+                    entity.getLevel().setBlock(entity.getBlockPos().above(), entity.getBlockState().setValue(com.voidreclaimer.hull.SuitRackBlock.HALF,
+                            net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+                    var mount = new com.voidreclaimer.body.BodyData.Mount("core", com.voidreclaimer.api.body.ModuleKind.STORAGE, 0);
+                    ((com.voidreclaimer.hull.SuitRackBlockEntity) entity).hang(java.util.List.of(new com.voidreclaimer.body.ModuleSet.Piece(mount, new ItemStack(Items.DIAMOND)),
+                            new com.voidreclaimer.body.ModuleSet.Piece(mount, new ItemStack(Items.EMERALD))));
+                }).skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
     /** Whole and in a shape: its cover is one item, once, however it goes, and aboard a station it still shines. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aCoverFrameKeepsItsCoverOnceThroughEveryRemoval(GameTestHelper helper) {

@@ -762,6 +762,8 @@ public final class ModRecipeProvider extends RecipeProvider {
         replicator(output, "dock_strut", ModItems.DOCK_STRUT.get(), 6, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "tool_rack", ModItems.TOOL_RACK.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "parts_shelf", ModItems.PARTS_SHELF.get(), 4, DustCost.of(3, 0, 0, 2), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "wall_shelf", ModItems.WALL_SHELF.get(), 4, DustCost.of(3, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "tool_hooks", ModItems.TOOL_HOOKS.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "cable_reel", ModItems.CABLE_REEL.get(), 4, DustCost.of(3, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.DOCK_STRUT.get(), 6)
                 .define('C', copperSheet).define('F', ModItems.HULL_FRAME.get()).pattern("FCF").pattern("FCF")
@@ -772,6 +774,12 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.PARTS_SHELF.get(), 4)
                 .define('#', standard.block().get()).define('P', net.minecraft.tags.ItemTags.PLANKS).pattern("P#P").pattern("P#P")
                 .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/parts_shelf"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.WALL_SHELF.get(), 4)
+                .define('#', standard.block().get()).define('C', copperSheet).pattern("#C").pattern("#C")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/wall_shelf"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.TOOL_HOOKS.get(), 4)
+                .define('#', standard.block().get()).define('I', net.neoforged.neoforge.common.Tags.Items.INGOTS_IRON).pattern("##").pattern("I ")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/tool_hooks"));
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.CABLE_REEL.get(), 4)
                 .define('C', copperSheet).define('P', net.minecraft.tags.ItemTags.PLANKS).define('F', ModItems.HULL_FRAME.get()).pattern("PCP").pattern("PCP").pattern(" F ")
                 .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/cable_reel"));

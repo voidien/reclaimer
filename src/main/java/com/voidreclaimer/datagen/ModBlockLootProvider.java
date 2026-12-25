@@ -123,22 +123,26 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.ANTENNA_DISH.get());
         dropSelf(ModBlocks.CONTAINER_LATCH.get());
         dropSelf(ModBlocks.CARGO_NET.get());
-        dropSelf(ModBlocks.CARGO_CRATE.get());
+        dropSelfCarryingUnread(ModBlocks.CARGO_CRATE.get());
         dropSelf(ModBlocks.DOCK_STRUT.get());
         dropSelf(ModBlocks.TOOL_RACK.get());
         dropSelf(ModBlocks.PARTS_SHELF.get());
         dropSelf(ModBlocks.CABLE_REEL.get());
         dropSelf(ModBlocks.BUNK.get());
-        dropSelf(ModBlocks.CREW_LOCKER.get());
+        dropSelfCarryingUnread(ModBlocks.CREW_LOCKER.get());
         dropSelf(ModBlocks.GALLEY_COUNTER.get());
         dropSelfCarryingUnread(ModBlocks.TABLE.get());
+        dropSelfCarryingUnread(ModBlocks.WALL_SHELF.get());
+        dropSelfCarryingUnread(ModBlocks.TOOL_HOOKS.get());
         dropSelf(ModBlocks.STOOL.get());
         dropSelf(ModBlocks.WALL_SCREEN.get());
         dropSelf(ModBlocks.FLOATING_CLUTTER.get());
         dropSelf(ModBlocks.PLANT_TRAY.get());
-        add(ModBlocks.SUIT_RACK.get(), this::createDoorTable);
+        // The lower half is the item, and carries what of its set can't be read.
+        selfCarryingUnread(ModBlocks.SUIT_RACK.get(), LootItemBlockStatePropertyCondition.hasBlockStateProperties(ModBlocks.SUIT_RACK.get())
+                .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(com.voidreclaimer.hull.SuitRackBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER)));
         dropSelf(ModBlocks.POSTER.get());
-        dropSelf(ModBlocks.MEDICINE_CABINET.get());
+        dropSelfCarryingUnread(ModBlocks.MEDICINE_CABINET.get());
         dropSelf(ModBlocks.ENGINE_HOUSING.get());
         dropSelf(ModBlocks.ENGINE_BELL.get());
         dropSelf(ModBlocks.STRAPPED_FUEL_TANK.get());
@@ -358,16 +362,24 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
 
     /** Drops itself, carrying what the block kept and could not read (the {@code kept_unread} component, L134), and its name. */
     private void dropSelfCarryingUnread(Block block) {
+        selfCarryingUnread(block);
+    }
+
+    /** As {@link #dropSelfCarryingUnread}, where all of {@code only} are met. */
+    private void selfCarryingUnread(Block block, LootItemCondition.Builder... only) {
         keepingNames.add(block);
+        var pool = net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
+                .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(block)
+                        .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
+                                net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()).include(DataComponents.CUSTOM_NAME)));
+        for (LootItemCondition.Builder condition : only) {
+            pool.when(condition);
+        }
         // Blown up, it drops by the explosion's chance unless it keeps a stack it can't read: only its item carries those (L134).
-        add(block, self -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(
-                net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
-                        .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(self)
-                                .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
-                                        net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
-                                        .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get()).include(DataComponents.CUSTOM_NAME)))
-                        .when(net.minecraft.world.level.storage.loot.predicates.ExplosionCondition.survivesExplosion()
-                                .or(com.voidreclaimer.registry.KeepsUnreadCondition.keepsUnread()))));
+        pool.when(net.minecraft.world.level.storage.loot.predicates.ExplosionCondition.survivesExplosion()
+                .or(com.voidreclaimer.registry.KeepsUnreadCondition.keepsUnread()));
+        add(block, net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(pool));
     }
 
     /** {@code block} at stage {@code one} or {@code other}. */

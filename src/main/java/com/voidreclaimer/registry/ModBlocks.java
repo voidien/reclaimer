@@ -597,18 +597,24 @@ public final class ModBlocks {
     /** Two shelves of parts, which run on into the next one's: they hold no items. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> PARTS_SHELF = BLOCKS.registerBlock("parts_shelf",
             of -> new com.voidreclaimer.hull.FacePieceBlock(8, of), seeThrough(1.0f, SoundType.METAL));
+    /** Two bare boards on a wall, three things to a board: what is put on them is there for all to see. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ShelfBlock> WALL_SHELF = BLOCKS.registerBlock("wall_shelf",
+            of -> new com.voidreclaimer.hull.ShelfBlock(com.voidreclaimer.hull.ShelfBlock.Layout.SHELF, of), seeThrough(1.0f, SoundType.METAL));
+    /** Four bare pegs on a wall, for tools to hang on. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ShelfBlock> TOOL_HOOKS = BLOCKS.registerBlock("tool_hooks",
+            of -> new com.voidreclaimer.hull.ShelfBlock(com.voidreclaimer.hull.ShelfBlock.Layout.HOOKS, of), seeThrough(1.0f, SoundType.METAL));
     /** A reel of copper cable on its frame. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CABLE_REEL = BLOCKS.registerBlock("cable_reel",
             of -> new com.voidreclaimer.hull.FacePieceBlock(15, of), seeThrough(1.0f, SoundType.WOOD));
-    /** A crate that holds nothing: a plain block, alike from every side. */
-    public static final DeferredBlock<net.minecraft.world.level.block.Block> CARGO_CRATE = BLOCKS.registerBlock("cargo_crate",
-            net.minecraft.world.level.block.Block::new, seeThrough(1.2f, SoundType.WOOD));
+    /** A strapped crate for a hold: one row of items. */
+    public static final DeferredBlock<com.voidreclaimer.hull.CargoCrateBlock> CARGO_CRATE = BLOCKS.registerBlock("cargo_crate",
+            com.voidreclaimer.hull.CargoCrateBlock::new, seeThrough(1.2f, SoundType.WOOD));
     /** For the rooms people lived in: half a bunk, two of which make a bed nobody sleeps in. A look, as the three after it. */
     public static final DeferredBlock<com.voidreclaimer.hull.BunkBlock> BUNK = BLOCKS.registerBlock("bunk",
             com.voidreclaimer.hull.BunkBlock::new, seeThrough(1.0f, SoundType.WOOD));
-    /** A locker that holds nothing; one on another is a tall one. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FloorPieceBlock> CREW_LOCKER = BLOCKS.registerBlock("crew_locker",
-            of -> new com.voidreclaimer.hull.FloorPieceBlock(11, 16, of), seeThrough(1.0f, SoundType.METAL));
+    /** A locker with two rows of items; one on another is a tall one. */
+    public static final DeferredBlock<com.voidreclaimer.hull.CrewLockerBlock> CREW_LOCKER = BLOCKS.registerBlock("crew_locker",
+            com.voidreclaimer.hull.CrewLockerBlock::new, seeThrough(1.0f, SoundType.METAL));
     /** A worktop with a hob and a sink that cook and pour nothing. */
     public static final DeferredBlock<com.voidreclaimer.hull.FloorPieceBlock> GALLEY_COUNTER = BLOCKS.registerBlock("galley_counter",
             of -> new com.voidreclaimer.hull.FloorPieceBlock(15, 12, of), seeThrough(1.0f, SoundType.METAL));
@@ -633,9 +639,9 @@ public final class ModBlocks {
     /** A printed poster, flat on any face, with eight pictures. */
     public static final DeferredBlock<com.voidreclaimer.hull.PosterBlock> POSTER = BLOCKS.registerBlock("poster",
             com.voidreclaimer.hull.PosterBlock::new, seeThrough(0.2f, SoundType.WOOL).noCollission());
-    /** Bottles behind glass, for any face. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> MEDICINE_CABINET = BLOCKS.registerBlock("medicine_cabinet",
-            of -> new com.voidreclaimer.hull.FacePieceBlock(6, of), seeThrough(1.0f, SoundType.METAL));
+    /** Bottles behind glass, for any face, and one row of items. */
+    public static final DeferredBlock<com.voidreclaimer.hull.MedicineCabinetBlock> MEDICINE_CABINET = BLOCKS.registerBlock("medicine_cabinet",
+            com.voidreclaimer.hull.MedicineCabinetBlock::new, seeThrough(1.0f, SoundType.METAL));
 
     /** A cowling round a thruster: eight in a ring make one eight-sided housing. A look and no more. */
     public static final DeferredBlock<com.voidreclaimer.hull.EngineHousingBlock> ENGINE_HOUSING = BLOCKS.registerBlock("engine_housing",

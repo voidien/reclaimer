@@ -240,6 +240,20 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## table: Table (void_reclaimer:table)
 - getItem() -> values: What lies on the table
 
+## intake: Intake (void_reclaimer:intake)
+- getKind() -> values: The dust kind it scoops now, as an id; nil when it scoops none
+- getRate() -> number: Dust a second it puts into its tank
+- getStatus() -> string: What it does, as of its last look, once a second
+- hasTank() -> boolean: Whether a tank that takes dust, or any fluid, is beside it
+
+## suit-rack: Suit Rack (void_reclaimer:suit_rack)
+- getSet() -> list: The modules on the rack, in order
+
+## wall-shelf-and-tool-hooks: Wall Shelf and Tool Hooks (void_reclaimer:shelf)
+- getItems() -> table: What it shows, by place from 1 at the top left
+- getPlaces() -> number: How many places it has
+- getUnread() -> number: How many things of a mod that is gone it keeps and can't show
+
 ## relay: Relay (modem, void_reclaimer:relay)
 - close(channel: number): Closes `channel` for the calling computer
 - closeAll(): Closes every channel the calling computer has open on this relay

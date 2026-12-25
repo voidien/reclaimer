@@ -3028,6 +3028,26 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Wall Shelf tells what is on each place, counted from 1, and how many places it has. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theShelfIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_737_000, 80, 12_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.ShelfPeripheral();
+            for (var block : List.of(ModBlocks.WALL_SHELF.get(), ModBlocks.TOOL_HOOKS.get())) {
+                var shelf = place(level, pos, block, com.voidreclaimer.hull.ShelfBlockEntity.class);
+                requireMethods(helper, Lookup.of(level, pos), "Shelf", "getPlaces", "getItems", "getUnread");
+                helper.assertTrue(lua.getPlaces(shelf) == block.layout().places() && lua.getItems(shelf).isEmpty() && lua.getUnread(shelf) == 0, "an empty one has " + lua.getItems(shelf));
+                shelf.slots().setStackInSlot(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
+                helper.assertTrue(java.util.Map.of(4, java.util.Map.of("name", "minecraft:clock", "displayName", "Clock")).equals(lua.getItems(shelf)), "with a clock on the fourth place it has " + lua.getItems(shelf));
+                shelf.clearContent();
+                level.removeBlock(pos, false);
+            }
+            helper.succeed();
+        });
+    }
+
     /** A Table tells what lies on it, and nil for nothing. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theTableIsAPeripheral(GameTestHelper helper) {
@@ -3040,6 +3060,47 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(lua.getItem(table).getResult()[0] == null, "an empty table has " + Arrays.toString(lua.getItem(table).getResult()));
             table.slot().setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
             helper.assertTrue(java.util.Map.of("name", "minecraft:clock", "displayName", "Clock").equals(lua.getItem(table).getResult()[0]), "a table with a clock has " + Arrays.toString(lua.getItem(table).getResult()));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
+    /** An Intake tells what it does, how fast and into what: with no tank beside it, and then with one. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theIntakeIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_871_100, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.IntakePeripheral();
+            var intake = place(level, pos, ModBlocks.INTAKE.get(), com.voidreclaimer.hull.IntakeBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Intake", "getStatus", "getRate", "getKind", "hasTank");
+            helper.assertTrue(!lua.hasTank(intake) && lua.getRate(intake) == 0 && lua.getKind(intake).getResult()[0] == null, "an Intake alone reads as scooping");
+            level.setBlock(pos.below(), ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+            helper.assertTrue(lua.hasTank(intake), "an Intake on a Dust Tank says it has no tank");
+            helper.runAfterDelay(25, () -> {
+                String status = lua.getStatus(intake);
+                helper.assertTrue(status.equals("no_cloud") || status.equals("still"), "an Intake that stands still on a tank is " + status);
+                level.removeBlock(pos, false);
+                level.removeBlock(pos.below(), false);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** A Suit Rack lists the set on it, by its lower half. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSuitRackIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_731_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.SuitRackPeripheral();
+            var rack = place(level, pos, ModBlocks.SUIT_RACK.get(), com.voidreclaimer.hull.SuitRackBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Suit Rack", "getSet");
+            helper.assertTrue(lua.getSet(rack).isEmpty(), "an empty rack has " + lua.getSet(rack));
+            rack.hang(java.util.List.of(new com.voidreclaimer.body.ModuleSet.Piece(new com.voidreclaimer.body.BodyData.Mount("core", com.voidreclaimer.api.body.ModuleKind.TOOL, 0),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK))));
+            helper.assertTrue(java.util.List.of(java.util.Map.of("name", "minecraft:clock", "displayName", "Clock", "socket", "core")).equals(lua.getSet(rack)), "a rack with a clock has " + lua.getSet(rack));
+            rack.clearContent();
             level.removeBlock(pos, false);
             helper.succeed();
         });

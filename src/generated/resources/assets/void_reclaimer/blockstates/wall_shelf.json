@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "void_reclaimer:block/wall_shelf",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "void_reclaimer:block/wall_shelf"
+    },
+    "facing=south": {
+      "model": "void_reclaimer:block/wall_shelf",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "void_reclaimer:block/wall_shelf",
+      "y": 270
+    }
+  }
+}

@@ -529,6 +529,20 @@ public final class Bodies {
     }
 
     /**
+     * Takes the player's whole set of modules off and puts {@code held} on in its place, in one step ({@link ModuleSet}). Null, and nothing
+     * changed, when there is nothing to change: no set on either side, or a held one of which the body can wear nothing.
+     */
+    @Nullable
+    public static ModuleSet.Change changeSet(ServerPlayer player, List<ModuleSet.Piece> held) {
+        ModuleSet.Change change = ModuleSet.change(view(player), held, stack -> IssuedParts.fits(player, stack), player.registryAccess());
+        if (held.isEmpty() ? change.away().isEmpty() : change.on() == 0) {
+            return null;
+        }
+        store(player, change.body());
+        return change;
+    }
+
+    /**
      * Applies a change: takes one item from {@code source} (if any), stores the body and hands back what left it.
      * Refused when the inventory can't take the returned items.
      */

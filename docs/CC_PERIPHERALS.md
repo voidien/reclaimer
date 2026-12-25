@@ -555,6 +555,32 @@ Type `void_reclaimer:table`. Read-only: only a hand lays an item on a table or t
 |---|---|
 | `getItem()` | what lies on this table: `{ name, displayName }`; nil when nothing does, and nil and `"unread"` when the table keeps an item of a mod that is gone. A long table is several blocks, and each has its own item |
 
+## Intake (`IntakePeripheral`)
+Type `void_reclaimer:intake`. Read-only: an Intake scoops by being flown mouth first through a dust cloud, into a tank beside it. It looks once a second, and these say what it saw then.
+
+| Function | Returns |
+|---|---|
+| `getStatus()` | `"scooping"`, `"still"` (in a cloud, not flying mouth first), `"no_cloud"`, `"no_tank"`, `"full"` (its tank has no room) or `"covered"` (a block is in front of its mouth) |
+| `getRate()` | dust a second it puts into its tank |
+| `getKind()` | the dust kind it scoops, as an id; nil when it scoops none |
+| `hasTank()` | whether a Dust Tank or a fluid tank is beside it |
+
+## Suit Rack (`SuitRackPeripheral`)
+Type `void_reclaimer:suit_rack`, on the rack's lower half. Read-only: only a hand changes the set, on the body of whoever clicks.
+
+| Function | Returns |
+|---|---|
+| `getSet()` | the modules on the rack, a list of `{ name, displayName, socket }`, where `socket` is the part of the body it was worn on; an empty list for none |
+
+## Wall Shelf and Tool Hooks (`ShelfPeripheral`)
+Type `void_reclaimer:shelf`. Read-only, as a Table: only a hand puts a thing there or takes it. A shelf has six places and the hooks four, counted from 1 at the top left.
+
+| Function | Returns |
+|---|---|
+| `getPlaces()` | how many places it has |
+| `getItems()` | what is on each place that has something, by its number: `{ name, displayName }` |
+| `getUnread()` | how many things of a mod that is gone it keeps and can't show |
+
 ## Relay (`RelayPeripheral`)
 A Relay is a **modem** (since 2026-11-16): `peripheral.getType` answers `modem` first, so `rednet` and every script that looks for a modem work over the relay network, and `peripheral.find("void_reclaimer:relay")` and `peripheral.hasType(name, "void_reclaimer:relay")` still find it as a Relay (its second type). A script that compared `peripheral.getType(name)` to `"void_reclaimer:relay"` has to ask `hasType` instead, and on a wired network a Relay is named `modem_N`, not `void_reclaimer:relay_N`. The rest is read-only, but for `listen()`: a relay does nothing but run, and it runs while it has power.
 
@@ -1573,6 +1599,7 @@ entity type's id.
 - **Engine Bell** (`engine_bell`): a look; it keeps nothing and glows as the vessel's thrusters push, and each thruster's own peripheral reads that.
 - **Relic Core** (`relic_core`): it keeps which kind of logs its wreck holds, and nothing shows that until a log is decoded; a computer that read it would tell the wreck's story before the player had found it.
 - **Relic Locker** (`relic_locker`): a chest of the wreck's finds, so CC's own inventory functions (`list`, `pushItems`, `pullItems`) already reach it, and it has nothing else to read or set.
+- **Stowage** (`stowage`): what a Crew Locker, a Medicine Cabinet and a Cargo Crate hold. They are chests, so CC's own inventory functions (`list`, `pushItems`, `pullItems`) reach them, and they have nothing else to read or set.
 
 ## Turtle upgrades
 - **Drilling Turtle** (the Mechanical Drill, `data/void_reclaimer/computercraft/turtle_upgrade/mechanical_drill.json`): craft a turtle with a Mechanical Drill in the grid, as with any tool. `turtle.dig()` then breaks asteroid rock and ore, which no other turtle tool can, and the block comes out whole into the turtle's inventory: no dust is refunded and no body energy is spent, since a turtle has no body and no dust meter. Each block dug burns 1 of the turtle's fuel (the entry's `fuel`; the upgrade type is `void_reclaimer:fuelled_tool`, CC's own tool with a fuel cost): a turtle with less gets `false, "Out of fuel"` from `turtle.dig()` and digs nothing, a dig that breaks nothing costs nothing, and an attack is free. With CC's `need_fuel` off, or on a creative turtle, digging is free. Any other fake player holding a tool module is let dig the same way (a Create deployer is one; not tried). The tool is the module the fake player holds in its hand (`Drilling.canDig`); a player holding the same item digs nothing.

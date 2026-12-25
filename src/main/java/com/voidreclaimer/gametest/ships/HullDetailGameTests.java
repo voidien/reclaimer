@@ -363,15 +363,18 @@ public class HullDetailGameTests {
         });
     }
 
-    /** A Cargo Crate stops a body as a whole block does, and holds no items, as its text says. */
+    /** A Cargo Crate stops a body as a whole block does, and holds one row of items, from any side. */
     @GameTest(template = "empty")
-    public static void aCargoCrateIsAWholeBlockThatHoldsNothing(GameTestHelper helper) {
+    public static void aCargoCrateIsAWholeBlockThatHoldsARow(GameTestHelper helper) {
         BlockPos at = new BlockPos(1, 2, 1);
         helper.setBlock(at, ModBlocks.CARGO_CRATE.get());
         BlockState crate = helper.getBlockState(at);
         BlockPos there = helper.absolutePos(at);
         helper.assertTrue(net.minecraft.world.level.block.Block.isShapeFullBlock(crate.getCollisionShape(helper.getLevel(), there)), "a crate's box is " + crate.getCollisionShape(helper.getLevel(), there));
-        helper.assertTrue(helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, there, Direction.UP) == null, "a crate takes items");
+        for (Direction side : Direction.values()) {
+            var items = helper.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, there, side);
+            helper.assertTrue(items != null && items.getSlots() == 9, "from " + side + " a crate has " + (items == null ? "no" : items.getSlots()) + " slots");
+        }
         helper.succeed();
     }
 
@@ -406,6 +409,36 @@ public class HullDetailGameTests {
                     clear(level, hull);
                 }
                 turnsWithAShip(helper, level, hull, piece);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A wrench turns a piece that opens or answers a click, and does not open or press it; what a locker holds stays in it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWrenchTurnsAPieceThatAnswersAClick(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_786_300, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+            try {
+                for (Block piece : List.of(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.AIRLOCK_PANEL.get())) {
+                    BlockState before = piece.defaultBlockState();
+                    level.setBlock(at, before, 3);
+                    if (level.getBlockEntity(at) instanceof net.minecraft.world.Container store) {
+                        store.setItem(0, new ItemStack(net.minecraft.world.item.Items.APPLE, 3));
+                    }
+                    useOn(player, at, Direction.UP, 0.5, 0.5);
+                    BlockState after = level.getBlockState(at);
+                    helper.assertTrue(after.is(piece) && after != before, "a wrench made " + after + " of " + before);
+                    helper.assertTrue(player.containerMenu == player.inventoryMenu, "a wrench opened " + piece);
+                    helper.assertTrue(!(level.getBlockEntity(at) instanceof net.minecraft.world.Container store) || store.getItem(0).getCount() == 3, "a turned " + piece + " lost what it held");
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            } finally {
+                TestPlayers.remove(player);
+                clear(level, at);
             }
             helper.succeed();
         });

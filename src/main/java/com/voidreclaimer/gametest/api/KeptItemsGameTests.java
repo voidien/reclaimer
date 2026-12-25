@@ -619,6 +619,29 @@ public class KeptItemsGameTests {
                 List.of("gone_mod:part", "minecraft:iron_pickaxe"));
     }
 
+    /** The same for a Crew Locker, and so for the Medicine Cabinet and the Cargo Crate, which hold in the same block entity. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrewLockerItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(1_905_000, 80, 0), ModBlocks.CREW_LOCKER.get().defaultBlockState(), KeptItemsGameTests::plainSaved,
+                List.of("gone_mod:part", "minecraft:iron_pickaxe"));
+    }
+
+    /** The same for a Wall Shelf, whose list is its handler's: int slots. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWallShelfItemCarriesWhatItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(1_737_000, 80, 9_000), ModBlocks.WALL_SHELF.get().defaultBlockState(), registries -> {
+            CompoundTag tag = new CompoundTag();
+            tag.put("shown", anchorSaved(registries).getCompound("chest"));
+            return tag;
+        }, List.of("gone_mod:part", "minecraft:iron_pickaxe"), tag -> ids(tag.getList("shown", Tag.TAG_COMPOUND), entry -> entry),
+                tag -> ids(tag.getCompound("shown").getList("Items", Tag.TAG_COMPOUND), entry -> entry));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aCrewLockerKeepsWhatItCantRead(GameTestHelper helper) {
+        container(helper, new BlockPos(1_906_000, 80, 0), ModBlocks.CREW_LOCKER.get().defaultBlockState(), be -> (Container) be, null);
+    }
+
     /**
      * The same for a locker whose loot table was not yet rolled, its kept stacks saved beside it (L134): broken, it rolls the loot once and
      * drops what it can read, and its item carries the two it can't.
@@ -793,6 +816,25 @@ public class KeptItemsGameTests {
     public static void anUplinkSeatItemCarriesAShieldItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
         carriedAndSetDown(helper, new BlockPos(456_000, 80, 0), ModBlocks.UPLINK_SEAT.get().defaultBlockState(), KeptItemsGameTests::goneShield,
                 List.of("minecraft:iron_ingot"), KeptItemsGameTests::shieldIds, KeptItemsGameTests::shieldIds);
+    }
+
+    /** The same for a Suit Rack: a module of a gone mod, with the mount it was worn on. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSuitRackItemCarriesAModuleItCantReadAndSetDownKeepsIt(GameTestHelper helper) {
+        carriedAndSetDown(helper, new BlockPos(1_730_000, 80, 0), ModBlocks.SUIT_RACK.get().defaultBlockState(), registries -> {
+            CompoundTag mount = new CompoundTag();
+            mount.putString("socket", "core");
+            mount.putString("kind", "thruster");
+            mount.putInt("index", 0);
+            CompoundTag gone = new CompoundTag();
+            gone.put("mount", mount);
+            gone.put("item", gone("gone_mod:part"));
+            ListTag set = new ListTag();
+            set.add(gone);
+            CompoundTag tag = new CompoundTag();
+            tag.put("set", set);
+            return tag;
+        }, List.of("gone_mod:part"), tag -> ids(tag.getList("set", Tag.TAG_COMPOUND), entry -> entry.getCompound("item")), tag -> ids(tag.getList("set", Tag.TAG_COMPOUND), entry -> entry.getCompound("item")));
     }
 
     /** The same for a Blueprint Printer and the schematic it kept: it holds one, saved under {@code schematic}, so set down it holds that one. */

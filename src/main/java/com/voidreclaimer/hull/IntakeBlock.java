@@ -7,11 +7,17 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -23,8 +29,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** An Intake (engine-pieces, the owner's answers of 2026-12-25): an air scoop on any face of a hull, its mouth to any of the four sides. A look and no more. */
-public class IntakeBlock extends Block implements IWrenchable {
+/** An Intake (engine-pieces, the owner's answers of 2026-12-25): an air scoop on any face of a hull, its mouth to any of the four sides. Flown mouth first through a cloud it scoops a little dust into a tank beside it ({@link IntakeBlockEntity}). */
+public class IntakeBlock extends Block implements IWrenchable, EntityBlock {
     public static final MapCodec<IntakeBlock> CODEC = simpleCodec(IntakeBlock::new);
     /** Away from what it lies on. */
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
@@ -143,6 +149,20 @@ public class IntakeBlock extends Block implements IWrenchable {
             }
             return way;
         }
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new IntakeBlockEntity(pos, state);
+    }
+
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level instanceof ServerLevel server ? (at, pos, now, entity) -> {
+            if (entity instanceof IntakeBlockEntity intake) {
+                intake.serverTick(server);
+            }
+        } : null;
     }
 
     @Override
