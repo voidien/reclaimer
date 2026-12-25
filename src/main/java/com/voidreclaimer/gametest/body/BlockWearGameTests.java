@@ -597,7 +597,7 @@ public final class BlockWearGameTests {
                                 && com.voidreclaimer.blockwear.Ghosts.counts(space).get(vessel) == 3,
                         "reading the verdicts dropped a ghost or didn't say the hull's place is filled: " + said);
                 String counted = com.voidreclaimer.debug.BlockWearDebug.ghostLines("ship", said).get(0);
-                helper.assertTrue(counted.equals("ship ship: 3 ghosts kept: 2 standing, 1 filled, 0 cut off, 0 where the ship isn't loaded, 0 that can't be read"),
+                helper.assertTrue(counted.equals("ship ship: 3 ghosts kept: 2 standing, 1 filled, 0 cut off, 0 half blocks, 0 where the ship isn't loaded, 0 that can't be read"),
                         "debug ghosts counts " + counted);
                 ghosts = com.voidreclaimer.blockwear.Ghosts.of(space, vessel);
                 helper.assertTrue(ghosts.size() == 2 && ghosts.containsKey(glass) && ghosts.containsKey(tinted), "after the hull's place was filled the ghosts are " + ghosts);

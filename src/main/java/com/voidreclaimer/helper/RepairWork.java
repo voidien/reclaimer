@@ -224,7 +224,8 @@ public final class RepairWork {
         }
         int ghosts = 0;
         for (Map.Entry<BlockPos, BlockState> ghost : Ghosts.of(level, ship.getUniqueId()).entrySet()) {
-            if (!leftOut.test(ghost.getKey()) && fromItems(Ghosts.needs(level, ship.getUniqueId(), ghost.getKey(), ghost.getValue()))) {
+            if (!leftOut.test(ghost.getKey()) && !Ghosts.comesWithItsOther(level, ghost.getKey(), ghost.getValue())
+                    && fromItems(Ghosts.needs(level, ship.getUniqueId(), ghost.getKey(), ghost.getValue()))) {
                 ghosts++;
             }
         }
@@ -258,7 +259,7 @@ public final class RepairWork {
         int unloaded = 0;
         int notFromItems = 0;
         for (Map.Entry<BlockPos, BlockState> ghost : Ghosts.of(level, ship.getUniqueId()).entrySet()) {
-            if (leftOut.test(ghost.getKey())) {
+            if (leftOut.test(ghost.getKey()) || Ghosts.comesWithItsOther(level, ghost.getKey(), ghost.getValue())) {
                 continue;
             }
             ItemRequirement needs = Ghosts.needs(level, ship.getUniqueId(), ghost.getKey(), ghost.getValue());

@@ -28,6 +28,9 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
@@ -150,9 +153,12 @@ public final class Ghosts {
      * aboard a vessel, is gone, and the vessel is still there, leaves its ghost. A block in {@code #void_reclaimer:leaves_no_ghost} (rock)
      * or one that can be replaced (fire, plants) leaves none, and a block of the vessel beside it that the break pops off (a torch, a
      * door's other half) leaves its own. Every break by a crash, a debris rock, a black hole's tides or wear past
-     * failing goes through here.
+     * failing goes through here. A block of two halves struck on its second (a door's top) breaks as from its first, which takes the
+     * other with it: the first is the one it is put back from.
      */
-    public static void breakLeaving(ServerLevel level, BlockPos pos, boolean drop, @Nullable Entity by) {
+    public static void breakLeaving(ServerLevel level, BlockPos struck, boolean drop, @Nullable Entity by) {
+        BlockPos first = firstHalf(struck, level.getBlockState(struck));
+        BlockPos pos = first != null && level.getBlockState(first).is(level.getBlockState(struck).getBlock()) ? first : struck;
         BlockState state = level.getBlockState(pos);
         UUID vessel = ghostly(state) ? Ships.idAt(level, pos) : null;
         // What the break may pop off with it (a torch on it, a door's half on it), each a block of the same vessel that would leave a ghost.
@@ -173,12 +179,52 @@ public final class Ghosts {
             leave(level, vessel, pos, BlockWear.whole(state), data);
             // A block that lost its support with it leaves its ghost too, so the hull's ghosts and the Swarm put it back (L170). Only one
             // that could not stand there now: a block gone for another reason (a part split off to a vessel of its own) leaves none.
+            // The second half of a two-half block goes with its first, whatever it says it could stand on.
+            BlockPos second = secondHalf(pos, state);
             around.forEach((next, there) -> {
-                if (level.getBlockState(next).isAir() && !there.canSurvive(level, next)) {
+                if (level.getBlockState(next).isAir() && (next.equals(second) || !there.canSurvive(level, next))) {
                     leave(level, vessel, next, BlockWear.whole(there));
                 }
             });
         }
+    }
+
+    /**
+     * Where the first half of a two-half block stands, for a second half {@code state} at {@code pos}: under a door's top, at the foot of
+     * a bed's head. The first half's own placing puts the second there, for the one item both cost. Null for any other block.
+     */
+    @Nullable
+    public static BlockPos firstHalf(BlockPos pos, BlockState state) {
+        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+            return state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER ? pos.below() : null;
+        }
+        if (state.hasProperty(BlockStateProperties.BED_PART) && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)) {
+            return state.getValue(BlockStateProperties.BED_PART) == BedPart.HEAD
+                    ? pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite()) : null;
+        }
+        return null;
+    }
+
+    /** Where the second half of a two-half block goes, for its first half {@code state} at {@code pos}, or null for any other block. */
+    @Nullable
+    public static BlockPos secondHalf(BlockPos pos, BlockState state) {
+        if (firstHalf(pos, state) != null) {
+            return null;
+        }
+        if (state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+            return pos.above();
+        }
+        return state.hasProperty(BlockStateProperties.BED_PART) && state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+                ? pos.relative(state.getValue(BlockStateProperties.HORIZONTAL_FACING)) : null;
+    }
+
+    /**
+     * Whether a ghost is a second half whose first does not stand: it is shown, and is neither work nor an item of its own, for it comes
+     * back with the first.
+     */
+    public static boolean comesWithItsOther(ServerLevel level, BlockPos pos, BlockState state) {
+        BlockPos first = firstHalf(pos, state);
+        return first != null && !(level.isLoaded(first) && level.getBlockState(first).is(state.getBlock()));
     }
 
     /** Whether a break of {@code state} aboard a vessel leaves a ghost: not air, rock ({@code #void_reclaimer:leaves_no_ghost}) or a block that can be replaced. */
@@ -231,6 +277,9 @@ public final class Ghosts {
     public static final String UNSEEN = "its ship isn't loaded there: kept, not shown";
     /** A ghost whose block can't be read (its mod is gone): kept as saved, not shown. */
     public static final String UNREAD = "its block can't be read: kept, not shown";
+
+    /** The second half of a two-half block (a door's top) whose first half is no ghost and doesn't stand: the next look drops it. */
+    public static final String HALVED = "half a block whose other half is gone, so the next look drops it";
 
     /** What a look makes of one ghost ({@link #STANDING}, {@link #FILLED}, ...), and its block when it stands. */
     public record Verdict(BlockPos pos, String verdict, @Nullable BlockState state) {
@@ -319,6 +368,16 @@ public final class Ghosts {
                 BlockState read = read(blocks, ghost.getValue());
                 state = read != null && !read.isAir() ? read : null;
                 verdict = state != null ? STANDING : UNREAD;
+                BlockPos first = state == null ? null : firstHalf(pos, state);
+                // A second half alone, its first neither standing nor a ghost, has nothing to come back with.
+                if (first != null && !ghosts.containsKey(first.asLong()) && comesWithItsOther(level, pos, state)) {
+                    verdict = HALVED;
+                    state = null;
+                    if (drop) {
+                        it.remove();
+                        data.setDirty();
+                    }
+                }
             }
             verdicts.add(new Verdict(pos, verdict, state));
         }
@@ -366,6 +425,7 @@ public final class Ghosts {
      * The ghost at {@code pos} that can be filled now, aboard whatever vessel is there (the Swarm's refill, 6c): kept, its place empty, and
      * beside a block of its vessel, so a refill always builds against the hull; a ghost hanging on other ghosts waits until one beside it
      * is filled. One place only, never the vessel's whole list. A place found filled drops its ghost; a block that can't be read is empty.
+     * A two-half block is filled from its first half, once both places are empty and either is beside the hull; its second half comes with it.
      */
     public static Optional<BlockState> fillable(ServerLevel level, BlockPos pos) {
         UUID vessel = Ships.idAt(level, pos);
@@ -380,16 +440,25 @@ public final class Ghosts {
             data.setDirty();
             return Optional.empty();
         }
-        boolean beside = false;
+        BlockState state = read(level.holderLookup(Registries.BLOCK), saved);
+        if (state == null || state.isAir() || comesWithItsOther(level, pos, state)) {
+            return Optional.empty();
+        }
+        BlockPos second = secondHalf(pos, state);
+        if (second != null && !(level.isLoaded(second) && level.getBlockState(second).isAir())) {
+            return Optional.empty(); // its placing would write over what stands there
+        }
+        return besideItsHull(level, pos, vessel) || second != null && besideItsHull(level, second, vessel) ? Optional.of(state) : Optional.empty();
+    }
+
+    private static boolean besideItsHull(ServerLevel level, BlockPos pos, UUID vessel) {
         for (Direction side : Direction.values()) {
             BlockPos next = pos.relative(side);
             if (level.isLoaded(next) && !level.getBlockState(next).isAir() && Ships.sameShipAt(level, next, vessel)) {
-                beside = true;
-                break;
+                return true;
             }
         }
-        BlockState state = beside ? read(level.holderLookup(Registries.BLOCK), saved) : null;
-        return state == null || state.isAir() ? Optional.empty() : Optional.of(state);
+        return false;
     }
 
     /**

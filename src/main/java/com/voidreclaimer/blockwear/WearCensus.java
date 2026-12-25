@@ -70,9 +70,11 @@ public final class WearCensus {
             }
         }
         Map<ResourceLocation, Integer> missing = new TreeMap<>();
-        for (BlockState ghost : Ghosts.of(level, ship.getUniqueId()).values()) {
-            missing.merge(BuiltInRegistries.BLOCK.getKey(ghost.getBlock()), 1, Integer::sum);
-        }
+        Ghosts.of(level, ship.getUniqueId()).forEach((pos, ghost) -> {
+            if (!Ghosts.comesWithItsOther(level, pos, ghost)) {
+                missing.merge(BuiltInRegistries.BLOCK.getKey(ghost.getBlock()), 1, Integer::sum);
+            }
+        });
         Count count = new Count(byStage[BlockWearStage.WHOLE], byStage[BlockWearStage.WORN], byStage[BlockWearStage.DAMAGED],
                 byStage[BlockWearStage.FAILING], Collections.unmodifiableMap(missing));
         return new Look(now, count, List.copyOf(worn));

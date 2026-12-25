@@ -232,7 +232,9 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         ModBlocks.ASTEROID_STONES.values().forEach(stone -> tag(ModBlocks.ASTEROID_BLOCKS).add(stone.get()));
         tag(ModBlocks.DRIFTING_ROCK).addTag(ModBlocks.ASTEROID_BLOCKS);
         tag(ModBlocks.DRIFTS_ALONG).add(Blocks.SNOW);
-        tag(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST).addTag(ModBlocks.ASTEROID_BLOCKS);
+        tag(com.voidreclaimer.registry.ModTags.LEAVES_NO_GHOST).addTag(ModBlocks.ASTEROID_BLOCKS)
+                // The Helm grows its own top back.
+                .add(ModBlocks.HELM_TOP.get());
         tag(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA).add(ModBlocks.CARVED_BLOCK.get(), ModBlocks.DOME_GLASS.get());
         // A plate put back has its markings again.
         ModBlocks.HULL.values().forEach(set -> tag(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA).add(set.stenciled().get()));

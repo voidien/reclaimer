@@ -122,7 +122,9 @@ public class SuitRackBlock extends FloorPieceBlock implements EntityBlock, IProx
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
-        level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        if (state.getValue(HALF) == DoubleBlockHalf.LOWER) {
+            level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        }
     }
 
     /**
