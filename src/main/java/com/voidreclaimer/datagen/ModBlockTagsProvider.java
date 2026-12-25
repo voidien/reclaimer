@@ -101,7 +101,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.CARGO_CRATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.CARGO_CRATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VESSEL_SENSOR.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.PRESSURE_DOOR.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.HANGAR_DOOR.get(), ModBlocks.AIRLOCK_PANEL.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.PRESSURE_DOOR.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.HANGAR_DOOR.get(), ModBlocks.AIRLOCK_PANEL.get(), ModBlocks.HULL_LINK.get());
         tag(net.minecraft.tags.BlockTags.DOORS).add(ModBlocks.HULL_DOOR.get(), ModBlocks.PRESSURE_DOOR.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.DATA_MONOLITH.get(), ModBlocks.MONOLITH_STONE.get(), ModBlocks.SHIELD_PYLON.get(), ModBlocks.PYLON_STONE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.AIRSHIP_PROPELLER.get(), ModBlocks.BIO_ENGINE.get());

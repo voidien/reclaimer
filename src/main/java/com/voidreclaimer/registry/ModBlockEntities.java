@@ -104,6 +104,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HangarDoorBlockEntity::new, ModBlocks.HANGAR_DOOR.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.AirlockPanelBlockEntity>> AIRLOCK_PANEL = BLOCK_ENTITIES.register("airlock_panel",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.AirlockPanelBlockEntity::new, ModBlocks.AIRLOCK_PANEL.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.HullLinkBlockEntity>> HULL_LINK = BLOCK_ENTITIES.register("hull_link",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HullLinkBlockEntity::new, ModBlocks.HULL_LINK.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.IrisHatchBlockEntity>> IRIS_HATCH = BLOCK_ENTITIES.register("iris_hatch",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.IrisHatchBlockEntity::new, ModBlocks.IRIS_HATCH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShipLightBlockEntity>> SHIP_LIGHT = BLOCK_ENTITIES.register("ship_light",

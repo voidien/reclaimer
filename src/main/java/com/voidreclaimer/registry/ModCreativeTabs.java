@@ -246,6 +246,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.BLAST_DOOR.get());
                 output.accept(ModItems.HANGAR_DOOR.get());
                 output.accept(ModItems.AIRLOCK_PANEL.get());
+                output.accept(ModItems.HULL_LINK.get());
                 output.accept(ModItems.IRIS_HATCH.get());
                 output.accept(ModItems.HULL_LAMP.get());
                 output.accept(ModItems.WIRED_HULL_PLATE.get());

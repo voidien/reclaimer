@@ -912,6 +912,11 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.AIRLOCK_PANEL.get(), 1)
                 .define('#', standard.block().get()).define('R', net.minecraft.world.item.Items.REDSTONE).define('B', brassSheet).pattern("BR").pattern(" #")
                 .unlockedBy("has_brass_sheet", has(brassSheet)).save(output, VoidReclaimer.id("hull/airlock_panel"));
+        // A Hull Redstone Link: the airlock panel's price (a placeholder), or Create's own link set in a plate.
+        replicator(output, "hull_link", ModItems.HULL_LINK.get(), 1, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.HULL_LINK.get(), 1)
+                .requires(standard.block().get()).requires(com.simibubi.create.AllBlocks.REDSTONE_LINK.get())
+                .unlockedBy("has_redstone_link", has(com.simibubi.create.AllBlocks.REDSTONE_LINK.get())).save(output, VoidReclaimer.id("hull/hull_link"));
         // The Iris Hatch at Expansion, a better kind; crafting: four plates around andesite alloy make four segments.
         replicator(output, "iris_hatch", ModItems.IRIS_HATCH.get(), 4, DustCost.of(6, 2, 0, 2), 30, ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.IRIS_HATCH.get(), 4)

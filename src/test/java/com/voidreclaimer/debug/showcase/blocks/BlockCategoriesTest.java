@@ -19,7 +19,7 @@ class BlockCategoriesTest {
             }
         }
         for (String path : List.of("viewport", "viewport_pane", "deck_grating", "deck_grating_slab", "hull_frame", "hull_truss", "hull_door",
-                "hull_hatch", "sliding_hatch", "iris_hatch", "hull_lamp", "light_strip", "nav_light", "pressure_door", "blast_door", "hangar_door", "airlock_panel")) {
+                "hull_hatch", "sliding_hatch", "iris_hatch", "hull_lamp", "light_strip", "nav_light", "pressure_door", "blast_door", "hangar_door", "airlock_panel", "hull_link")) {
             assertEquals(Gallery.HULL, BlockCategories.of(path), path);
         }
     }

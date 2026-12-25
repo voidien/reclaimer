@@ -1186,6 +1186,47 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Hull Redstone Link as a script sees it: its frequency set by name, a signal sent, switched over, and what it refuses. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theHullLinkIsAPeripheral(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_915_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, at, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var link = place(level, at, ModBlocks.HULL_LINK.get(), com.voidreclaimer.hull.HullLinkBlockEntity.class);
+            var lua = new com.voidreclaimer.compat.cc.HullLinkPeripheral();
+            for (String name : List.of("isReceiver", "setReceiver", "getSignal", "send", "getFrequency", "setFrequency")) {
+                requireLuaFunction(helper, com.voidreclaimer.compat.cc.HullLinkPeripheral.class, name);
+            }
+            try {
+                lua.setFrequency(link, java.util.Optional.of("minecraft:lapis_lazuli"), java.util.Optional.empty());
+                Object[] frequency = lua.getFrequency(link).getResult();
+                helper.assertTrue("minecraft:lapis_lazuli".equals(frequency[0]) && frequency[1] == null, "its frequency reads " + java.util.Arrays.toString(frequency));
+                lua.send(link, 5);
+            } catch (LuaException e) {
+                helper.fail("a plain call was refused: " + e.getMessage());
+            }
+            refused(helper, "an unknown item", () -> lua.setFrequency(link, java.util.Optional.of("minecraft:no_such_item"), java.util.Optional.empty()));
+            refused(helper, "a strength of 16", () -> lua.send(link, 16));
+            helper.runAfterDelay(4, () -> {
+                helper.assertTrue(!lua.isReceiver(link) && lua.getSignal(link) == 5, "sent 5 it reads " + lua.getSignal(link));
+                lua.setReceiver(link, true);
+                helper.assertTrue(lua.isReceiver(link) && lua.getSignal(link) == 0, "switched over it reads " + lua.getSignal(link));
+                refused(helper, "sending from a receiver", () -> lua.send(link, 5));
+                level.removeBlock(at, false);
+                helper.succeed();
+            });
+        });
+    }
+
+    private static void refused(GameTestHelper helper, String what, LuaCall call) {
+        try {
+            call.run();
+        } catch (LuaException e) {
+            return;
+        }
+        helper.fail(what + " was not refused");
+    }
+
     /** An Airlock Panel as a script sees it: its doors counted from 1, one asked for by its number, a door that isn't there or is open already refused, and what its lamp shows. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theAirlockPanelIsAPeripheral(GameTestHelper helper) {

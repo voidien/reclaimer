@@ -622,6 +622,15 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
         }, com.voidreclaimer.hull.AirlockPanelBlock.POWERED);
         simpleBlockItem(ModBlocks.AIRLOCK_PANEL.get(), models().getExistingFile(modLoc("block/airlock_panel_ready")));
+        // The link: which way it goes and whether it carries a signal, upright and across.
+        getVariantBuilder(ModBlocks.HULL_LINK.get()).forAllStates(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.FacePieceBlock.FACING);
+            String model = "block/hull_link" + (state.getValue(com.voidreclaimer.hull.HullLinkBlock.RECEIVER) ? "_in" : "")
+                    + (state.getValue(com.voidreclaimer.hull.HullLinkBlock.POWERED) ? "_on" : "") + (state.getValue(com.voidreclaimer.hull.FacePieceBlock.ACROSS) ? "_across" : "");
+            return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder().modelFile(models().getExistingFile(modLoc(model)))
+                    .rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        });
+        simpleBlockItem(ModBlocks.HULL_LINK.get(), models().getExistingFile(modLoc("block/hull_link_on")));
         // The iris: its block entity draws the blades; the model is for the item, the particles and the block's own breaking.
         var iris = models().getBuilder("iris_hatch").parent(models().getExistingFile(mcLoc("block/block")))
                 .texture("particle", modLoc("block/iris_hatch")).texture("panel", modLoc("block/iris_hatch")).texture("edge", modLoc("block/hull_plating"))
