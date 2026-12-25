@@ -9,6 +9,8 @@ The Running Decisions page's "Answered already" lines, moved here word for word 
 - `n1224n-airlock-prices` Are the airlock blocks' prices, weights and tiers right?: **Right as they are**
 - `n1224n-airlock-cc` Are these the right computer functions for the Airlock Panel?: **Keep** As built.
 - `n1224p-earth-slide` Should a floating passenger get the ship's speed when it comes out on Earth?: **Give it to people in the air only** Built in `earth-float-speed`.
+- `n1224q-rooms` Keep the Bunk, Crew Locker, Galley Counter and Medicine Cabinet?: **Keep** Built in `hull-rooms`.
+- `n1224q-rooms-prices` Are the room blocks' prices and weights right?: **Right as they are** As built in `hull-rooms`.
 
 ## Moved 2026-12-24: 12 answers from the agent board
 
