@@ -795,6 +795,19 @@ public final class ModRecipeProvider extends RecipeProvider {
                         .orElseThrow(() -> new IllegalStateException("Create's andesite alloy missing in datagen")))
                 .pattern("#A#").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/sliding_hatch"));
+        // An airlock's doors and its panel: a Hull Door with a brass wheel, a Sliding Hatch between plates, a plate with redstone and a brass sheet.
+        replicator(output, "pressure_door", ModItems.PRESSURE_DOOR.get(), 1, DustCost.of(5, 1, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "blast_door", ModItems.BLAST_DOOR.get(), 2, DustCost.of(6, 1, 0, 1), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        replicator(output, "airlock_panel", ModItems.AIRLOCK_PANEL.get(), 1, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.PRESSURE_DOOR.get(), 1)
+                .define('D', ModItems.HULL_DOOR.get()).define('B', brassSheet).pattern("DB").unlockedBy("has_brass_sheet", has(brassSheet))
+                .save(output, VoidReclaimer.id("hull/pressure_door"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.BLAST_DOOR.get(), 1)
+                .define('#', standard.block().get()).define('S', ModItems.SLIDING_HATCH.get()).pattern("#S#").unlockedBy("has_hull_plating", has(standard.block().get()))
+                .save(output, VoidReclaimer.id("hull/blast_door"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.AIRLOCK_PANEL.get(), 1)
+                .define('#', standard.block().get()).define('R', net.minecraft.world.item.Items.REDSTONE).define('B', brassSheet).pattern("BR").pattern(" #")
+                .unlockedBy("has_brass_sheet", has(brassSheet)).save(output, VoidReclaimer.id("hull/airlock_panel"));
         // The Iris Hatch at Expansion, a better kind; crafting: four plates around andesite alloy make four segments.
         replicator(output, "iris_hatch", ModItems.IRIS_HATCH.get(), 4, DustCost.of(6, 2, 0, 2), 30, ReplicatorCategories.BLOCKS, Milestones.EXPANSION);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.IRIS_HATCH.get(), 4)

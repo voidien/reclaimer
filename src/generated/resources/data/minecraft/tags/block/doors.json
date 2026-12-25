@@ -1,5 +1,6 @@
 {
   "values": [
-    "void_reclaimer:hull_door"
+    "void_reclaimer:hull_door",
+    "void_reclaimer:pressure_door"
   ]
 }

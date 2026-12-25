@@ -1,0 +1,212 @@
+{
+  "variants": {
+    "across=false,facing=down,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling",
+      "x": 180
+    },
+    "across=false,facing=down,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held",
+      "x": 180
+    },
+    "across=false,facing=down,look=off": {
+      "model": "void_reclaimer:block/airlock_panel",
+      "x": 180
+    },
+    "across=false,facing=down,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready",
+      "x": 180
+    },
+    "across=false,facing=east,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling",
+      "x": 90,
+      "y": 90
+    },
+    "across=false,facing=east,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held",
+      "x": 90,
+      "y": 90
+    },
+    "across=false,facing=east,look=off": {
+      "model": "void_reclaimer:block/airlock_panel",
+      "x": 90,
+      "y": 90
+    },
+    "across=false,facing=east,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready",
+      "x": 90,
+      "y": 90
+    },
+    "across=false,facing=north,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling",
+      "x": 90
+    },
+    "across=false,facing=north,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held",
+      "x": 90
+    },
+    "across=false,facing=north,look=off": {
+      "model": "void_reclaimer:block/airlock_panel",
+      "x": 90
+    },
+    "across=false,facing=north,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready",
+      "x": 90
+    },
+    "across=false,facing=south,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling",
+      "x": 90,
+      "y": 180
+    },
+    "across=false,facing=south,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held",
+      "x": 90,
+      "y": 180
+    },
+    "across=false,facing=south,look=off": {
+      "model": "void_reclaimer:block/airlock_panel",
+      "x": 90,
+      "y": 180
+    },
+    "across=false,facing=south,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready",
+      "x": 90,
+      "y": 180
+    },
+    "across=false,facing=up,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling"
+    },
+    "across=false,facing=up,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held"
+    },
+    "across=false,facing=up,look=off": {
+      "model": "void_reclaimer:block/airlock_panel"
+    },
+    "across=false,facing=up,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready"
+    },
+    "across=false,facing=west,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling",
+      "x": 90,
+      "y": 270
+    },
+    "across=false,facing=west,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held",
+      "x": 90,
+      "y": 270
+    },
+    "across=false,facing=west,look=off": {
+      "model": "void_reclaimer:block/airlock_panel",
+      "x": 90,
+      "y": 270
+    },
+    "across=false,facing=west,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready",
+      "x": 90,
+      "y": 270
+    },
+    "across=true,facing=down,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling_across",
+      "x": 180
+    },
+    "across=true,facing=down,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held_across",
+      "x": 180
+    },
+    "across=true,facing=down,look=off": {
+      "model": "void_reclaimer:block/airlock_panel_across",
+      "x": 180
+    },
+    "across=true,facing=down,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready_across",
+      "x": 180
+    },
+    "across=true,facing=east,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling_across",
+      "x": 90,
+      "y": 90
+    },
+    "across=true,facing=east,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held_across",
+      "x": 90,
+      "y": 90
+    },
+    "across=true,facing=east,look=off": {
+      "model": "void_reclaimer:block/airlock_panel_across",
+      "x": 90,
+      "y": 90
+    },
+    "across=true,facing=east,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready_across",
+      "x": 90,
+      "y": 90
+    },
+    "across=true,facing=north,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling_across",
+      "x": 90
+    },
+    "across=true,facing=north,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held_across",
+      "x": 90
+    },
+    "across=true,facing=north,look=off": {
+      "model": "void_reclaimer:block/airlock_panel_across",
+      "x": 90
+    },
+    "across=true,facing=north,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready_across",
+      "x": 90
+    },
+    "across=true,facing=south,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling_across",
+      "x": 90,
+      "y": 180
+    },
+    "across=true,facing=south,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held_across",
+      "x": 90,
+      "y": 180
+    },
+    "across=true,facing=south,look=off": {
+      "model": "void_reclaimer:block/airlock_panel_across",
+      "x": 90,
+      "y": 180
+    },
+    "across=true,facing=south,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready_across",
+      "x": 90,
+      "y": 180
+    },
+    "across=true,facing=up,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling_across"
+    },
+    "across=true,facing=up,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held_across"
+    },
+    "across=true,facing=up,look=off": {
+      "model": "void_reclaimer:block/airlock_panel_across"
+    },
+    "across=true,facing=up,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready_across"
+    },
+    "across=true,facing=west,look=cycling": {
+      "model": "void_reclaimer:block/airlock_panel_cycling_across",
+      "x": 90,
+      "y": 270
+    },
+    "across=true,facing=west,look=held": {
+      "model": "void_reclaimer:block/airlock_panel_held_across",
+      "x": 90,
+      "y": 270
+    },
+    "across=true,facing=west,look=off": {
+      "model": "void_reclaimer:block/airlock_panel_across",
+      "x": 90,
+      "y": 270
+    },
+    "across=true,facing=west,look=ready": {
+      "model": "void_reclaimer:block/airlock_panel_ready_across",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

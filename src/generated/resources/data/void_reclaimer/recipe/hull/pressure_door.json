@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "D": {
+      "item": "void_reclaimer:hull_door"
+    }
+  },
+  "pattern": [
+    "DB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:pressure_door"
+  }
+}

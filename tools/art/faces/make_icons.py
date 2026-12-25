@@ -948,6 +948,26 @@ def door(name):
     return f.outline()
 
 
+@icon('pressure_door')
+def pressure_door(name):
+    f = Icon(name)
+    f.plate((4, 0, 11, 15), 'andesite', 2.5, by=.9)
+    f.sunk((5, 1, 10, 14), 'andesite', 2, .2)
+    for x, y in ((6, 1), (7, 1), (8, 1), (9, 1), (5, 2), (10, 2), (5, 3), (10, 3), (5, 4), (10, 4), (6, 5), (7, 5), (8, 5), (9, 5)):
+        f.put(x, y, 'iron', 3.4 if y < 3 else 2.4)
+    for x, y in texels((6, 2, 9, 4)):
+        f.put(x, y, 'glass', 2.4 + .5 * (x + y < 10))
+    f.put(6, 2, 'sky', 5)
+    for x, y in ((6, 7), (7, 7), (8, 7), (9, 7), (5, 8), (10, 8), (5, 9), (10, 9), (5, 10), (10, 10), (6, 11), (7, 11), (8, 11), (9, 11)):
+        f.put(x, y, 'brass', 4.2 if y < 9 else 3)
+    for x, y in ((7, 8), (8, 9), (7, 10), (6, 9), (7, 9)):
+        f.put(x, y, 'brass', 2.6)
+    for x in (4, 11):
+        for y in (3, 12):
+            f.put(x, y, 'brass', 3.8)
+    return f.outline()
+
+
 @icon('helper_drone')
 def drone(name):
     f = Icon(name)

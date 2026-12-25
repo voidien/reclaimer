@@ -64,7 +64,7 @@ public final class CCCompat {
 
         /** Every generic source we register; tests check against it. */
         public static List<dan200.computercraft.api.lua.GenericSource> all() {
-            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new StationAnchorPeripheral(), new DockingClampPeripheral(), new HangarCradlePeripheral(), new RepairBayPeripheral(), new AsteroidTugPeripheral(), new MagClampPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new GravityGeneratorPeripheral(), new ArtificialMassPeripheral(), new ShipLightPeripheral(), new HullCameraPeripheral(), new VideoScreenPeripheral(), new RegistryPlatePeripheral(), new WiredPlatePeripheral(), new HullBatteryPeripheral(), new CoverFramePeripheral(), new CarvedBlockPeripheral(), new JumpDrivePeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral(), new SolarTrackerPeripheral(), new SteamTurbinePeripheral(), new SolarPanelPeripheral(), new SwarmDishPeripheral(), new GreenhousePeripheral(), new DustTankPeripheral(), new StorageLabelPeripheral(), new BlueprintPrinterPeripheral(), new MatterExtractorPeripheral(), new BlockLabelPeripheral(), new ControlSettingsPeripheral(), new CrewStationPeripheral());
+            return List.of(new MachinePeripheral(), new DysonPeripheral(), new SpirePeripheral(), new ChargingPadPeripheral(), new HeaterPeripheral(), new FabricatorPeripheral(), new RailgunPeripheral(), new ProbeLauncherPeripheral(), new SpawnTravelPeripherals.BackupCore(), new ThrusterPeripheral(), new HelmPeripheral(), new StationPeripheral(), new StationAnchorPeripheral(), new DockingClampPeripheral(), new HangarCradlePeripheral(), new RepairBayPeripheral(), new AsteroidTugPeripheral(), new MagClampPeripheral(), new UplinkSeatPeripheral(), new RelayPeripheral(), new GravityGeneratorPeripheral(), new ArtificialMassPeripheral(), new ShipLightPeripheral(), new AirlockPanelPeripheral(), new HullCameraPeripheral(), new VideoScreenPeripheral(), new RegistryPlatePeripheral(), new WiredPlatePeripheral(), new HullBatteryPeripheral(), new CoverFramePeripheral(), new CarvedBlockPeripheral(), new JumpDrivePeripheral(), new MonolithPeripheral(), new PylonPeripheral(), new HoloPeripheral(), new SolarTrackerPeripheral(), new SteamTurbinePeripheral(), new SolarPanelPeripheral(), new SwarmDishPeripheral(), new GreenhousePeripheral(), new DustTankPeripheral(), new StorageLabelPeripheral(), new BlueprintPrinterPeripheral(), new MatterExtractorPeripheral(), new BlockLabelPeripheral(), new ControlSettingsPeripheral(), new CrewStationPeripheral());
         }
 
         static void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -82,11 +82,11 @@ public final class CCCompat {
             event.registerBlock(capability, (level, pos, state, entity, side) -> new SpawnTravelPeripherals.PortalFrame(level, pos),
                     com.voidreclaimer.registry.ModBlocks.PORTAL_FRAME.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new DoorPeripheral(level, pos),
-                    com.voidreclaimer.registry.ModBlocks.HULL_DOOR.get(), com.voidreclaimer.registry.ModBlocks.HULL_HATCH.get());
+                    com.voidreclaimer.registry.ModBlocks.HULL_DOOR.get(), com.voidreclaimer.registry.ModBlocks.PRESSURE_DOOR.get(), com.voidreclaimer.registry.ModBlocks.HULL_HATCH.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new WreckDoorPeripheral(level, pos),
                     com.voidreclaimer.registry.ModBlocks.WRECK_DOOR.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new SlidingHatchPeripheral(level, pos),
-                    com.voidreclaimer.registry.ModBlocks.SLIDING_HATCH.get());
+                    com.voidreclaimer.registry.ModBlocks.SLIDING_HATCH.get(), com.voidreclaimer.registry.ModBlocks.BLAST_DOOR.get());
             event.registerBlock(capability, (level, pos, state, entity, side) -> new IrisHatchPeripheral(level, pos),
                     com.voidreclaimer.registry.ModBlocks.IRIS_HATCH.get());
             // A data core and a log shard are disks to a disk drive (CC track, item 5): the logs the world has decoded of their kind, as files.

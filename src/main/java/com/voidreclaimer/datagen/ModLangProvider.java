@@ -505,6 +505,13 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_DOOR.get(), "Hull Door");
         add(ModItems.HULL_HATCH.get(), "Hull Hatch");
         add(ModItems.SLIDING_HATCH.get(), "Sliding Hatch");
+        add(ModItems.PRESSURE_DOOR.get(), "Pressure Door");
+        add(ModItems.BLAST_DOOR.get(), "Blast Door");
+        add(ModItems.AIRLOCK_PANEL.get(), "Airlock Panel");
+        add("message.void_reclaimer.airlock_panel.not_closed", "This room isn't closed, or is over %s blocks big: walls and hull doors must shut it in on every side");
+        add("message.void_reclaimer.airlock_panel.few_doors", "An airlock needs two hull doors. This room has %s");
+        add("message.void_reclaimer.airlock_panel.held", "Redstone holds a door, so the panel can't move it");
+        add("message.void_reclaimer.airlock_panel.shut_held", "The Airlock Panel shut this door: redstone holds another one open");
         add(ModItems.IRIS_HATCH.get(), "Iris Hatch");
         add(ModItems.HULL_LAMP.get(), "Hull Lamp");
         add(ModItems.WIRED_HULL_PLATE.get(), "Wired Hull Plate");
@@ -3799,6 +3806,9 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.hull_door", "A steel door two blocks tall, with a window. It opens by hand, by redstone, or from a computer. Six plates make three.");
         add("replicator.void_reclaimer.description.hull_hatch", "A steel hatch for a floor, a ceiling or a wall. It opens by hand, by redstone, or from a computer. Two to a batch; six plates make two.");
         add("replicator.void_reclaimer.description.sliding_hatch", "Two steel panels that slide aside, on a floor, a ceiling or a wall. Touching ones facing the same way join into one door, up to 16 by 16, wide enough for a shuttle. They open by hand, by redstone, or from a computer.");
+        add("replicator.void_reclaimer.description.pressure_door", "A steel door two blocks tall, with a wheel and a round window. A Hull Door by another look.");
+        add("replicator.void_reclaimer.description.blast_door", "Two thick sliding panels that stand a blast. They join and open as Sliding Hatches do, but only with their own kind.");
+        add("replicator.void_reclaimer.description.airlock_panel", "Goes inside a closed room with two hull doors or more, and lets only one stand open. Press it to shut that one and open the next.");
         add("replicator.void_reclaimer.description.iris_hatch", "Four iris segments. Lay them in a square on a floor, a ceiling or a wall, from one block up to 16 by 16, and they are one iris whose blades draw back from the middle until the whole square is clear, wide enough for a shuttle. They open by hand, by redstone, or from a computer, partway too.");
         add("replicator.void_reclaimer.description.hull_battery", "A block of cells that stores Forge Energy for a vessel. It is charged from any side, by a cable, a Solar Panel or a run of wired plates, and feeds everything it touches: lamps, thrusters, Relays, machines. On a run of wired plates it evens out with them, charging while they are fuller and feeding them once they are emptier. It drops empty.");
         add("replicator.void_reclaimer.description.wired_conduit", "Eight thin conduits that carry Forge Energy as a wired hull plate does, in a pipe the width of a post. It bends and branches to every plate, lamp, Relay or battery it touches, so a cable at one end can light a lamp through a gap a plate would not fit. It carries power and never drains a machine.");
@@ -4079,6 +4089,9 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("launch_controller", "The heart of the Launch Complex. Build a 15 x 15 ring of Scaffold or Portal Frame round it, sneak-use it to assemble, and wind it up with a shaft.");
         blockLine("mag_clamp", "Build it in, face outward. On redstone or a computer it pulls a vessel in front of it close on Forge Energy and locks to it.");
         blockLine("sky_sensor", "For computers, no power needed. A CC: Tweaked program beside it reads the dust cloud, the space weather and the Dyson Sphere's growth.");
+        blockLine("pressure_door", "A steel door two blocks tall, with a wheel. It opens by hand, by redstone, or from a computer.");
+        blockLine("blast_door", "A thick panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
+        blockLine("airlock_panel", "Turns a room into an airlock: its hull doors take turns, one shut before the next opens.");
         blockLine("sliding_hatch", "A steel panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("station_anchor", "A small starter station core. Build it into a platform and sneak-use it: the blocks connected to it become one floating station.");
         blockLine("station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station. Right-click opens its chest.");
