@@ -73,4 +73,19 @@ class LightTintTest {
     void theMixIsTheStatedShareOfWhite() {
         assertEquals(0x000000 + Math.round(255 * (float) LightTint.LIT_WHITE) * 0x010101, LightTint.of(0x000000, true), "black lit is the share of white, in every channel");
     }
+
+    /** Red to port and green to starboard have to tell apart: a lit lens keeps its dye's hue, as bright as it goes; the plain one is white. */
+    @Test
+    void aLitLensIsItsDyeAtFullBrightness() {
+        assertEquals(0xFFFFFF, LightTint.lens(DyeColor.WHITE, true));
+        for (DyeColor dye : DyeColor.values()) {
+            int lit = LightTint.lens(dye, true);
+            assertEquals(255, Math.max(lit >> 16 & 255, Math.max(lit >> 8 & 255, lit & 255)), dye + " lit is not as bright as it goes");
+            assertEquals(LightTint.of(dye, false), LightTint.lens(dye, false), dye + " dark");
+        }
+        int red = LightTint.lens(DyeColor.RED, true);
+        assertTrue((red >> 16 & 255) > 2 * (red >> 8 & 255) && (red >> 16 & 255) > 2 * (red & 255), "red is " + Integer.toHexString(red));
+        int green = LightTint.lens(DyeColor.GREEN, true);
+        assertTrue((green >> 8 & 255) > 2 * (green >> 16 & 255) && (green >> 8 & 255) > 2 * (green & 255), "green is " + Integer.toHexString(green) + ": green dye itself is an olive, which brightened is lime");
+    }
 }

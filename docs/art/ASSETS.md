@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 257 | 0 | 0 | 2 | 0 | 0 | 255 |
+| Blocks | 261 | 0 | 0 | 2 | 0 | 0 | 259 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -288,7 +288,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (257)
+### Blocks (261)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -398,6 +398,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | hull_battery | `block/hull_battery.png` | 16x16 | no | made in code | a dark hull block with a recessed frame holding three upright brass cells and a green charge bar along its foot, the same on every face |  |
 | jump_drive | `block/jump_drive.png` | 16x16 | no | made in code | a dark hull block with a recessed square frame round a violet ring and a white-hot core, the same on every face |  |
 | light_strip | `block/light_strip.png` | 16x16 | yes | made in code | a thin ship light panel, dark: steel plate with a dim band across the middle |  |
+| nav_light | `block/nav_light.png` | 16x16 | yes | made in code | a Nav Light's glass, dark and white, for a dye to colour |  |
+| nav_light_on | `block/nav_light_on.png` | 16x16 | yes | made in code | a Nav Light's glass, lit and white, for a dye to colour |  |
+| nav_light_flash | `block/nav_light_flash.png` | 16x16 | yes | made in code | a Nav Light's glass flashing: two frames, dark and lit |  |
+| nav_light_foot | `block/nav_light_foot.png` | 16x16 | yes | made in code | a Nav Light's andesite foot, with its brass collar in the corner |  |
 | light_strip_on | `block/light_strip_on.png` | 16x16 | yes | made in code | the same light panel lit: the band glows pale cyan-white |  |
 | pylon_stone | `block/pylon_stone.png` | 16x16 | yes | made in code | pale grey stone banded with thin lines of cold blue metal, the body of a tall pylon |  |
 | shield_pylon | `block/shield_pylon.png` | 16x16 | no | made in code | pale grey stone with a shaft socket at its middle and a ring of cold blue metal |  |
@@ -481,6 +485,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | antenna_mast_particle | `block/antenna_mast_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_mast | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_mast_end | `block/antenna_mast_end.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | antenna_mast_end_particle | `block/antenna_mast_end_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of antenna_mast_end | Change the spec in tools/art/models/specs/block, not the picture. |
+| bridge_console | `block/bridge_console.png` | 64x64 | no | made in code (model kit) | a console desk: keys and lamps on the slope, a screen at the back | Change the spec in tools/art/models/specs/block, not the picture. |
+| bridge_console_particle | `block/bridge_console_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of bridge_console | Change the spec in tools/art/models/specs/block, not the picture. |
 | chemical_thruster | `block/chemical_thruster.png` | 64x64 | no | made in code (model kit) | the heavy ship engine: a square mount with a shaft socket in its back, a banded iron combustion chamber fed by two bent copper pipes, a deep stepped copper bell with an ember throat | Change the spec in tools/art/models/specs/block, not the picture. Nozzle +Y, back y 0; the bell ends at y 17 |
 | chemical_thruster_particle | `block/chemical_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of chemical_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | cloud_siphon | `block/cloud_siphon.png` | 64x64 | no | made in code (model kit) | a dust vacuum: two wide copper horns on +X and -X, each a deep funnel from a bright lip down to a dark throat with a fan in it, on a ribbed andesite filter drum; a brass cyclone cap on top, a dust drawer below | Change the spec in tools/art/models/specs/block, not the picture. Shaft along Z through a copper bearing at both ends |
@@ -523,8 +529,6 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | relay_particle | `block/relay_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of relay | Change the spec in tools/art/models/specs/block, not the picture. |
 | relay_lit | `block/relay_lit.png` | 32x32 | no | made in code (model kit) | the antenna mast with its head lamp and both dish feeds lit (lit=true) | Change the spec in tools/art/models/specs/block, not the picture. |
 | relay_lit_particle | `block/relay_lit_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of relay_lit | Change the spec in tools/art/models/specs/block, not the picture. |
-| bridge_console | `block/bridge_console.png` | 64x64 | no | made in code (model kit) | a console desk: keys and lamps on the slope, a screen at the back | Change the spec in tools/art/models/specs/block, not the picture. |
-| bridge_console_particle | `block/bridge_console_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of bridge_console | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker | `block/solar_tracker.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_particle | `block/solar_tracker_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of solar_tracker | Change the spec in tools/art/models/specs/block, not the picture. |
 | solar_tracker_mk2 | `block/solar_tracker_mk2.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |

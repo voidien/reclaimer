@@ -592,6 +592,28 @@ def strip(name):
     return f
 
 
+@face('nav_light', 'nav_light_on', 'nav_light_flash')
+def nav_lens(name, lit=False):
+    """A Nav Light's glass, in white for a dye to colour: only its middle five texels show."""
+    lit = lit or name.endswith('on')
+    f = Face('nav_light')
+    for x, y in texels(ALL):
+        d = math.hypot(x - 7.5, y - 7.5)
+        f.put(x, y, 'silver', max(3.6, 5.2 - .35 * d) if lit else max(.6, 2.2 - .3 * d) + .5 * (x + y < 13))
+    return f
+
+
+@face('nav_light_foot')
+def nav_foot(name):
+    """The foot's top from 4 to 12, its edge below, and the brass collar in the corner."""
+    f = Face(name, 'andesite', 2.8)
+    f.raised((4, 4, 11, 11))
+    f.bolts(((4, 4), (11, 4), (4, 11), (11, 11)), 'iron', 3.4)
+    for x, y in texels((0, 0, 5, 5)):
+        f.put(x, y, 'brass', 3.6 - .25 * y)
+    return f
+
+
 @face('wired_conduit')
 def conduit(name):
     f = Face(name, 'iron', 2.8, .3)
@@ -1629,6 +1651,7 @@ def spire(name):
 def pictures():
     out = {name: make(name).rows() for name, make in FACES.items()}
     out['wreck_nav_light'] += nav('wreck_nav_light', True).rows()  # its second frame
+    out['nav_light_flash'] += nav_lens('nav_light_flash', True).rows()  # dark, then lit
     return out
 
 

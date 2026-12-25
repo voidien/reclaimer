@@ -73,6 +73,23 @@ public class ShipLightBlockEntity extends BlockEntity implements com.simibubi.cr
         }
     }
 
+    /** Whether it can flash: a Nav Light. */
+    public boolean canFlash() {
+        return getBlockState().hasProperty(NavLightBlock.FLASHING);
+    }
+
+    /** Whether it flashes while it shines. */
+    public boolean isFlashing() {
+        return canFlash() && getBlockState().getValue(NavLightBlock.FLASHING);
+    }
+
+    /** Makes a Nav Light flash or shine steadily, as a wrench does; any other light takes no notice. */
+    public void setFlashing(boolean flashing) {
+        if (level != null && !level.isClientSide() && canFlash() && flashing != isFlashing()) {
+            level.setBlock(worldPosition, getBlockState().setValue(NavLightBlock.FLASHING, flashing), Block.UPDATE_ALL);
+        }
+    }
+
     /** Whether it is switched on; a switched-on light still needs power and no redstone signal to shine. */
     public boolean isOn() {
         return on;
@@ -167,6 +184,9 @@ public class ShipLightBlockEntity extends BlockEntity implements com.simibubi.cr
         lines.add(state());
         lines.add(com.voidreclaimer.energy.EnergyLine.goggles(stored, energyCapacity()));
         lines.add(Component.translatable("goggles.void_reclaimer.ship_light.use", energyPerTick()).withStyle(ChatFormatting.GRAY));
+        if (isFlashing()) {
+            lines.add(Component.translatable("goggles.void_reclaimer.ship_light.flashing").withStyle(ChatFormatting.GRAY));
+        }
         if (color() != DyeColor.WHITE) {
             lines.add(Component.translatable("goggles.void_reclaimer.ship_light.colour", Component.translatable("color.minecraft." + color().getName())).withStyle(ChatFormatting.GRAY));
         }

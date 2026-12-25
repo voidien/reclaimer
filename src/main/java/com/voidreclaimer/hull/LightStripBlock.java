@@ -36,7 +36,7 @@ public class LightStripBlock extends ShipLightBlock {
     }
 
     @Override
-    protected MapCodec<LightStripBlock> codec() {
+    protected MapCodec<? extends LightStripBlock> codec() {
         return CODEC;
     }
 

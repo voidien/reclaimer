@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 import net.minecraft.world.item.DyeColor;
 
-/** Lua functions of the Hull Lamp and Light Strip (CC: Tweaked generic peripheral): read it, switch it on or off, and colour it. */
+/** Lua functions of the Hull Lamp, Light Strip and Nav Light (CC: Tweaked generic peripheral): read it, switch it on or off, and colour it. */
 public final class ShipLightPeripheral implements GenericPeripheral {
     @Override
     public String id() {
@@ -48,6 +48,21 @@ public final class ShipLightPeripheral implements GenericPeripheral {
             throw new LuaException("unknown color '" + name + "': one of " + Arrays.stream(DyeColor.values()).map(DyeColor::getName).collect(Collectors.joining(", ")));
         }
         light.setColor(color);
+    }
+
+    /** Whether it flashes while it shines; false for a Hull Lamp or a Light Strip, which never do. */
+    @LuaFunction(mainThread = true)
+    public final boolean isFlashing(ShipLightBlockEntity light) {
+        return light.isFlashing();
+    }
+
+    /** Makes a Nav Light flash or shine steadily; an error on a light that can't flash. */
+    @LuaFunction(mainThread = true)
+    public final void setFlashing(ShipLightBlockEntity light, boolean flashing) throws LuaException {
+        if (!light.canFlash()) {
+            throw new LuaException("only a Nav Light flashes");
+        }
+        light.setFlashing(flashing);
     }
 
     /** Whether a redstone signal holds it off, which a script can't override. */

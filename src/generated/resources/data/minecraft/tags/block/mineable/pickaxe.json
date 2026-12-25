@@ -151,6 +151,7 @@
     "void_reclaimer:radiator_panel",
     "void_reclaimer:porthole",
     "void_reclaimer:bridge_console",
+    "void_reclaimer:nav_light",
     "void_reclaimer:vessel_sensor",
     "void_reclaimer:hull_door",
     "void_reclaimer:hull_hatch",

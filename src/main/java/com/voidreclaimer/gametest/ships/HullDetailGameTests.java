@@ -10,9 +10,14 @@ import com.voidreclaimer.hull.EngineHousingBlock;
 import com.voidreclaimer.hull.FacePieceBlock;
 import com.voidreclaimer.hull.HousingShape;
 import com.voidreclaimer.hull.HullPipeBlock;
+import com.voidreclaimer.hull.LightPower;
+import com.voidreclaimer.hull.LightStripBlock;
+import com.voidreclaimer.hull.NavLightBlock;
 import com.voidreclaimer.hull.OnFace;
 import com.voidreclaimer.hull.PortholeBlock;
 import com.voidreclaimer.hull.BridgeConsoleBlock;
+import com.voidreclaimer.hull.ShipLightBlock;
+import com.voidreclaimer.hull.ShipLightBlockEntity;
 import com.voidreclaimer.hull.TrimBlock;
 import com.voidreclaimer.hull.TrimLine;
 import com.voidreclaimer.hull.Turns;
@@ -448,6 +453,41 @@ public class HullDetailGameTests {
                 clear(level, deck);
             }
             helper.succeed();
+        });
+    }
+
+    /** A Nav Light goes on the face clicked, shines on Forge Energy, and a wrench makes it flash: lit still, but lighting nothing round it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aNavLightFlashesForAWrench(GameTestHelper helper) {
+        BlockPos hull = new BlockPos(1_790_000, 80, 0);
+        TestAreas.inLoadedArea(helper, hull, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 2.5);
+            level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
+            for (Direction face : Direction.values()) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.NAV_LIGHT.get()));
+                click(player, hull, face, 0.5, 0.5);
+                BlockState state = level.getBlockState(hull.relative(face));
+                helper.assertTrue(state.is(ModBlocks.NAV_LIGHT.get()) && state.getValue(LightStripBlock.FACING) == face && !state.getValue(ShipLightBlock.LIT)
+                        && !state.getValue(NavLightBlock.FLASHING), "on the " + face + " face it went in as " + state);
+                if (level.getBlockEntity(hull.relative(face)) instanceof ShipLightBlockEntity light) {
+                    light.energy().receiveEnergy(200, false);
+                }
+            }
+            turnsWithAShip(helper, level, hull, ModBlocks.NAV_LIGHT.get());
+            helper.runAfterDelay(LightPower.STEP + 1, () -> {
+                BlockPos at = hull.north();
+                BlockState steady = level.getBlockState(at);
+                helper.assertTrue(steady.getValue(ShipLightBlock.LIT) && steady.getLightEmission(level, at) == NavLightBlock.LIGHT, "with power it is " + steady);
+                player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
+                useOn(player, at, Direction.NORTH, 0.5, 0.5);
+                BlockState flashing = level.getBlockState(at);
+                helper.assertTrue(flashing == steady.setValue(NavLightBlock.FLASHING, true) && flashing.getLightEmission(level, at) == 0, "after a wrench it is " + flashing);
+                useOn(player, at, Direction.NORTH, 0.5, 0.5);
+                helper.assertTrue(level.getBlockState(at) == steady, "after a second wrench it is " + level.getBlockState(at));
+                clear(level, hull);
+                helper.succeed();
+            });
         });
     }
 
