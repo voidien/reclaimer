@@ -118,7 +118,10 @@ public final class DomeBlockEntity extends BlockEntity implements PartialSafeNBT
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        return saveCustomOnly(registries);
+        CompoundTag tag = saveCustomOnly(registries);
+        // The tint always goes, clear too: a client skips an empty update (onDataPacket).
+        tag.putString(TINT, tint.getSerializedName());
+        return tag;
     }
 
     @Override
