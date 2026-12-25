@@ -723,6 +723,36 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ANTENNA_DISH.get(), 2)
                 .define('C', copperSheet).define('T', ModItems.HULL_TRUSS.get()).pattern("C C").pattern(" C ").pattern(" T ")
                 .unlockedBy("has_hull_truss", has(ModItems.HULL_TRUSS.get())).save(output, VoidReclaimer.id("hull/antenna_dish"));
+        // Freight: rods from frames and brass, a net of string, a crate of planks in a frame.
+        replicator(output, "container_latch", ModItems.CONTAINER_LATCH.get(), 16, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "cargo_net", ModItems.CARGO_NET.get(), 16, DustCost.of(2, 0, 0, 3), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "cargo_crate", ModItems.CARGO_CRATE.get(), 8, DustCost.of(2, 0, 0, 4), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.CONTAINER_LATCH.get(), 16)
+                .define('B', rim).define('F', ModItems.HULL_FRAME.get()).pattern("FBF")
+                .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/container_latch"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.CARGO_NET.get(), 16)
+                .define('S', net.neoforged.neoforge.common.Tags.Items.STRINGS).define('F', ModItems.HULL_FRAME.get()).pattern("S S").pattern(" F ").pattern("S S")
+                .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/cargo_net"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.CARGO_CRATE.get(), 8)
+                .define('P', net.minecraft.tags.ItemTags.PLANKS).define('F', ModItems.HULL_FRAME.get()).pattern(" P ").pattern("PFP").pattern(" P ")
+                .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/cargo_crate"));
+        // For a shipyard: struts from frames round a copper screw, tools and shelves on a plate, cable between planks.
+        replicator(output, "dock_strut", ModItems.DOCK_STRUT.get(), 6, DustCost.of(4, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "tool_rack", ModItems.TOOL_RACK.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "parts_shelf", ModItems.PARTS_SHELF.get(), 4, DustCost.of(3, 0, 0, 2), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "cable_reel", ModItems.CABLE_REEL.get(), 4, DustCost.of(3, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.DOCK_STRUT.get(), 6)
+                .define('C', copperSheet).define('F', ModItems.HULL_FRAME.get()).pattern("FCF").pattern("FCF")
+                .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/dock_strut"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.TOOL_RACK.get(), 4)
+                .define('#', standard.block().get()).define('I', net.neoforged.neoforge.common.Tags.Items.INGOTS_IRON).pattern("III").pattern("###")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/tool_rack"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.PARTS_SHELF.get(), 4)
+                .define('#', standard.block().get()).define('P', net.minecraft.tags.ItemTags.PLANKS).pattern("P#P").pattern("P#P")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/parts_shelf"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.CABLE_REEL.get(), 4)
+                .define('C', copperSheet).define('P', net.minecraft.tags.ItemTags.PLANKS).define('F', ModItems.HULL_FRAME.get()).pattern("PCP").pattern("PCP").pattern(" F ")
+                .unlockedBy("has_hull_frame", has(ModItems.HULL_FRAME.get())).save(output, VoidReclaimer.id("hull/cable_reel"));
         // A ring of engine housing: as eight plates are painted, round a copper sheet for its lip.
         replicator(output, "engine_housing", ModItems.ENGINE_HOUSING.get(), 8, DustCost.of(6, 1, 0, 0), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_HOUSING.get(), 8)
