@@ -206,7 +206,7 @@ public final class HullLinkGameTests {
     /** A receiver that looks round hears nothing from a sender out of its reach, and leaves Create's own link beside it, which is in reach, as it was. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aReceiverOutOfReachLeavesTheOthersAlone(GameTestHelper helper) {
-        BlockPos at = new BlockPos(1_915_000, 80, 0);
+        BlockPos at = new BlockPos(1_917_000, 80, 0);
         TestAreas.inEntityTickingArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             BlockPos creates = at.east(8);
