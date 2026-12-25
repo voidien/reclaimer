@@ -20,6 +20,7 @@ goggles.void_reclaimer.station.not_assembled limit  # a set limit or capacity
 goggles.void_reclaimer.station.replicator measure  # a distance in blocks
 jei.void_reclaimer.cost_found count  # no count: the kind's name
 jei.void_reclaimer.cost_found.most count  # no count: the kind's name
+message.void_reclaimer.airlock_panel.not_closed limit  # a set limit or capacity (AirlockRoom.MOST)
 message.void_reclaimer.control.name_too_long limit  # a set limit or capacity
 message.void_reclaimer.control.pins_full limit  # a set limit or capacity
 message.void_reclaimer.controls.asks count  # no count: a player's name or a key
