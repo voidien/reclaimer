@@ -263,6 +263,74 @@ public class BoxedReliefGameTests {
         });
     }
 
+    /**
+     * A passenger the server has a little behind their ship, their eyes in the wall aft of them while the ship flies on, is not moved for four looks,
+     * and is freed on the fifth; on a ship at rest, or eyes in the wall ahead, at once. Before, relief lifted a passenger off the deck as their ship
+     * started, and the ship flew out from under them (the two-player run of 2026-12-24).
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aPassengerBehindTheirShipIsNotMoved(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(269_600, 230, 3_700);
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 3, new org.joml.Quaterniond(), (level, top) -> {
+                for (int up = 0; up < 4; up++) {
+                    for (int z = -3; z <= 3; z++) {
+                        level.setBlock(top.offset(-3, up, z), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                        level.setBlock(top.offset(3, up, z), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    }
+                }
+            });
+            ServerPlayer player = mech(helper, deck.world(deck.local(0.0, 0.0, 0.0)));
+            var tracked = com.voidreclaimer.ship.Aboard.trackedBy;
+            com.voidreclaimer.ship.Aboard.trackedBy = any -> any == player ? deck.ship() : tracked.apply(any);
+            Runnable tidy = () -> {
+                com.voidreclaimer.ship.Aboard.trackedBy = tracked;
+                TestPlayers.remove(player);
+                deck.remove(space);
+            };
+            // The eyes' square a tenth of a block into the wall behind (the walls' inner faces are 2.5 off the middle), or into the one ahead.
+            double in = 2.5 - player.getBbWidth() * 0.4 + 0.1;
+            boolean[] moved = new boolean[8];
+            Vec3[] speed = new Vec3[1];
+            helper.startSequence().thenExecuteAfter(5, () -> moved[0] = lookedAt(player, deck, -in))
+                    .thenExecute(() -> HeldDecks.setMoving(deck, 0.0, new Vec3(3.0, 0.0, 0.0)))
+                    .thenExecuteAfter(10, () -> {
+                        for (int look = 1; look <= 5; look++) {
+                            moved[look] = lookedAt(player, deck, -in);
+                        }
+                        speed[0] = com.voidreclaimer.flight.ShipFrame.speed(player);
+                        moved[6] = lookedAt(player, deck, in);
+                        // A look that finds the body clear starts the count again.
+                        lookedAt(player, deck, -in);
+                        lookedAt(player, deck, 0.0);
+                        for (int look = 1; look <= 4; look++) {
+                            moved[7] |= lookedAt(player, deck, -in);
+                        }
+                    }).thenExecute(() -> {
+                        tidy.run();
+                        String looks = java.util.Arrays.toString(moved) + " at " + speed[0] + " a tick";
+                        helper.assertTrue(speed[0].x > 0.1, "the body does not fly in the moving deck's frame: " + looks);
+                        helper.assertTrue(moved[0], "a body in a wall of a ship at rest should be freed at once: " + looks);
+                        helper.assertFalse(moved[1] || moved[2] || moved[3] || moved[4], "a passenger only behind their ship was moved: " + looks);
+                        helper.assertTrue(moved[5], "a body still in the wall at the fifth look should be freed: " + looks);
+                        helper.assertTrue(moved[6], "a body in the wall ahead of it is not behind its ship, so it should be freed at once: " + looks);
+                        helper.assertFalse(moved[7], "the count of looks should start again after a clear one: " + looks);
+                        helper.succeed();
+                    });
+        });
+    }
+
+    /** Puts {@code player} on the deck {@code along} blocks forward of its middle, works out its ship's frame, and says whether one near look moves it. */
+    private static boolean lookedAt(ServerPlayer player, HeldDecks.Deck deck, double along) {
+        Vec3 feet = deck.world(deck.local(along, 0.01, 0.0));
+        player.setPos(feet.x, feet.y, feet.z);
+        com.voidreclaimer.flight.ShipFrame.tick(player);
+        player.tickCount = BodyHarm.RELIEF_TICKS;
+        BodyHarm.relieve(player);
+        return player.position().distanceToSqr(feet) > 1.0E-6;
+    }
+
     /** Looks at {@code player} once a tick as the deck rises, {@code ticks} times, then checks how far the deck came into its box. */
     private static void rising(GameTestHelper helper, ServerPlayer player, HeldDecks.Deck deck, Vec3 feet, int ticks, Runnable tidy) {
         helper.runAfterDelay(1, () -> {
