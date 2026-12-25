@@ -718,7 +718,11 @@ public final class WakerGameTests {
         for (Block box : List.of(AllBlocks.BRASS_BELT_FUNNEL.get(), AllBlocks.SMART_FLUID_PIPE.get(), AllBlocks.CREATIVE_MOTOR.get())) {
             blocks.put(box, true);
         }
-        for (Block plain : List.of(ModBlocks.RELIC_CORE.get(), ModBlocks.RELIC_ARRAY.get(), Blocks.STONE)) {
+        // A lamp says how it is to an empty hand; our glass, frames and painted plates take a dye or a cover, and an empty hand does nothing to them.
+        blocks.put(ModBlocks.LIGHT_STRIP.get(), true);
+        for (Block plain : List.of(ModBlocks.RELIC_CORE.get(), ModBlocks.RELIC_ARRAY.get(), Blocks.STONE, ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_SHAPED.get(),
+                ModBlocks.VIEWPORT_PANE.get(), ModBlocks.DOME_GLASS.get(), ModBlocks.MARKING.get(), ModBlocks.HULL.values().iterator().next().stenciled().get(),
+                ModBlocks.COVER_FRAMES.values().iterator().next().block().get(), ModBlocks.COVER_FRAMES.values().iterator().next().shaped().get())) {
             blocks.put(plain, false);
         }
         blocks.forEach((block, used) -> {

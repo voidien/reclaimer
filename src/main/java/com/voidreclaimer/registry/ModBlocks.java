@@ -62,6 +62,11 @@ public final class ModBlocks {
      */
     public static final TagKey<Block> PRINTED_NEAR_GHOSTS = BlockTags.create(VoidReclaimer.id("printed_near_ghosts"));
     /**
+     * Blocks a right-click does something to only with the right item in hand, so an empty hand on one is free for the Waker ({@code nanite/GhostPrint}).
+     * By default our glass, domes, cover frames, markings and plates with painted sides, which take a dye or a cover.
+     */
+    public static final TagKey<Block> USED_WITH_ITEMS_ONLY = BlockTags.create(VoidReclaimer.id("used_with_items_only"));
+    /**
      * Blocks a Create Display Link can read as a "Device readout" (name, stored energy and tank), through {@code compat.create.DeviceDisplaySource}.
      * Ours with a Forge Energy buffer or a tank are in it by default; a pack or an addon adds any mod's block that has one.
      */

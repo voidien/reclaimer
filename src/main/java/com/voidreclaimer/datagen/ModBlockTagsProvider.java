@@ -145,6 +145,11 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(ModBlocks.USED_NEAR_GHOSTS);
         var printedOn = tag(ModBlocks.PRINTED_NEAR_GHOSTS);
         ModBlocks.HULL.values().forEach(set -> printedOn.add(set.stenciled().get()));
+        // An empty hand on these is the Waker's: they take only a dye or a cover.
+        var withItems = tag(ModBlocks.USED_WITH_ITEMS_ONLY).add(ModBlocks.VIEWPORT.get(), ModBlocks.VIEWPORT_SHAPED.get(), ModBlocks.VIEWPORT_PANE.get(), ModBlocks.DOME_GLASS.get(),
+                ModBlocks.MARKING.get());
+        ModBlocks.HULL.values().forEach(set -> withItems.add(set.stenciled().get()));
+        ModBlocks.COVER_FRAMES.values().forEach(set -> withItems.add(set.block().get(), set.shaped().get()));
         // A deployed schematic used on these loads them, past Create's schematic tools (blueprint/SchematicClicks).
         tag(com.voidreclaimer.registry.ModTags.TAKES_SCHEMATICS).add(ModBlocks.BLUEPRINT_PRINTER.get());
         // A right-click with an item puts it into these (machine/HandFeeding): nothing thrown falls into a Basin in deep space.

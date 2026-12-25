@@ -215,10 +215,11 @@ public final class StencilGameTests {
                                 && painted.getPistonPushReaction() == plain.getPistonPushReaction() && painted.canOcclude() == plain.canOcclude(), what + " is not as strong, loud or bright as its plate");
                         var tags = painted.getTags().map(TagKey::location).collect(Collectors.toSet());
                         var wanted = plain.getTags().map(TagKey::location).collect(Collectors.toSet());
-                        // The two it has more: put back by a repair, it has its markings again, and a click near a ghost prints on it as on the plate.
+                        // The three it has more: put back by a repair, it has its markings again, and a click near a ghost, or the Waker, goes by it as by the plate.
                         helper.assertTrue(com.voidreclaimer.nanite.GhostPrint.clickPrints(level, pos, plain, null) && com.voidreclaimer.nanite.GhostPrint.clickPrints(level, pos, painted, null),
                                 what + ": a click near a ghost does not print on it");
-                        helper.assertTrue(tags.remove(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA.location()) && tags.remove(ModBlocks.PRINTED_NEAR_GHOSTS.location()) && tags.equals(wanted), what + " has the tags " + tags + ", its plate " + wanted);
+                        helper.assertTrue(tags.remove(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA.location()) && tags.remove(ModBlocks.PRINTED_NEAR_GHOSTS.location())
+                                && tags.remove(ModBlocks.USED_WITH_ITEMS_ONLY.location()) && tags.equals(wanted), what + " has the tags " + tags + ", its plate " + wanted);
                         helper.assertTrue(painted.getBlock().asItem() == plain.getBlock().asItem(), what + " is the item " + painted.getBlock().asItem());
                         if (stage == 0) {
                             var drops = Block.getDrops(painted, level, pos, level.getBlockEntity(pos), player, new ItemStack(Items.DIAMOND_PICKAXE));
