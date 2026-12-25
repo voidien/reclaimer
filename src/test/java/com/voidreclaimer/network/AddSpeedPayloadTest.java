@@ -55,4 +55,19 @@ class AddSpeedPayloadTest {
         assertEquals(Vec3.ZERO, new AddSpeedPayload(0.1, Double.POSITIVE_INFINITY, 0.1, java.util.Optional.empty()).speed());
         assertEquals(Vec3.ZERO, new AddSpeedPayload(0.1, 0.1, Double.NEGATIVE_INFINITY, java.util.Optional.empty()).speed());
     }
+
+    /** A frame alone gives no speed and does not coast, and arrives so; a catch-up's coasts. */
+    @Test
+    void aFrameAloneArrivesWithNoCoast() {
+        java.util.UUID vessel = new java.util.UUID(3L, 4L);
+        for (boolean alone : new boolean[] {true, false}) {
+            AddSpeedPayload.Frame frame = alone ? AddSpeedPayload.Frame.alone(vessel) : new AddSpeedPayload.Frame(vessel, Vec3.ZERO, Vec3.ZERO);
+            var buf = Unpooled.buffer();
+            AddSpeedPayload.STREAM_CODEC.encode(buf, AddSpeedPayload.of(Vec3.ZERO, java.util.Optional.of(frame)));
+            AddSpeedPayload read = AddSpeedPayload.STREAM_CODEC.decode(buf);
+            assertEquals(vessel, read.frame().orElseThrow().vessel());
+            assertEquals(!alone, read.frame().orElseThrow().coasts());
+            assertEquals(Vec3.ZERO, read.speed());
+        }
+    }
 }

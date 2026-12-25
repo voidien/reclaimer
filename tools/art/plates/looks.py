@@ -15,6 +15,8 @@ METALS = {
     'tread': {'s': '#1C1F23 #2A2E33 #3C4147 #535960 #737A81 #9AA1A7', 'a': '#4A3209 #7A5711 #AF801A #DDA728 #EFC24A #FAE08C'},
     'padded': {'s': '#4A3828 #6A5238 #8C6F4D #AD8F69 #C9AE88 #E2CDAA', 'd': '#120D0A #1E1611 #2D221B #3F3128 #554438 #6F5C4D',
                'a': '#5A3C0E #865C16 #B78322 #DFA934 #F4CB62 #FFEBA8'},
+    'container': {'s': '#3A1612 #59241C #7C3427 #9A4632 #B45E45 #CE8467', 'x': '#1F1512 #3A2620 #57392C #75503C #94694F #B58B6C',
+                  'd': '#120D0A #1E1611 #2D221B #3F3128 #554438 #6F5C4D'},
 }
 METALS = {look: {k: [tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in v.split()] for k, v in metals.items()} for look, metals in METALS.items()}
 # Panels on a sheet, in blocks: (across, down, wide, high). One that leaves the sheet comes back in on the other side.
@@ -208,6 +210,26 @@ def padded(alone):
     return p.rows()
 
 
+def container(alone):
+    """A freight container's wall: red ribs pressed upright into the sheet, four texels each, worn to primer near the seams."""
+    p = Picture(METALS['container'], 16 if alone else 64, 3)
+    rib = (.9, .2, -.9, -.2)  # lit, going in, the hollow, coming out
+    for v in range(p.size):
+        for u in range(p.size):
+            p.add(u, v, rib[u % 4])
+    p.blotch(.35, 14, 3, 's')
+    for _, u, v, w, h in panels(ALONE if alone else SQUARE):
+        for x in range(u, u + w):
+            for y, light in ((v + 1, 3.9), (v + h - 1, 2.2)):  # the rails top and bottom, flat across the ribs
+                p.put(x, y, 's', light)
+            if chance(x, v, 5) < .22:  # paint gone where the rail was knocked
+                p.put(x, v + h - 1, 'x', 2.6)
+                if chance(x, v, 6) < .5:
+                    p.put(x, v + h - 2, 'x', 2.1)
+        p.seam(u, v, w, h, 'd', 1.4)
+    return p.rows()
+
+
 LONG = ((0, 0, 3, 1), (3, 0, 1, 1), (0, 1, 1, 1), (1, 1, 3, 1), (0, 2, 2, 1), (2, 2, 2, 1), (0, 3, 1, 1), (1, 3, 3, 1))
 SQUARE = ((0, 0, 2, 2), (2, 0, 2, 2), (1, 2, 2, 2), (3, 2, 2, 2))
 
@@ -276,4 +298,4 @@ def armour(ramp, alone):
     return p.rows()
 
 
-PAINTS = {'steel_hull_plating': steel, 'freighter_hull_plating': freighter, 'brass_hull_plating': brass, 'tread_plating': tread, 'padded_plating': padded}
+PAINTS = {'steel_hull_plating': steel, 'freighter_hull_plating': freighter, 'brass_hull_plating': brass, 'tread_plating': tread, 'padded_plating': padded, 'container_plating': container}

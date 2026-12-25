@@ -2,6 +2,21 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-24: 12 answers from the agent board
+
+- `n1224k-walkways` The railing and the rungs: **Keep** On `main` since 12-24.
+- `n1224k-outside` The mast, the landing leg, the radiator and the porthole: **Keep** On `main` since 12-24.
+- `n1224k-inside` The tread floor, the padded walls and the Bridge Console: **Keep** On `main` since 12-24.
+- `n1224k-navlight` The Nav Light that can flash: **Keep** On `main` since 12-24.
+- `n1224k-fittings` The grab rail, the cable tray and the antenna dish: **Keep** On `main` since 12-24.
+- `n1224k-prices` The new blocks' prices: **Right as they are**
+- `n1224k-weights` The new blocks' weights: **Right as they are**
+- `n1224k-flash` The Nav Light's flash: **Right as it is**
+- `n1224k-coast` Is this the right moment to stop carrying a floating passenger after a portal?: **Right as it is** On `crossing-coast-ends`, which lands with the other passenger fixes.
+- `n1224k-rungs` Should a Mech climb the Hull Rungs on Earth?: **Yes, like a ladder** Built in `hull-climb`.
+- `n1224k-hold` Should a Grab Rail hold a floating body?: **No, a look only** The owner's note: "In a gravity they can, in zero g they shouldn't." Built in `hull-climb`.
+- `n1224k-next` Which family of blocks next?: **Airlocks and sealed doors** Built on `hull-airlocks`, which waits for its own Keep.
+
 ## Moved 2026-12-24: 7 answers
 
 - `n1224e-da-hangar-events` The hangar pad's two events are vr_hangar_parked and vr_hangar_left: **Keep (recommended)** Kept as built.
