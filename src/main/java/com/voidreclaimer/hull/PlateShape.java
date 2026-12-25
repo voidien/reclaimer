@@ -143,8 +143,10 @@ public enum PlateShape implements StringRepresentable {
      */
     public static final List<PlateShape> SLOPING = List.of(SLOPE, CORNER, INNER_CORNER, LOW_SLOPE, HIGH_SLOPE, UPRIGHT_SLOPE);
 
-    /** The shapes a shaped block's state holds, a window's too: all but {@link #STAIRS}. A saved block names its shape, so none may go. */
+    /** The shapes a shaped block's state holds: all but {@link #STAIRS}. A saved block names its shape, so none may go. */
     public static final List<PlateShape> CUT = java.util.Arrays.stream(values()).filter(shape -> shape != STAIRS).toList();
+    /** The shapes a window comes in: a plate's but the hollow edge, whose ends curve inward, so that no frame goes round them (WindowPane). */
+    public static final List<PlateShape> GLAZED = CUT.stream().filter(shape -> shape != HOLLOW_EDGE).toList();
     /** The shapes a plain plate comes in: every one, stairs after the slab. */
     public static final List<PlateShape> PLATE = CUT.stream().flatMap(shape -> shape == SLAB ? java.util.stream.Stream.of(SLAB, STAIRS) : java.util.stream.Stream.of(shape)).toList();
 

@@ -14,11 +14,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A viewport in any of the hull's shapes ({@link PlateShape#CUT}), for a canopy or a raked window. Slopes beside and above each other are one slanted
+ * A viewport in any of the hull's shapes ({@link PlateShape#GLAZED}), for a canopy or a raked window. Slopes beside and above each other are one slanted
  * pane. It wears and takes dye as a whole one does.
  */
 public class ShapedWindowBlock extends WindowBlock implements ShapedBlock {
-    public static final EnumProperty<PlateShape> SHAPE = EnumProperty.create("shape", PlateShape.class, PlateShape.CUT);
+    public static final EnumProperty<PlateShape> SHAPE = EnumProperty.create("shape", PlateShape.class, PlateShape.GLAZED);
 
     public ShapedWindowBlock(Properties properties) {
         super(properties);

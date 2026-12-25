@@ -90,13 +90,13 @@ public class WindowGameTests {
                 level.setBlock(pos, ModBlocks.VIEWPORT.get().defaultBlockState().setValue(GlassTint.TINT, GlassTint.LIME), Block.UPDATE_ALL);
                 player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModBlocks.VIEWPORT.get()));
                 BlockHitResult aim = new BlockHitResult(Vec3.atCenterOf(pos).relative(Direction.NORTH, 0.5), Direction.NORTH, pos, false);
-                for (PlateShape shape : PlateShape.CUT) {
+                for (PlateShape shape : PlateShape.GLAZED) {
                     helper.assertTrue(Reshape.at(player, aim, shape), "a Viewport would not go as " + shape);
                     BlockState now = level.getBlockState(pos);
                     helper.assertTrue(now.is(ModBlocks.VIEWPORT_SHAPED.get()) && now.getValue(ShapedWindowBlock.SHAPE) == shape && now.getValue(GlassTint.TINT) == GlassTint.LIME,
                             "as " + shape + " it is " + now);
                 }
-                helper.assertTrue(PlateFamily.VIEWPORT.shapes().containsAll(PlateShape.CUT), "the wheel has not every shape for glass");
+                helper.assertTrue(PlateFamily.VIEWPORT.shapes().containsAll(PlateShape.GLAZED), "the wheel has not every shape for glass");
             } finally {
                 TestPlayers.remove(player);
                 level.removeBlock(pos, false);

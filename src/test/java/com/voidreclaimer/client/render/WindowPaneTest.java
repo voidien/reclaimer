@@ -90,8 +90,8 @@ class WindowPaneTest {
     void glassAndSteelFillTheSideOnce() {
         for (PlateShape shape : PlateShape.values()) {
             for (PlateShape.Side side : shape.sides(Direction.SOUTH, Half.BOTTOM)) {
-                if (shape == PlateShape.STAIRS && side.count() == 6) {
-                    continue; // its hollow ends are glass all over with the steel on it; no window has them
+                if (!PlateShape.GLAZED.contains(shape) && side.on() != null) {
+                    continue; // among them the hollow ends, a stair's or a hollow edge's, which can't be cut so: no window has them
                 }
                 for (int mask : new int[] {0, WindowPane.alone(side), 1, 0b101, 0b10, 1 << WindowPane.EDGES, 0b110 | 1 << WindowPane.EDGES}) {
                     if ((mask & 0xFFFF) >> side.count() != 0) {
