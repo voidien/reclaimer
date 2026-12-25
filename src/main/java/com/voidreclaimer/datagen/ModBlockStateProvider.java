@@ -58,8 +58,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             stages[stage] = models().getBuilder("block/" + name + "_wear_" + stage).parent(wearCubeParent)
                     .texture("all", texture).texture("crack", modLoc("block/wear_crack_" + stage)).renderType("cutout");
         }
-        getVariantBuilder(block).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
-                .modelFile(stages[state.getValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE)]).build());
+        // A window's tint is the drawing code's (client/render/WindowModel).
+        getVariantBuilder(block).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(stages[state.getValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE)]).build(), com.voidreclaimer.hull.GlassTint.TINT);
         simpleBlockItem(block, whole);
     }
 

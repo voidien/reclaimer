@@ -3803,7 +3803,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.oak_log", "A log of oak, out of carbon dust: space has no trees. For what takes a whole log.");
         add("replicator.void_reclaimer.description.oak_planks", "Four oak planks, out of carbon dust: the Fabricator makes sticks, chests and the rest from them.");
         add("replicator.void_reclaimer.description.hull_plating", "A plate to build a vessel or station from, lighter than stone. The Fabricator turns it into light alloy or armored plates. Eight to a batch.");
-        add("replicator.void_reclaimer.description.viewport", "A steel-framed window for a hull, sturdier than glass. Four to a batch; six make sixteen thin panes.");
+        add("replicator.void_reclaimer.description.viewport", "A steel-framed window for a hull, sturdier than glass. Four to a batch; six make sixteen thin panes. Side by side they are one wide window, and a dye tints the glass.");
         add("replicator.void_reclaimer.description.hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door. Eight to a batch. Eight plates around a dye paint them too: plum, cyan, pale, dark, hazard, steel, freighter, brass, tread for a floor, padded for a cabin or ribbed for a container.");
         add("replicator.void_reclaimer.description.hull_frame", "A steel beam, the skeleton of a vessel: stronger than a plate and lighter. Place it along any axis. Four to a batch; three plates in a column make six.");
         add("replicator.void_reclaimer.description.hull_truss", "An open lattice of struts, for long reaches that must weigh little; you can see through it. Eight to a batch. Five frames make eight, or a Mechanical Saw cuts a frame into two.");
@@ -4117,7 +4117,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("hull_frame", "A steel beam, the skeleton of a vessel: stronger than a plate and lighter. Place it along any axis.");
         blockLine("hull_truss", "An open lattice of struts, for long reaches that must weigh little; you can see through it.");
         blockLine("video_screen");
-        blockLine("viewport", "A steel-framed window for a hull, sturdier than glass.");
+        blockLine("viewport", "A steel-framed window for a hull, sturdier than glass. Side by side they are one wide window; a dye tints the glass, which breaks into a clear one.");
         blockLine("deck_grating", "An open steel floor you can see through, a third of a plate's weight.");
         blockLine("hazard_plating", "A hull plate in yellow and black stripes, to mark a dock, an edge or a door.");
         blockLine("hull_door", "A steel door two blocks tall, with a window. It opens by hand, by redstone, or from a computer.");
