@@ -437,6 +437,7 @@ public class HullDetailGameTests {
                     level.setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16);
                 }
             } finally {
+                TestPlayers.remove(player);
                 clear(level, at);
             }
             helper.succeed();
