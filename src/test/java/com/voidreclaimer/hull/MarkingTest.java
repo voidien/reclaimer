@@ -20,10 +20,14 @@ import org.junit.jupiter.api.Test;
 class MarkingTest {
     @Test
     void everyMarkingHasItsPictureAndItsName() throws Exception {
-        String lang = Files.readString(Path.of("src/generated/resources/assets/void_reclaimer/lang/en_us.json"));
+        Path root = Path.of("").toAbsolutePath();
+        while (!Files.exists(root.resolve("CLAUDE.md"))) {
+            root = root.getParent();
+        }
+        String lang = Files.readString(root.resolve("src/generated/resources/assets/void_reclaimer/lang/en_us.json"));
         for (Marking marking : Marking.all()) {
             for (int wide = 1; wide <= (marking == Marking.LANDING_CIRCLE ? MarkRing.WIDEST : 1); wide++) {
-                assertTrue(Files.exists(Path.of("src/main/resources/assets/void_reclaimer/textures/" + marking.texture(wide) + ".png")), marking.texture(wide));
+                assertTrue(Files.exists(root.resolve("src/main/resources/assets/void_reclaimer/textures/" + marking.texture(wide) + ".png")), marking.texture(wide));
             }
             String key = switch (marking.group()) {
                 case NUMBERS -> "number";
