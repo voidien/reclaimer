@@ -246,6 +246,9 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getStatus() -> string: What it does, as of its last look, once a second
 - hasTank() -> boolean: Whether a tank that takes dust, or any fluid, is beside it
 
+## suit-rack: Suit Rack (void_reclaimer:suit_rack)
+- getSet() -> list: The modules on the rack, in order
+
 ## relay: Relay (modem, void_reclaimer:relay)
 - close(channel: number): Closes `channel` for the calling computer
 - closeAll(): Closes every channel the calling computer has open on this relay

@@ -3067,6 +3067,25 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Suit Rack lists the set on it, by its lower half. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSuitRackIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_731_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.SuitRackPeripheral();
+            var rack = place(level, pos, ModBlocks.SUIT_RACK.get(), com.voidreclaimer.hull.SuitRackBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Suit Rack", "getSet");
+            helper.assertTrue(lua.getSet(rack).isEmpty(), "an empty rack has " + lua.getSet(rack));
+            rack.hang(java.util.List.of(new com.voidreclaimer.body.ModuleSet.Piece(new com.voidreclaimer.body.BodyData.Mount("core", com.voidreclaimer.api.body.ModuleKind.TOOL, 0),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK))));
+            helper.assertTrue(java.util.List.of(java.util.Map.of("name", "minecraft:clock", "displayName", "Clock", "socket", "core")).equals(lua.getSet(rack)), "a rack with a clock has " + lua.getSet(rack));
+            rack.clearContent();
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A Wall Screen has a Video Screen's functions and its own: a script reads, sets and lists its pictures, and a name it does not have is an error. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theWallScreenIsAPeripheral(GameTestHelper helper) {

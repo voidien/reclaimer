@@ -188,6 +188,9 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.StowageBlockEntity>> STOWAGE = BLOCK_ENTITIES.register("stowage",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.StowageBlockEntity::new, ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(),
                     ModBlocks.CARGO_CRATE.get()).build(null));
+    /** Of a rack's lower half: the upper one has none. */
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.SuitRackBlockEntity>> SUIT_RACK = BLOCK_ENTITIES.register("suit_rack",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.SuitRackBlockEntity::new, ModBlocks.SUIT_RACK.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.WallScreenBlockEntity>> WALL_SCREEN = BLOCK_ENTITIES.register("wall_screen",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.shipcam.WallScreenBlockEntity::new, ModBlocks.WALL_SCREEN.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.FloatingClutterBlockEntity>> FLOATING_CLUTTER = BLOCK_ENTITIES.register("floating_clutter",
