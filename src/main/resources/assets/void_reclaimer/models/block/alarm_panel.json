@@ -1,0 +1,222 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/alarm_panel",
+    "particle": "void_reclaimer:block/alarm_panel_particle"
+  },
+  "elements": [
+    {
+      "name": "casing",
+      "from": [3, 0, 1],
+      "to": [13, 1.5, 15],
+      "faces": {
+        "north": {
+          "uv": [0, 8, 5, 9],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 8, 5, 9],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0, 7, 7, 8],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0, 7, 7, 8],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 0, 5, 7],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5, 0, 10, 7],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "face",
+      "from": [4, 1.5, 2],
+      "to": [12, 2, 14],
+      "faces": {
+        "north": {
+          "uv": [0, 9, 4, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0, 9, 4, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [6.5, 8.5, 12.5, 9],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [6.5, 8.5, 12.5, 9],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10, 0, 14, 6],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "lamp frame",
+      "from": [5, 2, 9.5],
+      "to": [11, 2.6, 13.5],
+      "faces": {
+        "north": {
+          "uv": [12.5, 8, 15.5, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12.5, 8, 15.5, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [6.5, 9, 8.5, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [6.5, 9, 8.5, 9.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12.5, 6, 15.5, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "lamp",
+      "from": [6, 2.4, 10.5],
+      "to": [10, 3.6, 12.5],
+      "faces": {
+        "north": {
+          "uv": [8.5, 9, 10.5, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [8.5, 9, 10.5, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [15, 8.5, 16, 9],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [15, 8.5, 16, 9],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [7, 7, 9, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "switch plate",
+      "from": [5.5, 2, 2.5],
+      "to": [10.5, 2.4, 7.5],
+      "faces": {
+        "north": {
+          "uv": [12.5, 8.5, 15, 9],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [12.5, 8.5, 15, 9],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [10, 6, 12.5, 8.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "switch",
+      "from": [6.5, 2.3, 3],
+      "to": [9.5, 3.4, 5],
+      "faces": {
+        "north": {
+          "uv": [10.5, 9, 12, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [10.5, 9, 12, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12, 9, 13, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 9, 13, 9.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [5, 8, 6.5, 9],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "guard",
+      "from": [4.5, 2, 2.5],
+      "to": [5.5, 3.4, 7.5],
+      "faces": {
+        "north": {
+          "uv": [13, 9, 13.5, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 9, 13.5, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [4, 9, 6.5, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [4, 9, 6.5, 9.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 0, 14.5, 2.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "guard",
+      "from": [10.5, 2, 2.5],
+      "to": [11.5, 3.4, 7.5],
+      "faces": {
+        "north": {
+          "uv": [13, 9, 13.5, 9.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 9, 13.5, 9.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [4, 9, 6.5, 9.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [4, 9, 6.5, 9.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 0, 14.5, 2.5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

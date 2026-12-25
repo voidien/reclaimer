@@ -773,6 +773,13 @@ public final class ModBlocks {
     /** A ship light as a small dome that can flash. */
     public static final DeferredBlock<com.voidreclaimer.hull.NavLightBlock> NAV_LIGHT = BLOCKS.registerBlock("nav_light",
             com.voidreclaimer.hull.NavLightBlock::new, light().lightLevel(com.voidreclaimer.hull.NavLightBlock::light).noOcclusion());
+    /** A ship light that goes round for its vessel's alarm or a redstone signal. */
+    public static final DeferredBlock<com.voidreclaimer.hull.AlarmLightBlock> ALARM_LIGHT = BLOCKS.registerBlock("alarm_light",
+            com.voidreclaimer.hull.AlarmLightBlock::new, light().lightLevel(state -> state.getValue(com.voidreclaimer.hull.ShipLightBlock.LIT)
+                    ? com.voidreclaimer.hull.AlarmLightBlock.LIGHT : 0).noOcclusion());
+    /** Sounds and silences the alarm of the vessel it is aboard. */
+    public static final DeferredBlock<com.voidreclaimer.hull.AlarmPanelBlock> ALARM_PANEL = BLOCKS.registerBlock("alarm_panel",
+            com.voidreclaimer.hull.AlarmPanelBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.hull.AlarmPanelBlock.SOUNDING) ? 3 : 0));
     /** The Hull Camera: a small camera on any face, looking out from it (ship cameras, docs/design/ships-and-stations.md). */
     public static final DeferredBlock<com.voidreclaimer.shipcam.HullCameraBlock> HULL_CAMERA = BLOCKS.registerBlock("hull_camera",
             com.voidreclaimer.shipcam.HullCameraBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(1.0f, 6.0f)

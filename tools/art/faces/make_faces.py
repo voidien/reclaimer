@@ -684,6 +684,20 @@ def nav_lens(name, lit=False):
     return f
 
 
+@face('alarm_light', 'alarm_light_on')
+def alarm_glass(name, at=None):
+    """An Alarm Light's glass, in white for a dye to colour: four columns wide a side, one side after another. Lit, the beam is on side `at` and falls off round it."""
+    f = Face('alarm_light')
+    for x, y in texels(ALL):
+        ribs = .35 * (y % 4 == 3)
+        if name == 'alarm_light':
+            f.put(x, y, 'silver', 1.5 + .5 * (x % 4 == 1) - ribs)
+        else:
+            off = abs((x - ((at or 0) * 4 + 1.5) + 8) % 16 - 8)
+            f.put(x, y, 'silver', max(2.4, 5.3 - .5 * off) - ribs)
+    return f
+
+
 @face('nav_light_foot')
 def nav_foot(name):
     """The foot's top from 4 to 12, its edge below, and the brass collar in the corner."""
@@ -1751,6 +1765,8 @@ def pictures():
     out.update(glass_sheets())
     out['wreck_nav_light'] += nav('wreck_nav_light', True).rows()  # its second frame
     out['nav_light_flash'] += nav_lens('nav_light_flash', True).rows()  # dark, then lit
+    for at in (1, 2, 3):
+        out['alarm_light_on'] += alarm_glass('alarm_light_on', at).rows()  # the beam goes round
     return out
 
 

@@ -104,10 +104,12 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HangarDoorBlockEntity::new, ModBlocks.HANGAR_DOOR.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.AirlockPanelBlockEntity>> AIRLOCK_PANEL = BLOCK_ENTITIES.register("airlock_panel",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.AirlockPanelBlockEntity::new, ModBlocks.AIRLOCK_PANEL.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.AlarmPanelBlockEntity>> ALARM_PANEL = BLOCK_ENTITIES.register("alarm_panel",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.AlarmPanelBlockEntity::new, ModBlocks.ALARM_PANEL.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.IrisHatchBlockEntity>> IRIS_HATCH = BLOCK_ENTITIES.register("iris_hatch",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.IrisHatchBlockEntity::new, ModBlocks.IRIS_HATCH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShipLightBlockEntity>> SHIP_LIGHT = BLOCK_ENTITIES.register("ship_light",
-            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.NAV_LIGHT.get()).build(null));
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShipLightBlockEntity::new, ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.NAV_LIGHT.get(), ModBlocks.ALARM_LIGHT.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.fabricator.StorageLabelBlockEntity>> STORAGE_LABEL = BLOCK_ENTITIES.register("storage_label",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.fabricator.StorageLabelBlockEntity::new, ModBlocks.STORAGE_LABEL.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.shipcam.HullCameraBlockEntity>> HULL_CAMERA = BLOCK_ENTITIES.register("hull_camera",

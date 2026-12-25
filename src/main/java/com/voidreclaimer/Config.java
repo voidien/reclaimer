@@ -315,6 +315,7 @@ public final class Config {
     public static final ModConfigSpec.IntValue FABRICATOR_FE_BUFFER;
     public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_PER_TICK;
     public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_BUFFER;
+    public static final ModConfigSpec.IntValue ALARM_SECONDS;
     public static final ModConfigSpec.IntValue STRAPPED_TANK_CAPACITY;
     public static final ModConfigSpec.IntValue WIRED_PLATE_FE_BUFFER;
     public static final ModConfigSpec.IntValue WIRED_PLATE_FE_PER_STEP;
@@ -1283,6 +1284,7 @@ public final class Config {
         SHIP_LIGHT_FE_PER_TICK = BUILDER.comment("Forge Energy a Hull Lamp or Light Strip uses each tick it shines; without it the light is dark (the owner's answer of 2026-11-04: powered only). 0: lights shine for free once switched on.")
                 .defineInRange("lightFePerTick", 1, 0, 100_000);
         SHIP_LIGHT_FE_BUFFER = BUILDER.comment("Forge Energy one light holds. Touching lights share it, so one cable lights a row: a light hands on half of what it has more than its neighbour each step, so a row fed at one end stays lit for about the square root of (buffer / (use x 10)) lights, 20 at 4,000 and 1 FE/t.").defineInRange("lightFeBuffer", 4000, 10, 100_000_000);
+        ALARM_SECONDS = BUILDER.comment("Seconds a vessel's Alarm Lights go round after it last took damage. 0: only an Alarm Panel or a redstone signal sets them off.").defineInRange("alarmSeconds", 10, 0, 600);
         STRAPPED_TANK_CAPACITY = BUILDER.comment("Millibuckets one block of a Strapped Fuel Tank holds; a tank holds as much for each of its blocks. 8000 is what a block of Create's Fluid Tank holds. A tank that holds more than a lower number allows keeps it, and takes no more until it is under.")
                 .defineInRange("strappedTankCapacity", 8000, 1, 1_000_000);
         WIRED_PLATE_FE_BUFFER = BUILDER.comment("Forge Energy one Wired Hull Plate holds. Touching plates even it out, so a run of plates carries power down a hull from one cable (i007).")

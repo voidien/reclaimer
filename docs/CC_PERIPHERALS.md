@@ -707,7 +707,17 @@ Found on its block entity. It keeps all but one of its room's hull doors shut; a
 ## Iris Hatch (`IrisHatchPeripheral`)
 The same functions as the Sliding Hatch (both extend `MovingDoorPeripheral`), for the whole iris: touching segments across the same axis, 1 x 1 up to 16 x 16. Partway, the segments the round opening covers let things through, from the middle out; fully open, every segment is clear. `getSize()` is `{blocks, width, height}`.
 
-## Hull Lamp, Light Strip and Nav Light (`ShipLightPeripheral`)
+## Alarm Panel (`AlarmPanelPeripheral`)
+Sounds the alarm of the vessel it is aboard: every Alarm Light with power goes round, and every Alarm Panel gives a redstone signal, until a hand or a script silences it. Damage to the vessel sounds it too, for `shipBlocks.alarmSeconds`. Off a vessel the panel is only its own redstone signal.
+
+| Function | Returns |
+|---|---|
+| `isSounding()` | whether the alarm sounds |
+| `getReason()` | why: `"called"` (a panel or a script) or `"damage"`; nil while it is quiet |
+| `sound()` | sounds the alarm until it is silenced |
+| `silence()` | silences it, whatever set it off; the next damage sounds it again |
+
+## Hull Lamp, Light Strip, Nav Light and Alarm Light (`ShipLightPeripheral`)
 A ship light shines while it is switched on, has power and has no redstone signal. Touching lights share their power. A dye colours its face (right-click with one); the light it gives is the same.
 
 | Function | Returns |
@@ -715,11 +725,11 @@ A ship light shines while it is switched on, has power and has no redstone signa
 | `isLit()` | whether it shines now |
 | `isOn()` | whether it is switched on; it still needs power and no redstone signal to shine |
 | `setOn(on)` | switches it on or off: off goes dark at once, on shines within half a second if it has power |
-| `isHeldByRedstone()` | whether a redstone signal holds it off, which a script can't override |
+| `isHeldByRedstone()` | whether a redstone signal holds it off, which a script can't override; false for an Alarm Light, which a signal lights |
 | `getColor()` | the dye its face is tinted with, as a name: `white` until it is dyed |
 | `setColor(name)` | dyes it, with no dye used up: one of the sixteen dye names (`red`, `light_blue`, ...); any other name is an error that lists them; case and spaces round the name do not matter |
-| `isFlashing()` | whether a Nav Light flashes while it shines; false for the other two, which never do |
-| `setFlashing(flashing)` | makes a Nav Light flash or shine steadily, as a wrench does; an error on the other two |
+| `isFlashing()` | whether a Nav Light flashes while it shines; false for the others: an Alarm Light goes round whenever it is lit |
+| `setFlashing(flashing)` | makes a Nav Light flash or shine steadily, as a wrench does; an error on the others |
 | `getEnergy()`, `getEnergyCapacity()` | Forge Energy in the buffer, and its size |
 | `getEnergyUse()` | Forge Energy it uses each tick while it shines |
 
