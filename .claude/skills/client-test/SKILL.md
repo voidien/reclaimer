@@ -53,6 +53,8 @@ Helpers underneath are in `tools/client-test/` (`client.sh`, `xt.py`). When a va
 - **Assembling a station:** a heart's sneak-use only shows its preview the first time; `debug use <pos> sneak` twice assembles.
 - **Every `/vrphoto` subcommand but `exit` enters photo mode** (`PhotoScript.later`): send `/vrphoto overlay false` and the like before `/vrphoto exit`, not after, or the game is back in photo mode with the HUD hidden, and a `quick.sh key w` moves the photo camera, not the body (two ceiling walks on 2026-11-19 "moved nothing" this way).
 
+**Every picture taken goes on the agent board, titled (the owner, 2026-12-25; `docs/standing-rules.md`, "Pictures go on the agent board").** Look at it first, so the title says what it shows.
+
 ## Test client helper commands
 `tools/client-test/xt.py` has `chord ctrl+f` (modifiers plus a key; `quick.sh key shift+Down` does the same, and a key name X doesn't know stops with an error rather than sending nothing), `type "text" 0.3` (a gap between keys, for boxes that refilter on every key) and `mdrag DX DY [steps [shot.png]]` (hold the middle mouse button and move; the optional PNG is taken while the button is held) and `move DX DY` (move the pointer). The orbit camera is a toggle on O since UI 5.4: `quick.sh key F5`, `quick.sh key o`, then `xt.py move 60 0` a few times swings it round the body. A run directory from before 5.4 keeps middle mouse in `run/options.txt` (`key_key.void_reclaimer.orbit_camera`).
 

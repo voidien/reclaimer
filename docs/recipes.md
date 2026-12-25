@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-236 rows, with the 16 envelope colours as one and shells at the default price. 147 open in survival today.
+237 rows, with the 16 envelope colours as one and shells at the default price. 148 open in survival today.
 
 ## Replicator
 
@@ -71,6 +71,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `deck_grating` | Deck Grating x8 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `deck_railing` | Deck Railing x8 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
 | `dock_strut` | Dock Strut x6 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
+| `dome_builder` | Dome Builder | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
 | `engine_housing` | Engine Housing x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 6 / 1 / 0 / 0 |  |  |
 | `galley_counter` | Galley Counter x4 | blocks | 1 / 1 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 1 |  |  |
 | `grab_rail` | Grab Rail x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
