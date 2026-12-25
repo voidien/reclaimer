@@ -63,7 +63,7 @@ public final class StencilItem extends Item {
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
         BlockPos pos = context.getClickedPos();
-        if (player != null && !takes(player, pos)) {
+        if (player != null && StenciledPlateBlock.painted(context.getLevel().getBlockState(pos)) == null) {
             say(player, Component.translatable("message.void_reclaimer.stencil.not_this", context.getLevel().getBlockState(pos).getBlock().getName()));
         }
         return InteractionResult.FAIL;

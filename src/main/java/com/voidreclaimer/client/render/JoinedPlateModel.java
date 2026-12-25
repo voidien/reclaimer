@@ -1,6 +1,7 @@
 package com.voidreclaimer.client.render;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.hull.ShipLightBlock;
 import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayList;
@@ -131,9 +132,11 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
                 }
                 shaped(event, set.shaped().get(), new JoinedPlateModel(new ShapedPlateModel(plate, cracks), plate, sheet, joined));
                 // The plate with markings painted into its sides: joined as any other, with the paint over it.
+                // Which way it lies turns only the paint, so all that are worn alike share one model.
+                Map<Integer, BakedModel> worn = new java.util.HashMap<>();
                 for (BlockState state : set.stenciled().get().getStateDefinition().getPossibleStates()) {
-                    event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (location, model) -> model instanceof StenciledPlateModel ? model
-                            : new StenciledPlateModel(new JoinedPlateModel(model, plate, sheet, joined), id -> event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS, id)), stencils));
+                    event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(state), (location, model) -> worn.computeIfAbsent(BlockWearStage.of(state), stage ->
+                            new StenciledPlateModel(new JoinedPlateModel(model, plate, sheet, joined), id -> event.getTextureGetter().apply(new Material(TextureAtlas.LOCATION_BLOCKS, id)), stencils)));
                 }
             });
             // A Carved Block: its pieces' own looks (CarvedModel), and the same for its item.
