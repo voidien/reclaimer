@@ -58,9 +58,10 @@ public class WallScreenBlockEntity extends VideoScreenBlockEntity {
 
     @Override
     public void addMachineLines(List<Component> lines) {
+        int first = lines.size();
         super.addMachineLines(lines);
         if (feed() == CameraRules.NO_ID) {
-            lines.set(0, Component.translatable("goggles.void_reclaimer.wall_screen.picture", picture().label()).withStyle(ChatFormatting.GRAY));
+            lines.set(first, Component.translatable("goggles.void_reclaimer.wall_screen.picture", picture().label()).withStyle(ChatFormatting.GRAY));
         }
     }
 
