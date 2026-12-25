@@ -147,13 +147,11 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
             // The hull's working blocks in a shape: their own textures, on no sheet.
             TextureAtlasSprite wired = sprite(event, "block/wired_hull_plate");
             TextureAtlasSprite wiredEnd = sprite(event, "block/wired_hull_plate_end");
-            shaped(event, ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), new ShapedPlateModel((state, face) -> face.getAxis() == Direction.Axis.Y ? wiredEnd : wired, wired, cracks, -1, false));
+            shaped(event, ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), new ShapedPlateModel((state, face) -> face.getAxis() == Direction.Axis.Y ? wiredEnd : wired, wired, cracks, -1));
             TextureAtlasSprite lamp = sprite(event, "block/hull_lamp");
             TextureAtlasSprite lampOn = sprite(event, "block/hull_lamp_on");
-            shaped(event, ModBlocks.HULL_LAMP_SHAPED.get(), new ShapedPlateModel((state, face) -> state.getValue(ShipLightBlock.LIT) ? lampOn : lamp, lamp, cracks, 0, false));
-            TextureAtlasSprite window = sprite(event, "block/viewport");
+            shaped(event, ModBlocks.HULL_LAMP_SHAPED.get(), new ShapedPlateModel((state, face) -> state.getValue(ShipLightBlock.LIT) ? lampOn : lamp, lamp, cracks, 0));
             shaped(event, ModBlocks.ENGINE_HOUSING.get(), new HousingModel(sprite(event, "block/engine_housing"), sprite(event, "block/engine_housing_end")));
-            shaped(event, ModBlocks.VIEWPORT_SHAPED.get(), new ShapedPlateModel((state, face) -> window, window, cracks, -1, true));
         }
 
         private static void shaped(ModelEvent.ModifyBakingResult event, Block block, BakedModel model) {

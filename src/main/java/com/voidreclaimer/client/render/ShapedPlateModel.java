@@ -39,20 +39,18 @@ final class ShapedPlateModel implements IDynamicBakedModel {
     private final TextureAtlasSprite[] cracks;
     /** The colour its sides take from the block's colours, as in a model file; -1 for none. */
     private final int tint;
-    private final boolean seeThrough;
     /** By shape, facing, half, wear and light ({@link #key}): the quads of each side of the block, and last those on none of them. */
     private final Map<Integer, List<List<BakedQuad>>> made = new ConcurrentHashMap<>();
 
     ShapedPlateModel(TextureAtlasSprite plate, TextureAtlasSprite[] cracks) {
-        this((state, face) -> plate, plate, cracks, -1, false);
+        this((state, face) -> plate, plate, cracks, -1);
     }
 
-    ShapedPlateModel(Skin skin, TextureAtlasSprite particle, TextureAtlasSprite[] cracks, int tint, boolean seeThrough) {
+    ShapedPlateModel(Skin skin, TextureAtlasSprite particle, TextureAtlasSprite[] cracks, int tint) {
         this.skin = skin;
         this.particle = particle;
         this.cracks = cracks;
         this.tint = tint;
-        this.seeThrough = seeThrough;
     }
 
     @Override
@@ -140,7 +138,7 @@ final class ShapedPlateModel implements IDynamicBakedModel {
 
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return ChunkRenderTypeSet.of(wear(state) == 0 && !seeThrough ? RenderType.solid() : RenderType.cutout());
+        return ChunkRenderTypeSet.of(wear(state) == 0 ? RenderType.solid() : RenderType.cutout());
     }
 
     @Override

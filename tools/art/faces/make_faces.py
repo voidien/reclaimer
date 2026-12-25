@@ -12,7 +12,7 @@ import math
 import os
 import sys
 
-from paint import ALL, CORNERS, Face, TEXTURES, casing, chance, slab_plate, texels
+from paint import ALL, CORNERS, Face, TEXTURES, casing, chance, colour, slab_plate, texels
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from pngutil import png_read, png_write  # noqa: E402
@@ -341,6 +341,19 @@ def viewport(name):
     for x, y, v in ((8, 5, 4), (7, 6, 4), (6, 7, 4), (5, 8, 3.4), (12, 9, 3.4), (11, 10, 4), (10, 11, 4), (9, 12, 3.4)):
         f.put(x, y, 'sky', v)
         f.alpha[x, y] = 200
+    return f
+
+
+@face('viewport_frame')
+def viewport_frame(name):
+    """The steel round a window as strips, laid along whichever edges have a frame (client/render/WindowModel): rows 0 and 1 are the outer and the
+    inner texel of a top or left edge, 2 and 3 those of a bottom or right one; four texels of brass at 12, 12 are a corner's rivet."""
+    f = Face(name, 'andesite', 2.7, .2)
+    for y, v in enumerate((3.8, 2, 1.6, 3.4)):
+        for x in range(16):
+            f.put(x, y, 'andesite', v + .35 * (chance(name, x // 3, y) - .5))
+    for x, y in texels((12, 12, 13, 13)):
+        f.put(x, y, 'brass', 4.2)
     return f
 
 
@@ -1716,8 +1729,26 @@ def spire(name):
     return f
 
 
+# What shines on a window's glass: the sum of x and y of each slanting streak on a sheet of 4 x 4 blocks, and where along x it is there.
+STREAKS = ((13, (3, 11), (22, 33), (44, 57)), (16, (6, 11), (27, 34), (50, 56)), (45, (0, 8), (14, 25), (36, 46)), (48, (18, 26), (40, 45), (58, 63)))
+
+
+def glass_sheets():
+    """The glass of the windows, each a sheet of 4 x 4 blocks that repeats, so a wide window is one pane: clear, and white to be tinted with a dye."""
+    clear = [[(0, 0, 0, 0)] * 64 for _ in range(64)]
+    tinted = [[(236, 240, 244, 118)] * 64 for _ in range(64)]
+    for total, *runs in STREAKS:
+        for a, b in runs:
+            for x in range(a, b + 1):
+                y = (total - x) % 64
+                clear[y][x] = colour('sky', 3.4 if x in (a, b) else 4) + (200,)
+                tinted[y][x] = (255, 255, 255, 150 if x in (a, b) else 178)
+    return {'viewport_glass_sheet': clear, 'viewport_tinted_sheet': tinted}
+
+
 def pictures():
     out = {name: make(name).rows() for name, make in FACES.items()}
+    out.update(glass_sheets())
     out['wreck_nav_light'] += nav('wreck_nav_light', True).rows()  # its second frame
     out['nav_light_flash'] += nav_lens('nav_light_flash', True).rows()  # dark, then lit
     return out
@@ -1731,7 +1762,7 @@ def sheet(pics, path, scale=5, across=16):
         for y in range(17):
             row = []
             for n in line + [None] * (across - len(line)):
-                px = [gap] * 16 if n is None or y == 16 else [p if p[3] else gap for p in pics[n][y]]
+                px = [gap] * 16 if n is None or y == 16 else [p if p[3] else gap for p in pics[n][y][:16]]
                 row += [p for p in px + [gap] for _ in range(scale)]
             out += [row] * scale
     with open(path, 'wb') as f:
