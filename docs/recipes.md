@@ -61,9 +61,9 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `brass_trim_strip` | Brass Trim Strip x12 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
 | `bridge_console` | Bridge Console x2 | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
 | `cable_tray` | Cable Tray x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
-| `cargo_crate` | Cargo Crate x4 | blocks | 0 / 0 / 0 / 4 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 4 |  |  |
-| `cargo_net` | Cargo Net x8 | blocks | 0 / 0 / 0 / 3 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 3 |  |  |
-| `container_latch` | Container Latch x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
+| `cargo_crate` | Cargo Crate x8 | blocks | 0 / 0 / 0 / 4 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 4 |  |  |
+| `cargo_net` | Cargo Net x16 | blocks | 0 / 0 / 0 / 3 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 3 |  |  |
+| `container_latch` | Container Latch x16 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
 | `copper_trim_strip` | Copper Trim Strip x12 | blocks | 1 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 0 |  |  |
 | `deck_grating` | Deck Grating x8 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `deck_railing` | Deck Railing x8 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
