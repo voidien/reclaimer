@@ -45,6 +45,7 @@ public final class ModPayloads {
         registrar.playToServer(ToggleFlightSettingPayload.TYPE, ToggleFlightSettingPayload.STREAM_CODEC, ToggleFlightSettingPayload::handle);
         registrar.playToServer(CarveBrushPayload.TYPE, CarveBrushPayload.STREAM_CODEC, CarveBrushPayload::handle);
         registrar.playToServer(CarvePatternPayload.TYPE, CarvePatternPayload.STREAM_CODEC, CarvePatternPayload::handle);
+        registrar.playToServer(MarkingPayload.TYPE, MarkingPayload.STREAM_CODEC, MarkingPayload::handle);
         registrar.playToServer(PlateShapePayload.TYPE, PlateShapePayload.STREAM_CODEC, PlateShapePayload::handle);
         registrar.playToServer(PickDampenerFramePayload.TYPE, PickDampenerFramePayload.STREAM_CODEC, PickDampenerFramePayload::handle);
         registrar.playToServer(SensorPulsePayload.TYPE, SensorPulsePayload.STREAM_CODEC, SensorPulsePayload::handle);

@@ -748,6 +748,17 @@ A frame of a hull plate's weight and strength that wears the look of one full bl
 |---|---|
 | `getCover()` | the id of the block it looks like (`"minecraft:stone"`), or nil while it is bare or its cover's mod is gone |
 
+## Marking (`MarkingPeripheral`)
+A thin sheet of paint on a flat side of a block: a line, an arrow, a number, a letter, a warning sign or a part of a landing circle. A script can keep a number or a sign on a hangar up to date.
+
+| Function | Returns |
+|---|---|
+| `getMarking()` | the name of what it shows: `"line"`, `"arrow"`, `"7"`, `"a"`, `"caution"`, `"landing_circle"` |
+| `setMarking(name)` | shows another, by its name in any case; it lies as it did. A name there is none of is an error |
+| `getMarkings()` | list of every name `setMarking` takes |
+| `getColor()` | its dye, by name (a warning sign stays yellow and black whatever this says) |
+| `setColor(name)` | dyes it for nothing, and all of the landing circle it is in: one of the sixteen dye names |
+
 ## Hull Battery (`HullBatteryPeripheral`)
 A vessel's store of Forge Energy: charged from any side, it feeds everything it touches. With wired plates and other batteries it evens out by how full each is.
 

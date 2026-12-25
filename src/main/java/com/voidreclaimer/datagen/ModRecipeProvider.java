@@ -678,6 +678,11 @@ public final class ModRecipeProvider extends RecipeProvider {
             net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, trim.get(), 16)
                     .define('#', sheets).pattern("##").unlockedBy("has_sheet", has(sheets)).save(output, VoidReclaimer.id("hull/" + name));
         }
+        // Markings: a sheet and a dab of white, whatever is painted on it.
+        replicator(output, "marking", ModItems.MARKING.get(), 12, DustCost.of(3, 1, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        var ironSheets = net.minecraft.tags.ItemTags.create(net.minecraft.resources.ResourceLocation.parse("c:plates/iron"));
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.MARKING.get(), 16)
+                .requires(ironSheets).requires(net.neoforged.neoforge.common.Tags.Items.DYES_WHITE).unlockedBy("has_sheet", has(ironSheets)).save(output, VoidReclaimer.id("hull/marking"));
         // Walkways: railings of bars and rungs of a frame, each as light on metal as the grille is.
         replicator(output, "deck_railing", ModItems.DECK_RAILING.get(), 8, DustCost.of(3, 0, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_rungs", ModItems.HULL_RUNGS.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);

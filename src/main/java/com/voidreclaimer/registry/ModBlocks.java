@@ -543,6 +543,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.TrimBlock> COPPER_TRIM_STRIP = BLOCKS.registerBlock("copper_trim_strip",
             com.voidreclaimer.hull.TrimBlock::new, trim(MapColor.COLOR_ORANGE));
 
+    /** Paint on a flat side of any block: a line, an arrow, a letter, a sign or a landing circle. A look and no more, off at a touch. */
+    public static final DeferredBlock<com.voidreclaimer.hull.MarkingBlock> MARKING = BLOCKS.registerBlock("marking", com.voidreclaimer.hull.MarkingBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.NONE).strength(0.2f, 6.0f).sound(SoundType.WOOL).noCollission().noOcclusion().forceSolidOn());
+
     /** Rails for the edges of a deck or across it, up to six in a block. A look and a fence. */
     public static final DeferredBlock<com.voidreclaimer.hull.RailingBlock> DECK_RAILING = BLOCKS.registerBlock("deck_railing",
             com.voidreclaimer.hull.RailingBlock::new, seeThrough(1.0f, SoundType.COPPER_GRATE));

@@ -109,6 +109,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         wearing(ModBlocks.HULL_TRUSS.get(), 0.0625f);
         trim(ModBlocks.BRASS_TRIM_STRIP.get());
         trim(ModBlocks.COPPER_TRIM_STRIP.get());
+        dropSelf(ModBlocks.MARKING.get());
         trim(ModBlocks.DECK_RAILING.get());
         dropSelf(ModBlocks.HULL_RUNGS.get());
         dropSelf(ModBlocks.ANTENNA_MAST.get());

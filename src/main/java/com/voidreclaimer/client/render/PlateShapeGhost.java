@@ -56,6 +56,8 @@ public final class PlateShapeGhost {
 
     static {
         com.voidreclaimer.client.ClientResets.register("plate shape picked", () -> PlateShapeChoice.client() == null ? 0 : 1, () -> PlateShapeChoice.setClient(null));
+        com.voidreclaimer.client.ClientResets.register("marking picked", () -> com.voidreclaimer.hull.MarkingChoice.client() == com.voidreclaimer.hull.Marking.LINE ? 0 : 1,
+                () -> com.voidreclaimer.hull.MarkingChoice.setClient(com.voidreclaimer.hull.Marking.LINE));
     }
 
     private PlateShapeGhost() {}

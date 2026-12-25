@@ -480,6 +480,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 modLoc("block/hull_truss"));
         trim(ModBlocks.BRASS_TRIM_STRIP.get(), "brass_trim_strip");
         trim(ModBlocks.COPPER_TRIM_STRIP.get(), "copper_trim_strip");
+        // Every marking in one empty model: MarkingModel draws what the block entity says.
+        simpleBlock(ModBlocks.MARKING.get(), models().getBuilder("marking").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/marking/line")).renderType("cutout"));
+        itemModels().basicItem(ModBlocks.MARKING.asItem());
         railing();
         rungs();
         outside();

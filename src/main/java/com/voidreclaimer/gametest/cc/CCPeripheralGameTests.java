@@ -1500,6 +1500,35 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Marking says what it shows and its colour, and takes both by name. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theMarkingIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_627_500, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.MarkingPeripheral();
+            var marking = place(level, pos, ModBlocks.MARKING.get(), com.voidreclaimer.hull.MarkingBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Marking", "getMarking", "setMarking", "getMarkings", "getColor", "setColor");
+            try {
+                helper.assertTrue("line".equals(lua.getMarking(marking)) && "white".equals(lua.getColor(marking)), "a new one is a " + lua.getColor(marking) + " " + lua.getMarking(marking));
+                lua.setMarking(marking, "A");
+                lua.setColor(marking, "Lime");
+                helper.assertTrue("a".equals(lua.getMarking(marking)) && "lime".equals(lua.getColor(marking)), "set to a lime a: " + lua.getColor(marking) + " " + lua.getMarking(marking));
+                helper.assertTrue(lua.getMarkings(marking).size() == com.voidreclaimer.hull.Marking.all().size(), "it lists " + lua.getMarkings(marking));
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("refused: " + e.getMessage());
+            }
+            try {
+                lua.setMarking(marking, "pentagram");
+                helper.fail("it took a marking there is none of");
+            } catch (dan200.computercraft.api.lua.LuaException expected) {
+                helper.assertTrue("a".equals(lua.getMarking(marking)), "a refused name changed it");
+            }
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     /** A wired hull plate reads its power. */
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void theWiredHullPlateIsAPeripheral(GameTestHelper helper) {

@@ -314,6 +314,9 @@ public final class VoidReclaimerClient {
             var of = com.voidreclaimer.client.render.CarvedModel.tinted(carving, state.getValue(com.voidreclaimer.hull.CarvedBlock.FACING), tintIndex);
             return of == null ? -1 : event.getBlockColors().getColor(of, level, pos, com.voidreclaimer.client.render.CarvedModel.ownTint(tintIndex));
         }, com.voidreclaimer.registry.ModBlocks.CARVED_BLOCK.get());
+        // A Marking is the colour of its dye.
+        event.register((state, level, pos, tintIndex) -> level != null && pos != null && level.getBlockEntity(pos) instanceof com.voidreclaimer.hull.MarkingBlockEntity marking
+                && marking.marking().dyed() ? marking.color().getTextureDiffuseColor() : -1, com.voidreclaimer.registry.ModBlocks.MARKING.get());
         // A Cover Frame's look takes the colours the covering block would have there: grass its biome's, a lamp its dye's.
         event.register((state, level, pos, tintIndex) -> {
             var cover = level == null || pos == null ? null : com.voidreclaimer.hull.CoverFrame.coverAt(level, pos);
