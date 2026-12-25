@@ -5,5 +5,5 @@ From a review of the portal passenger fixes, by reading the code; not seen in a 
 - Relief's count of looks at a passenger behind their ship (`relief-allows-lag`) starts again once it has moved them, and wherever it does not look (seated, held, coasting after a portal): it used to stay at its limit, so the wait worked once and a lift followed every second.
 - The log names one more outcome of a crossing: a floating passenger something else carries gets nothing.
 - `docs/known-issues/hitch-frame-speed.md` says up to what speed its fixed part holds.
-- Tests: `ShipPortalGameTests.aFloatingPassengersFrameStopsWithTheShipAfterACrossing` and `BoxedReliefGameTests.aPassengerBehindTheirShipIsNotMoved`, both longer. FAULTS PENDING
+- Tests: `ShipPortalGameTests.aFloatingPassengersFrameStopsWithTheShipAfterACrossing` and `BoxedReliefGameTests.aPassengerBehindTheirShipIsNotMoved`, both longer. Faults (`tools/fault.py`): 4 of 4 caught.
 Not seen in a client: a stall right after a crossing needs a tool that freezes a client, which there is none of yet (an idea for the owner).
