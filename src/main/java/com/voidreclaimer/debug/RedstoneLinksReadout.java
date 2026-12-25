@@ -7,6 +7,7 @@ import com.simibubi.create.content.redstone.link.LinkBehaviour;
 import com.simibubi.create.content.redstone.link.RedstoneLinkNetworkHandler;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.infrastructure.config.AllConfigs;
+import com.voidreclaimer.hull.HullLinkBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -78,11 +79,18 @@ public final class RedstoneLinksReadout {
             }
         }
         others.sort(Comparator.comparingDouble(other -> other.away() < 0 ? Double.MAX_VALUE : other.away()));
-        return new Facts(other(level, link, here), item(link, true) + " + " + item(link, false), AllConfigs.server().logistics.linkRange.get(), others);
+        return new Facts(other(level, link, here), item(level, link, true) + " + " + item(level, link, false) + (hull(level, link) != null && hull(level, link).ownVessel() ? ", kept to its own vessel" : ""), AllConfigs.server().logistics.linkRange.get(), others);
     }
 
-    private static String item(LinkBehaviour link, boolean first) {
-        var stack = link.getNetworkKey().get(first).getStack();
+    @Nullable
+    private static HullLinkBlockEntity hull(ServerLevel level, LinkBehaviour link) {
+        return level.getBlockEntity(link.getLocation()) instanceof HullLinkBlockEntity ours ? ours : null;
+    }
+
+    /** One kept to its own vessel has marked items on the network: its own two are read from it. */
+    private static String item(ServerLevel level, LinkBehaviour link, boolean first) {
+        HullLinkBlockEntity ours = hull(level, link);
+        var stack = ours != null ? ours.frequency(first) : link.getNetworkKey().get(first).getStack();
         return stack.isEmpty() ? "nothing" : BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
 
