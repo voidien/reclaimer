@@ -160,7 +160,7 @@ public final class Ghosts {
      */
     public static void breakLeaving(ServerLevel level, BlockPos struck, boolean drop, @Nullable Entity by) {
         BlockPos first = firstHalf(struck, level.getBlockState(struck));
-        BlockPos pos = first != null && level.getBlockState(first).is(level.getBlockState(struck).getBlock()) ? first : struck;
+        BlockPos pos = first != null && isFirst(level, first, level.getBlockState(struck)) ? first : struck;
         BlockState state = level.getBlockState(pos);
         UUID vessel = ghostly(state) ? Ships.idAt(level, pos) : null;
         // What the break may pop off with it (a torch on it, a door's half on it), each a block of the same vessel that would leave a ghost.
@@ -235,7 +235,13 @@ public final class Ghosts {
      */
     public static boolean comesWithItsOther(ServerLevel level, BlockPos pos, BlockState state) {
         BlockPos first = firstHalf(pos, state);
-        return first != null && !(level.isLoaded(first) && level.getBlockState(first).is(state.getBlock()));
+        return first != null && !(level.isLoaded(first) && isFirst(level, first, state));
+    }
+
+    /** Whether the first half of the block {@code second} is of stands at {@code first}: one more second half there, a door's top under another, is none. */
+    private static boolean isFirst(ServerLevel level, BlockPos first, BlockState second) {
+        BlockState there = level.getBlockState(first);
+        return there.is(second.getBlock()) && firstHalf(first, there) == null;
     }
 
     /** Whether a break of {@code state} aboard a vessel leaves a ghost: not air, rock ({@code #void_reclaimer:leaves_no_ghost}) or a block that can be replaced. */
