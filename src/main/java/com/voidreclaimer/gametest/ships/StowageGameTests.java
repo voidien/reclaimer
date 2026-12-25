@@ -102,7 +102,7 @@ public final class StowageGameTests {
             BlockPos bearing = pos.below();
             ItemStack named = new ItemStack(Items.IRON_PICKAXE);
             named.set(DataComponents.CUSTOM_NAME, Component.literal("keepsake"));
-            for (Block block : List.of(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.CARGO_CRATE.get(), ModBlocks.WALL_SHELF.get(), ModBlocks.SUIT_RACK.get())) {
+            for (Block block : List.of(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.CARGO_CRATE.get(), ModBlocks.WALL_SHELF.get(), ModBlocks.TABLE.get(), ModBlocks.SUIT_RACK.get())) {
                 for (boolean room : new boolean[] {true, false}) {
                     String what = block.getName().getString() + (room ? ", with room" : ", with none");
                     level.setBlock(bearing, AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(BlockStateProperties.FACING, Direction.UP), 3);
@@ -147,6 +147,7 @@ public final class StowageGameTests {
         switch (entity) {
             case StowageBlockEntity stowage -> stowage.setItem(3, item.copy());
             case ShelfBlockEntity shelf -> shelf.slots().setStackInSlot(0, item.copy());
+            case com.voidreclaimer.hull.TableBlockEntity table -> table.slot().setStackInSlot(0, item.copy());
             case SuitRackBlockEntity rack -> rack.hang(List.of(new ModuleSet.Piece(new BodyData.Mount("hull", ModuleKind.STORAGE, 0), item.copy())));
             default -> throw new IllegalStateException("holds nothing: " + entity);
         }
