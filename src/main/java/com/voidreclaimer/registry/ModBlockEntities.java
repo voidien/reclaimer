@@ -177,6 +177,8 @@ public final class ModBlockEntities {
     public static final Supplier<BlockEntityType<com.voidreclaimer.dust.DustPoolBlockEntity>> DUST_POOL = BLOCK_ENTITIES.register("dust",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.dust.DustPoolBlockEntity::new, ModBlocks.DUST_POOL.get()).build(null));
     /** The item on a table. */
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.ShelfBlockEntity>> SHELF = BLOCK_ENTITIES.register("shelf",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShelfBlockEntity::new, ModBlocks.WALL_SHELF.get(), ModBlocks.TOOL_HOOKS.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.TableBlockEntity>> TABLE = BLOCK_ENTITIES.register("table",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.TableBlockEntity::new, ModBlocks.TABLE.get()).build(null));
     /** What a Crew Locker, a Medicine Cabinet or a Cargo Crate holds. */

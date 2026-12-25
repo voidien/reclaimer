@@ -594,6 +594,12 @@ public final class ModBlocks {
     /** Two shelves of parts, which run on into the next one's: they hold no items. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> PARTS_SHELF = BLOCKS.registerBlock("parts_shelf",
             of -> new com.voidreclaimer.hull.FacePieceBlock(8, of), seeThrough(1.0f, SoundType.METAL));
+    /** Two bare boards on a wall, three things to a board: what is put on them is there for all to see. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ShelfBlock> WALL_SHELF = BLOCKS.registerBlock("wall_shelf",
+            of -> new com.voidreclaimer.hull.ShelfBlock(com.voidreclaimer.hull.ShelfBlock.Layout.SHELF, of), seeThrough(1.0f, SoundType.METAL));
+    /** Four bare pegs on a wall, for tools to hang on. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ShelfBlock> TOOL_HOOKS = BLOCKS.registerBlock("tool_hooks",
+            of -> new com.voidreclaimer.hull.ShelfBlock(com.voidreclaimer.hull.ShelfBlock.Layout.HOOKS, of), seeThrough(1.0f, SoundType.METAL));
     /** A reel of copper cable on its frame. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CABLE_REEL = BLOCKS.registerBlock("cable_reel",
             of -> new com.voidreclaimer.hull.FacePieceBlock(15, of), seeThrough(1.0f, SoundType.WOOD));

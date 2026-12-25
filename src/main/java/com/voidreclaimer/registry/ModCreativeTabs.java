@@ -227,6 +227,8 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.DOCK_STRUT.get());
                 output.accept(ModItems.TOOL_RACK.get());
                 output.accept(ModItems.PARTS_SHELF.get());
+                output.accept(ModItems.WALL_SHELF.get());
+                output.accept(ModItems.TOOL_HOOKS.get());
                 output.accept(ModItems.CABLE_REEL.get());
                 output.accept(ModItems.BUNK.get());
                 output.accept(ModItems.CREW_LOCKER.get());

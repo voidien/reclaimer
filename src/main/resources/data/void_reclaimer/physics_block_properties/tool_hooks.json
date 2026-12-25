@@ -1,0 +1,7 @@
+{
+  "selector": "void_reclaimer:tool_hooks",
+  "priority": 1100,
+  "properties": {
+    "sable:mass": 0.08
+  }
+}

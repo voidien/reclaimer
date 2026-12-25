@@ -3028,6 +3028,26 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Wall Shelf tells what is on each place, counted from 1, and how many places it has. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theShelfIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_737_000, 80, 12_000);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.ShelfPeripheral();
+            for (var block : List.of(ModBlocks.WALL_SHELF.get(), ModBlocks.TOOL_HOOKS.get())) {
+                var shelf = place(level, pos, block, com.voidreclaimer.hull.ShelfBlockEntity.class);
+                requireMethods(helper, Lookup.of(level, pos), "Shelf", "getPlaces", "getItems", "getUnread");
+                helper.assertTrue(lua.getPlaces(shelf) == block.layout().places() && lua.getItems(shelf).isEmpty() && lua.getUnread(shelf) == 0, "an empty one has " + lua.getItems(shelf));
+                shelf.slots().setStackInSlot(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
+                helper.assertTrue(java.util.Map.of(4, java.util.Map.of("name", "minecraft:clock", "displayName", "Clock")).equals(lua.getItems(shelf)), "with a clock on the fourth place it has " + lua.getItems(shelf));
+                shelf.clearContent();
+                level.removeBlock(pos, false);
+            }
+            helper.succeed();
+        });
+    }
+
     /** A Table tells what lies on it, and nil for nothing. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theTableIsAPeripheral(GameTestHelper helper) {

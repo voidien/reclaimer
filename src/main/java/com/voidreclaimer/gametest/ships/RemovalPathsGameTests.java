@@ -68,6 +68,18 @@ public final class RemovalPathsGameTests {
                         .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
     }
 
+    /** The Tool Hooks are the same block with fewer places. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aWallShelfKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_737_000, 200, 6_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("wall_shelf", () -> ModBlocks.WALL_SHELF.get().defaultBlockState(), entity -> {
+                    var slots = ((com.voidreclaimer.hull.ShelfBlockEntity) entity).slots();
+                    slots.setStackInSlot(0, new ItemStack(Items.DIAMOND));
+                    slots.setStackInSlot(5, new ItemStack(Items.EMERALD));
+                }).skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aCrewLockerKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
         stowage(helper, new BlockPos(1_902_000, 200, 3_000), "crew locker", ModBlocks.CREW_LOCKER.get());

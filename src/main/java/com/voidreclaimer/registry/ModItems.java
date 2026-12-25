@@ -377,6 +377,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> CARGO_CRATE = ITEMS.registerSimpleBlockItem(ModBlocks.CARGO_CRATE);
     public static final DeferredItem<BlockItem> DOCK_STRUT = ITEMS.registerSimpleBlockItem(ModBlocks.DOCK_STRUT);
     public static final DeferredItem<BlockItem> TOOL_RACK = ITEMS.registerSimpleBlockItem(ModBlocks.TOOL_RACK);
+    public static final DeferredItem<BlockItem> WALL_SHELF = ITEMS.registerSimpleBlockItem(ModBlocks.WALL_SHELF);
+    public static final DeferredItem<BlockItem> TOOL_HOOKS = ITEMS.registerSimpleBlockItem(ModBlocks.TOOL_HOOKS);
     public static final DeferredItem<BlockItem> PARTS_SHELF = ITEMS.registerSimpleBlockItem(ModBlocks.PARTS_SHELF);
     public static final DeferredItem<BlockItem> CABLE_REEL = ITEMS.registerSimpleBlockItem(ModBlocks.CABLE_REEL);
     public static final DeferredItem<BlockItem> BUNK = ITEMS.registerSimpleBlockItem(ModBlocks.BUNK);

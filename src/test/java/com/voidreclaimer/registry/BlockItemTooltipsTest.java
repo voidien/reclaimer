@@ -30,8 +30,8 @@ class BlockItemTooltipsTest {
             "plant_tray", "porthole", "portal_frame", "poster", "pressure_door", "probe_launcher", "pylon_stone", "quantum_receiver", "radiator_panel", "railgun_catcher", "rcs_thruster", "reaction_wheel_gyroscope",
             "registry_plate", "relay", "repair_bay", "repair_bay_frame", "scaffold", "shield_pylon", "sky_sensor", "sliding_hatch", "solar_panel", "solar_tracker", "solar_tracker_mk2", "spinner",
             "station_anchor", "station_core", "rich_asteroid_carbon", "rich_asteroid_ice", "rich_asteroid_metallic", "rich_asteroid_silicate", "steam_turbine", "stool", "storage_label", "storage_link_cable", "strapped_fuel_tank", "suit_rack", "survey_scanner", "swarm_dish", "table", "terraforming_spire", "tether_anchor", "tool_rack",
-            "docking_collar", "folded_solar_wing", "tube_bend", "tube_crossing", "tube_end_cap", "tube_section", "tube_window", "wide_tube_bend", "wide_tube_crossing",
-            "wide_tube_end_cap", "wide_tube_section", "wide_tube_window", "uplink_seat", "vessel_sensor", "video_screen", "viewport", "wall_screen", "wired_conduit", "wired_hull_plate");
+            "docking_collar", "folded_solar_wing", "tool_hooks", "tube_bend", "tube_crossing", "tube_end_cap", "tube_section", "tube_window", "wide_tube_bend", "wide_tube_crossing",
+            "wide_tube_end_cap", "wide_tube_section", "wide_tube_window", "uplink_seat", "vessel_sensor", "video_screen", "viewport", "wall_screen", "wall_shelf", "wired_conduit", "wired_hull_plate");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */
     private static final int MOST = 170;
     private static final String BLOCK = "block.void_reclaimer.fabricator";
