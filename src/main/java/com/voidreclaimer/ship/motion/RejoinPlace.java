@@ -59,9 +59,9 @@ public final class RejoinPlace {
 
     /**
      * A guest waiting for their client to confirm where it is before {@link #put}: their vessel, their place on it, the tick they came, and
-     * whether their client is known to be at rest ({@link #afterCrossing}).
+     * whether their client is known to be at rest, and whether they stood on the deck or were held to it before ({@link #afterCrossing}).
      */
-    private record Waiting(UUID vessel, Place place, int since, boolean atRest) {}
+    private record Waiting(UUID vessel, Place place, int since, boolean atRest, boolean stood) {}
 
     /* Side: server, on its thread only (the login event and the server's tick). */
     private static final Map<UUID, Waiting> WAITING = new HashMap<>();
@@ -77,7 +77,7 @@ public final class RejoinPlace {
      * {@code ship.catchUpWaitTicks} have passed ({@link #put}); nothing if they log out again or the vessel is gone or unloaded by then.
      */
     public static void later(ServerPlayer player, UUID vessel, Place place) {
-        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), false));
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), false, false));
     }
 
     /**
@@ -87,9 +87,14 @@ public final class RejoinPlace {
      * One the deck carries again by the time their client answers, as Earth's pull may have it, is given nothing: the speed on top slid them
      * off as the pilot braked (portal-stand-earth). Whoever floats over it gets the speed on Earth too (earth-float-speed, the owner's answer
      * of 2026-12-24): with the frame alone they came out at rest and slid up to three blocks aft, and the coast ends once the ship brakes.
+     *
+     * <p>{@code stood}: they stood on the deck or were held to it before. Such a one gets the speed only if they fly beyond, on thrusters or
+     * with nothing pulling them down. One who walks there, as a Diver or a Mech does on Earth, is on the deck again within a tick or two, but
+     * the server knows that only from their client's own moves, which may come after its answer: the deck would carry them and the speed drive
+     * them on, at twice its pace. They keep the frame alone, for when they take off.
      */
-    public static void afterCrossing(ServerPlayer player, UUID vessel, Place place) {
-        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true));
+    public static void afterCrossing(ServerPlayer player, UUID vessel, Place place, boolean stood) {
+        WAITING.put(player.getUUID(), new Waiting(vessel, place, player.getServer().getTickCount(), true, stood));
     }
 
     /** The vessel {@code player} waits to be put back on, and their place on it ({@link #later}): written down for them meanwhile ({@code CrewAway}). */
@@ -127,6 +132,14 @@ public final class RejoinPlace {
             if (waiting.atRest() && dev.ryanhcode.sable.Sable.HELPER.getTrackingSubLevel(player) == ship) {
                 // Back on the deck by itself (Earth pulls it down): Sable carries it already, and the hull's speed on top would throw it off.
                 say(player, waiting, "nothing: on the deck already, which carries them");
+                continue;
+            }
+            if (waiting.stood() && !com.voidreclaimer.space.ZeroGravity.isZeroG(player) && !com.voidreclaimer.flight.ThrusterFlight.isActive(player)) {
+                boolean movable = Jumps.movable(player);
+                if (movable) {
+                    frameAlone(player, waiting.vessel());
+                }
+                say(player, waiting, movable ? "the vessel's frame alone: they walk here" : "nothing: something else carries them");
                 continue;
             }
             if (!put(player, ship, waiting.place(), waiting.atRest() ? Vec3.ZERO : player.getData(ModAttachments.FLIGHT_TRACKER).motion())) {
