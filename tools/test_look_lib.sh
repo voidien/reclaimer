@@ -21,6 +21,7 @@ cat > "$work/quick.sh" <<'Q'
 cd "$LOOK_ROOT" || exit 1  # the real quick.sh runs from its checkout's root
 echo "q $*" >> "$CALLS"
 case "$1" in
+    cmd) case "$2" in *"debug use"*) [ -z "${STUB_USE:-}" ] || echo "$STUB_USE" ;; esac ;;
     shot) magick -size 1280x720 xc:gray "$LOOK_OUT/$2.png" ;;
     crop) magick -size 200x100 xc:white "$LOOK_OUT/${4:-$2-crop}.png" ;;
     start) echo "saves: $(cat run/saves/vrtest/level.dat)" >> "$CALLS" ;;
@@ -29,6 +30,7 @@ esac
 Q
 printf '#!/usr/bin/env bash\necho "xt $*" >> "$CALLS"\n' > "$work/xt.sh"
 chmod +x "$work/quick.sh" "$work/xt.sh"
+export STUB_USE=
 export CALLS=$tmp/calls LOOK_FAST=1 LOOK_ROOT=$work LOOK_Q=$work/quick.sh LOOK_XT=$work/xt.sh LOOK_OUT=$work/shots
 : > "$CALLS"
 
@@ -134,6 +136,21 @@ check "the pointer is put off in the full window" "1" "$(grep -c '^xt hover 1270
 : > "$CALLS"; ( cd "$work"; export LOOK_WINDOW=800x600; source tools/client-test/look_lib.sh; look_init lkw >/dev/null; look_off; look_done )
 check "the pointer is put off inside a small window" "1" "$(grep -c '^xt hover 790 580$' "$CALLS")"
 
+# A client that does not start: a script that goes on all the same takes no shot, puts everything back and ends with 1.
+cat > "$work/no-start.sh" <<'Q'
+#!/usr/bin/env bash
+[ "$1" != start ] || { echo "q start" >> "$CALLS"; exit 1; }
+exec "$LOOK_ROOT/quick.sh" "$@"
+Q
+chmod +x "$work/no-start.sh"
+nostart() { ( cd "$work"; export LOOK_Q=$work/no-start.sh LOOK_KEEP=run/config/client.toml; source tools/client-test/look_lib.sh; look_init lkf; look_start; look_shot a; look_panel b; look_done ) > "$tmp/nostart-out" 2>&1; }
+echo "screenOpacityPercent = 50" > "$work/run/config/client.toml"
+: > "$CALLS"; nostart; check "no client: the look fails though its script goes on" "1" "$?"
+check "no client: no shot is taken" "0" "$(grep -c '^q shot\|^q crop' "$CALLS")"
+check "no client: it says why" "1" "$(grep -c 'the client did not start' "$tmp/nostart-out")"
+check "no client: the kept config is back" "screenOpacityPercent = 50" "$(cat "$work/run/config/client.toml")"
+( cd "$work"; source tools/client-test/look_lib.sh; look_init lkf >/dev/null; look_start >/dev/null 2>&1; look_shot a; look_done ); check "a client that starts: the look passes" "0" "$?"
+
 # Two prefixes, one the start of the other: a look clears only its own last shots, not those of twin-sheet.
 rm -rf "$work/shots"; mkdir -p "$work/shots"
 ( cd "$work"; source tools/client-test/look_lib.sh; look_init twin-sheet >/dev/null; look_panel a; look_done )
@@ -142,6 +159,14 @@ check "the other prefix's shots are there after the first look" "2" "$(ls "$work
 ( cd "$work"; source tools/client-test/look_lib.sh; look_init twin >/dev/null; look_done )
 check "a look of twin leaves twin-sheet's shots" "2" "$(ls "$work/shots" | grep -c '^twin-sheet-a')"
 check "a look of twin clears its own last shots" "0" "$(ls "$work/shots" | grep -c '^twin-b')"
+
+# A worktree whose client never ran has no JEI config: LOOK_NOJEI makes one with the list off, and look_done takes it away.
+mv "$work/run/config/jei" "$tmp/jei-aside"
+( cd "$work"; export LOOK_NOJEI=1; source tools/client-test/look_lib.sh; look_init lkj >/dev/null; look_start >/dev/null 2>&1
+  grep -c 'overlaysEnabled = false' run/config/jei/client/default/jei-client.ini > "$tmp/jei-made" 2>/dev/null; look_done )
+check "no JEI config yet: its list is off all the same" "1" "$(cat "$tmp/jei-made")"
+check "and the made config is gone again" "no" "$([ -f "$work/run/config/jei/client/default/jei-client.ini" ] && echo yes || echo no)"
+rm -rf "$work/run/config/jei"; mv "$tmp/jei-aside" "$work/run/config/jei"
 
 # look_done puts things back under LOOK_ROOT even when the caller has gone to another folder (an exit trap runs wherever it is).
 echo level > "$work/run/saves/vrtest/level.dat"; echo "screenOpacityPercent = 50" > "$work/run/config/client.toml"
@@ -206,6 +231,27 @@ printf '[hud]\n' > "$toml"
 ( cd "$work"; source tools/client-test/look_lib.sh; look_init lks >/dev/null; : > "$CALLS"; look_scene holo 0 0 0 2>/dev/null; echo "rc=$?" > "$tmp/scene-rc"; look_done )
 check "no hiddenLayers line: the scene shot fails without a shot" "rc=1 0" "$(cat "$tmp/scene-rc") $(grep -c '^q shot' "$CALLS")"
 rm -f "$toml"
+
+# look_place: the item in the hand, the click on the neighbour the block stands against, the hand empty again.
+place() { : > "$CALLS"; ( cd "$work"; source tools/client-test/look_lib.sh; look_init lkh >/dev/null; : > "$CALLS"; look_place "$@" 2>"$tmp/place-err"; echo "rc=$?" > "$tmp/place-rc"; look_done ); }
+H="q cmd /item replace entity @s weapon.mainhand with"
+while read -r face at; do
+    place void_reclaimer:wall_screen 10 64 -5 $face
+    check "a block on the $face face is clicked at $at" "$H void_reclaimer:wall_screen|q cmd /void_reclaimer debug use ${at//,/ } $face|$H minecraft:air" "$(grep '^q cmd' "$CALLS" | paste -sd'|')"
+done <<< "up 10,63,-5
+down 10,65,-5
+south 10,64,-6
+north 10,64,-4
+east 9,64,-5
+west 11,64,-5"
+place void_reclaimer:stool 1 2 3
+check "no face stands it on the block below" "1 rc=0" "$(grep -c 'debug use 1 1 3 up$' "$CALLS") $(cat "$tmp/place-rc")"
+STUB_USE="Not used: the up face of Stone at 1 1 3 is buried" place void_reclaimer:stool 1 2 3
+check "a refused use fails and says why" "rc=1 1" "$(cat "$tmp/place-rc") $(grep -c 'is buried' "$tmp/place-err")"
+place void_reclaimer:stool 1 2 3 sideways
+check "a bad face is refused before any command" "rc=1 0" "$(cat "$tmp/place-rc") $(grep -c '^q cmd' "$CALLS")"
+place void_reclaimer:stool 1 2.5 3
+check "a broken coordinate is refused before any command" "rc=1 0" "$(cat "$tmp/place-rc") $(grep -c '^q cmd' "$CALLS")"
 
 # look.sh: a call with no screen, and a bad option, are refused; one with screens runs the library.
 "$work/tools/client-test/look.sh" 2>/dev/null; check "look.sh with no screen is refused" 2 $?

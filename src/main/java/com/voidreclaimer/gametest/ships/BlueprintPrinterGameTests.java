@@ -13,6 +13,7 @@ import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.nanite.SchematicPrint;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.Ships;
 import java.io.IOException;
@@ -20,14 +21,19 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import net.createmod.catnip.levelWrappers.SchematicLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.joml.Quaterniond;
@@ -205,6 +211,54 @@ public final class BlueprintPrinterGameTests {
                     });
                 }
             });
+        });
+    }
+
+    /**
+     * A blueprint of a vessel with its piston out waits for the piston and the deck, not for the piston's head, which has no item and which nothing
+     * prints; so with all the rest standing nothing is left and a printer reads done.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100, batch = "blueprint_printer")
+    public static void aBlockWithNoItemIsNotWaitedFor(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_899_000, 230, 3_000);
+        BlockPos anchor = pos.offset(8, 0, -2);
+        String owner = "vr_printer_head_test";
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 16, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 2, new Quaterniond(), (level, top) -> {
+                int quiet = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+                level.setBlock(top, Blocks.PISTON.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP).setValue(BlockStateProperties.EXTENDED, true), quiet);
+                level.setBlock(top.above(), Blocks.PISTON_HEAD.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP), quiet);
+            });
+            Path path = null;
+            try {
+                ShipBlueprints.Saved saved = ShipBlueprints.save(space, deck.ship(), owner, "piston deck");
+                helper.assertTrue(saved != null, "the deck saved nothing");
+                path = ShipBlueprints.folder(owner).resolve(saved.file());
+                ItemStack schematic = SchematicItem.create(space, saved.file(), owner);
+                schematic.set(AllDataComponents.SCHEMATIC_DEPLOYED, true);
+                schematic.set(AllDataComponents.SCHEMATIC_ANCHOR, anchor);
+                SchematicInstances.clearHash(schematic);
+                SchematicLevel plan = SchematicPrint.plan(space, schematic);
+                helper.assertTrue(plan != null, "the blueprint can't be read");
+                List<Block> planned = plan.getBlockMap().values().stream().map(BlockState::getBlock).toList();
+                helper.assertTrue(planned.contains(Blocks.PISTON) && planned.contains(Blocks.PISTON_HEAD), "the blueprint has no piston out: " + planned);
+                List<Block> left = SchematicPrint.left(space, plan).stream().map(at -> plan.getBlockState(at).getBlock()).toList();
+                helper.assertTrue(left.size() == planned.stream().filter(block -> block != Blocks.AIR).count() - 1 && left.contains(Blocks.PISTON) && !left.contains(Blocks.PISTON_HEAD),
+                        "of " + planned + " it waits for " + left);
+                helper.succeed();
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            } finally {
+                deck.remove(space);
+                try {
+                    if (path != null) {
+                        Files.deleteIfExists(path);
+                    }
+                } catch (IOException e) {
+                    VoidReclaimer.LOGGER.warn("Couldn't delete the test blueprint {}", path, e);
+                }
+            }
         });
     }
 

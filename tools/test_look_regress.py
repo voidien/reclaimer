@@ -74,9 +74,7 @@ class ToleranceTest(unittest.TestCase):
         self.assertEqual(lr.verdict(921, 1280, 720, t, 'scene:arena-drone'), 'same')
         self.assertEqual(lr.verdict(922, 1280, 720, t, 'scene:arena-drone'), 'changed')
         self.assertEqual(lr.verdict(300, 1280, 720, t, 'control'), 'changed')
-        self.assertEqual(lr.verdict(300, 1280, 720, t, 'assembly'), 'same')
-        self.assertEqual(lr.verdict(300, 1280, 720, t, 'assembly:small'), 'same')
-        self.assertEqual(lr.verdict(300, 1280, 720, t, 'assembly_x'), 'changed')
+        self.assertEqual(lr.verdict(300, 1280, 720, t, 'assembly'), 'changed', 'a body in a screen is held still')
         self.assertEqual(lr.verdict(2000, 1280, 720, lr.parse_tolerance('2000'), 'scene:arena-mech'), 'same')
 
 

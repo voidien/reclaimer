@@ -36,7 +36,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 
 ## spawn-and-travel: Spawn and travel
 
-## ship-thrusters: Ship thrusters (void_reclaimer:airship_propeller, void_reclaimer:bio_engine, void_reclaimer:chemical_thruster, void_reclaimer:ion_thruster, void_reclaimer:rcs_thruster, void_reclaimer:reaction_wheel_gyroscope)
+## ship-thrusters: Ship thrusters (void_reclaimer:airship_propeller, void_reclaimer:bio_engine, void_reclaimer:chemical_thruster, void_reclaimer:gyroscope, void_reclaimer:ion_thruster, void_reclaimer:rcs_thruster)
 - getAirflow() -> number: How fast it moves air at this speed
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number
@@ -319,7 +319,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 
 ## iris-hatch: Iris Hatch
 
-## hull-lamp-light-strip-and-nav-light: Hull Lamp, Light Strip and Nav Light (void_reclaimer:hull_lamp, void_reclaimer:hull_lamp_shaped, void_reclaimer:light_strip, void_reclaimer:nav_light)
+## hull-lamp-light-strip-and-nav-light: Hull Lamp, Light Strip and Nav Light (void_reclaimer:ship_light)
 - getColor() -> string: The dye its face is tinted with, by name
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
@@ -357,12 +357,12 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - setTransponder(on: boolean): Turns the vessel's transponder on or off
 - setVesselName(name: string): Names the vessel, docked or not; "" takes its name away
 
-## wired-hull-plate-and-wired-conduit: Wired Hull Plate and Wired Conduit (void_reclaimer:wired_conduit, void_reclaimer:wired_hull_plate, void_reclaimer:wired_hull_plate_shaped)
+## wired-hull-plate-and-wired-conduit: Wired Hull Plate and Wired Conduit (void_reclaimer:wired_plate)
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
 - getEnergyPerStep() -> number: The most Forge Energy it hands on to each touching block in one step (4...
 
-## cover-frame: Cover Frame (void_reclaimer:cover_frames)
+## cover-frame: Cover Frame (void_reclaimer:cover_frame)
 - getCover() -> string or nil: The id of the block it looks like, or nil for a bare frame
 
 ## hull-battery: Hull Battery (void_reclaimer:hull_battery)

@@ -2,6 +2,47 @@
 
 The Running Decisions page's "Answered already" lines, moved here word for word as they age, newest first (the owner, 2026-11-21: keep the page to recent answers, lose nothing). The answers themselves stay in the page's database. Grep for a row's id.
 
+## Moved 2026-12-25: 28 answers from the agent board
+
+- `q-9spz5` The log line after a portal crossing says whether the passenger flies or walks, and how far over the deck they are: **Build it** Built in `crossing-log-deck`.
+- `q-bmkyk` Two small debug fixes: debug sit takes the nearest ship, and debug charge fills a Jump Drive: **Build it** Built in `debug-sit-charge`.
+- `n1225d-fold` How should the folding door fold?: **C: two big halves** Your note: "I want a and z but a doesn't build up into the occupying space of the door. It folds into the adjacent wall." Branch `hangar-door`, off `main` until a Keep.
+- `n1225d-fold-room` The open stack takes up room at the top of the opening. How much is fine?: **(note only)** Your note: "Nope." Branch `hangar-door`, off `main` until a Keep.
+- `n1225d-fold-way` Which way may it open?: **Any way, like the Sliding Hatch** Branch `hangar-door`, off `main` until a Keep.
+- `n1225d-fold-look` What do its leaves look like?: **Takes every hull paint** Your note: "Make them seamless, unless they have marks and letters or other decals." Branch `hangar-door`, off `main` until a Keep.
+- `n1225d-fold-name` What is it called?: **Hangar Door** Branch `hangar-door`, off `main` until a Keep.
+- `n1225d-fold-price` What does it cost?: **The same as a Sliding Hatch** Branch `hangar-door`, off `main` until a Keep.
+- `n1225d-shapes` Which new shapes should every hull plate get?: **Steep slope, two high, Long slope inner corner, Long slope corner, Round edge, Round corner, Hollow edge** Branch `more-shapes`, off `main` until a Keep.
+- `n1225d-round` How round are the round edges?: **Eight-sided** Branch `more-shapes`, off `main` until a Keep.
+- `n1225d-wheel` The shape wheel would hold more than twenty shapes. How should it show them?: **Two rings** Branch `more-shapes`, off `main` until a Keep.
+- `n1225d-marks` Which markings do you want?: **Stripes and lines, Arrows, Big numbers and letters, Warning signs, Landing circle** Your note: "The landing circles doesn't need to look like a heli pad. It's for spaceships." Branch `hull-markings`, off `main` until a Keep.
+- `n1225d-marks-how` How do you put a marking on?: **A thin sheet placed on a flat side** Your note: "Both." Branch `hull-markings`, off `main` until a Keep.
+- `n1225d-marks-pick` One item or many?: **One Marking item, picked on a wheel** Branch `hull-markings`, off `main` until a Keep.
+- `n1225d-marks-colour` Which colours?: **Any of the 16 dyes** Branch `hull-markings`, off `main` until a Keep.
+- `n1225d-engine-glow` Should the engine bell glow?: **When the ship thrusts that way** Branch `engine-pieces`, off `main` until a Keep.
+- `n1225d-tint` What does tinted glass do?: **Colour only** Branch `windows-domes`, off `main` until a Keep.
+- `n1225d-engines` Which engine and tank pieces?: **Engine bell, Intake, Strapped fuel tank, Heat tiles** Branch `engine-pieces`, off `main` until a Keep.
+- `n1225d-engine-size` How big can the bell be?: **Joins from 1 x 1 to 5 x 5** Your note: "Go up to 6x6" Branch `engine-pieces`, off `main` until a Keep.
+- `n1225d-windows` Which windows?: **One wide window, Tinted glass, Slanted canopy, Dome** Your note: "Multiple sized domes, or a dome tool to create any sized." Branch `windows-domes`, off `main` until a Keep.
+- `n1225d-station` Which pieces for the outside of a station?: **Docking collar, Tube sections, Ring bends, Folded solar wing** Your note: "Can we make the parts functional where it makes sense?" Branch `station-pieces`, off `main` until a Keep.
+- `n1225d-tube-size` How big are the tubes?: **3 and 5 across** Branch `station-pieces`, off `main` until a Keep.
+- `n1225d-lived` Which lived-in pieces?: **Wall screen, Table and stools, Plant trays, Floating clutter, Suit rack, Posters** Branch `lived-in`, off `main` until a Keep.
+- `n1225d-lived-do` Should any of them do something?: **Stools sit, and a table shows an item you put on it** Your note: "Screen maybe can act like a holo projector, or a cc screen" Branch `lived-in`, off `main` until a Keep.
+- `n1225d-clutter` Floating clutter: does it move?: **Drifts slowly in place** Branch `lived-in`, off `main` until a Keep.
+- `n1225d-order` After the doors, which family should I build first?: **Hull shapes**
+- `n1225d-prices` What should decorative pieces cost?: **The same as the pieces so far**
+- `n1225d-hooks` Turn on the board's own hooks in Claude Code?: **Turn them on** Done.
+
+## Moved 2026-12-24: 5 answers from the agent board, late
+
+- `n1224n-airlocks` Keep the Airlock Panel, Blast Door and Pressure Door?: **Keep** Built in `hull-airlocks`.
+- `n1224n-airlock-hand` What should the panel do when someone opens the second door by hand?: **Shut the first, then open theirs** As built.
+- `n1224n-airlock-prices` Are the airlock blocks' prices, weights and tiers right?: **Right as they are**
+- `n1224n-airlock-cc` Are these the right computer functions for the Airlock Panel?: **Keep** As built.
+- `n1224p-earth-slide` Should a floating passenger get the ship's speed when it comes out on Earth?: **Give it to people in the air only** Built in `earth-float-speed`.
+- `n1224q-rooms` Keep the Bunk, Crew Locker, Galley Counter and Medicine Cabinet?: **Keep** Built in `hull-rooms`.
+- `n1224q-rooms-prices` Are the room blocks' prices and weights right?: **Right as they are** As built in `hull-rooms`.
+
 ## Moved 2026-12-24: 12 answers from the agent board
 
 - `n1224k-walkways` The railing and the rungs: **Keep** On `main` since 12-24.
