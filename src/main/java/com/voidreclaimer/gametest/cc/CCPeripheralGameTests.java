@@ -3153,8 +3153,8 @@ public final class CCPeripheralGameTests {
                 var shelf = place(level, pos, block, com.voidreclaimer.hull.ShelfBlockEntity.class);
                 requireMethods(helper, Lookup.of(level, pos), "Shelf", "getPlaces", "getItems", "getUnread");
                 helper.assertTrue(lua.getPlaces(shelf) == block.layout().places() && lua.getItems(shelf).isEmpty() && lua.getUnread(shelf) == 0, "an empty one has " + lua.getItems(shelf));
-                shelf.slots().setStackInSlot(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
-                helper.assertTrue(java.util.Map.of(4, java.util.Map.of("name", "minecraft:clock", "displayName", "Clock")).equals(lua.getItems(shelf)), "with a clock on the fourth place it has " + lua.getItems(shelf));
+                shelf.slots().setStackInSlot(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK, 9));
+                helper.assertTrue(java.util.Map.of(4, java.util.Map.of("name", "minecraft:clock", "displayName", "Clock", "count", 9)).equals(lua.getItems(shelf)), "with a clock on the fourth place it has " + lua.getItems(shelf));
                 shelf.clearContent();
                 level.removeBlock(pos, false);
             }

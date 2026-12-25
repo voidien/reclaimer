@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
-/** Draws what a {@link ShelfBlock} shows, each thing on its place with its face to the room. The shelf itself is in the chunk's mesh. */
+/** Draws what a {@link ShelfBlock} shows, each thing on its place with its face to the room, and two of it where there are more. The shelf itself is in the chunk's mesh. */
 public class ShelfRenderer implements BlockEntityRenderer<ShelfBlockEntity> {
     private static final int VIEW_DISTANCE = 48;
     private final ItemRenderer items;
@@ -47,6 +47,11 @@ public class ShelfRenderer implements BlockEntityRenderer<ShelfBlockEntity> {
             float scale = model.isGui3d() ? size * 2 : size;
             pose.scale(scale, scale, scale);
             items.render(stack, ItemDisplayContext.FIXED, false, pose, buffers, light, overlay, model);
+            if (stack.getCount() > 1) {
+                // To the right of the first and behind it, so more than one looks like more.
+                pose.translate(-0.12f, 0.06f, 0.08f);
+                items.render(stack, ItemDisplayContext.FIXED, false, pose, buffers, light, overlay, model);
+            }
             pose.popPose();
         }
         pose.popPose();
