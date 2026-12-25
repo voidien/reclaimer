@@ -26,9 +26,10 @@ import time
 SCENES = ['scene:arena-drone', 'scene:arena-mech']
 
 DEFAULT_TOLERANCE = '0.02%'
-# A body in a scene or a screen's model view keeps its idle animation going, which moved about 200 pixels of a Drone's sheet and 283 of
-# the assembly view between two runs (0.02% and 0.03%); such a look may change by this much before it counts.
-ANIMATED = ('scene:*', 'assembly', 'assembly:*')
+# A scene's picture still moves a little with its body held still: a Mech's sheet by up to 190 pixels (0.02%); such a look may change by
+# this much before it counts. A screen that draws a body, the assembly view with its turning rings included, comes out the same every time
+# since look-regress.sh holds the idle, so it gets no more room than the rest.
+ANIMATED = ('scene:*',)
 ANIMATED_TOLERANCE = '0.1%'
 
 _LINE = re.compile(r'\[screen\] (\s*)([a-z0-9_]+)(?: ([a-z0-9_]+))?: (.*)$')

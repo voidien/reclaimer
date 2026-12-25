@@ -34,6 +34,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
@@ -283,7 +284,10 @@ public final class SchematicPrint {
         return dx * dx + dy * dy + dz * dz <= reach * reach;
     }
 
-    /** The schematic's cells still to fill, in the world: not air in the plan, free in the world; lowest first, then nearest the anchor. */
+    /**
+     * The schematic's cells still to fill, in the world: not air in the plan, free in the world; lowest first, then nearest the anchor. A block that has
+     * no item and that Create can't print either (a piston's head, whose piston puts it out) is no cell to wait for.
+     */
     public static List<BlockPos> left(ServerLevel level, SchematicLevel plan) {
         List<BlockPos> out = new ArrayList<>();
         for (Map.Entry<BlockPos, BlockState> entry : plan.getBlockMap().entrySet()) {
@@ -295,12 +299,17 @@ public final class SchematicPrint {
                 continue; // reading it would load its chunk, and a cell there is out of reach anyway
             }
             BlockState now = level.getBlockState(at);
-            if (now != entry.getValue() && now.canBeReplaced()) {
+            if (now != entry.getValue() && now.canBeReplaced() && !neverPrinted(plan, entry.getKey(), entry.getValue())) {
                 out.add(at.immutable());
             }
         }
         out.sort(Comparator.<BlockPos>comparingInt(BlockPos::getY).thenComparingDouble(at -> at.distSqr(plan.anchor)));
         return out;
+    }
+
+    /** Whether {@code state}, at {@code pos} of the plan from its anchor, has no item and nothing prints it. */
+    private static boolean neverPrinted(SchematicLevel plan, BlockPos pos, BlockState state) {
+        return state.getBlock().asItem() == Items.AIR && ItemRequirement.of(state, plan.getBlockEntity(pos.offset(plan.anchor))).isInvalid();
     }
 
     /** The schematic's cells, not air in the plan, in chunks that are not loaded: {@link #left} can't read them, so they may still be empty. */
