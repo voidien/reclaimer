@@ -4,11 +4,13 @@ The owner's answers on the decoration page (`n1225d-marks`, 2026-12-25): all fiv
 - **Joining:** a line turns to go on from its like beside it; landing circles that fill a square, 2 by 2 to 9 by 9, become one circle.
 - **By hand:** a dye colours it (a landing circle as a whole), another marking paints over it, a wrench turns it and, sneaking, takes it off.
 - **The wheel** (`MarkingWheelScreen`): on the shape wheel's key with a Marking in hand; the kind in the inner ring, its markings in the outer one.
-- **For scripts:** `MarkingPeripheral` reads and sets the marking and its colour.
+- **For scripts:** `MarkingPeripheral` only reads the marking and its colour. Changing one is a turtle's work, and it pays (the owner's answers `n1225h-marks-script`, "It takes a Marking", with the note "Computers actually can't do markings themselves. Maybe only a turtle and it pays", and `n1225m-marks-turtle`, "The program names the marking and its colour"): `marking.place`, `placeUp` and `placeDown` (`compat/cc/MarkingApi`), a global only turtles have, take one Marking from any slot each time and nothing when refused.
+- **The outline** (`client/render/MarkingGhost`, the owner's answer `n1225h-idea-marking-outline`, "Build it"): with a Marking in hand the picked one shows see-through where a click would paint it, turned to meet the lines beside it, over a marking already there too, and as the whole of the landing circle it would make. `hull/NextMarking` asks the click's own rules, and the GameTests compare the two on every click.
 - From the Replicator at First Structure at the trim's price, twelve at a time, or sixteen from an iron sheet and white dye. Weight 0.01.
 - Art: `tools/art/markings/make_markings.py`, checked by `tools/verify.sh`.
-- Tests: `MarkingTest`, `MarkRingTest`, `MarkingWheelScreenTest`, `MarkingGameTests` (2), `MarkingShipGameTests` (aero), `CCPeripheralGameTests.theMarkingIsAPeripheral`. Faults (`tools/fault.py`): 10 of 10 caught.
+- Tests: `MarkingTest`, `MarkRingTest`, `MarkingWheelScreenTest`, `MarkingGameTests` (2), `MarkingShipGameTests` (aero), `CCPeripheralGameTests.theMarkingIsAPeripheral`, `CCRealTurtleGameTests.aTurtlePaintsAMarkingAndPaysForIt`. Faults (`tools/fault.py`): 10 of 10 caught.
 Client look: 2026-12-25, a hangar of hull plates and white concrete: landing circles 5 and 3 wide, hazard stripes along two edges, lines with a corner and a three-way, arrows, letters, numbers and all five signs in ten dyes; the same hangar as a ship, turned and tilted; a letter picked by holding the wheel's key and put down with a click; the outline and the icon in hand. All as meant.
+Not seen in a client: the see-through marking in the outline, a turtle painting.
 
 ## Decisions pending (for the owner)
 - (n1225h-marks-fall) **A Marking whose block goes:** it stays where it is, as trim and Storage Labels do, so nothing pops off into space. Or: it comes off and drops. Taken: it stays.

@@ -9,6 +9,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -61,7 +62,7 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
 
     /** Shows {@code to}, in the colour it had, or that marking's own if it was never dyed. A landing circle's joins those round it. */
     public void show(Marking to) {
-        color = color == marking.plain() || !marking.dyed() ? to.plain() : color;
+        color = colorAs(to);
         marking = to;
         unknown = null;
         ring = MarkRing.ALONE;
@@ -69,6 +70,11 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
         if (to == Marking.LANDING_CIRCLE && level != null && !level.isClientSide) {
             joinRing();
         }
+    }
+
+    /** The colour it has once it shows {@code to}: the one it was dyed, or that marking's own. */
+    DyeColor colorAs(Marking to) {
+        return color == marking.plain() || !marking.dyed() ? to.plain() : color;
     }
 
     /** Dyes it, and all of the landing circle it is in. */
@@ -84,18 +90,27 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
     /** The marking {@code across} to the right of this one and {@code down} from it as this one lies, if it is a landing circle's on the same side and lies the same way. */
     @Nullable
     private MarkingBlockEntity beside(int across, int down) {
-        BlockState state = getBlockState();
-        Direction right = MarkingBlock.right(state);
-        BlockPos at = worldPosition.relative(right, across).relative(MarkingBlock.side(state, 2), down);
-        return level != null && level.isLoaded(at) && level.getBlockState(at) == state && level.getBlockEntity(at) instanceof MarkingBlockEntity there
+        return level == null ? null : beside(level, worldPosition, getBlockState(), across, down);
+    }
+
+    @Nullable
+    private static MarkingBlockEntity beside(Level level, BlockPos pos, BlockState state, int across, int down) {
+        BlockPos at = pos.relative(MarkingBlock.right(state), across).relative(MarkingBlock.side(state, 2), down);
+        return level.isLoaded(at) && level.getBlockState(at) == state && level.getBlockEntity(at) instanceof MarkingBlockEntity there
                 && there.marking == Marking.LANDING_CIRCLE ? there : null;
     }
 
-    private void joinRing() {
-        MarkRing place = MarkRing.square((across, down) -> {
-            MarkingBlockEntity there = beside(across, down);
-            return there == null ? null : there.ring;
+    /** The place a landing circle's marking put at {@code pos} as {@code state} would take in the circle it makes there; null when it makes none. */
+    @Nullable
+    static MarkRing wouldJoin(Level level, BlockPos pos, BlockState state) {
+        return MarkRing.square((across, down) -> {
+            MarkingBlockEntity there = across == 0 && down == 0 ? null : beside(level, pos, state, across, down);
+            return across == 0 && down == 0 ? MarkRing.ALONE : there == null ? null : there.ring;
         });
+    }
+
+    private void joinRing() {
+        MarkRing place = wouldJoin(level, worldPosition, getBlockState());
         if (place == null) {
             return;
         }

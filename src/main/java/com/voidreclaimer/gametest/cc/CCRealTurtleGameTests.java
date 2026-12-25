@@ -549,4 +549,70 @@ public final class CCRealTurtleGameTests {
         lastBurn(helper, new BlockPos(526_708, 80, 14), LAST_BURN_BAG_TURTLE, FUEL, "last-burn", 5, Blocks.AIR, true, 1, FUEL - 3,
                 "Went in 1 block and turned round: its last slot is taken.", "Back where it started, with " + (FUEL - 3) + " of fuel left.");
     }
+
+    private static final int MARKING_TURTLE = 5_227_030;
+
+    /**
+     * A turtle with two Markings paints the wall behind the empty space before it, once: again the same it takes none, over it another takes the second, and
+     * with none left, or with nothing flat behind the space, it says why and changes nothing. A computer has no {@code marking} at all.
+     */
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void aTurtlePaintsAMarkingAndPaysForIt(GameTestHelper helper) {
+        ServerLevel level = TestPlayers.deepSpace(helper);
+        BlockPos at = new BlockPos(1_910_000, 80, 0);
+        TestAreas.inLoadedArea(helper, at, 4, () -> {
+            BlockPos painted = at.north();
+            level.setBlock(painted, Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(at.north(2), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            level.setBlock(at.above(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(at.above(2), Blocks.AIR.defaultBlockState(), 3);
+            WritableMount folder;
+            try {
+                folder = startWith(helper, level, at, Direction.NORTH, MARKING_TURTLE, CCRealComputerGameTests.WRITE_WHOLE + """
+                        local said = {}
+                        local function note(ok, why)
+                          said[#said + 1] = tostring(ok) .. " " .. tostring(why)
+                        end
+                        repeat sleep(0.05) until turtle.getItemCount(5) == 2
+                        note(marking.placeUp("7"))
+                        note(marking.place("7", "Lime"))
+                        note(marking.place("7"))
+                        note(marking.place("caution", "red"))
+                        note(marking.place("a"))
+                        note(marking.place("b"))
+                        note(pcall(marking.place, "pentagram"))
+                        writeWhole("said.txt", table.concat(said, "\n"))
+                        """, false);
+                access(level.getBlockEntity(at)).getInventory().setItem(4, new ItemStack(ModBlocks.MARKING.get(), 2));
+            } catch (IOException | ReflectiveOperationException e) {
+                helper.fail("setting up the turtle: " + e);
+                return;
+            }
+            helper.succeedWhen(() -> {
+                CCRealComputerGameTests.pace();
+                helper.assertTrue(has(folder, "said.txt"), "the turtle has not finished: " + whereItIs(level, at));
+                String said;
+                int left;
+                try {
+                    said = CCRealComputerGameTests.read(folder, "said.txt");
+                    left = access(level.getBlockEntity(at)).getInventory().getItem(4).getCount();
+                } catch (IOException | ReflectiveOperationException e) {
+                    helper.fail("reading the turtle: " + e);
+                    return;
+                }
+                List<String> lines = said.strip().lines().toList();
+                helper.assertTrue(lines.size() == 7 && lines.subList(0, 6).equals(List.of("false No flat side to paint", "true nil", "false It shows that already",
+                        "false This marking takes no color", "true nil", "false No Marking to use")) && lines.get(6).startsWith("false ") && lines.get(6).contains("unknown marking"),
+                        "the turtle was told " + lines);
+                helper.assertTrue(left == 0, "it has " + left + " Markings left of two");
+                helper.assertTrue(level.getBlockEntity(painted) instanceof com.voidreclaimer.hull.MarkingBlockEntity marking && marking.savedName().equals("a")
+                        && marking.color() == net.minecraft.world.item.DyeColor.LIME && marking.getBlockState().getValue(com.voidreclaimer.hull.MarkingBlock.FACING) == Direction.SOUTH,
+                        "the wall shows no lime a: " + level.getBlockState(painted));
+                helper.assertTrue(level.getBlockState(at.above()).isAir(), "it painted on nothing above it");
+                level.removeBlock(at, false);
+                level.removeBlock(painted, false);
+                level.removeBlock(at.north(2), false);
+            });
+        });
+    }
 }

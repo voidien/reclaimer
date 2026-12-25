@@ -368,9 +368,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## marking: Marking (void_reclaimer:marking)
 - getColor() -> string: Its dye, by name; a warning sign shows none and stays yellow and black
 - getMarking() -> string: The name of what it shows
-- getMarkings() -> list: Every name `setMarking` takes
-- setColor(name: string): Dyes it, as a dye does but free, and all of the landing circle it is in
-- setMarking(name: string): Shows another, by its name in any case; it lies as it did
+- getMarkings() -> list: Every name there is
 
 ## hull-battery: Hull Battery (void_reclaimer:hull_battery)
 - getEnergy() -> number: Forge Energy stored
