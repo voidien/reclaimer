@@ -11,8 +11,9 @@ Client look: 2026-12-25, with Sodium: a 5x3 pane from both sides, an L of panes,
 - Ref: the owner's answers on the decor page, 2026-12-25 (n1225d-windows, n1225d-tint, n1225d-price).
 
 ## Decisions pending (for the owner)
-- (n1225d-dome-name) **What is the dome tool called?** Dome Builder / another name. Taken: Dome Builder, and its glass "Dome Glass".
-- (n1225d-dome-cost) **What does a dome cost?** One Viewport for each block it passes through, each block broken gives one back / fewer, as for the glass alone. Taken: one a block (a dome 5 wide takes 45, 15 wide 469). The tool: 4 Metallic, 2 Silicate and a plate at the Replicator at First Structure, or crafted of three Viewports, a Hull Plate and an andesite alloy.
-- (n1225d-dome-dye) **How many dyes tint a dome?** One for the whole dome / one for every eight blocks. Taken: one for the whole dome.
-- (n1225d-window-clear) **How does a tinted window get clear again?** Break it, it gives a clear Viewport / a click with a wet sponge or water clears it. Taken: break it.
-- (n1225d-dome-ribs) **What are a dome's ribs made of?** The grey steel of every other window / brass, as the sketch on the page had them. Taken: steel, so a dome matches the windows beside it.
+- (n1225h-windows-dome-name) **What is the dome tool called?** Dome Builder / another name. Taken: Dome Builder, and its glass "Dome Glass".
+- (n1225h-windows-dome-cost) **What does a dome cost?** One Viewport for each block it passes through, each block broken gives one back / fewer, as for the glass alone. Taken: one a block (a dome 5 wide takes 45, 15 wide 469). The tool: 4 Metallic, 2 Silicate and a plate at the Replicator at First Structure, or crafted of three Viewports, a Hull Plate and an andesite alloy.
+- (n1225h-windows-dome-dye) **How many dyes tint a dome?** One for the whole dome / one for every eight blocks. Taken: one for the whole dome.
+- (n1225h-windows-clear) **How does a tinted window get clear again?** Break it, it gives a clear Viewport / a click with a wet sponge or water clears it. Taken: break it.
+- (n1225h-windows-dome-ribs) **What are a dome's ribs made of?** The grey steel of every other window / brass, as the sketch on the page had them. Taken: steel, so a dome matches the windows beside it.
+- (n1225h-windows-dome-body) **You stop up to half a block short of a dome's glass,** since what stops a body is made of half blocks. Fine / make it fit closer, which costs more with every body near a dome. Taken: as it is.
