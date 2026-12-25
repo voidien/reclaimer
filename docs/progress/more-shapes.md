@@ -14,6 +14,7 @@ The owner's answers n1225d-shapes ("all six"), n1225d-round ("Eight-sided") and 
 - Known issues: none.
 Old wording: "the seventeen cut". A lamp still has the six sloping shapes.
 
+- Looks changed: shape_wheel (the ten new shapes, in two rings; the old and the new picture compared 2026-12-25)
 Client look: 2026-12-25, long roofs and a basin with their corners, a round box from above and below, steep slopes both ways up and hollow edges, in Hull Plate and Cyan Hull Plate, a viewport canopy, and the wheel at 640 x 360 and 320 x 240: no gaps, seams run on over the corners. The same pieces as Cover Frames, covered with bricks and bare, and as Wired Hull Plate: whole, the cover's bricks and the wires running on over every edge.
 
 ## Decisions pending (for the owner)
