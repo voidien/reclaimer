@@ -10727,6 +10727,18 @@ Not seen in a client: the helper itself; the same commands by hand placed the jo
 - Known issues: none. A block of ours that has an item but nothing to pay it with (a carved block of a gone mod) is still counted, as something is missing there.
 - Not seen in a client: nothing a player sees changed but the printer's "done".
 
+## The Replicator's "No known design here matches." stays in its list (2026-12-25)
+- The sentence was drawn as one line and ran out of a narrow list into the panel beside it. It wraps to the list's width now, and the lines under it ("1 more in Parts") start below however many lines it takes (`SearchElsewhere.NO_MATCH_TOP`, `ReplicatorScreen.emptyText`).
+- Found in a client look at the new deco blocks (`deco-stack`).
+- Tests: `SearchElsewhereTest.underASentenceOfTwoLinesTheyStartLower`. Seen to fail: `faults-no-match.txt`, 1 fault.
+Client look: 2026-12-25, at a UI scale of 2: the sentence takes two lines inside its list, for a search that matches nothing. Not seen in a client: the "more in" lines under the two-line sentence (the word searched for had no match in any category); the unit test covers where they start.
+
+## A wrench reaches the Gravity Generator and a lone Spire (2026-12-25)
+- The game asks a block about a click before it asks the item in the hand. The Gravity Generator opened its screen and a Spire tried to start, so Create's wrench never swapped the generator's mode or turned a Spire that has no tower yet, though both were built to. Both pass the wrench on now, as the lamps, wired plates and Nav Light do (`hull/ShapedBlock.wrench`). A wrench on a standing Spire is a click as before.
+- Found in a client look at the Hangar Door, which had the same fault on its own branch (fixed there).
+- Tests: `GravityGameTests.aGravityGeneratorIsSetByHand` and `SpireTowerGameTests.aWrenchCannotTurnAStandingTower` give the whole click now, where they called the block's wrench method themselves and passed; the unit test `WrenchReachesBlockTest` finds any block of ours that answers both and does not pass the wrench on. Seen to fail: `faults-wrench.txt`, 3 faults, run with the ship.
+Not seen in a client: the wrench on either block.
+
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
 - [x] 1. Deep Space & Spawn
