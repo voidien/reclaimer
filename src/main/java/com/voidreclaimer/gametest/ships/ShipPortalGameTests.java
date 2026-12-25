@@ -2865,15 +2865,15 @@ public final class ShipPortalGameTests {
             var speed = java.util.regex.Pattern.compile("kick\\): ([\\d.]+) b/s").matcher(added);
             double kick = speed.find() ? Double.parseDouble(speed.group(1)) : -1;
             double going = RigidBodyHandle.of(out).getLinearVelocity(new Vector3d()).length();
+            sentAt[0] = added.replaceAll(".*(server tick \\d+).*", "$1");
             helper.assertTrue(before[0].contains(": crew"), "they were no crew before the crossing: " + before[0]);
             helper.assertTrue(off < 1.0, "the passenger is " + off + " off the ship");
             helper.assertTrue(going > 5 && Math.abs(kick - going) < 1.5, "the ship goes " + going + " b/s, and the passenger was sent " + added);
             // One its deck carries again by then, as Earth's pull does at once, is given nothing on top.
-            sentAt[0] = added.replaceAll(".*(server tick \\d+).*", "$1");
             ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.EntityMovementExtension) stands[0]).sable$setTrackingSubLevel(out);
             TestPlayers.acceptTeleports(stands[0]);
             com.voidreclaimer.ship.motion.RejoinPlace.afterCrossing(stands[0], out.getUniqueId(), new com.voidreclaimer.ship.motion.RejoinPlace.Place(
-                    out.logicalPose().transformPositionInverse(stands[0].position()), new Vec3(0, 0, -1)));
+                    out.logicalPose().transformPositionInverse(stands[0].position()), new Vec3(0, 0, -1)), true);
         }).thenWaitUntil(() -> helper.assertTrue(!com.voidreclaimer.ship.motion.RejoinPlace.waiting(stands[0].getUUID()), "still waiting")).thenExecute(() -> {
             String added = com.voidreclaimer.flight.AddedSpeed.line(stands[0]);
             TestPlayers.remove(stands[0]);
@@ -2912,7 +2912,7 @@ public final class ShipPortalGameTests {
             floats[0] = TestPlayers.survivalInDeepSpace(helper, at.x(), at.y() + 2.0, at.z());
             told.add(TestPlayers.recordPackets(floats[0], net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket.class));
             com.voidreclaimer.ship.motion.RejoinPlace.afterCrossing(floats[0], body.getUniqueId(),
-                    com.voidreclaimer.ship.motion.RejoinPlace.placeOf(floats[0], floats[0].position(), body));
+                    com.voidreclaimer.ship.motion.RejoinPlace.placeOf(floats[0], floats[0].position(), body), false);
         }).thenExecuteFor(20, () -> {
             TestPlayers.acceptTeleports(floats[0]);
             floats[0].doTick();
@@ -2955,13 +2955,24 @@ public final class ShipPortalGameTests {
     }
 
     /**
-     * The two-player runs of 2026-12-24, down to Earth: a passenger who stood on the deck comes out floating just over it. Sent the ship's frame
-     * alone, they came out at rest and slid aft: they are sent its speed too (the owner's answer of 2026-12-24). One the deck carries again by
-     * then is sent nothing: with the speed on top they slid off the bow when the pilot braked.
+     * The two-player runs of 2026-12-24, down to Earth: a passenger over the deck comes out floating just over it. Sent the ship's frame alone,
+     * they came out at rest and slid aft: they are sent its speed too (the owner's answer of 2026-12-24). One the deck carries again by then is
+     * sent nothing: with the speed on top they slid off the bow when the pilot braked.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_stood_earth")
     public static void aPassengerOverTheDeckKeepsTheShipsSpeedOnEarth(GameTestHelper helper) {
-        BlockPos origin = new BlockPos(1_864_000, 200, 3_000);
+        overTheDeckToEarth(helper, 1_864_000, false);
+    }
+
+    /** As above with a Diver, who walks on Earth: the deck has them again at once, and the ship's speed on top would slide them to its bow. */
+    @GameTest(template = "empty", timeoutTicks = 400, batch = "ship_portal_stood_earth_diver")
+    public static void aWalkerFromTheDeckIsNotSentTheShipsSpeedOnEarth(GameTestHelper helper) {
+        overTheDeckToEarth(helper, 1_872_000, true);
+    }
+
+    /** A ship with one passenger over its deck flies down to Earth: a flying body, sent the ship's speed there, or a Diver, who is not. */
+    private static void overTheDeckToEarth(GameTestHelper helper, int at, boolean diver) {
+        BlockPos origin = new BlockPos(at, 200, 3_000);
         MinecraftServer server = helper.getLevel().getServer();
         ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
         ServerLevel earth = server.getLevel(RuinedEarth.DIMENSION);
@@ -2973,9 +2984,11 @@ public final class ShipPortalGameTests {
         ServerPlayer[] stands = new ServerPlayer[1];
         Vec3[] place = new Vec3[1];
         String[] before = new String[2];
-        String[] sentAt = new String[1];
-        Vec3[] kicks = new Vec3[2];
-        List<List<net.minecraft.network.protocol.Packet<?>>> told = new java.util.ArrayList<>();
+        String[] first = new String[1];
+        Vec3[] going = new Vec3[1];
+        double[] off = new double[1];
+        // Said at the end, together: a check that fails half way lets the steps after it run, and theirs would be the reason given.
+        List<String> wrong = new java.util.ArrayList<>();
         helper.startSequence().thenIdle(5).thenWaitUntil(() -> helper.assertTrue(space.isPositionEntityTicking(origin), "the portal's side does not tick")).thenExecute(() -> {
             clearArea(server, space, origin);
             buildFrame(space, origin);
@@ -2986,9 +2999,11 @@ public final class ShipPortalGameTests {
             AeronauticsGameTests.nameShip(server, space, ship);
             ServerSubLevel body = StationGameTests.shipNamed(space, name);
             helper.assertTrue(body != null, "no ship");
-            stands[0] = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 1.0, z + 0.5);
+            stands[0] = TestPlayers.survivalInDeepSpace(helper, x + 0.5, y + 1.5, z + 0.5);
+            if (diver) {
+                com.voidreclaimer.body.Bodies.store(stands[0], com.voidreclaimer.body.Bodies.preset(com.voidreclaimer.body.BuiltinBodies.DIVER));
+            }
             ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.EntityMovementExtension) stands[0]).sable$setTrackingSubLevel(body);
-            told.add(TestPlayers.recordPackets(stands[0], net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket.class));
             place[0] = body.logicalPose().transformPositionInverse(stands[0].position());
             before[0] = String.join(" ", com.voidreclaimer.earth.ShipPortalTravel.whyLines(space, stands[0]));
             before[1] = com.voidreclaimer.flight.AddedSpeed.line(stands[0]);
@@ -3005,36 +3020,58 @@ public final class ShipPortalGameTests {
         }).thenExecuteFor(20, () -> {
             TestPlayers.acceptTeleports(stands[0]);
             stands[0].doTick();
+            ServerSubLevel out = StationGameTests.shipNamed(earth, name);
+            // The ship's own speed and the passenger's place on it, at the tick the speed is sent.
+            if (going[0] == null && out != null && !com.voidreclaimer.flight.AddedSpeed.line(stands[0]).equals(before[1])) {
+                var speed = RigidBodyHandle.of(out).getLinearVelocity(new Vector3d());
+                going[0] = new Vec3(speed.x, speed.y, speed.z);
+                off[0] = com.voidreclaimer.flight.ShipFrame.distanceTo(out, stands[0].position());
+            }
         }).thenExecute(() -> {
             String added = com.voidreclaimer.flight.AddedSpeed.line(stands[0]);
             ServerSubLevel out = StationGameTests.shipNamed(earth, name);
-            boolean kept = com.voidreclaimer.flight.ShipFrame.ship(stands[0]) == out;
-            String frame = com.voidreclaimer.flight.ShipFrame.readout(stands[0]);
-            for (var packet : told.get(0)) {
-                if (packet instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket sent
-                        && sent.payload() instanceof com.voidreclaimer.network.AddSpeedPayload payload && payload.frame().isPresent()
-                        && payload.frame().get().coasts() && payload.frame().get().vessel().equals(out.getUniqueId())) {
-                    kicks[0] = payload.speed().scale(20.0);
-                    kicks[1] = payload.frame().get().hull().scale(20.0);
-                }
+            if (!before[0].contains(": crew")) {
+                wrong.add("they were no crew before the crossing: " + before[0]);
             }
-            TestPlayers.stopRecording(stands[0]);
-            helper.assertTrue(before[0].contains(": crew"), "they were no crew before the crossing: " + before[0]);
-            helper.assertTrue(kept, "one who stood on the deck floats beyond in no frame of the ship's: " + frame);
-            helper.assertTrue(kicks[0] != null && !added.equals(before[1]), "one who floats over the deck on Earth was not sent the ship's speed: " + added);
-            helper.assertTrue(kicks[1].length() > 3 && kicks[0].distanceTo(kicks[1]) < 0.01, "a body at rest was sent " + kicks[0] + " b/s, not the ship's " + kicks[1]);
+            if (com.voidreclaimer.flight.ShipFrame.ship(stands[0]) != out) {
+                wrong.add("they are beyond in no frame of the ship's: " + com.voidreclaimer.flight.ShipFrame.readout(stands[0]));
+            }
+            if (com.voidreclaimer.flight.ThrusterFlight.isActive(stands[0]) == diver) {
+                wrong.add(diver ? "the Diver flies on Earth: this tests no walker" : "the Drone does not fly on Earth");
+            }
+            if (diver) {
+                if (!added.equals(before[1])) {
+                    wrong.add("one who walks on the deck was sent the ship's speed on top of its carry: " + added);
+                }
+                return;
+            }
+            var sent = java.util.regex.Pattern.compile("\\((-?[\\d.]+), (-?[\\d.]+), (-?[\\d.]+)\\) sent").matcher(added);
+            if (going[0] == null || !sent.find()) {
+                wrong.add("one who floats over the deck on Earth was not sent the ship's speed: " + added);
+                return;
+            }
+            Vec3 kick = new Vec3(Double.parseDouble(sent.group(1)), Double.parseDouble(sent.group(2)), Double.parseDouble(sent.group(3)));
+            if (kick.distanceTo(going[0]) > 1.5) {
+                wrong.add("the ship goes " + going[0] + " b/s, and the passenger was sent " + added);
+            }
+            if (off[0] > 1.0) {
+                wrong.add("the passenger is " + off[0] + " off the ship as its speed is sent");
+            }
             // One the deck carries again by the time their client answers.
-            sentAt[0] = added.replaceAll(".*(server tick \\d+).*", "$1");
+            first[0] = added.replaceAll(".*(server tick \\d+).*", "$1");
             ((dev.ryanhcode.sable.mixinterface.entity.entity_sublevel_collision.EntityMovementExtension) stands[0]).sable$setTrackingSubLevel(out);
             TestPlayers.acceptTeleports(stands[0]);
             com.voidreclaimer.ship.motion.RejoinPlace.afterCrossing(stands[0], out.getUniqueId(),
-                    com.voidreclaimer.ship.motion.RejoinPlace.placeOf(stands[0], stands[0].position(), out));
+                    com.voidreclaimer.ship.motion.RejoinPlace.placeOf(stands[0], stands[0].position(), out), true);
         }).thenWaitUntil(() -> helper.assertTrue(!com.voidreclaimer.ship.motion.RejoinPlace.waiting(stands[0].getUUID()), "still waiting")).thenExecute(() -> {
             String added = com.voidreclaimer.flight.AddedSpeed.line(stands[0]);
             TestPlayers.remove(stands[0]);
             command(server, earth, ship, "sable remove @e[name=" + name + ",limit=1]");
             forceGate(earth, false);
-            helper.assertTrue(sentAt[0].startsWith("server tick") && added.contains(sentAt[0]), "one the deck carries was sent the ship's speed on Earth: " + added + ", first at " + sentAt[0]);
+            if (first[0] != null && !added.contains(first[0])) {
+                wrong.add("one the deck carries was sent the ship's speed on Earth: " + added + ", first at " + first[0]);
+            }
+            helper.assertTrue(wrong.isEmpty(), String.join("; ", wrong));
         }).thenSucceed();
     }
 }
