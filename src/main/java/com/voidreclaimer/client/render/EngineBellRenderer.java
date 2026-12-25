@@ -104,14 +104,23 @@ public class EngineBellRenderer implements BlockEntityRenderer<EngineBellBlockEn
         int rings = mesh.inside.length;
         for (int i = 0; i + 1 < rings; i++) {
             float near = i / (float) (rings - 1), far = (i + 1) / (float) (rings - 1);
-            ring(mesh, buffer, at, mesh.inside[i], mesh.inside[i + 1], bright(near, heat, strong) * steady, bright(far, heat, strong) * steady, SHELL, 0.12f);
+            ring(mesh, buffer, at, lit(mesh, i), lit(mesh, i + 1), bright(near, heat, strong) * steady, bright(far, heat, strong) * steady, SHELL);
         }
         float[] throat = mesh.inside[0];
-        float[] centre = {throat[0] + 0.15f, 0};
-        ring(mesh, buffer, at, centre, new float[] {throat[0] + 0.15f, throat[1]}, Math.min(1, heat + strong) * steady, 0.6f * heat, CORE, 0);
-        // A haze that fills the bell, from the throat to where it has thinned out.
+        float[] mouth = {throat[0] + 0.15f, throat[1]};
+        ring(mesh, buffer, at, new float[] {mouth[0], 0}, mouth, Math.min(1, heat + strong) * steady, Math.min(1, heat + 0.5f * strong) * steady, CORE);
+        // A haze from the throat to where it has thinned out: flat rounds that fade to nothing at their edges, so from no side is there an edge to see.
         int reach = Math.max(1, Math.round((rings - 1) * (0.4f + 0.5f * strong)));
-        ring(mesh, buffer, at, new float[] {throat[0], throat[1] * 0.8f}, new float[] {mesh.inside[reach][0], mesh.inside[reach][1] * 0.55f}, 0.7f * strong * steady, 0, CORE, 0);
+        for (int i = 1; i <= reach; i++) {
+            float[] edge = {mesh.inside[i][0], mesh.inside[i][1] * 0.85f};
+            ring(mesh, buffer, at, new float[] {edge[0], 0}, edge, 0.4f * strong * steady * (1 - i / (reach + 1f)), 0, CORE);
+        }
+    }
+
+    /** A ring of the inside a hair off the wall it lies on, less at the lip, where a gap would show. Neighbours share it, so no line shows between them. */
+    private static float[] lit(BellMesh mesh, int ring) {
+        float[] wall = mesh.inside[ring];
+        return new float[] {wall[0], wall[1] - (ring + 1 < mesh.inside.length ? 0.12f : 0.03f)};
     }
 
     private static float bright(float share, float heat, float strong) {
@@ -119,12 +128,12 @@ public class EngineBellRenderer implements BlockEntityRenderer<EngineBellBlockEn
         return Mth.clamp(heat * (0.18f + 0.62f * left * left) + strong * 0.2f * left, 0, 1);
     }
 
-    /** One ring of light, seen from both sides; {@code off} keeps it a hair inside the wall it lies on. */
-    private static void ring(BellMesh mesh, VertexConsumer buffer, Matrix4f at, float[] low, float[] high, float lowBright, float highBright, int colour, float off) {
+    /** One ring of light between two heights and radii, seen from both sides. */
+    private static void ring(BellMesh mesh, VertexConsumer buffer, Matrix4f at, float[] low, float[] high, float lowBright, float highBright, int colour) {
         int from = Mth.clamp((int) (lowBright * 255), 0, 255) << 24 | colour & 0xFFFFFF, to = Mth.clamp((int) (highBright * 255), 0, 255) << 24 | colour & 0xFFFFFF;
         for (int side = 0; side < mesh.sides; side++) {
-            float[] a = mesh.corner(low[1] - off, low[0] + off, side), b = mesh.corner(low[1] - off, low[0] + off, side + 1);
-            float[] c = mesh.corner(high[1] - off, high[0], side + 1), d = mesh.corner(high[1] - off, high[0], side);
+            float[] a = mesh.corner(low[1], low[0], side), b = mesh.corner(low[1], low[0], side + 1);
+            float[] c = mesh.corner(high[1], high[0], side + 1), d = mesh.corner(high[1], high[0], side);
             triangle(buffer, at, a, b, c, from, from, to);
             triangle(buffer, at, a, c, b, from, to, from);
             triangle(buffer, at, a, c, d, from, to, to);
