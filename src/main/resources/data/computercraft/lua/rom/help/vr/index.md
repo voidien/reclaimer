@@ -189,7 +189,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
 - events: vr_mag_let_go, vr_mag_locked
 
-## docking-clamp: Docking Clamp (void_reclaimer:docking_clamp)
+## docking-clamp: Docking Clamp (void_reclaimer:docking_clamp, void_reclaimer:docking_collar)
 - dock() -> string: Docks the ship touching the clamp's face, or keeps a rock there a ship...
 - getDockedName() -> string: The docked ship's name, or an empty string
 - getKeepRocks() -> boolean: Whether the clamp keeps a loose rock at its face a ship, held by a...
@@ -300,7 +300,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## sealed-door: Sealed Door (void_reclaimer:wreck_door)
 - isOpen() -> boolean: Whether it is open
 
-## sliding-hatch-and-blast-door: Sliding Hatch and Blast Door (void_reclaimer:iris_hatch, void_reclaimer:sliding_hatch)
+## sliding-hatch-blast-door-and-hangar-door: Sliding Hatch, Blast Door and Hangar Door (void_reclaimer:iris_hatch, void_reclaimer:sliding_hatch)
 - close() -> boolean: Shuts the door; false if it was shut already or redstone holds it open
 - getOpenness() -> number: How far open the door is going, from 0 shut to 1 open
 - getSize() -> table: The door's size
@@ -455,13 +455,20 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getStressCapacity() -> number: Stress capacity it adds, in SU (capacity per RPM times its speed)
 - getSunlight() -> number: The effective sky light it turns by, 0 to 15; deep space's sun is 10,...
 
-## solar-panel: Solar Panel (void_reclaimer:solar_panel)
+## solar-panel: Solar Panel (void_reclaimer:folded_solar_wing, void_reclaimer:solar_panel)
 - getEnergy() -> number: Forge Energy in the buffer
 - getEnergyCapacity() -> number: The size of the buffer
 - getFacing() -> number: How much its top faces the sky, 0 to 1
 - getGeneration() -> number: Forge Energy it makes each tick in the light it has now
 - getOutputShare() -> number: The share of its full output the light gives, 0 to 1
 - getSunlight() -> number: The effective sky light it makes energy by, 0 to 15; deep space's sun...
+
+## folded-solar-wing: Folded Solar Wing (void_reclaimer:folded_solar_wing)
+- getOpenness() -> number: How far out it is now, 0 folded to 1 all the way; it makes power only...
+- getWings() -> number: How many wings move as one with it, itself among them
+- hasRoom() -> boolean: Whether it has the room to unfold
+- isOpen() -> boolean: Whether it is out, or on its way out
+- setOpen(open: boolean): Unfolds or folds it and the wings beside it; an error with what is in...
 
 ## swarm-dish: Swarm Dish (void_reclaimer:swarm_dish)
 - getDishesSharing() -> number: How many loaded dishes that see the sun share the swarm's power now

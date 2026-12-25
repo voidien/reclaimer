@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    {
+      "item": "void_reclaimer:wide_tube_section"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:tube_section"
+  }
+}

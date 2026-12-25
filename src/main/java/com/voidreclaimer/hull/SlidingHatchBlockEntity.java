@@ -42,7 +42,11 @@ public class SlidingHatchBlockEntity extends BlockEntity {
     private Direction slideBoxWay;
 
     public SlidingHatchBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.SLIDING_HATCH.get(), pos, state);
+        this(ModBlockEntities.SLIDING_HATCH.get(), pos, state);
+    }
+
+    protected SlidingHatchBlockEntity(net.minecraft.world.level.block.entity.BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
     }
 
     /** How many blocks its panel slides: its door's width along the slide. */
@@ -146,7 +150,7 @@ public class SlidingHatchBlockEntity extends BlockEntity {
         changed();
     }
 
-    private void changed() {
+    protected void changed() {
         setChanged();
         if (level != null) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);

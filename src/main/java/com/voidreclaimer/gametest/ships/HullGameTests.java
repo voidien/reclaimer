@@ -262,6 +262,71 @@ public class HullGameTests {
     }
 
     /**
+     * A Hangar Door (the owner's answers of 2026-12-25), three wide and four high, folding up: open, its whole opening is clear, half open its lower
+     * two rows are; it joins no Sliding Hatch. A plate in hand paints every block of it and is kept, a leaf placed into it folds and looks as
+     * the rest, a wrench sets two halves, and with a block in front of the door they fold in a zigzag instead until it is gone.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aHangarDoorClearsItsOpeningAndTakesPaint(GameTestHelper helper) {
+        BlockPos corner = new BlockPos(276_640, 80, 0);
+        TestAreas.inLoadedArea(helper, corner.offset(1, 1, 0), 5, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockState up = ModBlocks.HANGAR_DOOR.get().defaultBlockState().setValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS, net.minecraft.core.Direction.Axis.Z)
+                    .setValue(com.voidreclaimer.hull.SlidingHatchBlock.SLIDE, net.minecraft.core.Direction.UP);
+            for (int y = 3; y >= 0; y--) {
+                for (int x = 0; x < 3; x++) {
+                    if (x + y > 0) {
+                        level.setBlock(corner.offset(x, y, 0), up, 3);
+                        up.getBlock().setPlacedBy(level, corner.offset(x, y, 0), up, null, net.minecraft.world.item.ItemStack.EMPTY);
+                    }
+                }
+            }
+            level.setBlock(corner.west(), ModBlocks.SLIDING_HATCH.get().defaultBlockState().setValue(com.voidreclaimer.hull.SlidingHatchBlock.AXIS,
+                    net.minecraft.core.Direction.Axis.Z).setValue(com.voidreclaimer.hull.SlidingHatchBlock.SLIDE, net.minecraft.core.Direction.UP), 3);
+            // In the door's own world: a wrench acts in the world its player is in.
+            var player = TestPlayers.survivalInDeepSpace(helper, corner.getX() + 1.5, corner.getY() + 1, corner.getZ() + 3.5);
+            BlockPos middle = corner.offset(1, 1, 0);
+            var hit = new net.minecraft.world.phys.BlockHitResult(middle.getCenter(), net.minecraft.core.Direction.SOUTH, middle, false);
+            var plate = new net.minecraft.world.item.ItemStack(ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.CYAN.name()).block().get(), 2);
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, plate);
+            level.getBlockState(middle).useItemOn(plate, level, player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(plate.getCount() == 2, "the plate is kept");
+            // Clicked on its south side, a wrench folds it out to the north, away from the hand.
+            // The whole click, as the game gives it: the door is asked before the wrench is, and must not open.
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, com.simibubi.create.AllItems.WRENCH.asStack());
+            player.gameMode.useItemOn(player, level, player.getMainHandItem(), net.minecraft.world.InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(com.voidreclaimer.hull.SlidingHatches.target(level, middle) == 0f, "the wrench opened the door");
+            TestPlayers.remove(player);
+            level.setBlock(corner, up, 3);
+            up.getBlock().setPlacedBy(level, corner, up, null, net.minecraft.world.item.ItemStack.EMPTY);
+            var door = com.voidreclaimer.hull.SlidingHatches.door(level, corner);
+            helper.assertTrue(door.size() == 12, "twelve leaves are one door, and no Sliding Hatch joins it: " + door.size());
+            for (BlockPos at : door) {
+                helper.assertTrue(level.getBlockState(at).getValue(com.voidreclaimer.hull.HangarDoorBlock.FOLD) == com.voidreclaimer.hull.DoorFold.HALVES_BACK, "all of it folds in halves to the north: " + at);
+                helper.assertTrue(level.getBlockEntity(at) instanceof com.voidreclaimer.hull.HangarDoorBlockEntity leaf && leaf.paint().equals(com.voidreclaimer.hull.HullGrade.CYAN.name()), "all of it is cyan: " + at);
+            }
+            com.voidreclaimer.hull.SlidingHatches.setOpenness(level, corner, 0.5f, null);
+            helper.assertTrue(level.getBlockState(corner.above()).getCollisionShape(level, corner.above()).isEmpty()
+                    && !level.getBlockState(corner.above(2)).getCollisionShape(level, corner.above(2)).isEmpty(), "half open, its lower two rows are clear");
+            com.voidreclaimer.hull.SlidingHatches.setOpenness(level, corner, 1f, null);
+            for (BlockPos at : door) {
+                helper.assertTrue(level.getBlockState(at).getCollisionShape(level, at).isEmpty(), "open, nothing is left in the opening: " + at);
+            }
+            helper.assertTrue(level.getBlockEntity(corner) instanceof com.voidreclaimer.hull.HangarDoorBlockEntity leaf && leaf.fold().halves(), "with nothing in front it folds in halves");
+            com.voidreclaimer.hull.SlidingHatches.setOpen(level, corner, false, null);
+            helper.runAfterDelay(80, () -> {
+                BlockPos ahead = corner.offset(2, 2, -2);
+                level.setBlock(ahead, net.minecraft.world.level.block.Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                com.voidreclaimer.hull.SlidingHatches.setOpen(level, corner, true, null);
+                helper.assertTrue(level.getBlockEntity(corner) instanceof com.voidreclaimer.hull.HangarDoorBlockEntity leaf && !leaf.fold().halves(), "a block two in front is in the way of halves");
+                level.removeBlock(ahead, false);
+                BlockPos.betweenClosed(corner.offset(-1, 0, 0), corner.offset(3, 4, 0)).forEach(p -> level.removeBlock(p, false));
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
      * A Sliding Hatch door is drawn by the chunk mesh, as a model, only while it is shut and still (the owner's answer of 2026-12-01, row
      * n1201d-perf-hatch-mesh): from the start, and again once its slide back is done, not while it is open, at rest partway or on its way
      * shut. Its panels hide the edges they share with the next block of their door, never their faces, nor an edge against a hatch of

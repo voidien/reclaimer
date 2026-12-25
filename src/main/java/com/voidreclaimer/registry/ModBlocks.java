@@ -103,6 +103,8 @@ public final class ModBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_LIGHT_BLUE).noCollission().noOcclusion().strength(-1.0f)
                     .sound(SoundType.GLASS).lightLevel(state -> 11).pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).noLootTable());
 
+    /** Every piece of a station tube, for the one weight they share on a ship. */
+    public static final TagKey<Block> TUBE_PIECES = BlockTags.create(VoidReclaimer.id("tube_pieces"));
     /** Blocks that may form an Atmospheric Portal's frame: the Portal Frame by default. */
     public static final TagKey<Block> PORTAL_FRAMES = BlockTags.create(VoidReclaimer.id("portal_frame"));
     /** Blocks that may form a Spire tower's frame. */
@@ -649,6 +651,42 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.IntakeBlock> INTAKE = BLOCKS.registerBlock("intake",
             com.voidreclaimer.hull.IntakeBlock::new, seeThrough(2.0f, SoundType.METAL));
 
+    /**
+     * The pieces of a station tube, three blocks across and five (station-pieces): by id, a block for each kind of part in each width. One item sets
+     * down the straight and the slanting sections, and one both lengths of bend.
+     */
+    public static final java.util.Map<String, DeferredBlock<com.voidreclaimer.hull.tube.TubeBlock>> TUBES = tubes();
+
+    private static java.util.Map<String, DeferredBlock<com.voidreclaimer.hull.tube.TubeBlock>> tubes() {
+        java.util.Map<String, DeferredBlock<com.voidreclaimer.hull.tube.TubeBlock>> tubes = new java.util.LinkedHashMap<>();
+        for (int width : new int[] {3, 5}) {
+            for (com.voidreclaimer.hull.tube.TubeKind kind : com.voidreclaimer.hull.tube.TubeKind.values()) {
+                if (kind == com.voidreclaimer.hull.tube.TubeKind.COLLAR && width != 3) {
+                    continue;
+                }
+                String name = tube(kind, width);
+                tubes.put(name, BLOCKS.registerBlock(name, properties -> kind == com.voidreclaimer.hull.tube.TubeKind.COLLAR ? new com.voidreclaimer.station.DockingCollarBlock(properties)
+                                : com.voidreclaimer.hull.tube.TubeBlock.of(new com.voidreclaimer.hull.tube.TubePart(kind, width), properties),
+                        BlockBehaviour.Properties.of().mapColor(MapColor.QUARTZ).strength(2.0f, 6.0f).sound(SoundType.METAL).isValidSpawn((state, level, pos, type) -> false)));
+            }
+        }
+        return java.util.Collections.unmodifiableMap(tubes);
+    }
+
+    /** The id of a tube's block. */
+    public static String tube(com.voidreclaimer.hull.tube.TubeKind kind, int width) {
+        return (width == 3 ? "" : "wide_") + switch (kind) {
+            case SECTION -> "tube_section";
+            case WINDOW -> "tube_window";
+            case CAP -> "tube_end_cap";
+            case CROSSING -> "tube_crossing";
+            case BEND -> "tube_bend";
+            case LONG_BEND -> "tube_bend_long";
+            case DIAGONAL -> "tube_diagonal";
+            case COLLAR -> "docking_collar";
+        };
+    }
+
     /** A Hull Plate with louvres on one side. A look and no more, as the two after it. */
     public static final DeferredBlock<com.voidreclaimer.hull.HullVentBlock> HULL_VENT = BLOCKS.registerBlock("hull_vent",
             com.voidreclaimer.hull.HullVentBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL));
@@ -685,6 +723,11 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.SlidingHatchBlock> BLAST_DOOR = BLOCKS.registerBlock("blast_door",
             of -> new com.voidreclaimer.hull.SlidingHatchBlock(10, of),
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(6.0f, 30.0f).sound(SoundType.NETHERITE_BLOCK).noOcclusion()
+                    .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false));
+    /** A door that folds, into the wall or in two halves out in front, and wears any hull paint (the owner's answers of 2026-12-25). */
+    public static final DeferredBlock<com.voidreclaimer.hull.HangarDoorBlock> HANGAR_DOOR = BLOCKS.registerBlock("hangar_door",
+            com.voidreclaimer.hull.HangarDoorBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0f, 8.0f).sound(SoundType.METAL).noOcclusion()
                     .isValidSpawn((state, level, pos, type) -> false).isSuffocating((state, level, pos) -> false));
     /** A Hull Door with a wheel and a round window. */
     public static final DeferredBlock<com.voidreclaimer.hull.HullDoorBlock> PRESSURE_DOOR = BLOCKS.registerBlock("pressure_door",
@@ -858,6 +901,17 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.machine.SolarPanelBlock> SOLAR_PANEL =
             BLOCKS.registerBlock("solar_panel", com.voidreclaimer.machine.SolarPanelBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(2.0f, 6.0f).sound(SoundType.METAL).noOcclusion());
+
+    /** The Folded Solar Wing: eight Solar Panels' worth of sheet that folds out of one block (2026-12-25). */
+    public static final DeferredBlock<com.voidreclaimer.machine.SolarWingBlock> SOLAR_WING =
+            BLOCKS.registerBlock("folded_solar_wing", com.voidreclaimer.machine.SolarWingBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(2.0f, 6.0f).sound(SoundType.METAL).noOcclusion());
+
+    /** The blocks of a Folded Solar Wing that is out: no item, no drop. */
+    public static final DeferredBlock<com.voidreclaimer.machine.SolarWingSheetBlock> SOLAR_WING_SHEET =
+            BLOCKS.registerBlock("solar_wing_sheet", com.voidreclaimer.machine.SolarWingSheetBlock::new,
+                    BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLUE).strength(2.0f, 6.0f).sound(SoundType.METAL).noOcclusion().noLootTable()
+                            .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK));
 
     /** The Swarm Dish: Forge Energy from the Dyson swarm's beamed light, shared among the dishes that see the sun (2026-12-08). */
     public static final DeferredBlock<com.voidreclaimer.dyson.SwarmDishBlock> SWARM_DISH =

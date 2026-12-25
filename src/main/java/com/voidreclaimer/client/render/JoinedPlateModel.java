@@ -165,6 +165,11 @@ public final class JoinedPlateModel extends BakedModelWrapper<BakedModel> {
             shaped(event, ModBlocks.HULL_LAMP_SHAPED.get(), new ShapedPlateModel((state, face) -> state.getValue(ShipLightBlock.LIT) ? lampOn : lamp, lamp, cracks, 0, false));
             TextureAtlasSprite window = sprite(event, "block/viewport");
             shaped(event, ModBlocks.ENGINE_HOUSING.get(), new HousingModel(sprite(event, "block/engine_housing"), sprite(event, "block/engine_housing_end")));
+            TubeModel tube = TubeModel.of(name -> sprite(event, name));
+            ModBlocks.TUBES.values().forEach(block -> shaped(event, block.get(), tube));
+            com.voidreclaimer.registry.ModItems.TUBES.forEach((name, item) -> event.getModels().computeIfPresent(
+                    net.minecraft.client.resources.model.ModelResourceLocation.inventory(item.getId()),
+                    (location, model) -> model instanceof TubeModel.Items ? model : new TubeModel.Items(model, tube, ModBlocks.TUBES.get(name).get().part())));
             shaped(event, ModBlocks.VIEWPORT_SHAPED.get(), new ShapedPlateModel((state, face) -> window, window, cracks, -1, true));
         }
 

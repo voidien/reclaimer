@@ -359,6 +359,58 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** The Folded Solar Wing's computer folds and unfolds it, is told what is in its way, and reads it as it reads a panel. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theSolarWingIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_884_000, 120, 0);
+        TestAreas.inLoadedArea(helper, pos, 10, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.SolarWingPeripheral();
+            var wing = place(level, pos, ModBlocks.SOLAR_WING.get(), com.voidreclaimer.machine.SolarWingBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Folded Solar Wing", "isOpen", "getOpenness", "setOpen", "hasRoom", "getWings", "getGeneration", "getEnergy");
+            BlockPos stone = pos.north(2);
+            level.setBlock(stone, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            String said = "";
+            try {
+                lua.setOpen(wing, true);
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                said = e.getMessage();
+            }
+            helper.assertTrue(said.contains("Stone") && !lua.isOpen(wing) && !lua.hasRoom(wing), "with a stone in its way it says \"" + said + "\"");
+            level.setBlock(stone, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            try {
+                lua.setOpen(wing, true);
+                helper.assertTrue(lua.isOpen(wing) && lua.hasRoom(wing) && lua.getOpenness(wing) < 1 && lua.getWings(wing) == 1, "setOpen(true) left it folded");
+                lua.setOpen(wing, false);
+            } catch (dan200.computercraft.api.lua.LuaException e) {
+                helper.fail("with room it says " + e.getMessage());
+            }
+            helper.assertFalse(lua.isOpen(wing), "setOpen(false) left it out");
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            helper.succeed();
+        });
+    }
+
+    /** A Docking Collar answers as a Docking Clamp does, at the piece of its ring with the box, and at no other. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDockingCollarIsAPeripheralAtItsBox(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_884_100, 120, 0);
+        TestAreas.inLoadedArea(helper, pos, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var collar = (com.voidreclaimer.station.DockingCollarBlock) ModBlocks.TUBES.get("docking_collar").get();
+            int turn = 5;
+            for (int spot = 0; spot < 8; spot++) {
+                level.setBlock(pos.offset(collar.part().turns().get(turn).turn(collar.part().cells().get(spot))), collar.state(turn, spot), 3);
+            }
+            List<BlockPos> ring = collar.ring(pos.offset(collar.part().turns().get(turn).turn(collar.part().cells().get(0))), collar.state(turn, 0));
+            BlockPos box = ring.get(com.voidreclaimer.station.DockingCollarBlock.MAIN);
+            requireMethods(helper, Lookup.of(level, box), "Docking Collar", "isDocked", "getDockedName", "getStatus", "dock", "release");
+            helper.assertTrue(ring.stream().filter(piece -> Lookup.of(level, piece).type != null).toList().equals(List.of(box)), "more of its pieces than the one with the box answer");
+            ring.forEach(piece -> level.setBlock(piece, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2));
+            helper.succeed();
+        });
+    }
+
     /** The Swarm Dish's computer reads what it takes, holds and sees (swarm-dish-block, 2026-12-08). The swarm is left as it is. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theSwarmDishIsAPeripheral(GameTestHelper helper) {

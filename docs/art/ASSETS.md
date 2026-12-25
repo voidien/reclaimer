@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 394 | 0 | 0 | 2 | 0 | 0 | 392 |
+| Blocks | 418 | 0 | 0 | 2 | 0 | 0 | 416 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -289,7 +289,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (394)
+### Blocks (418)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -340,20 +340,35 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | container_plating | `block/container_plating.png` | 16x16 | yes | made in code | a freight container's red ribbed wall, worn to primer along its rails | Made in code: tools/art/plates/looks.py. |
 | heat_tile_plating | `block/heat_tile_plating.png` | 16x16 | yes | made in code | black glassy heat-shield tiles laid as bricks with thin gaps | Made in code: tools/art/plates/looks.py. |
 | light_alloy_plating_sheet | `block/light_alloy_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| light_alloy_plating_door | `block/light_alloy_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | hull_plating_sheet | `block/hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| hull_plating_door | `block/hull_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | armored_plating_sheet | `block/armored_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| armored_plating_door | `block/armored_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | plum_hull_plating_sheet | `block/plum_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| plum_hull_plating_door | `block/plum_hull_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | cyan_hull_plating_sheet | `block/cyan_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| cyan_hull_plating_door | `block/cyan_hull_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | pale_hull_plating_sheet | `block/pale_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| pale_hull_plating_door | `block/pale_hull_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | dark_hull_plating_sheet | `block/dark_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| dark_hull_plating_door | `block/dark_hull_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | hazard_plating_sheet | `block/hazard_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| hazard_plating_door | `block/hazard_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | steel_hull_plating_sheet | `block/steel_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| steel_hull_plating_door | `block/steel_hull_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | freighter_hull_plating_sheet | `block/freighter_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| freighter_hull_plating_door | `block/freighter_hull_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | brass_hull_plating_sheet | `block/brass_hull_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| brass_hull_plating_door | `block/brass_hull_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | tread_plating_sheet | `block/tread_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| tread_plating_door | `block/tread_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | padded_plating_sheet | `block/padded_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| padded_plating_door | `block/padded_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | container_plating_sheet | `block/container_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| container_plating_door | `block/container_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | heat_tile_plating_sheet | `block/heat_tile_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
+| heat_tile_plating_door | `block/heat_tile_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | viewport | `block/viewport.png` | 16x16 | yes | made in code | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty |  |
 | viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | made in code | the edge of a thin viewport: steel frame seen end on |  |
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | made in code | open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open |  |
@@ -379,6 +394,15 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | engine_bell_inside | `block/engine_bell_inside.png` | 16x16 | yes | made in code | the same tubes burnt near-black, a few stained copper | Made in code: tools/art/plates/make_plates.py. |
 | engine_bell_trim | `block/engine_bell_trim.png` | 16x16 | no | made in code | the nozzle's copper lip (top half) and brass hoops (bottom half) | Made in code: tools/art/plates/make_plates.py. |
 | engine_bell_mount | `block/engine_bell_mount.png` | 16x16 | yes | made in code | the dark bolted plate the nozzle stands on | Made in code: tools/art/plates/make_plates.py. |
+| tube_plate | `block/tube_plate.png` | 16x16 | yes | made in code | the outside of a station tube: pale plates, a seam across the tube and small heads | Made in code: tools/art/plates/make_plates.py. |
+| tube_rib | `block/tube_rib.png` | 16x16 | yes | made in code | a rib round a station tube: cool grey metal | Made in code: tools/art/plates/make_plates.py. |
+| tube_end | `block/tube_end.png` | 16x16 | yes | made in code | the cut end of a station tube: dark plate with heads | Made in code: tools/art/plates/make_plates.py. |
+| tube_lining | `block/tube_lining.png` | 16x16 | yes | made in code | the inside of a station tube: a light grey panel with a groove | Made in code: tools/art/plates/make_plates.py. |
+| docking_collar_band | `block/docking_collar_band.png` | 16x16 | yes | made in code | the brass band and the box of a docking collar | Made in code: tools/art/plates/make_plates.py. |
+| docking_collar_latch | `block/docking_collar_latch.png` | 16x16 | yes | made in code | a docking collar's latch: yellow and black stripes | Made in code: tools/art/plates/make_plates.py. |
+| solar_wing_cells | `block/solar_wing_cells.png` | 16x16 | yes | made in code | two sheets of a solar wing: blue cells between steel hinges | Made in code: tools/art/plates/make_plates.py. |
+| solar_wing_back | `block/solar_wing_back.png` | 16x16 | yes | made in code | the backs of those sheets: grey metal with two ribs | Made in code: tools/art/plates/make_plates.py. |
+| solar_wing_root | `block/solar_wing_root.png` | 16x16 | no | made in code | the brass housing a solar wing folds into | Made in code: tools/art/plates/make_plates.py. |
 | hull_vent_slat | `block/hull_vent_slat.png` | 16x16 | yes | made in code | a grey steel louvre, lit along its upper edge, a dark joint every eight pixels | Made in code: tools/art/plates/make_plates.py. |
 | hull_vent_well | `block/hull_vent_well.png` | 16x16 | yes | made in code | the dark duct behind the louvres, a faint mesh | Made in code: tools/art/plates/make_plates.py. |
 | registry_plate_rim | `block/registry_plate_rim.png` | 16x16 | yes | made in code | a brass rim, a rivet every eight pixels | Made in code: tools/art/plates/make_plates.py. |

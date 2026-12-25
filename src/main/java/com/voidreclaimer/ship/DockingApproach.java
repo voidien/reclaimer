@@ -75,9 +75,16 @@ public record DockingApproach(String station, double distance, double closing, d
         return best;
     }
 
-    /** The block of {@code ship} nearest the cell in front of the clamp {@code approach} leads to, in the ship's plot; null for a ship with none. */
+    /**
+     * The block of {@code ship} that goes to the cell in front of {@code clamp}, which {@code approach} leads to, in the ship's plot: the one nearest it, but
+     * at a Docking Collar the opening of the ship's own collar that faces it. Null for a ship with no blocks.
+     */
     @Nullable
-    static BlockPos hullBlock(ServerLevel level, ServerSubLevel ship, DockingApproach approach) {
+    static BlockPos hullBlock(ServerLevel level, ServerSubLevel ship, DockingApproach approach, DockingClampBlockEntity clamp) {
+        BlockPos opening = clamp instanceof com.voidreclaimer.station.DockingCollarBlockEntity collar ? collar.openingAboard(level, ship) : null;
+        if (opening != null) {
+            return opening;
+        }
         Vec3 local = ship.logicalPose().transformPositionInverse(approach.point());
         return nearestBlock(com.voidreclaimer.station.StationAssembly.blocksOf(level, ship), local.x, local.y, local.z);
     }
@@ -143,8 +150,8 @@ public record DockingApproach(String station, double distance, double closing, d
         Vector3d near = StationMath.nearestInBlocks(local.x, local.y, local.z, box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ());
         Vec3 hull = ship.logicalPose().transformPosition(new Vec3(near.x, near.y, near.z));
         Vec3 relative = ShipHistory.pointVelocity(ship, hull).subtract(ShipHistory.pointVelocity(station, point));
-        // The face's outward normal in the world: from the clamp to the cell in front of it, turned by the station.
-        Vector3d normal = Ships.orientation(station).transform(new Vector3d(front.getX() - at.getX(), front.getY() - at.getY(), front.getZ() - at.getZ()));
+        // The face's outward normal in the world, turned by the station.
+        Vector3d normal = Ships.orientation(station).transform(new Vector3d(clamp.facing().getStepX(), clamp.facing().getStepY(), clamp.facing().getStepZ()));
         Vector3d speed = new Vector3d(relative.x, relative.y, relative.z);
         double closing = -speed.dot(normal);
         Vector3d inShip = Ships.orientation(ship).transformInverse(new Vector3d(speed));
@@ -152,8 +159,8 @@ public record DockingApproach(String station, double distance, double closing, d
         Quaterniond turn = new Quaterniond(Ships.orientation(station)).conjugate().mul(new Quaterniond(Ships.orientation(ship)));
         String name = station.getName() == null ? "" : HelmBlockEntity.limited(station.getName());
         return new DockingApproach(name, near.distance(local.x, local.y, local.z), closing, drift, StationMath.yawResidualDegrees(turn),
-                StationMath.tiltDegrees(turn), DockingClampBlockEntity.ALIGN_DEGREES, level.hasNeighborSignal(at),
-                level.getBlockState(front).isAir(), clamp.heldOff(), clamp.refusal(ship.getUniqueId(), level.getGameTime()), point);
+                StationMath.tiltDegrees(turn), DockingClampBlockEntity.ALIGN_DEGREES, clamp.powered(),
+                clamp.faceClear(), clamp.heldOff(), clamp.refusal(ship.getUniqueId(), level.getGameTime()), point);
     }
 
     /**
@@ -165,15 +172,13 @@ public record DockingApproach(String station, double distance, double closing, d
     @Nullable
     static Autopilot.Dock dock(ServerLevel level, ServerSubLevel ship, ThrustAllocator.Frame frame, DockingClampBlockEntity clamp, DockingApproach approach,
                                BlockPos hullBlock, boolean seat, boolean refused) {
-        BlockPos at = clamp.getBlockPos();
-        ServerSubLevel station = Ships.shipAt(level, at);
+        ServerSubLevel station = Ships.shipAt(level, clamp.getBlockPos());
         if (clamp.isRemoved() || station == null || station == ship || station.isRemoved()) {
             return null;
         }
-        BlockPos front = clamp.front();
         Vec3 faceVelocity = ShipHistory.pointVelocity(station, approach.point());
         Quaterniond turned = new Quaterniond(Ships.orientation(station));
-        Vector3d normal = turned.transform(new Vector3d(front.getX() - at.getX(), front.getY() - at.getY(), front.getZ() - at.getZ()));
+        Vector3d normal = turned.transform(new Vector3d(clamp.facing().getStepX(), clamp.facing().getStepY(), clamp.facing().getStepZ()));
         Vec3 middle = ship.logicalPose().transformPosition(Vec3.atCenterOf(hullBlock));
         Vec3 hull = new Vec3(middle.x - 0.5 * normal.x, middle.y - 0.5 * normal.y, middle.z - 0.5 * normal.z);
         return new Autopilot.Dock(new Vector3d(approach.point().x - hull.x, approach.point().y - hull.y, approach.point().z - hull.z), normal,

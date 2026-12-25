@@ -100,6 +100,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
         replicator(output, "docking_clamp", ModItems.DOCKING_CLAMP.get(), 1, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(2), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        // A whole Docking Collar, eight pieces: a Docking Clamp and the tube section it is built into, so it is no cheaper dock (station-pieces, 2026-12-25).
+        replicator(output, "docking_collar", ModItems.TUBES.get("docking_collar").get(), 8, DustCost.of(46, 30, 10, 60), Take.none().motors(1).plates(4), 60,
+                ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.TUBES.get("docking_collar").get(), 8)
+                .define('#', ModItems.TUBES.get("tube_section").get()).define('C', ModItems.DOCKING_CLAMP.get()).pattern("###").pattern("#C#").pattern("###")
+                .unlockedBy("has_docking_clamp", has(ModItems.DOCKING_CLAMP.get())).save(output, VoidReclaimer.id("hull/docking_collar"));
         // Nine Hangar Cradles, a pad three by three, at the Docking Clamp's price with more plate (a draft for the owner, 2026-12-24).
         replicator(output, "hangar_cradle", ModItems.HANGAR_CRADLE.get(), 9, DustCost.of(40, 30, 10, 60), Take.none().motors(1).plates(4), 60,
                 ReplicatorCategories.BLOCKS, Milestones.STARSHIP);
@@ -256,6 +262,10 @@ public final class ModRecipeProvider extends RecipeProvider {
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.IRON_INGOT, 2),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 1)),
                 DustCost.of(4, 16, 0, 0), 10f, 100);
+        // Eight panels' worth of sheet for eight panels and a hull plate, so it is no cheaper way to power (n1225d-station, 2026-12-25).
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.SOLAR_WING.get())
+                .define('S', ModItems.SOLAR_PANEL.get()).define('#', com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name()).block().get()).pattern("SSS").pattern("S#S").pattern("SSS")
+                .unlockedBy("has_solar_panel", has(ModItems.SOLAR_PANEL.get())).save(output, VoidReclaimer.id("hull/folded_solar_wing"));
         // Steam (the owner's answers of 2026-11-08): copper sheets need a press, so the turbine follows the first trackers. Placeholder price.
         fabricating(output, "steam_turbine", new ItemStack(ModItems.STEAM_TURBINE.get()),
                 List.of(net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.COPPER_SHEET.get(), 4),
@@ -823,6 +833,29 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.INTAKE.get(), 4)
                 .define('#', standard.block().get()).define('G', ModItems.DECK_GRATING.get()).pattern("#  ").pattern("G# ").pattern("G##")
                 .unlockedBy("has_deck_grating", has(ModItems.DECK_GRATING.get())).save(output, VoidReclaimer.id("hull/intake"));
+        // Station tubes: pieces priced as the engine housing's, sixteen for twice its price, whatever the part and the width (one piece is one block).
+        ModItems.TUBES.entrySet().stream().filter(tube -> !tube.getKey().equals("docking_collar")).forEach(tube -> replicator(output, tube.getKey(), tube.getValue().get(), 16, tube.getKey().endsWith("window") ? DustCost.of(8, 4, 0, 0) : DustCost.of(12, 0, 0, 0), Take.none().plates(4), 20,
+                ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE));
+        for (String wide : new String[] {"", "wide_"}) {
+            var section = ModItems.TUBES.get(wide + "tube_section").get();
+            if (wide.isEmpty()) {
+                net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, section, 8)
+                        .define('#', standard.block().get()).pattern("###").pattern("# #").pattern("###").unlockedBy("has_hull_plating", has(standard.block().get()))
+                        .save(output, VoidReclaimer.id("hull/tube_section"));
+            } else {
+                net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, section)
+                        .requires(ModItems.TUBES.get("tube_section").get()).unlockedBy("has_tube_section", has(ModItems.TUBES.get("tube_section").get())).save(output, VoidReclaimer.id("hull/wide_tube_section"));
+                net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.TUBES.get("tube_section").get())
+                        .requires(section).unlockedBy("has_wide_tube_section", has(section)).save(output, VoidReclaimer.id("hull/tube_section_from_wide"));
+            }
+            for (String part : new String[] {"tube_end_cap", "tube_crossing", "tube_bend"}) {
+                net.minecraft.data.recipes.SingleItemRecipeBuilder.stonecutting(net.minecraft.world.item.crafting.Ingredient.of(section), net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS,
+                        ModItems.TUBES.get(wide + part).get()).unlockedBy("has_tube_section", has(section)).save(output, VoidReclaimer.id("hull/" + wide + part));
+            }
+            net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.TUBES.get(wide + "tube_window").get(), 8)
+                    .define('#', section).define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS).pattern("###").pattern("#G#").pattern("###")
+                    .unlockedBy("has_tube_section", has(section)).save(output, VoidReclaimer.id("hull/" + wide + "tube_window"));
+        }
         // Vents, grilles and pipes: from grating and plates, or a copper sheet either side of a plate.
         replicator(output, "hull_vent", ModItems.HULL_VENT.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "hull_grille", ModItems.HULL_GRILLE.get(), 8, DustCost.of(3, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
@@ -859,6 +892,13 @@ public final class ModRecipeProvider extends RecipeProvider {
                         .orElseThrow(() -> new IllegalStateException("Create's andesite alloy missing in datagen")))
                 .pattern("#A#").unlockedBy("has_hull_plating", has(standard.block().get()))
                 .save(output, VoidReclaimer.id("hull/sliding_hatch"));
+        // A Hangar Door: a Sliding Hatch's price, the same three things one over the other.
+        replicator(output, "hangar_door", ModItems.HANGAR_DOOR.get(), 2, DustCost.of(4, 1, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.HANGAR_DOOR.get(), 2)
+                .define('#', standard.block().get()).define('A', net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.parse("create:andesite_alloy"))
+                        .orElseThrow(() -> new IllegalStateException("Create's andesite alloy missing in datagen")))
+                .pattern("#").pattern("A").pattern("#").unlockedBy("has_hull_plating", has(standard.block().get()))
+                .save(output, VoidReclaimer.id("hull/hangar_door"));
         // An airlock's doors and its panel: a Hull Door with a brass wheel, a Sliding Hatch between plates, a plate with redstone and a brass sheet.
         replicator(output, "pressure_door", ModItems.PRESSURE_DOOR.get(), 1, DustCost.of(5, 1, 0, 0), Take.none().plates(1), 15, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         replicator(output, "blast_door", ModItems.BLAST_DOOR.get(), 2, DustCost.of(6, 1, 0, 1), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
