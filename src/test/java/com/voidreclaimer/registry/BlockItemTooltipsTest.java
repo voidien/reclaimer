@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 class BlockItemTooltipsTest {
     /** The block items whose line this keeps: the machines, the legacy Mass Driver, the holo-display, the thrusters, hatches, sensors, the hull blocks and the machines placed by hand. */
     private static final List<String> BLOCKS = List.of("airship_envelope", "airship_propeller", "antenna_dish", "antenna_mast", "artificial_mass", "asteroid_tug", "backup_core", "bio_engine", "blueprint_printer", "brass_trim_strip",
-            "cable_tray", "cargo_railgun", "charging_pad", "chemical_thruster", "cloud_siphon", "copper_trim_strip", "crew_station", "data_monolith", "deck_grating", "deck_railing", "docking_clamp", "dust_tank",
+            "cable_tray", "cargo_crate", "cargo_net", "cargo_railgun", "charging_pad", "chemical_thruster", "cloud_siphon", "container_latch", "copper_trim_strip", "crew_station", "data_monolith", "deck_grating", "deck_railing", "docking_clamp", "dust_tank",
             "electrolyzer", "engine_housing", "fabricator", "gondola_hull", "gravity_generator", "grab_rail", "greenhouse", "hangar_cradle", "hazard_plating", "heater", "helm", "holo_projector",
             "hull_battery", "hull_camera", "hull_door", "hull_frame", "hull_hatch", "hull_lamp", "hull_pipe", "hull_plating", "hull_rungs", "hull_truss", "ion_thruster", "iris_hatch",
             "jump_drive", "kinetic_drive_base", "landing_leg", "launch_controller", "mag_clamp", "magnetic_barrel_nozzle", "matter_extractor", "monolith_stone", "nav_light", "payload_chamber",

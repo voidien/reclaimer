@@ -577,6 +577,16 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> ANTENNA_DISH = BLOCKS.registerBlock("antenna_dish",
             of -> new com.voidreclaimer.hull.FacePieceBlock(12, of), seeThrough(1.0f, SoundType.METAL));
 
+    /** Freight for a hold or a yard: two locking rods for a container's door. A look and no more, as the net and the crate after it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CONTAINER_LATCH = BLOCKS.registerBlock("container_latch",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(2, of), seeThrough(1.0f, SoundType.METAL).noCollission());
+    /** A net over crates, which stops nobody. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CARGO_NET = BLOCKS.registerBlock("cargo_net",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(2, of), seeThrough(0.5f, SoundType.WOOL).noCollission());
+    /** A crate that holds nothing: a plain block, alike from every side. */
+    public static final DeferredBlock<net.minecraft.world.level.block.Block> CARGO_CRATE = BLOCKS.registerBlock("cargo_crate",
+            net.minecraft.world.level.block.Block::new, seeThrough(1.2f, SoundType.WOOD));
+
     /** A cowling round a thruster: eight in a ring make one eight-sided housing. A look and no more. */
     public static final DeferredBlock<com.voidreclaimer.hull.EngineHousingBlock> ENGINE_HOUSING = BLOCKS.registerBlock("engine_housing",
             com.voidreclaimer.hull.EngineHousingBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL)

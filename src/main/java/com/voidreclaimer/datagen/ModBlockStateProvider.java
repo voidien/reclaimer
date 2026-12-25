@@ -944,7 +944,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var radiator = models().getExistingFile(modLoc("block/radiator_panel"));
         facePiece(ModBlocks.RADIATOR_PANEL.get(), radiator, models().getExistingFile(modLoc("block/radiator_panel_across")));
         simpleBlockItem(ModBlocks.RADIATOR_PANEL.get(), radiator);
-        for (var piece : java.util.List.of(ModBlocks.GRAB_RAIL, ModBlocks.CABLE_TRAY, ModBlocks.ANTENNA_DISH)) {
+        for (var piece : java.util.List.of(ModBlocks.GRAB_RAIL, ModBlocks.CABLE_TRAY, ModBlocks.ANTENNA_DISH, ModBlocks.CONTAINER_LATCH, ModBlocks.CARGO_NET)) {
             var upright = models().getExistingFile(modLoc("block/" + piece.getId().getPath()));
             facePiece(piece.get(), upright, models().getExistingFile(modLoc("block/" + piece.getId().getPath() + "_across")));
             simpleBlockItem(piece.get(), upright);
@@ -959,6 +959,7 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var console = models().getExistingFile(modLoc("block/bridge_console"));
         horizontalBlock(ModBlocks.BRIDGE_CONSOLE.get(), console);
         simpleBlockItem(ModBlocks.BRIDGE_CONSOLE.get(), console);
+        simpleBlockWithItem(ModBlocks.CARGO_CRATE.get(), models().getExistingFile(modLoc("block/cargo_crate")));
     }
 
     /** A box of {@code #steel}, its x and z changed over for a piece that lies across. */

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "B": {
+      "tag": "c:plates/brass"
+    },
+    "F": {
+      "item": "void_reclaimer:hull_frame"
+    }
+  },
+  "pattern": [
+    "FBF"
+  ],
+  "result": {
+    "count": 16,
+    "id": "void_reclaimer:container_latch"
+  }
+}

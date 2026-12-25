@@ -64,6 +64,7 @@ word: codex  # the story's book
 !padded_plating_shaped  # a shape of the plate, picked with the plate in hand
 !tread_plating_shaped  # a shape of the plate, picked with the plate in hand
 !carved_block  # made with the Plate Carver, never found or crafted
+!container_plating_shaped  # a shape of the plate, picked with the plate in hand
 !cover_frame_shaped  # a shape of the plate, picked with the plate in hand
 !cyan_hull_plating_shaped  # a shape of the plate, picked with the plate in hand
 !dark_hull_plating_shaped  # a shape of the plate, picked with the plate in hand

@@ -1,0 +1,25 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 4.0
+  },
+  "dust_only": {
+    "void_reclaimer:carbon": 4.0,
+    "void_reclaimer:metallic": 2.0
+  },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:first_structure",
+  "result": {
+    "count": 8,
+    "id": "void_reclaimer:cargo_crate"
+  },
+  "ticks": 400
+}
