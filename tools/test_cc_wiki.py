@@ -65,10 +65,22 @@ class ReadsTheCode(unittest.TestCase):
         self.assertIn('programs/vessels.lua', M['lua'][('void_reclaimer:vessel_sensor', 'scan')], 'pcall(sensor.scan) is a call')
         self.assertNotIn(('void_reclaimer:vessel_sensor', 'getPosition'), M['lua'], "here's helm.getPosition() is the Helm's, not the sensor's")
 
+    def test_a_generic_peripheral_has_its_block_entitys_type(self):
+        types = {x['name']: set() for x in M['methods']}
+        for x in M['methods']:
+            types[x['name']].update(x['types'])
+        self.assertIn('void_reclaimer:gyroscope', types['getTurn'])
+        self.assertEqual({'void_reclaimer:cover_frame'}, types['getCover'])
+        self.assertEqual({'wired_hull_plate', 'wired_hull_plate_shaped', 'wired_conduit'}, M['type_blocks']['void_reclaimer:wired_plate'])
+        everything = set().union(*types.values())
+        for block in ('reaction_wheel_gyroscope', 'hull_lamp', 'light_strip', 'nav_light', 'wired_hull_plate', 'cover_frames'):
+            self.assertNotIn('void_reclaimer:' + block, everything)
+
     def test_coverage(self):
         cov = wiki.coverage(M)
-        self.assertEqual(sorted(t for t, *_ in cov['missing']), ['dense_core', 'dust', 'relic_core', 'relic_locker'])
-        self.assertTrue(all(r != 'NO REASON ON THE PAGE' for *_, r in cov['missing']))
+        # Which blocks have none is the page's to say (EveryBlockEntityHasAPeripheralOrAReasonTest); here, that the tool finds them and their reasons.
+        self.assertLessEqual({'dense_core', 'dust', 'relic_core', 'relic_locker'}, {t for t, *_ in cov['missing']})
+        self.assertEqual([t for t, *_, r in cov['missing'] if r == 'NO REASON ON THE PAGE'], [])
         self.assertIn('vessel_sensor', cov['plain'])
         self.assertIn(('pocket', 'cortex', 'void_reclaimer:cortex', 'void_reclaimer:cortex'), cov['upgrades'])
 
@@ -98,6 +110,8 @@ class ChecksAGuide(unittest.TestCase):
     def test_an_event_or_type_that_is_not_ours(self):
         self.assertTrue(self.check('Wait for `vr_ship_exploded`.\n'))
         self.assertTrue(self.check('```lua\nlocal x = peripheral.find("void_reclaimer:warp_core")\n```\n'))
+        self.assertEqual(self.check('| Lamps | `void_reclaimer:ship_light`, `helm` | lights |\n'), [])
+        self.assertEqual(len(self.check('| Lamps | `void_reclaimer:ship_light`, `hull_lamp` | lights |\n')), 1, 'a block is not a type')
 
     def test_the_guides_own_functions_and_cc_libraries_are_left_alone(self):
         self.assertEqual(self.check('```lua\nlocal function steer(x) return x end\nsteer(1)\nos.pullEvent("timer")\n```\n'
