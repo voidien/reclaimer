@@ -370,13 +370,11 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getMarking() -> string: The name of what it shows
 - getMarkings() -> list: Every name there is
 
-## stenciled-plate: Stenciled plate (void_reclaimer:hull)
+## stenciled-plate: Stenciled plate (void_reclaimer:stenciled_plate)
 - getColor(side: string) -> string or nil: The dye of what `side` shows, or nil for a bare one
 - getMarking(side: string) -> string or nil: The name of what `side` shows, or nil for a bare one
-- getMarkings() -> list: Every name `setMarking` takes
+- getMarkings() -> list: Every name there is
 - getSides() -> list: The painted sides, by the way each faces
-- setColor(side: string, name: string): Dyes a painted side, free, and all of the landing circle it is in
-- setMarking(side: string, name: string): Shows another on a painted side, by its name in any case; it lies as it...
 
 ## hull-battery: Hull Battery (void_reclaimer:hull_battery)
 - getEnergy() -> number: Forge Energy stored
