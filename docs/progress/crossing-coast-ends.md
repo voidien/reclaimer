@@ -4,3 +4,6 @@
 - Not after an orbit catch-up, where a client's copy glides for two seconds: that part of `docs/known-issues/carried-coast-hull-change.md` stays open.
 - Tests: `ShipPortalGameTests.aFloatingPassengersFrameStopsWithTheShipAfterACrossing`, `CrossedCoastTest`. Faults (`tools/fault.py`): 3 of 3 caught; the 37 portal tests pass.
 Client look: PENDING
+
+## Decisions pending (for the owner)
+- [n1224k-coast] A floating passenger's carry after a portal ends once the ship's speed parts from it by 1 block a second, from half a second after the crossing on. Default taken: both numbers as they are, in the code. Asked on the agent board.
