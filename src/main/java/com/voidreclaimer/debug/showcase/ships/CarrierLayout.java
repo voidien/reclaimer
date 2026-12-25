@@ -10,6 +10,8 @@ import com.voidreclaimer.hull.HullHatchBlock;
 import com.voidreclaimer.hull.NavLightBlock;
 import com.voidreclaimer.hull.ShipLightBlock;
 import com.voidreclaimer.hull.SlidingHatchBlock;
+import com.voidreclaimer.hull.TrimBlock;
+import com.voidreclaimer.hull.TrimLine;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.CrewStationBlock;
 import com.voidreclaimer.ship.HelmBlock;
@@ -199,14 +201,12 @@ final class CarrierLayout {
 
     /** Railings round the hangar's roof, a mast and a dish, radiators, landing legs, the name on both sides, and the lights. */
     private void outside() {
-        BlockState railing = ModBlocks.DECK_RAILING.get().defaultBlockState().setValue(FacePieceBlock.FACING, Direction.UP).setValue(FacePieceBlock.ACROSS, false)
-                .setValue(BlockStateProperties.NORTH, false).setValue(BlockStateProperties.EAST, false).setValue(BlockStateProperties.SOUTH, false).setValue(BlockStateProperties.WEST, false);
         for (int z = BOW + 2; z <= STERN - 2; z++) {
-            fittings.put(new BlockPos(-SIDE, ROOF + 1, z), railing.setValue(BlockStateProperties.WEST, true));
-            fittings.put(new BlockPos(SIDE, ROOF + 1, z), railing.setValue(BlockStateProperties.EAST, true));
+            fittings.put(new BlockPos(-SIDE, ROOF + 1, z), railing(TrimLine.WEST));
+            fittings.put(new BlockPos(SIDE, ROOF + 1, z), railing(TrimLine.EAST));
         }
         for (int x = -4; x <= 4; x++) {
-            fittings.put(new BlockPos(x, ROOF + 1, BOW), railing.setValue(BlockStateProperties.NORTH, true));
+            fittings.put(new BlockPos(x, ROOF + 1, BOW), railing(TrimLine.NORTH));
         }
         column(ModBlocks.ANTENNA_MAST.get(), new BlockPos(-2, BRIDGE_ROOF + 1, 7), Direction.UP, 3);
         fittings.put(new BlockPos(1, BRIDGE_ROOF + 1, 5), face(ModBlocks.ANTENNA_DISH.get(), Direction.UP, false));
@@ -225,6 +225,15 @@ final class CarrierLayout {
             fittings.put(new BlockPos(6 * side, ROOF, -7), light(out, side < 0 ? DyeColor.RED : DyeColor.GREEN));
         }
         fittings.put(new BlockPos(3, BRIDGE_ROOF + 1, STERN), light(Direction.UP, DyeColor.WHITE).setValue(NavLightBlock.FLASHING, true));
+    }
+
+    /** A railing on the deck with this one line; its lines are {@link TrimLine}'s own properties, not the game's of the same names. */
+    private static BlockState railing(TrimLine only) {
+        BlockState state = ModBlocks.DECK_RAILING.get().defaultBlockState().setValue(TrimBlock.FACING, Direction.UP);
+        for (TrimLine line : TrimLine.values()) {
+            state = state.setValue(line.property(), line == only);
+        }
+        return state;
     }
 
     private void column(Block piece, BlockPos from, Direction way, int length) {
