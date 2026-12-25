@@ -41,6 +41,9 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -163,10 +166,10 @@ public class WindowGameTests {
         player.getInventory().clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DOME_BUILDER.get()));
         DomeWidthPayload.take(player, new DomeWidthPayload(width));
-        int need = DomeShape.of(width).cells().size();
+        int need = DomeShape.of(width).glass();
         give(player, need);
         click(player, on, face);
-        helper.assertTrue(count(player, ModItems.VIEWPORT.get()) == 0, "a dome " + width + " wide of " + need + " blocks left " + count(player, ModItems.VIEWPORT.get()) + " Viewports");
+        helper.assertTrue(count(player, ModItems.VIEWPORT.get()) == 0, "a dome " + width + " wide of " + need + " Viewports left " + count(player, ModItems.VIEWPORT.get()) + " Viewports");
     }
 
     private static void give(ServerPlayer player, int glass) {
@@ -188,29 +191,37 @@ public class WindowGameTests {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 12.5, pos.getZ() + 0.5);
             Item glass = ModItems.VIEWPORT.get();
-            int need = DomeShape.of(5).cells().size();
+            int need = DomeShape.of(5).glass();
+            int blocks = DomeShape.of(5).cells().size();
             try {
                 for (Direction face : Direction.values()) {
                     clear(level, pos, 5);
                     level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
                     dome(helper, player, pos, face, 5);
                     List<BlockPos> stands = glassRound(level, pos, 5);
-                    helper.assertTrue(stands.size() == need && level.getBlockState(pos).is(Blocks.STONE), "on the " + face + " side stand " + stands.size() + " of " + need);
+                    helper.assertTrue(stands.size() == blocks && level.getBlockState(pos).is(Blocks.STONE), "on the " + face + " side stand " + stands.size() + " of " + blocks);
                     for (BlockPos each : stands) {
                         DomePiece piece = DomeBlock.at(level, each);
                         helper.assertTrue(piece != null && piece.width() == 5 && piece.up() == face && piece.origin(each).equals(pos.relative(face)), "on the " + face + " side " + each + " is " + piece);
-                        helper.assertTrue(!level.getBlockState(each).getCollisionShape(level, each).isEmpty(), each + " stops nothing");
+                        VoxelShape stops = level.getBlockState(each).getCollisionShape(level, each);
+                        helper.assertTrue(!stops.isEmpty() && !Shapes.joinIsNotEmpty(stops, level.getBlockState(each).getCollisionShape(level, BlockPos.ZERO), BooleanOp.ONLY_FIRST),
+                                each + " stops a body where it stops no ship: " + stops);
                     }
+                    helper.assertTrue(stands.stream().anyMatch(each -> Shapes.joinIsNotEmpty(level.getBlockState(each).getCollisionShape(level, BlockPos.ZERO),
+                            level.getBlockState(each).getCollisionShape(level, each), BooleanOp.ONLY_FIRST)), "a body comes no closer than a ship");
+                    int back = stands.stream().flatMap(each -> Block.getDrops(level.getBlockState(each), level, each, level.getBlockEntity(each)).stream()).mapToInt(ItemStack::getCount).sum();
+                    helper.assertTrue(back == need, "a dome of " + need + " Viewports gives back " + back);
                 }
                 // Mended: one Viewport out, one back in, and nothing for a whole one.
-                BlockPos hole = glassRound(level, pos, 5).get(7);
+                List<BlockPos> dear = glassRound(level, pos, 5).stream().filter(each -> DomeBlock.at(level, each).cell().glass() == 1).toList();
+                BlockPos hole = dear.get(7);
                 DomePiece was = DomeBlock.at(level, hole);
                 List<ItemStack> drops = Block.getDrops(level.getBlockState(hole), level, hole, level.getBlockEntity(hole));
                 helper.assertTrue(drops.size() == 1 && drops.get(0).is(glass) && drops.get(0).getCount() == 1, "one drops " + drops);
                 level.removeBlock(hole, false);
-                helper.assertTrue(glassRound(level, pos, 5).size() == need - 1, "one gone took others with it");
+                helper.assertTrue(glassRound(level, pos, 5).size() == blocks - 1, "one gone took others with it");
                 give(player, 3);
-                BlockPos beside = glassRound(level, pos, 5).get(0);
+                BlockPos beside = dear.get(0);
                 click(player, beside, Direction.UP);
                 click(player, beside, Direction.UP);
                 helper.assertTrue(was.equals(DomeBlock.at(level, hole)) && count(player, glass) == 2, "mended it has " + DomeBlock.at(level, hole) + ", not " + was + ", and left " + count(player, glass));
@@ -231,7 +242,7 @@ public class WindowGameTests {
                 helper.assertTrue(was.equals(read.standing()) && read.tint() == GlassTint.CYAN, "read again it is " + read.standing() + ", " + read.tint());
 
                 // Another block in one of its places: the other holes are filled round it, and with none it is what is in the way.
-                BlockPos other = glassRound(level, pos, 5).stream().filter(each -> !each.equals(beside) && !each.equals(hole)).findFirst().orElseThrow();
+                BlockPos other = dear.get(3);
                 level.setBlock(hole, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
                 level.removeBlock(other, false);
                 give(player, 2);
@@ -272,7 +283,7 @@ public class WindowGameTests {
                 helper.assertTrue(glassRound(level, pos, 5).isEmpty() && count(player, glass) == need, "it built through the player");
                 player.setPos(stood);
                 click(player, pos, Direction.UP);
-                helper.assertTrue(glassRound(level, pos, 5).size() == need && count(player, glass) == 0, "with nothing against it, it did not build");
+                helper.assertTrue(glassRound(level, pos, 5).size() == blocks && count(player, glass) == 0, "with nothing against it, it did not build");
             } finally {
                 TestPlayers.remove(player);
                 clear(level, pos, 5);

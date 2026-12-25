@@ -23,10 +23,11 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 
-/** Which block of which dome a {@link DomeBlock} is, as it stands facing north, and the dome's tint. A schematic keeps both and asks for a Viewport. */
+/** Which block of which dome a {@link DomeBlock} is, as it stands facing north, and the dome's tint. A schematic keeps both and asks for its Viewports. */
 public final class DomeBlockEntity extends BlockEntity implements PartialSafeNBT, SpecialBlockEntityItemRequirement, TransformableBlockEntity {
     /** The piece as it stands in the world, and its tint, for the model. */
     public static final ModelProperty<Look> LOOK = new ModelProperty<>();
@@ -41,6 +42,9 @@ public final class DomeBlockEntity extends BlockEntity implements PartialSafeNBT
     @Nullable
     private Tag unread;
     private GlassTint tint = GlassTint.CLEAR;
+    /** What a body bumps into, until the piece or its facing changes: asked for at every step beside it. */
+    @Nullable
+    private VoxelShape shape;
 
     public DomeBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DOME_GLASS.get(), pos, state);
@@ -56,9 +60,26 @@ public final class DomeBlockEntity extends BlockEntity implements PartialSafeNBT
         return tint;
     }
 
+    /** What a body bumps into; null until the piece is known. */
+    @Nullable
+    VoxelShape shape() {
+        if (shape == null && piece != null) {
+            shape = standing().shape();
+        }
+        return shape;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void setBlockState(BlockState state) {
+        super.setBlockState(state);
+        shape = null;
+    }
+
     /** Is this piece now, as it stands in the world. */
     void be(DomePiece now, GlassTint tint) {
         piece = now;
+        shape = null;
         unread = null;
         this.tint = tint;
         setChanged();
@@ -108,6 +129,7 @@ public final class DomeBlockEntity extends BlockEntity implements PartialSafeNBT
         GlassTint had = tint;
         Tag saved = tag.get(SAVED);
         piece = saved == null ? null : DomePiece.CODEC.parse(NbtOps.INSTANCE, saved).result().orElse(null);
+        shape = null;
         unread = saved != null && piece == null ? saved.copy() : null;
         tint = GlassTint.byName(tag.getString(TINT));
         if (level != null && level.isClientSide && (!Objects.equals(was, piece) || had != tint)) {
@@ -136,7 +158,11 @@ public final class DomeBlockEntity extends BlockEntity implements PartialSafeNBT
 
     @Override
     public ItemRequirement getRequiredItems(BlockState state) {
-        return piece == null ? ItemRequirement.INVALID : new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, new ItemStack(ModBlocks.VIEWPORT.get()));
+        if (piece == null) {
+            return ItemRequirement.INVALID;
+        }
+        int glass = standing().cell().glass();
+        return glass == 0 ? ItemRequirement.NONE : new ItemRequirement(ItemRequirement.ItemUseType.CONSUME, new ItemStack(ModBlocks.VIEWPORT.get(), glass));
     }
 
     /**

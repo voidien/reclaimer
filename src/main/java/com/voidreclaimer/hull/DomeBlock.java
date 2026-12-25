@@ -5,6 +5,8 @@ import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.voidreclaimer.registry.ModBlocks;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,6 +25,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -31,7 +35,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * One block of a glass dome (windows-domes, 2026-12-25), put up with the {@link DomeBuilderItem}: which one is in its {@link DomeBlockEntity}. What a
- * ship and a body bump into is in its state, as a {@link CarvedBlock}'s is. It has no item: it is a Viewport, and drops that. Each stands by itself, so
+ * ship bumps into is in its state, as a {@link CarvedBlock}'s is; a body comes closer ({@link #getCollisionShape}). It has no item: it is Viewports, and drops what it took. Each stands by itself, so
  * with one gone the dome has a hole and is whole again when the builder fills it.
  */
 public class DomeBlock extends Block implements EntityBlock, SpecialBlockItemRequirement, TransformableBlock {
@@ -71,6 +75,36 @@ public class DomeBlock extends Block implements EntityBlock, SpecialBlockItemReq
         return CarvedBlock.collision(state);
     }
 
+    /**
+     * Half as coarse as the half cubes of its state, from the piece it is. Sable makes one shape for each state and asks for it at {@link BlockPos#ZERO}:
+     * there the state answers, as it does while the piece is not known.
+     */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        VoxelShape shape = pos.equals(BlockPos.ZERO) || !(level.getBlockEntity(pos) instanceof DomeBlockEntity dome) ? null : dome.shape();
+        return shape == null ? CarvedBlock.collision(state) : shape;
+    }
+
+    @Override
+    protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
+        return CarvedBlock.collision(state);
+    }
+
+    /** As many of what the loot table gives as it took Viewports: some blocks took none. */
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        List<ItemStack> drops = super.getDrops(state, params);
+        DomePiece piece = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof DomeBlockEntity dome ? dome.standing() : null;
+        if (piece == null) {
+            return drops;
+        }
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < piece.cell().glass(); i++) {
+            drops.forEach(each -> out.add(each.copy()));
+        }
+        return out;
+    }
+
     @Override
     protected VoxelShape getOcclusionShape(BlockState state, BlockGetter level, BlockPos pos) {
         return Shapes.empty();
@@ -107,7 +141,7 @@ public class DomeBlock extends Block implements EntityBlock, SpecialBlockItemReq
         return new ItemStack(ModBlocks.VIEWPORT.get());
     }
 
-    /** Its Viewport is asked for by its {@link DomeBlockEntity}; with no dome known there is nothing to put down. */
+    /** Its Viewports are asked for by its {@link DomeBlockEntity}; with no dome known there is nothing to put down. */
     @Override
     public ItemRequirement getRequiredItems(BlockState state, @Nullable BlockEntity blockEntity) {
         return blockEntity == null ? ItemRequirement.INVALID : ItemRequirement.NONE;

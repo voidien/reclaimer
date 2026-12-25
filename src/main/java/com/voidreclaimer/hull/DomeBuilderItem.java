@@ -21,7 +21,7 @@ import net.minecraft.world.phys.BlockHitResult;
 /**
  * The Dome Builder (windows-domes, 2026-12-25; the owner's note on n1225d-windows: "a dome tool to create any sized"): a click puts a glass dome up on
  * the block looked at, on a floor, a wall or a ceiling, as wide as the wheel on the shape wheel's key set it ({@link #width}), of Viewports from the
- * inventory, one for each block. A click on a dome fills its holes. What it would put up is drawn first ({@code client/render/DomeGhost}).
+ * inventory, as many as it has square blocks of glass. A click on a dome fills its holes. What it would put up is drawn first ({@code client/render/DomeGhost}).
  *
  * <p>It acts before the item's plain use, as the {@link PlateCarverItem} does and for the same reason: a change a mod refuses costs nothing.
  */
@@ -65,7 +65,7 @@ public final class DomeBuilderItem extends Item {
             player.displayClientMessage(no, true);
         } else if (dome.build(player)) {
             if (!player.hasInfiniteMaterials()) {
-                take(player, dome.missing().size());
+                take(player, dome.glassMissing());
             }
             player.level().playSound(null, dome.origin(), SoundType.GLASS.getPlaceSound(), SoundSource.BLOCKS, 1f, 0.8f);
         }
@@ -84,14 +84,14 @@ public final class DomeBuilderItem extends Item {
             return Component.translatable("message.void_reclaimer.dome_builder.adrift", dome.width());
         }
         if (isShort(player, dome)) {
-            return Component.translatable("message.void_reclaimer.dome_builder.short", dome.missing().size(), count(player));
+            return Component.translatable("message.void_reclaimer.dome_builder.short", dome.glassMissing(), count(player));
         }
         return dome.clear(player.level()) ? null : Component.translatable("message.void_reclaimer.dome_builder.in_the_way");
     }
 
     /** Whether {@code player} has too few Viewports for what {@code dome} lacks. */
     public static boolean isShort(Player player, Dome dome) {
-        return !player.hasInfiniteMaterials() && count(player) < dome.missing().size();
+        return !player.hasInfiniteMaterials() && count(player) < dome.glassMissing();
     }
 
     /** Whether a dome may take of {@code stack}: Viewports as they are made. One with a name is somebody's own. */
@@ -127,7 +127,7 @@ public final class DomeBuilderItem extends Item {
         lines.add(Component.translatable("tooltip.void_reclaimer.dome_builder").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.void_reclaimer.dome_builder.mend").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.void_reclaimer.dome_builder.width", Component.literal(Integer.toString(width)).withStyle(ChatFormatting.AQUA),
-                Component.literal(Integer.toString(DomeShape.of(width).cells().size())).withStyle(ChatFormatting.AQUA),
+                Component.literal(Integer.toString(DomeShape.of(width).glass())).withStyle(ChatFormatting.AQUA),
                 Component.keybind("key.void_reclaimer.shape_wheel")).withStyle(ChatFormatting.GRAY));
     }
 }

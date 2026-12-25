@@ -1,9 +1,11 @@
 package com.voidreclaimer.hull;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
@@ -11,7 +13,7 @@ import net.minecraft.core.Vec3i;
 
 /**
  * A half ball of glass with steel ribs, {@code width} blocks across, cut up into the blocks it passes through (windows-domes, 2026-12-25). Each
- * {@link Cell} holds its own part of the drawn dome and the half cubes a body bumps into, so a dome with a piece gone is a dome with a hole. Here it
+ * {@link Cell} holds its own part of the drawn dome and the little cubes a body bumps into, so a dome with a piece gone is a dome with a hole. Here it
  * stands on the ground: {@link #turn} lays it on a wall or a ceiling. The middle block of its foot is the cell 0, 0, 0; a corner's place is counted
  * from that block's middle.
  */
@@ -29,8 +31,10 @@ public final class DomeShape {
     private static final double HAIR = 0.015;
     /** A block with less glass in it than this, in square blocks, is no part of the dome: its slivers are drawn by the nearest one that is. */
     private static final double SLIVER = 0.04;
-    /** A half cube with less than this is not bumped into. */
+    /** A half cube with less than this is not bumped into, and a quarter cube with less than a quarter of it: its faces are a quarter as large. */
     private static final double TOUCH = 0.012;
+    /** The most Viewports one block of it takes. */
+    private static final int DEAREST = 2;
     private static final double NOTHING = 1e-6;
 
     private static final AtomicReferenceArray<DomeShape> MADE = new AtomicReferenceArray<>(MOST + 1);
@@ -44,8 +48,12 @@ public final class DomeShape {
      */
     public record Part(boolean steel, boolean lit, float[] corners, float[] uv, float nx, float ny, float nz) {}
 
-    /** @param halves the half cubes it bumps with, as {@link Carving#halves} counts them */
-    public record Cell(int halves, List<Part> parts) {}
+    /**
+     * @param halves   the half cubes a ship bumps with, as {@link Carving#halves} counts them
+     * @param quarters the quarter cubes a body bumps into, 64 of them: x, then z, then y
+     * @param glass    how many Viewports it takes, and gives back: none for some, so that the whole dome takes as many as it has square blocks of glass
+     */
+    public record Cell(int halves, long quarters, int glass, List<Part> parts) {}
 
     private final int width;
     private final Map<Vec3i, Cell> cells;
@@ -112,6 +120,11 @@ public final class DomeShape {
     /** The blocks it is made of, by where they stand from the middle one of its foot. */
     public Map<Vec3i, Cell> cells() {
         return cells;
+    }
+
+    /** How many Viewports the whole dome takes. */
+    public int glass() {
+        return cells.values().stream().mapToInt(Cell::glass).sum();
     }
 
     public float[] ribs() {
@@ -278,29 +291,75 @@ public final class DomeShape {
                 parts.get(by).add(part(shard, at, by));
             }
         });
+        Map<Vec3i, Integer> takes = takes(parts.keySet(), glass);
         Map<Vec3i, Cell> cells = new LinkedHashMap<>();
-        parts.forEach((at, drawn) -> cells.put(at, new Cell(halves(all.get(at), at), List.copyOf(drawn))));
+        parts.forEach((at, drawn) -> cells.put(at, new Cell((int) cubes(all.get(at), at, 2), cubes(all.get(at), at, 4), takes.get(at), List.copyOf(drawn))));
         return java.util.Collections.unmodifiableMap(cells);
     }
 
-    private static int halves(List<Shard> shards, Vec3i at) {
-        int halves = 0;
-        int most = 0;
-        double greatest = -1;
-        for (int i = 0; i < 8; i++) {
-            double[] middle = {at.getX() + (i & 1) * 0.5 - 0.25, at.getY() + (i >> 2) * 0.5 - 0.25, at.getZ() + (i >> 1 & 1) * 0.5 - 0.25};
-            double area = 0;
-            for (Shard shard : shards) {
-                double[][] in = shard.of().along() == null ? within(shard.corners(), middle, 0.25) : null;
-                area += in == null ? 0 : area(in);
+    /**
+     * How many Viewports each block takes: together as many as there are square blocks of glass, near enough. Blocks that a turn or a mirror puts in
+     * each other's place take the same, or a dome taken apart, turned over and taken apart again would give back more than went in.
+     */
+    private static Map<Vec3i, Integer> takes(Set<Vec3i> cells, Map<Vec3i, Double> glass) {
+        Map<Vec3i, List<Vec3i>> alike = new LinkedHashMap<>();
+        for (Vec3i at : cells) {
+            int x = Math.abs(at.getX());
+            int z = Math.abs(at.getZ());
+            alike.computeIfAbsent(new Vec3i(Math.max(x, z), at.getY(), Math.min(x, z)), first -> new ArrayList<>()).add(at);
+        }
+        List<Vec3i> order = new ArrayList<>(alike.keySet());
+        // The large groups first, so that the small ones settle what is left over.
+        order.sort(Comparator.<Vec3i>comparingInt(first -> -alike.get(first).size()).thenComparingInt(Vec3i::getY).thenComparingInt(Vec3i::getX).thenComparingInt(Vec3i::getZ));
+        Map<Vec3i, Integer> takes = new LinkedHashMap<>();
+        double owed = 0;
+        for (Vec3i first : order) {
+            List<Vec3i> group = alike.get(first);
+            for (Vec3i at : group) {
+                owed += glass.get(at);
             }
-            halves |= area > TOUCH ? 1 << i : 0;
-            if (area > greatest) {
-                greatest = area;
-                most = i;
+            int each = Math.clamp(Math.round(owed / group.size()), 0, DEAREST);
+            owed -= each * group.size();
+            group.forEach(at -> takes.put(at, each));
+        }
+        return takes;
+    }
+
+    /** Which little cubes of a block the glass passes through, {@code side} of them to an edge: x counts first, then z, then y. The fullest always is one. */
+    private static long cubes(List<Shard> shards, Vec3i at, int side) {
+        double[] area = new double[side * side * side];
+        double half = 0.5 / side;
+        int[] corner = {at.getX(), at.getY(), at.getZ()};
+        for (Shard shard : shards) {
+            if (shard.of().along() != null) {
+                continue;
+            }
+            // Only the cubes it can reach: cutting a sheet up is what takes the time.
+            int[] low = {side - 1, side - 1, side - 1};
+            int[] high = {0, 0, 0};
+            for (double[] point : shard.corners()) {
+                for (int axis = 0; axis < 3; axis++) {
+                    int place = Math.clamp((int) Math.floor((point[axis] - corner[axis] + 0.5) * side), 0, side - 1);
+                    low[axis] = Math.min(low[axis], place);
+                    high[axis] = Math.max(high[axis], place);
+                }
+            }
+            for (int y = low[1]; y <= high[1]; y++) {
+                for (int z = low[2]; z <= high[2]; z++) {
+                    for (int x = low[0]; x <= high[0]; x++) {
+                        double[][] in = within(shard.corners(), new double[] {corner[0] - 0.5 + half * (2 * x + 1), corner[1] - 0.5 + half * (2 * y + 1), corner[2] - 0.5 + half * (2 * z + 1)}, half);
+                        area[x + side * z + side * side * y] += in == null ? 0 : area(in);
+                    }
+                }
             }
         }
-        return halves | 1 << most;
+        long cubes = 0;
+        int most = 0;
+        for (int i = 0; i < area.length; i++) {
+            cubes |= area[i] > TOUCH * 4 / side / side ? 1L << i : 0;
+            most = area[i] > area[most] ? i : most;
+        }
+        return cubes | 1L << most;
     }
 
     /** A shard of the block {@code at}, drawn by the block {@code by}. */
@@ -383,14 +442,15 @@ public final class DomeShape {
         };
     }
 
-    /** The half cubes of a cell of a dome on the ground, in one that rises {@code up}. */
-    static int turn(int halves, Direction up) {
-        int out = 0;
+    /** The little cubes of a cell of a dome on the ground, {@code side} to an edge, in one that rises {@code up}. */
+    static long turn(long cubes, int side, Direction up) {
+        long out = 0;
         float[] at = new float[3];
-        for (int i = 0; i < 8; i++) {
-            if ((halves & 1 << i) != 0) {
-                turn((i & 1) * 2 - 1, (i >> 2) * 2 - 1, (i >> 1 & 1) * 2 - 1, up, at, 0);
-                out |= 1 << ((at[0] > 0 ? 1 : 0) | (at[2] > 0 ? 2 : 0) | (at[1] > 0 ? 4 : 0));
+        int far = side - 1;
+        for (int i = 0; i < side * side * side; i++) {
+            if ((cubes & 1L << i) != 0) {
+                turn(2 * (i % side) - far, 2 * (i / side / side) - far, 2 * (i / side % side) - far, up, at, 0);
+                out |= 1L << (Math.round(at[0]) + far) / 2 + side * ((Math.round(at[2]) + far) / 2) + side * side * ((Math.round(at[1]) + far) / 2);
             }
         }
         return out;

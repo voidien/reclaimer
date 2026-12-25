@@ -52,7 +52,7 @@ public final class ShipDomeGameTests {
                         }
                         ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 12.5, pos.getZ() + 0.5);
                         try {
-                            int need = DomeShape.of(9).cells().size();
+                            int need = DomeShape.of(9).glass(), blocks = DomeShape.of(9).cells().size();
                             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DOME_BUILDER.get()));
                             DomeWidthPayload.take(player, new DomeWidthPayload(9));
                             for (int left = need; left > 0; left -= 64) {
@@ -63,7 +63,7 @@ public final class ShipDomeGameTests {
                             BlockPos.betweenClosed(end.offset(0, -3, -3), end.offset(0, 3, 3)).forEach(at -> space.setBlockAndUpdate(at, Blocks.STONE.defaultBlockState()));
                             helper.assertTrue(!space.isLoaded(end.east(5)), "the chunk the dome reaches into is made already");
                             click(player, end);
-                            helper.assertTrue(stand(space, end) == need && glass(player) == 0, "on a wall stand " + stand(space, end) + " of " + need + ", and " + glass(player) + " Viewports are left");
+                            helper.assertTrue(stand(space, end) == blocks && glass(player) == 0, "on a wall stand " + stand(space, end) + " of " + blocks + ", and " + glass(player) + " Viewports are left");
                         } finally {
                             TestPlayers.remove(player);
                         }

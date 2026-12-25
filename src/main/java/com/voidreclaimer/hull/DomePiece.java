@@ -3,9 +3,14 @@ package com.voidreclaimer.hull;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
+import net.minecraft.world.phys.shapes.BooleanOp;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Which block of which dome a {@link DomeBlock} is: enough to draw it and to bump into it with none of the others there.
@@ -20,6 +25,9 @@ public record DomePiece(int width, Direction up, Vec3i at) {
             Vec3i.CODEC.fieldOf("at").forGetter(DomePiece::at)).apply(instance, DomePiece::new))
             .validate(piece -> piece.known() ? DataResult.success(piece) : DataResult.error(() -> "no dome has the block " + piece));
 
+    /** Made once for each set of quarter cubes, whichever dome has it. */
+    private static final Map<Long, VoxelShape> SHAPES = new ConcurrentHashMap<>();
+
     private boolean known() {
         return DomeShape.fits(width) && DomeShape.of(width).cells().containsKey(DomeShape.back(at, up));
     }
@@ -30,7 +38,25 @@ public record DomePiece(int width, Direction up, Vec3i at) {
 
     /** The half cubes it fills, as {@link Carving#halves} counts them. */
     int halves() {
-        return DomeShape.turn(cell().halves(), up);
+        return (int) DomeShape.turn(cell().halves(), 2, up);
+    }
+
+    /** What a body bumps into: the quarter cubes its glass passes through. */
+    VoxelShape shape() {
+        return SHAPES.computeIfAbsent(DomeShape.turn(cell().quarters(), 4, up), DomePiece::shape);
+    }
+
+    private static VoxelShape shape(long quarters) {
+        VoxelShape made = Shapes.empty();
+        for (int i = 0; i < 64; i++) {
+            if ((quarters & 1L << i) != 0) {
+                double x = (i & 3) / 4.0;
+                double z = (i >> 2 & 3) / 4.0;
+                double y = (i >> 4) / 4.0;
+                made = Shapes.joinUnoptimized(made, Shapes.box(x, y, z, x + 0.25, y + 0.25, z + 0.25), BooleanOp.OR);
+            }
+        }
+        return made.optimize();
     }
 
     /** The middle block of its dome's foot, when it stands at {@code pos}. */

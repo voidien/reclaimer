@@ -107,7 +107,7 @@ public final class DomeWheelScreen extends Screen {
             Kit.label(graphics, font, Component.literal(number), x - font.width(number) / 2, y + CELL / 2 - font.lineHeight - 1, i == hovered ? Kit.ACCENT : Kit.TEXT);
         }
         int shown = hovered >= 0 ? width(hovered) : chosen;
-        int need = DomeShape.of(shown).cells().size();
+        int need = DomeShape.of(shown).glass();
         Component wide = Component.translatable("screen.void_reclaimer.dome_wheel.width", shown);
         Kit.label(graphics, font, wide, cx - font.width(wide) / 2, cy - font.lineHeight - 1, hovered >= 0 ? Kit.ACCENT : Kit.TEXT);
         Component takes = Component.translatable("screen.void_reclaimer.dome_wheel.takes", need);

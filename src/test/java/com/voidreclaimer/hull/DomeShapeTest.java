@@ -48,7 +48,13 @@ class DomeShapeTest {
                 Vec3i block = new Vec3i(Math.floorDiv(half.getX(), 2), Math.floorDiv(half.getY(), 2), Math.floorDiv(half.getZ(), 2));
                 DomeShape.Cell cell = dome.cells().get(block);
                 return cell != null && (cell.halves() & 1 << (Math.floorMod(half.getX(), 2) | Math.floorMod(half.getZ(), 2) << 1 | Math.floorMod(half.getY(), 2) << 2)) != 0;
-            }), width + " wide has a way out between the halves a body bumps into");
+            }), width + " wide has a way out between the halves a ship bumps into");
+            // By quarter cubes, four to a block, from the third up of the middle block's four.
+            assertTrue(!leaks(4 * width, small -> {
+                Vec3i block = new Vec3i(Math.floorDiv(small.getX(), 4), Math.floorDiv(small.getY(), 4), Math.floorDiv(small.getZ(), 4));
+                DomeShape.Cell cell = dome.cells().get(block);
+                return cell != null && (cell.quarters() & 1L << (Math.floorMod(small.getX(), 4) + 4 * Math.floorMod(small.getZ(), 4) + 16 * Math.floorMod(small.getY(), 4))) != 0;
+            }), width + " wide has a way out between the quarters a body bumps into");
         }
     }
 
@@ -65,7 +71,27 @@ class DomeShapeTest {
             }
         }
         assertEquals(java.util.List.of(17, 45, 101, 157, 249, 333, 469), java.util.stream.IntStream.iterate(3, w -> w <= 15, w -> w + 2)
-                .mapToObj(w -> DomeShape.of(w).cells().size()).toList(), "the glass each width takes, as the wheel says it");
+                .mapToObj(w -> DomeShape.of(w).cells().size()).toList(), "the blocks of each width");
+    }
+
+    /**
+     * It takes as many Viewports as it has square blocks of glass, less than one a block, and gives back what it took: a block that a turn or a
+     * mirror puts in another's place takes what that one does.
+     */
+    @Test
+    void itTakesAsMuchGlassAsItShows() {
+        for (int width = DomeShape.LEAST; width <= DomeShape.MOST; width += 2) {
+            DomeShape dome = DomeShape.of(width);
+            double out = width / 2.0 - GLASS;
+            assertTrue(Math.abs(dome.glass() - 2 * Math.PI * out * out) < 3 + 0.04 * 2 * Math.PI * out * out, width + " wide takes " + dome.glass() + " Viewports for " + 2 * Math.PI * out * out);
+            assertTrue(dome.glass() < dome.cells().size(), width + " wide takes " + dome.glass() + " Viewports for " + dome.cells().size() + " blocks");
+            dome.cells().forEach((at, cell) -> {
+                assertEquals(cell.glass(), dome.cells().get(new Vec3i(-at.getZ(), at.getY(), at.getX())).glass(), "turned, the block at " + at + " takes another number");
+                assertEquals(cell.glass(), dome.cells().get(new Vec3i(-at.getX(), at.getY(), at.getZ())).glass(), "mirrored, the block at " + at + " takes another number");
+            });
+        }
+        assertEquals(java.util.List.of(12, 36, 72, 120, 182, 254, 341), java.util.stream.IntStream.iterate(3, w -> w <= 15, w -> w + 2).mapToObj(w -> DomeShape.of(w).glass()).toList(),
+                "the glass each width takes, as the wheel says it");
     }
 
     /** The pieces of the glass together are the whole faceted half ball, each as far from the middle as it should be. */
@@ -116,7 +142,7 @@ class DomeShapeTest {
             assertEquals(DomeShape.turn(new Vec3i(0, 0, 1), up), new Vec3i(x.getY() * y.getZ() - x.getZ() * y.getY(), x.getZ() * y.getX() - x.getX() * y.getZ(),
                     x.getX() * y.getY() - x.getY() * y.getX()), "a turn " + up + " mirrors it");
             int low = 0b00001111;
-            int turned = DomeShape.turn(low, up);
+            int turned = (int) DomeShape.turn(low, 2, up);
             assertEquals(4, Integer.bitCount(turned));
             for (int i = 0; i < 8; i++) {
                 Vec3i half = new Vec3i((i & 1) * 2 - 1, (i >> 2) * 2 - 1, (i >> 1 & 1) * 2 - 1);
@@ -127,12 +153,13 @@ class DomeShapeTest {
         assertNotNull(DomeShape.of(15).ribs());
     }
 
-    /** You bump into the glass wherever it is drawn: hardly any of it lies in a half cube that is left open. */
+    /** You bump into the glass wherever it is drawn, and a ship does: hardly any of it lies in a half or a quarter cube that is left open. */
     @Test
-    void theGlassStandsInItsSolidHalves() {
+    void theGlassStandsInItsSolidCubes() {
         for (int width = DomeShape.LEAST; width <= DomeShape.MOST; width += 2) {
             double all = 0;
             double open = 0;
+            double openQuarters = 0;
             for (DomeShape.Cell cell : DomeShape.of(width).cells().values()) {
                 for (DomeShape.Part part : cell.parts()) {
                     float[] c = part.corners();
@@ -147,12 +174,33 @@ class DomeShapeTest {
                                 int half = (c[0] + ax * u + bx * v > 0 ? 1 : 0) | (c[2] + az * u + bz * v > 0 ? 2 : 0) | (c[1] + ay * u + by * v > 0 ? 4 : 0);
                                 all += area;
                                 open += (cell.halves() & 1 << half) == 0 ? area : 0;
+                                int quarter = quarter(c[0] + ax * u + bx * v) + 4 * quarter(c[2] + az * u + bz * v) + 16 * quarter(c[1] + ay * u + by * v);
+                                openQuarters += (cell.quarters() & 1L << quarter) == 0 ? area : 0;
                             }
                         }
                     }
                 }
             }
             assertTrue(open < all * 0.02, width + " wide: " + open / all + " of its glass can be flown through");
+            assertTrue(openQuarters < all * 0.02, width + " wide: " + openQuarters / all + " of its glass can be walked through");
+        }
+    }
+
+    private static int quarter(double at) {
+        return Math.clamp((int) Math.floor((at + 0.5) * 4), 0, 3);
+    }
+
+    /** What a body bumps into is at most half as thick as what a ship does, over the whole dome. */
+    @Test
+    void aBodyComesCloserThanAShip() {
+        for (int width = DomeShape.LEAST; width <= DomeShape.MOST; width += 2) {
+            double halves = 0;
+            double quarters = 0;
+            for (DomeShape.Cell cell : DomeShape.of(width).cells().values()) {
+                halves += Integer.bitCount(cell.halves()) / 8.0;
+                quarters += Long.bitCount(cell.quarters()) / 64.0;
+            }
+            assertTrue(quarters < halves * 0.6, width + " wide: a body bumps into " + quarters + " blocks, a ship into " + halves);
         }
     }
 

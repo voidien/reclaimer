@@ -24,7 +24,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -83,9 +82,14 @@ public record Dome(BlockPos origin, Direction up, int width, Map<BlockPos, DomeP
         return !blocked.isEmpty() && (fresh || missing.isEmpty());
     }
 
+    /** How many Viewports what is missing takes. */
+    public int glassMissing() {
+        return missing.values().stream().mapToInt(piece -> piece.cell().glass()).sum();
+    }
+
     /** Whether nobody and nothing that moves is where a block of it would go. */
     boolean clear(Level level) {
-        return missing.entrySet().stream().allMatch(each -> level.isUnobstructed(DomeBlockEntity.state(each.getValue()), each.getKey(), CollisionContext.empty()));
+        return missing.entrySet().stream().allMatch(each -> level.isUnobstructed(null, each.getValue().shape().move(each.getKey().getX(), each.getKey().getY(), each.getKey().getZ())));
     }
 
     /** Puts up what is missing, all of it, or nothing when {@code player} may not build there or a mod refuses it. Returns whether it stands. */
