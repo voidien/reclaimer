@@ -5,6 +5,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.discovery.DiscoveryRun;
 import com.voidreclaimer.discovery.DiscoverySky;
 import com.voidreclaimer.discovery.DiscoveryTicker;
+import com.voidreclaimer.discovery.comet.CometTails;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.dust.DustTankBlockEntity;
 import com.voidreclaimer.gametest.HeldDecks;
@@ -15,6 +16,7 @@ import com.voidreclaimer.hull.IntakeBlock;
 import com.voidreclaimer.hull.IntakeBlockEntity;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.space.DeepSpaceSun;
 import dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle;
 import java.util.Optional;
@@ -38,6 +40,7 @@ import org.joml.Vector3d;
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class CometTailGameTests {
+    private static final int FLOWN = 70;
     private static final ResourceLocation COMET = VoidReclaimer.id("comet");
 
     private CometTailGameTests() {}
@@ -113,20 +116,35 @@ public final class CometTailGameTests {
                 });
                 PlotTicks.whenAboardTicks(helper, deck::ship, 2, () -> {
                     RigidBodyHandle.of(deck.ship()).addLinearAndAngularVelocity(new Vector3d(speed.x, speed.y, speed.z), new Vector3d());
-                    helper.runAfterDelay(50, () -> {
-                        BlockPos tank = BlockPos.containing(deck.local(0, 0.5, 0));
+                    BlockPos tank = BlockPos.containing(deck.local(0, 0.5, 0));
+                    // What was to be scooped by each tick, by the ship's own way and the tail where it was: how long the ship took to be ready moves both.
+                    double[] sum = new double[FLOWN + 1];
+                    follow(helper, space, tank.above(), Ships.worldCentre(space, tank.above()), sum, 1, () -> {
                         float held = space.getBlockEntity(tank) instanceof DustTankBlockEntity dust ? dust.held().get(DustKinds.COMET) : -1;
                         String says = space.getBlockEntity(tank.above()) instanceof IntakeBlockEntity intake ? intake.status() + " " + intake.kind() : "gone";
                         deck.remove(space);
                         DiscoveryTicker.endAll(space);
-                        // One and a half to two and a half seconds at 10 blocks a second, at the density 40 blocks behind the head on the tail's middle.
-                        float most = (float) (speed.length() * 4 * Config.INTAKE_SCOOP.get());
-                        helper.assertTrue(held > most / 5 && held <= most && says.equals(IntakeBlockEntity.SCOOPING + " " + DustKinds.COMET),
-                                "the tank has " + held + " Comet Dust of " + most + " at most, and the Intake says " + says);
+                        // Up to 20 ticks pass before its first look and after its last, and it takes the tail as it is at a look for the whole second before.
+                        double least = sum[FLOWN - 41] * 0.5, most = sum[FLOWN] * 1.5;
+                        helper.assertTrue(least > 0.02 && held >= least && held <= most && says.equals(IntakeBlockEntity.SCOOPING + " " + DustKinds.COMET),
+                                "the tank has " + held + " Comet Dust, not " + least + " to " + most + ", and the Intake says " + says);
                         helper.succeed();
                     });
                 });
             });
+        });
+    }
+
+    /** Adds up, tick by tick, what an Intake at {@code pos} aboard was to scoop in the tail, and runs {@code then} after {@link #FLOWN} ticks. */
+    private static void follow(GameTestHelper helper, ServerLevel space, BlockPos pos, Vec3 last, double[] sum, int tick, Runnable then) {
+        helper.runAfterDelay(1, () -> {
+            Vec3 at = Ships.worldCentre(space, pos);
+            sum[tick] = sum[tick - 1] + at.distanceTo(last) * CometTails.density(space, at) * Config.INTAKE_SCOOP.get();
+            if (tick == FLOWN) {
+                then.run();
+            } else {
+                follow(helper, space, pos, at, sum, tick + 1, then);
+            }
         });
     }
 

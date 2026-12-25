@@ -430,8 +430,8 @@ public final class BlockReadoutGameTests {
                 helper.assertTrue(first.get(0).equals("STATION CORE") && first.get(1).equals("Station: " + core.stationName())
                         && first.get(2).equals("Not assembled: up to " + core.maxBlocks() + " blocks")
                         && first.get(3).equals("Chest: " + core.chestSlots() + " slots open, 0 filled"), "a new Core reads " + first);
-                core.setStationName("Kestrel");
-                helper.assertTrue(BlockReadouts.lines(level, at).get(1).equals("Station: Kestrel"), "renamed it reads " + BlockReadouts.lines(level, at));
+                core.setStationName("Test Kestrel");
+                helper.assertTrue(BlockReadouts.lines(level, at).get(1).equals("Station: Test Kestrel"), "renamed it reads " + BlockReadouts.lines(level, at));
                 core.chest().insertItem(0, new ItemStack(Items.COBBLESTONE, 3), false);
                 core.chest().insertItem(1, new ItemStack(Items.DIRT, 3), false);
                 List<String> filled = BlockReadouts.lines(level, at);
