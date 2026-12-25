@@ -4,4 +4,4 @@
 - `debug relief` says when it waits, and how many looks it has waited.
 - Test: `BoxedReliefGameTests.aPassengerBehindTheirShipIsNotMoved`, seen to fail with `tools/fault.py`.
 - **Decisions pending (for the owner):** the two numbers, 6 ticks of the ship's way and 4 looks (seconds) of waiting, are defaults taken alone.
-Client look: PENDING
+Client look: the same run 11: the passenger's client has no lift of over half a block in a flying ship but one 0.4 seconds after a crossing, which relief is too slow for; run 10 had about five in 12 rounds.

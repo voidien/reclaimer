@@ -1,14 +1,18 @@
 package com.voidreclaimer.body;
 
+import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.Pose3d;
+import dev.ryanhcode.sable.platform.SableEventPlatform;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -53,12 +57,46 @@ public final class ShipMotion {
      * for a 61-block body's length plus those ticks at the top closing speed.
      */
     private static final double WATCH_REACH = 64.0;
+    /**
+     * For how many ticks after a client gets a ship its last pose is not believed ({@link #added}). Such a ship starts from the pose it was
+     * sent with and catches up to where it is, so its first tick is no speed: one just through a portal read 23 blocks a second while it did
+     * 5, and the body floating over its deck was pulled along to within its speed limit of that, 3 blocks down the deck (the two-player run
+     * of 2026-12-24).
+     */
+    static final int FRESH_TICKS = 10;
     private static final ShipMotion CLIENT = new ShipMotion();
     private static final ShipMotion SERVER = new ShipMotion();
 
     record Seen(long tick, Pose3d pose) {}
 
     private final Map<UUID, ArrayDeque<Seen>> ships = new HashMap<>();
+    /** The game tick each ship came to this side at. By the ship itself: Sable may name it after adding it. */
+    private final Map<SubLevelAccess, Long> came = new WeakHashMap<>();
+
+    /** Called when the mod is constructed: a client notes when it gets each ship. The server moves its ships itself, so their last pose holds. */
+    public static void init() {
+        SableEventPlatform.INSTANCE.onSubLevelContainerReady((level, container) -> {
+            if (level.isClientSide()) {
+                container.addObserver(new SubLevelObserver() {
+                    @Override
+                    public void onSubLevelAdded(SubLevel ship) {
+                        CLIENT.added(ship, level.getGameTime());
+                    }
+                });
+            }
+        });
+    }
+
+    /** Notes that {@code ship} came to this side at game tick {@code tick}. */
+    void added(SubLevelAccess ship, long tick) {
+        came.put(ship, tick);
+    }
+
+    /** Whether {@code ship} came to this side so lately that its last pose may be where it was sent, not where it was a tick ago. */
+    private boolean fresh(SubLevelAccess ship, long tick) {
+        Long since = came.get(ship);
+        return since != null && tick - since <= FRESH_TICKS;
+    }
 
     static ShipMotion of(Level level) {
         return level.isClientSide ? CLIENT : SERVER;
@@ -440,6 +478,9 @@ public final class ShipMotion {
     private Vec3 perTick(SubLevelAccess ship, long tick, Vec3 point, int over) {
         Seen oldest = see(ship, tick).stream().filter(seen -> seen.tick() >= tick - over).findFirst().orElseThrow();
         long ticks = tick - oldest.tick();
+        if (ticks <= 0 && fresh(ship, tick)) {
+            return Vec3.ZERO;
+        }
         Vec3 now = ship.logicalPose().transformPosition(point);
         // Nothing to go on yet: this ship has only just come near a body.
         Vec3 then = ticks > 0 ? oldest.pose().transformPosition(point) : ship.lastPose().transformPosition(point);
