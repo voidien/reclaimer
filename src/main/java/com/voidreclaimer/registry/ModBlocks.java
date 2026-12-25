@@ -546,9 +546,9 @@ public final class ModBlocks {
     /** Rails for the edges of a deck or across it, up to six in a block. A look and a fence. */
     public static final DeferredBlock<com.voidreclaimer.hull.RailingBlock> DECK_RAILING = BLOCKS.registerBlock("deck_railing",
             com.voidreclaimer.hull.RailingBlock::new, seeThrough(1.0f, SoundType.COPPER_GRATE));
-    /** Rungs up a hull: a look and no more, so they stop nobody. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> HULL_RUNGS = BLOCKS.registerBlock("hull_rungs",
-            of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
+    /** Rungs up a hull. They stop nobody, and a body with weight climbs them. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ClimbPieceBlock> HULL_RUNGS = BLOCKS.registerBlock("hull_rungs",
+            of -> new com.voidreclaimer.hull.ClimbPieceBlock(3, false, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
 
     /** An antenna's mast, as tall as it is built: a look and no more, as the leg, the radiator and the porthole after it. */
     public static final DeferredBlock<com.voidreclaimer.hull.ColumnPieceBlock> ANTENNA_MAST = BLOCKS.registerBlock("antenna_mast",
@@ -567,10 +567,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.BridgeConsoleBlock> BRIDGE_CONSOLE = BLOCKS.registerBlock("bridge_console",
             com.voidreclaimer.hull.BridgeConsoleBlock::new, seeThrough(1.0f, SoundType.METAL));
 
-    /** A handrail for crew who float: a look and no more, as the tray and the dish after it, and it stops nobody. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> GRAB_RAIL = BLOCKS.registerBlock("grab_rail",
-            of -> new com.voidreclaimer.hull.FacePieceBlock(4, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
-    /** Cables in a tray that carry nothing. They run on into the next tray's. */
+    /** A handrail that stops nobody. A body with weight holds on to one on a wall. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ClimbPieceBlock> GRAB_RAIL = BLOCKS.registerBlock("grab_rail",
+            of -> new com.voidreclaimer.hull.ClimbPieceBlock(4, true, of), seeThrough(1.0f, SoundType.COPPER_GRATE).noCollission());
+    /** Cables in a tray that carry nothing, a look and no more, as the dish after it. They run on into the next tray's. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CABLE_TRAY = BLOCKS.registerBlock("cable_tray",
             of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.COPPER));
     /** A dish that hears nothing. */
