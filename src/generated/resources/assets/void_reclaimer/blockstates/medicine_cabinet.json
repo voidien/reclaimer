@@ -1,0 +1,56 @@
+{
+  "variants": {
+    "across=false,facing=down": {
+      "model": "void_reclaimer:block/medicine_cabinet",
+      "x": 180
+    },
+    "across=false,facing=east": {
+      "model": "void_reclaimer:block/medicine_cabinet",
+      "x": 90,
+      "y": 90
+    },
+    "across=false,facing=north": {
+      "model": "void_reclaimer:block/medicine_cabinet",
+      "x": 90
+    },
+    "across=false,facing=south": {
+      "model": "void_reclaimer:block/medicine_cabinet",
+      "x": 90,
+      "y": 180
+    },
+    "across=false,facing=up": {
+      "model": "void_reclaimer:block/medicine_cabinet"
+    },
+    "across=false,facing=west": {
+      "model": "void_reclaimer:block/medicine_cabinet",
+      "x": 90,
+      "y": 270
+    },
+    "across=true,facing=down": {
+      "model": "void_reclaimer:block/medicine_cabinet_across",
+      "x": 180
+    },
+    "across=true,facing=east": {
+      "model": "void_reclaimer:block/medicine_cabinet_across",
+      "x": 90,
+      "y": 90
+    },
+    "across=true,facing=north": {
+      "model": "void_reclaimer:block/medicine_cabinet_across",
+      "x": 90
+    },
+    "across=true,facing=south": {
+      "model": "void_reclaimer:block/medicine_cabinet_across",
+      "x": 90,
+      "y": 180
+    },
+    "across=true,facing=up": {
+      "model": "void_reclaimer:block/medicine_cabinet_across"
+    },
+    "across=true,facing=west": {
+      "model": "void_reclaimer:block/medicine_cabinet_across",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

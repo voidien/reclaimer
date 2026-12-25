@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "void_reclaimer:hull_plating"
+    },
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "pattern": [
+    "PCP",
+    "# #"
+  ],
+  "result": {
+    "count": 4,
+    "id": "void_reclaimer:galley_counter"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,head=false": {
+      "model": "void_reclaimer:block/bunk",
+      "y": 90
+    },
+    "facing=east,head=true": {
+      "model": "void_reclaimer:block/bunk_head",
+      "y": 90
+    },
+    "facing=north,head=false": {
+      "model": "void_reclaimer:block/bunk"
+    },
+    "facing=north,head=true": {
+      "model": "void_reclaimer:block/bunk_head"
+    },
+    "facing=south,head=false": {
+      "model": "void_reclaimer:block/bunk",
+      "y": 180
+    },
+    "facing=south,head=true": {
+      "model": "void_reclaimer:block/bunk_head",
+      "y": 180
+    },
+    "facing=west,head=false": {
+      "model": "void_reclaimer:block/bunk",
+      "y": 270
+    },
+    "facing=west,head=true": {
+      "model": "void_reclaimer:block/bunk_head",
+      "y": 270
+    }
+  }
+}

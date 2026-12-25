@@ -8,6 +8,7 @@ import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.hull.ColumnPieceBlock;
 import com.voidreclaimer.hull.EngineHousingBlock;
 import com.voidreclaimer.hull.FacePieceBlock;
+import com.voidreclaimer.hull.FloorPieceBlock;
 import com.voidreclaimer.hull.HousingShape;
 import com.voidreclaimer.hull.HullPipeBlock;
 import com.voidreclaimer.hull.LightPower;
@@ -16,6 +17,7 @@ import com.voidreclaimer.hull.NavLightBlock;
 import com.voidreclaimer.hull.OnFace;
 import com.voidreclaimer.hull.PortholeBlock;
 import com.voidreclaimer.hull.BridgeConsoleBlock;
+import com.voidreclaimer.hull.BunkBlock;
 import com.voidreclaimer.hull.ShipLightBlock;
 import com.voidreclaimer.hull.ShipLightBlockEntity;
 import com.voidreclaimer.hull.TrimBlock;
@@ -382,7 +384,7 @@ public class HullDetailGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, hull.getX() + 0.5, hull.getY() + 0.5, hull.getZ() - 2.5);
             var passes = java.util.Set.of(ModBlocks.GRAB_RAIL.get(), ModBlocks.CONTAINER_LATCH.get(), ModBlocks.CARGO_NET.get());
             for (Block piece : java.util.List.of(ModBlocks.GRAB_RAIL.get(), ModBlocks.CABLE_TRAY.get(), ModBlocks.ANTENNA_DISH.get(), ModBlocks.CONTAINER_LATCH.get(), ModBlocks.CARGO_NET.get(),
-                    ModBlocks.TOOL_RACK.get(), ModBlocks.PARTS_SHELF.get(), ModBlocks.CABLE_REEL.get())) {
+                    ModBlocks.TOOL_RACK.get(), ModBlocks.PARTS_SHELF.get(), ModBlocks.CABLE_REEL.get(), ModBlocks.MEDICINE_CABINET.get())) {
                 try {
                     level.setBlock(hull, Blocks.STONE.defaultBlockState(), 3);
                     player.setYRot(0);
@@ -560,6 +562,93 @@ public class HullDetailGameTests {
             }
             helper.succeed();
         });
+    }
+
+    /** A locker and a counter stand with their front to whoever sets them down and their metal toward the back, and turn with a ship. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aRoomsPieceFacesWhoSetItDown(GameTestHelper helper) {
+        BlockPos deck = new BlockPos(1_789_200, 80, 0);
+        TestAreas.inLoadedArea(helper, deck, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, deck.getX() + 0.5, deck.getY() + 0.5, deck.getZ() - 2.5);
+            try {
+                level.setBlock(deck, Blocks.STONE.defaultBlockState(), 3);
+                for (Block piece : List.of(ModBlocks.CREW_LOCKER.get(), ModBlocks.GALLEY_COUNTER.get())) {
+                    for (Direction look : Direction.Plane.HORIZONTAL) {
+                        BlockState state = setDown(player, deck, look, piece);
+                        Vec3 ahead = Vec3.atLowerCornerOf(look.getNormal());
+                        var shape = state.getCollisionShape(level, deck.above());
+                        helper.assertTrue(state.is(piece) && state.getValue(FloorPieceBlock.FACING) == look.getOpposite() && inside(shape, new Vec3(0.5, 0.5, 0.5).add(ahead.scale(0.45)))
+                                && !inside(shape, new Vec3(0.5, 0.5, 0.5).subtract(ahead.scale(0.47))), "looking " + look + " " + piece + " went in as " + state);
+                        level.removeBlock(deck.above(), false);
+                    }
+                    turnsWithAShip(helper, level, deck, piece);
+                }
+            } finally {
+                clear(level, deck);
+            }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * Bunks set down from left to right are a head, a foot, a head and a foot, whichever way the player looks. With the first one gone the rest move up
+     * by a half, and one that faces another way is nobody's foot.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void bunksPairIntoBeds(GameTestHelper helper) {
+        BlockPos deck = new BlockPos(1_789_400, 80, 0);
+        TestAreas.inLoadedArea(helper, deck, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, deck.getX() + 0.5, deck.getY() + 0.5, deck.getZ() - 2.5);
+            Block bunk = ModBlocks.BUNK.get();
+            try {
+                for (Direction look : Direction.Plane.HORIZONTAL) {
+                    Direction right = look.getClockWise();
+                    BlockPos first = deck.relative(right, -1);
+                    for (int i = -1; i < 4; i++) {
+                        level.setBlock(first.relative(right, i), Blocks.STONE.defaultBlockState(), 3);
+                    }
+                    for (int i = 0; i < 4; i++) {
+                        setDown(player, first.relative(right, i), look, bunk);
+                    }
+                    helper.assertTrue(heads(level, first.above(), right, 4).equals("HfHf"), "looking " + look + " four bunks are " + heads(level, first.above(), right, 4));
+                    // Left of the row, so the pillow's side of each of the two is the other one.
+                    BlockPos other = first.relative(right, -1);
+                    setDown(player, other, look.getOpposite(), bunk);
+                    helper.assertTrue(heads(level, other.above(), right, 5).equals("HHfHf"), "one the other way round makes a foot: " + heads(level, other.above(), right, 5));
+                    level.setBlock(first.above(), Blocks.AIR.defaultBlockState(), 3);
+                    helper.assertTrue(heads(level, first.above(), right, 4).equals("-HfH"), "with the first gone they are " + heads(level, first.above(), right, 4));
+                    clear(level, deck);
+                }
+                turnsWithAShip(helper, level, deck, bunk);
+                BlockState left = bunk.defaultBlockState().setValue(BunkBlock.HEAD, true);
+                BlockState foot = left.setValue(BunkBlock.HEAD, false);
+                helper.assertTrue(!left.mirror(Mirror.LEFT_RIGHT).getValue(BunkBlock.HEAD) && foot.mirror(Mirror.LEFT_RIGHT).getValue(BunkBlock.HEAD), "a mirrored bed has its pillow in the middle");
+            } finally {
+                clear(level, deck);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Which of the {@code count} bunks from {@code first} on have a pillow: H a head, f a foot, - no bunk. */
+    private static String heads(ServerLevel level, BlockPos first, Direction on, int count) {
+        StringBuilder row = new StringBuilder();
+        for (int i = 0; i < count; i++) {
+            BlockState state = level.getBlockState(first.relative(on, i));
+            row.append(!state.is(ModBlocks.BUNK.get()) ? '-' : state.getValue(BunkBlock.HEAD) ? 'H' : 'f');
+        }
+        return row.toString();
+    }
+
+    /** What {@code piece} is once {@code player}, looking {@code look}, has set it down on {@code deck}. */
+    private static BlockState setDown(ServerPlayer player, BlockPos deck, Direction look, Block piece) {
+        player.setYRot(look.toYRot());
+        player.setXRot(20);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(piece));
+        click(player, deck, Direction.UP, 0.5, 0.5);
+        return player.serverLevel().getBlockState(deck.above());
     }
 
     /** A Nav Light goes on the face clicked, shines on Forge Energy, and a wrench makes it flash: lit still, but lighting nothing round it. */
