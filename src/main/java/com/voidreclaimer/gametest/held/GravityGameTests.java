@@ -21,7 +21,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -132,9 +131,10 @@ public final class GravityGameTests {
             helper.assertTrue(generator.energyPerTick() > small, "a bigger field costs " + generator.energyPerTick() + " FE/t, a smaller " + small);
 
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(com.simibubi.create.AllItems.WRENCH.get()));
-            BlockState state = level.getBlockState(pos);
-            ((GravityGeneratorBlock) state.getBlock()).onWrenched(state, new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
-            helper.assertTrue(generator.mode() == GravityMode.POINT, "a wrench left the mode " + generator.mode());
+            // The whole click, as the game gives it: the block is asked before the wrench is.
+            player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            helper.assertTrue(generator.mode() == GravityMode.POINT && player.containerMenu == player.inventoryMenu,
+                    "a wrench left the mode " + generator.mode() + ", a screen open: " + (player.containerMenu != player.inventoryMenu));
             helper.assertTrue(level.getBlockState(pos).getValue(GravityGeneratorBlock.FACING) == Direction.UP, "a wrench turned the block");
             level.removeBlock(pos, false);
             helper.succeed();
