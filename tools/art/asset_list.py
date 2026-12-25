@@ -360,6 +360,7 @@ block('brass_hull_plating', 'block/brass_hull_plating.png', 'warm bronze plate w
 block('tread_plating', 'block/tread_plating.png', 'dark steel deck plate with raised slanting bars, worn bright on top', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 block('padded_plating', 'block/padded_plating.png', 'tan cushions with a brass button where four meet', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 block('container_plating', 'block/container_plating.png', "a freight container's red ribbed wall, worn to primer along its rails", tile='yes', notes='Made in code: tools/art/plates/looks.py.')
+block('heat_tile_plating', 'block/heat_tile_plating.png', 'black glassy heat-shield tiles laid as bricks with thin gaps', tile='yes', notes='Made in code: tools/art/plates/looks.py.')
 for _plate in (*PLATES, *PAINTS):
     add('Blocks', _plate + '_sheet', 'block/%s_sheet.png' % _plate, '64x64', 'yes', 'RD image',
         BLOCK + 'four by four blocks of the same plate, the seams inside each bigger panel painted over', 'Drawn over a hull by client/render/JoinedPlateModel.')
@@ -384,6 +385,13 @@ block('engine_housing', 'block/engine_housing.png', 'the side of an engine cowli
       notes='Made in code: tools/art/plates/make_plates.py. The exhaust end is up.')
 block('engine_housing_end', 'block/engine_housing_end.png', 'the end of the same cowling: dark plate with a grid of round heads', tile='no',
       notes='Made in code: tools/art/plates/make_plates.py.')
+block('strapped_fuel_tank', 'block/strapped_fuel_tank.png', 'a side of a round pale tank, a weld at each end', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('strapped_fuel_tank_end', 'block/strapped_fuel_tank_end.png', "the same tank's domed end from its steel lid out", tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
+block('strapped_fuel_tank_strap', 'block/strapped_fuel_tank_strap.png', 'a brass strap with a bolt', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('engine_bell', 'block/engine_bell.png', "a rocket nozzle's outer wall: upright steel cooling tubes, two texels each", tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('engine_bell_inside', 'block/engine_bell_inside.png', 'the same tubes burnt near-black, a few stained copper', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
+block('engine_bell_trim', 'block/engine_bell_trim.png', "the nozzle's copper lip (top half) and brass hoops (bottom half)", tile='no', notes='Made in code: tools/art/plates/make_plates.py.')
+block('engine_bell_mount', 'block/engine_bell_mount.png', 'the dark bolted plate the nozzle stands on', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_vent_slat', 'block/hull_vent_slat.png', 'a grey steel louvre, lit along its upper edge, a dark joint every eight pixels', tile='yes',
       notes='Made in code: tools/art/plates/make_plates.py.')
 block('hull_vent_well', 'block/hull_vent_well.png', 'the dark duct behind the louvres, a faint mesh', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')

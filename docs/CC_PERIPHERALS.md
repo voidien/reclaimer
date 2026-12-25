@@ -1073,6 +1073,15 @@ Read-only: dust goes in and out by hand, or to a Fabricator.
 | `getTotal()` | all it holds, every kind together |
 | `getCapacity()` | the most it holds of each kind (`dust.tankCapacity`) |
 
+## Strapped Fuel Tank (`StrappedTankPeripheral`)
+Read-only. Pieces in a row are one tank, and any of them answers for all of it. CC's own fluid functions (`tanks`, `pushFluid`, `pullFluid`) work on it too.
+
+| Function | Returns |
+|---|---|
+| `getTank()` | `{ name, amount, capacity }` in millibuckets; an empty tank's name is `minecraft:empty` |
+| `getFilled()` | how full it is, 0 to 1 |
+| `getPieces()` | how many blocks the tank is made of |
+
 ## Storage Link Cable (`StorageLinkCablePeripheral`)
 A block with no power and no setup, with no block entity, so CC finds it through the block capability, as with the Sky Sensor. It is the cable that carries a Fabricator's (or a Blueprint Printer's) storage link along: a container touching any cable of a run that touches the Fabricator counts as touching it, as far as the config `fabricator.cableBlocks` (64) cables. Read-only: the peripheral says what the run it is in reaches. Every place is an offset from this cable, not a position, as a block on a vessel has coordinates millions of blocks off the world's.
 
@@ -1532,6 +1541,7 @@ entity type's id.
 
 - **Dense Core** (`dense_core`): it keeps nothing of its own. Every Dense Core pulls the same, always on, by the config (`gravity.denseCoreRadius`, `gravity.denseCoreStrength`), so it has nothing to read that a turtle can't already learn by finding the block.
 - **Dust** (`dust`): a pool of poured dust; it keeps only its kind, which shows in its colour, and holds one bucket always; a computer moves dust through a pump into a Dust Tank, whose peripheral reads it (row `n1221i-dust-pour-cc`).
+- **Engine Bell** (`engine_bell`): a look; it keeps nothing and glows as the vessel's thrusters push, and each thruster's own peripheral reads that.
 - **Relic Core** (`relic_core`): it keeps which kind of logs its wreck holds, and nothing shows that until a log is decoded; a computer that read it would tell the wreck's story before the player had found it.
 - **Relic Locker** (`relic_locker`): a chest of the wreck's finds, so CC's own inventory functions (`list`, `pushItems`, `pullItems`) already reach it, and it has nothing else to read or set.
 

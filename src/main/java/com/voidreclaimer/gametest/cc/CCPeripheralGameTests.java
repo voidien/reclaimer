@@ -3135,6 +3135,31 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** Any piece of a Strapped Fuel Tank answers for the whole of it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theStrappedTankIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_880_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.StrappedTankPeripheral();
+            var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            level.setBlock(pos, air, 3);
+            level.setBlock(pos.above(), air, 3);
+            var tank = place(level, pos, ModBlocks.STRAPPED_FUEL_TANK.get(), com.voidreclaimer.hull.StrappedTankBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Strapped Fuel Tank", "getTank", "getFilled", "getPieces");
+            helper.assertTrue(lua.getTank(tank).equals(java.util.Map.of("name", "minecraft:empty", "amount", 0, "capacity", 8000)) && lua.getPieces(tank) == 1,
+                    "a new tank reads " + lua.getTank(tank));
+            var upper = place(level, pos.above(), ModBlocks.STRAPPED_FUEL_TANK.get(), com.voidreclaimer.hull.StrappedTankBlockEntity.class);
+            upper.handler().fill(new net.neoforged.neoforge.fluids.FluidStack(net.minecraft.world.level.material.Fluids.WATER, 4000),
+                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            helper.assertTrue(lua.getTank(tank).equals(java.util.Map.of("name", "minecraft:water", "amount", 4000, "capacity", 16_000)) && lua.getPieces(tank) == 2 && lua.getPieces(upper) == 2
+                    && lua.getFilled(tank) == 0.25, "two pieces with four buckets read " + lua.getTank(tank) + ", " + lua.getFilled(tank));
+            level.setBlock(pos, air, 3);
+            level.setBlock(pos.above(), air, 3);
+            helper.succeed();
+        });
+    }
+
     /** The Dust Tank is a read-only peripheral: what it holds by kind id, its total, and the most it holds of a kind. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void theDustTankIsAPeripheral(GameTestHelper helper) {

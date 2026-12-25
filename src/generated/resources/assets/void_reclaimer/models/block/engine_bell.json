@@ -1,0 +1,46 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#mount"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#mount"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#mount"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#mount"
+        },
+        "up": {
+          "texture": "#mount"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#mount"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        3,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "mount": "void_reclaimer:block/engine_bell_mount",
+    "particle": "void_reclaimer:block/engine_bell_mount"
+  }
+}

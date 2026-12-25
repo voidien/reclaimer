@@ -199,6 +199,66 @@ def housing_end():
     return [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
 
 
+def engine_bell():
+    """The Engine Bell: its wall of cooling tubes, two texels each, the same tubes burnt dark inside, the trim (copper for the lip in the top
+    half, brass for the hoops in the bottom one, light at the top of each) and the plate it is mounted on."""
+    steel, iron, copper, brass = (RAMPS[r] for r in ('andesite', 'iron', 'copper', 'brass'))
+
+    def wall(x, y):
+        burnt = 1 if looks.chance(x // 2, y // 3, 5) < .16 else 0
+        return steel[(4, 3, 3, 1)[x % 4] - burnt] if y % 8 else steel[(3, 2, 2, 1)[x % 4]]
+
+    def inside(x, y):
+        if looks.chance(x // 2, y // 4, 8) < .1:
+            return copper[(1, 0)[x % 2]]
+        return iron[(4, 3, 3, 1)[x % 4]] if y % 8 else iron[(3, 2, 2, 1)[x % 4]]
+
+    def trim(x, y):
+        metal = copper if y < 8 else brass
+        return metal[(4, 3, 3, 3, 2, 2, 2, 1)[y % 8] + (1 if y % 8 < 2 and (x * 7 + y) % 9 == 0 else 0)]
+
+    def mount(x, y):
+        if (x % 8, y % 8) in ((2, 2), (5, 5)):
+            return steel[4]
+        if (x % 8, y % 8) in ((3, 3), (6, 6)):
+            return iron[0]
+        return iron[2] if x % 16 == 15 or y % 16 == 15 else iron[5 if x % 16 == 0 or y % 16 == 0 else 4 if looks.chance(x, y, 3) < .8 else 3]
+    return {name: [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+            for name, one in (('engine_bell', wall), ('engine_bell_inside', inside), ('engine_bell_trim', trim), ('engine_bell_mount', mount))}
+
+
+def fuel_tank():
+    """The Strapped Fuel Tank: a side of its barrel (the middle six texels across are what shows) with a weld at each end, its domes from the lid
+    out, and the strap: its edge in the first row, its face in the three under it."""
+    white, steel, brass = (RAMPS[r] for r in ('white', 'andesite', 'brass'))
+
+    def side(x, y):
+        if y in (0, 15):
+            return steel[3]
+        step = 4 if x < 6 else 2 if x > 9 else 3
+        if y in (1, 14):
+            step += 1
+        elif looks.chance(x, y // 2, 21) < .12:
+            step -= 1
+        return white[max(1, min(5, step))]
+
+    def end(x, y):
+        if y == 0:
+            return steel[4]
+        if y < 3:
+            return steel[3 if y == 1 else 2]
+        return white[4 if y < 6 else 3 if x < 9 else 2]
+
+    def strap(x, y):
+        if y % 4 == 0:
+            return brass[2]
+        if y % 4 == 2 and x in (7, 8):
+            return brass[5] if x == 7 else brass[0]
+        return brass[(0, 4, 3, 2)[y % 4]]
+    return {name: [[one(x, y) + (255,) for x in range(16)] for y in range(16)]
+            for name, one in (('strapped_fuel_tank', side), ('strapped_fuel_tank_end', end), ('strapped_fuel_tank_strap', strap))}
+
+
 def vent():
     """The Hull Vent's louvres and the dark well behind them, the Hull Grille's bars and the Hull Pipe: (its barrel, 4 x 9, at the top left; its
     collar's edge and a joint's face at 5, 0; the open end below them)."""
@@ -327,6 +387,8 @@ def drawn():
     out = {name: frame(RAMPS[ramp]) for name, ramp in FRAMES.items()}
     out.update({name: trim(RAMPS[ramp]) for name, ramp in TRIMS.items()})
     out.update(engine_housing=housing(), engine_housing_end=housing_end())
+    out.update(engine_bell())
+    out.update(fuel_tank())
     out.update(vent())
     out.update(registry_plate())
     out.update(walkways())

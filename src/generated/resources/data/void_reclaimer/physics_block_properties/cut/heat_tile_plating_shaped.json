@@ -1,0 +1,60 @@
+{
+  "overrides": {
+    "shape=corner": {
+      "sable:mass": 0.2
+    },
+    "shape=fin": {
+      "sable:mass": 0.075
+    },
+    "shape=floor_panel": {
+      "sable:mass": 0.15
+    },
+    "shape=half_beam": {
+      "sable:mass": 0.15
+    },
+    "shape=half_cube": {
+      "sable:mass": 0.075
+    },
+    "shape=half_wall": {
+      "sable:mass": 0.3
+    },
+    "shape=high_slope": {
+      "sable:mass": 0.45
+    },
+    "shape=inner_corner": {
+      "sable:mass": 0.4
+    },
+    "shape=low_slope": {
+      "sable:mass": 0.15
+    },
+    "shape=panel": {
+      "sable:mass": 0.15
+    },
+    "shape=post": {
+      "sable:mass": 0.15
+    },
+    "shape=round_pillar": {
+      "sable:mass": 0.4097
+    },
+    "shape=slab": {
+      "sable:mass": 0.3
+    },
+    "shape=slope": {
+      "sable:mass": 0.3
+    },
+    "shape=thin_wall": {
+      "sable:mass": 0.15
+    },
+    "shape=upright_slope": {
+      "sable:mass": 0.3
+    },
+    "shape=wing": {
+      "sable:mass": 0.075
+    }
+  },
+  "priority": 1200,
+  "properties": {
+    "sable:mass": 0.6
+  },
+  "selector": "void_reclaimer:heat_tile_plating_shaped"
+}
