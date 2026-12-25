@@ -279,6 +279,9 @@ public final class ModItems {
     /** Cuts whole blocks into pieces and puts pieces together ({@code hull/PlateCarverItem}). */
     public static final DeferredItem<com.voidreclaimer.hull.PlateCarverItem> PLATE_CARVER = ITEMS.registerItem("plate_carver",
             com.voidreclaimer.hull.PlateCarverItem::new, new Item.Properties().stacksTo(1));
+    /** Puts up glass domes of Viewports ({@code hull/DomeBuilderItem}). */
+    public static final DeferredItem<com.voidreclaimer.hull.DomeBuilderItem> DOME_BUILDER = ITEMS.registerItem("dome_builder",
+            com.voidreclaimer.hull.DomeBuilderItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<com.voidreclaimer.railgun.SensorCardItem> SENSOR_CARD = ITEMS.registerItem("sensor_card",
             com.voidreclaimer.railgun.SensorCardItem::new, new Item.Properties().stacksTo(1));
     /** A Launch Complex payload that carries one Railgun-Catcher link between two worlds; one a stack, since each notes its own link. */

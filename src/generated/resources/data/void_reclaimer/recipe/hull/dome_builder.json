@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "G": {
+      "item": "void_reclaimer:viewport"
+    },
+    "P": {
+      "item": "void_reclaimer:hull_plating"
+    }
+  },
+  "pattern": [
+    " G ",
+    "GPG",
+    " A "
+  ],
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:dome_builder"
+  }
+}

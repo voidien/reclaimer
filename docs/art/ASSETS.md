@@ -85,12 +85,12 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 
 | Group | Rows | Placeholder | Missing | Art drop 1 | RD art | Owner art | Made in code |
 |---|---|---|---|---|---|---|---|
-| Tools & modules | 82 | 0 | 0 | 2 | 0 | 0 | 80 |
+| Tools & modules | 83 | 0 | 0 | 2 | 0 | 0 | 81 |
 | Body sections | 30 | 0 | 0 | 16 | 0 | 0 | 14 |
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 418 | 0 | 0 | 2 | 0 | 0 | 416 |
+| Blocks | 421 | 0 | 0 | 2 | 0 | 0 | 419 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -100,7 +100,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Entity and block models (GeckoLib) | 23 | 0 | 0 | 0 | 0 | 0 | 23 |
 | Future phases | 12 | 0 | 12 | 0 | 0 | 0 | 0 |
 
-### Tools & modules (82)
+### Tools & modules (83)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -146,6 +146,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | brass_trim_strip | `item/brass_trim_strip.png` | 16x16 | no | made in code | two slanting brass strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
 | copper_trim_strip | `item/copper_trim_strip.png` | 16x16 | no | made in code | two slanting copper strips side by side with small rivets | Made in code: tools/art/plates/make_plates.py. |
 | plate_carver | `item/plate_carver.png` | 16x16 | no | made in code | a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge |  |
+| dome_builder | `item/dome_builder.png` | 16x16 | no | made in code | a small half ball of pale blue glass with dark ribs on a brass ring, on a short iron grip | Made in code: tools/art/plates/make_plates.py. |
 | feed_card | `item/feed_card.png` | 16x16 | no | made in code | a flat dark card with a small camera lens printed on it and a brass contact strip |  |
 | probe_casing | `item/probe_casing.png` | 16x16 | no | made in code | a narrow dark capsule shell with fins, empty |  |
 | launcher_coil | `item/launcher_coil.png` | 16x16 | no | made in code | a heavy ring of copper windings on a dark core |  |
@@ -289,7 +290,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (418)
+### Blocks (421)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -370,6 +371,9 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | heat_tile_plating_sheet | `block/heat_tile_plating_sheet.png` | 64x64 | yes | made in code | four by four blocks of the same plate, the seams inside each bigger panel painted over | Drawn over a hull by client/render/JoinedPlateModel. |
 | heat_tile_plating_door | `block/heat_tile_plating_door.png` | 64x64 | yes | made in code | four by four blocks of the same metal with no panel lines, bolts or marks | A hangar door in this paint, drawn by client/render/HangarDoorModel. |
 | viewport | `block/viewport.png` | 16x16 | yes | made in code | steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty |  |
+| viewport_frame | `block/viewport_frame.png` | 16x16 | yes | made in code | the steel round a window as strips: a light and a dark edge, and a brass rivet |  |
+| viewport_glass_sheet | `block/viewport_glass_sheet.png` | 64x64 | yes | made in code | four by four blocks of one window: clear glass with a few slanting pale streaks | Drawn by client/render/WindowModel. |
+| viewport_tinted_sheet | `block/viewport_tinted_sheet.png` | 64x64 | yes | made in code | four by four blocks of one window: white see-through glass, tinted in the game by a dye | Drawn by client/render/WindowModel. |
 | viewport_pane_top | `block/viewport_pane_top.png` | 16x16 | yes | made in code | the edge of a thin viewport: steel frame seen end on |  |
 | deck_grating | `block/deck_grating.png` | 16x16 | yes | made in code | open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open |  |
 | hull_door_bottom | `block/hull_door_bottom.png` | 16x16 | no | made in code | lower half of a steel ship door: framed panel with a brass latch and a diagonal tread pattern near the foot |  |

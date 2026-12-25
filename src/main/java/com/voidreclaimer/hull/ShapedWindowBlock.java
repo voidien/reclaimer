@@ -1,7 +1,5 @@
 package com.voidreclaimer.hull;
 
-import com.voidreclaimer.blockwear.WearingTransparent;
-import com.voidreclaimer.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -12,13 +10,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Half;
-import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A viewport in one of the hull's sloping shapes ({@link PlateShape#GLAZED}), for a canopy or a raked window. It wears as a whole one does. */
-public class ShapedWindowBlock extends WearingTransparent implements ShapedBlock {
+/**
+ * A viewport in any of the hull's shapes ({@link PlateShape#GLAZED}), for a canopy or a raked window. Slopes beside and above each other are one slanted
+ * pane. It wears and takes dye as a whole one does.
+ */
+public class ShapedWindowBlock extends WindowBlock implements ShapedBlock {
     public static final EnumProperty<PlateShape> SHAPE = EnumProperty.create("shape", PlateShape.class, PlateShape.GLAZED);
 
     public ShapedWindowBlock(Properties properties) {
@@ -40,13 +39,6 @@ public class ShapedWindowBlock extends WearingTransparent implements ShapedBlock
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return ShapedBlock.boxes(state);
-    }
-
-    /** A pane that lies flat against another window is not drawn: beside a whole viewport, or where the window beside it covers all of this one's side. */
-    @Override
-    protected boolean skipRendering(BlockState state, BlockState beside, Direction side) {
-        return beside.is(ModBlocks.VIEWPORT.get())
-                || beside.is(this) && !Shapes.joinIsNotEmpty(ShapedBlock.boxes(state).getFaceShape(side), ShapedBlock.boxes(beside).getFaceShape(side.getOpposite()), BooleanOp.ONLY_FIRST);
     }
 
     @Override

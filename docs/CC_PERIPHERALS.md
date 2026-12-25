@@ -1567,6 +1567,7 @@ a peripheral nor a line here fails it, and so does a line here for a block that 
 entity type's id.
 
 - **Dense Core** (`dense_core`): it keeps nothing of its own. Every Dense Core pulls the same, always on, by the config (`gravity.denseCoreRadius`, `gravity.denseCoreStrength`), so it has nothing to read that a turtle can't already learn by finding the block.
+- **Dome Glass** (`dome_glass`): a window that keeps which block of its dome it is and the colour a dye gave it; it does nothing and changes nothing by itself, as a Viewport, which has no peripheral either.
 - **Dust** (`dust`): a pool of poured dust; it keeps only its kind, which shows in its colour, and holds one bucket always; a computer moves dust through a pump into a Dust Tank, whose peripheral reads it (row `n1221i-dust-pour-cc`).
 - **Floating Clutter** (`floating_clutter`): a small thing to look at; it keeps nothing, and its block entity is only there to be drawn.
 - **Engine Bell** (`engine_bell`): a look; it keeps nothing and glows as the vessel's thrusters push, and each thruster's own peripheral reads that.

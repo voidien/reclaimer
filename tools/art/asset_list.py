@@ -23,7 +23,7 @@ OWNER_ART = {'src/main/resources/logo.png', 'gui/sprites/kit/panel.png', 'gui/sp
 
 # Drawn in code, with no art run behind it: change the script, never the picture.
 sys.path.insert(0, os.path.join('tools', 'art', 'faces'))
-from make_faces import FACES  # noqa: E402
+from make_faces import FACES, glass_sheets  # noqa: E402
 from make_icons import DUSTS, ICONS  # noqa: E402
 from plates.make_plates import PLATES, icons, pictures  # noqa: E402
 from plates.looks import PAINTS  # noqa: E402
@@ -32,6 +32,7 @@ CODE_ART = {'block/%s.png' % name for name in (*FACES, *pictures())} | {'item/%s
 CODE_ART |= {'block/poster_%s.png' % name for name in (*POSTERS, 'back')} | {'screen/%s.png' % name for name in SCREENS}
 CODE_ART |= {'gui/sprites/hud/%s.png' % name for name in DUSTS}
 CODE_ART |= {'block/%s_%s.png' % (name, kind) for name in (*PLATES, *PAINTS) for kind in ('sheet', 'door')}
+CODE_ART |= {'block/%s.png' % name for name in glass_sheets()}
 # Drawn once by a script that was not kept, and good as they are.
 CODE_ART |= {'gui/sprites/kit/thin_panel.png', 'gui/sprites/icon/ai_core.png', 'holo/panel.png', 'holo/glow.png'}
 CODE_ART |= {'item/%s.png' % name for name in ('runner_pack', 'lifter_pack', 'crew_pack', 'waker_pack', 'wall_screen')}
@@ -128,6 +129,8 @@ item(G, 'copper_trim_strip', 'two slanting copper strips side by side with small
      notes='Made in code: tools/art/plates/make_plates.py.')
 item(G, 'plate_carver', 'a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge',
      notes='Placeholder: made in code (tools/art/plates/make_plates.py).')
+item(G, 'dome_builder', 'a small half ball of pale blue glass with dark ribs on a brass ring, on a short iron grip',
+     notes='Made in code: tools/art/plates/make_plates.py.')
 item(G, 'feed_card', 'a flat dark card with a small camera lens printed on it and a brass contact strip',
      notes='Placeholder: the Sensor Card texture copied.')
 item(G, 'probe_casing', 'a narrow dark capsule shell with fins, empty')
@@ -369,6 +372,9 @@ for _plate in (*PLATES, *PAINTS):
     add('Blocks', _plate + '_door', 'block/%s_door.png' % _plate, '64x64', 'yes', 'RD image',
         BLOCK + 'four by four blocks of the same metal with no panel lines, bolts or marks', 'A hangar door in this paint, drawn by client/render/HangarDoorModel.')
 block('viewport', 'block/viewport.png', 'steel-framed ship window, clear glass with two pale cyan streaks, small brass rivets at the corners; the glass itself left empty', tile='yes')
+block('viewport_frame', 'block/viewport_frame.png', 'the steel round a window as strips: a light and a dark edge, and a brass rivet', tile='yes')
+for _name, _glass in (('viewport_glass_sheet', 'clear glass with a few slanting pale streaks'), ('viewport_tinted_sheet', 'white see-through glass, tinted in the game by a dye')):
+    add('Blocks', _name, 'block/%s.png' % _name, '64x64', 'yes', 'RD image', BLOCK + 'four by four blocks of one window: ' + _glass, 'Drawn by client/render/WindowModel.')
 block('viewport_pane_top', 'block/viewport_pane_top.png', 'the edge of a thin viewport: steel frame seen end on', tile='yes')
 block('deck_grating', 'block/deck_grating.png', 'open steel deck grating, a grid of narrow bars in a dark frame, the gaps between the bars open', tile='yes')
 block('hull_door_bottom', 'block/hull_door_bottom.png', 'lower half of a steel ship door: framed panel with a brass latch and a diagonal tread pattern near the foot', tile='no')

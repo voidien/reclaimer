@@ -58,8 +58,9 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             stages[stage] = models().getBuilder("block/" + name + "_wear_" + stage).parent(wearCubeParent)
                     .texture("all", texture).texture("crack", modLoc("block/wear_crack_" + stage)).renderType("cutout");
         }
-        getVariantBuilder(block).forAllStates(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
-                .modelFile(stages[state.getValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE)]).build());
+        // A window's tint is the drawing code's (client/render/WindowModel).
+        getVariantBuilder(block).forAllStatesExcept(state -> net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                .modelFile(stages[state.getValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE)]).build(), com.voidreclaimer.hull.GlassTint.TINT);
         simpleBlockItem(block, whole);
     }
 
@@ -484,6 +485,8 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var viewport = modLoc("block/viewport");
         wearingCube(ModBlocks.VIEWPORT.get(), models().cubeAll("viewport", viewport).renderType("cutout"), viewport);
         simpleBlock(ModBlocks.VIEWPORT_SHAPED.get(), models().getExistingFile(modLoc("block/viewport")));
+        // Drawn by client/render/DomeModel.
+        simpleBlock(ModBlocks.DOME_GLASS.get(), models().getExistingFile(modLoc("block/viewport")));
         paneBlockWithRenderType(ModBlocks.VIEWPORT_PANE.get(), viewport, modLoc("block/viewport_pane_top"), "cutout");
         wearingPaneCracks(ModBlocks.VIEWPORT_PANE.get());
         itemModels().withExistingParent("viewport_pane", mcLoc("item/generated")).texture("layer0", viewport).renderType("cutout");

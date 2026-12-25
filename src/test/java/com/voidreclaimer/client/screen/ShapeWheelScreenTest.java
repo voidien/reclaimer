@@ -64,7 +64,7 @@ class ShapeWheelScreenTest {
         }
     }
 
-    /** The flat shapes are on the inner ring and the slopes on the outer; a lamp and a window have few enough for one. */
+    /** The flat shapes are on the inner ring and the slopes on the outer; a lamp has few enough for one. */
     @Test
     void aBlockWithManyShapesHasTwoRingsAndOneWithFewHasOne() {
         for (List<PlateShape> shapes : List.of(ALL, PlateShape.CUT)) {
@@ -77,7 +77,6 @@ class ShapeWheelScreenTest {
             assertTrue(ShapeWheelScreen.places(shapes) - inside <= ShapeWheelScreen.ONE_RING, "the outer ring holds too many");
         }
         assertEquals(0, ShapeWheelScreen.inside(PlateShape.SLOPING));
-        assertEquals(0, ShapeWheelScreen.inside(PlateShape.GLAZED));
     }
 
     /** A plain plate has stairs, beside its one slab; what has no stairs block shows no cell for them. */

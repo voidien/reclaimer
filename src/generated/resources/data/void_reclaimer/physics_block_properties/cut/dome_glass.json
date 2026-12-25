@@ -1,0 +1,8 @@
+{
+  "overrides": {},
+  "priority": 1200,
+  "properties": {
+    "sable:mass": 0.4
+  },
+  "selector": "void_reclaimer:dome_glass"
+}

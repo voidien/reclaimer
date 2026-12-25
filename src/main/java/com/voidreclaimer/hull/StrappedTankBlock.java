@@ -35,8 +35,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A Strapped Fuel Tank (engine-pieces, the owner's answers of 2026-12-25): a round tank a block thick, lying or standing. Pieces one after another
- * along it are one long tank with a dome at each end, and hold a fluid together ({@link StrappedTankBlockEntity}). Which ends are joined is
- * state, so a vessel, a print and the client all have it without asking.
+ * along it are one long tank with a dome at each end, and hold a fluid together ({@link StrappedTankBlockEntity}). Two pieces with different
+ * fluids are two tanks, and each has its dome there. Which ends are joined is state, so a vessel, a print and the client all have it without asking.
  */
 public class StrappedTankBlock extends BaseEntityBlock implements IWrenchable {
     public static final MapCodec<StrappedTankBlock> CODEC = simpleCodec(StrappedTankBlock::new);
@@ -74,10 +74,15 @@ public class StrappedTankBlock extends BaseEntityBlock implements IWrenchable {
         return joined(defaultBlockState().setValue(AXIS, context.getClickedFace().getAxis()), context.getLevel(), context.getClickedPos());
     }
 
-    /** {@code state} at {@code pos}, its ends open to the pieces that stand there. */
+    /** {@code state} at {@code pos}, its ends open to the pieces that stand there and hold no other fluid. */
     public static BlockState joined(BlockState state, BlockGetter level, BlockPos pos) {
-        Direction.Axis axis = state.getValue(AXIS);
-        return state.setValue(LOW, goesOn(level.getBlockState(pos.relative(axis, -1)), axis)).setValue(HIGH, goesOn(level.getBlockState(pos.relative(axis, 1)), axis));
+        BlockPos low = pos.relative(state.getValue(AXIS), -1), high = pos.relative(state.getValue(AXIS), 1);
+        return state.setValue(LOW, joins(state, level, pos, level.getBlockState(low), low)).setValue(HIGH, joins(state, level, pos, level.getBlockState(high), high));
+    }
+
+    private static boolean joins(BlockState state, BlockGetter level, BlockPos pos, BlockState other, BlockPos at) {
+        return goesOn(other, state.getValue(AXIS))
+                && !(level.getBlockEntity(pos) instanceof StrappedTankBlockEntity here && level.getBlockEntity(at) instanceof StrappedTankBlockEntity there && here.apartFrom(there));
     }
 
     static boolean goesOn(BlockState state, Direction.Axis axis) {
@@ -87,7 +92,16 @@ public class StrappedTankBlock extends BaseEntityBlock implements IWrenchable {
     @Override
     protected BlockState updateShape(BlockState state, Direction side, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
         Direction.Axis axis = state.getValue(AXIS);
-        return side.getAxis() != axis ? state : state.setValue(side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? HIGH : LOW, goesOn(neighbour, axis));
+        return side.getAxis() != axis ? state : state.setValue(side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? HIGH : LOW, joins(state, level, pos, neighbour, neighbourPos));
+    }
+
+    /** A vessel or a print sets the pieces before what they hold, so the ends are looked at again a little later. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (!level.isClientSide() && !state.is(old.getBlock())) {
+            level.scheduleTick(pos, this, StrappedTankBlockEntity.TELL);
+        }
     }
 
     /** Broken, it hands what it held to the pieces it was one tank with. A vessel that lifts it has emptied it first, and copied what it held. */
@@ -99,9 +113,13 @@ public class StrappedTankBlock extends BaseEntityBlock implements IWrenchable {
         super.onRemove(state, level, pos, now, moving);
     }
 
-    /** What changed since the last one goes out to clients and comparators ({@link StrappedTankBlockEntity#TELL}). */
+    /** What changed since the last one goes out to clients and comparators ({@link StrappedTankBlockEntity#TELL}); a neighbour with another fluid gets a dome. */
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    protected void tick(BlockState was, ServerLevel level, BlockPos pos, RandomSource random) {
+        BlockState state = joined(was, level, pos);
+        if (state != was) {
+            level.setBlock(pos, state, Block.UPDATE_ALL);
+        }
         level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         level.updateNeighbourForOutputSignal(pos, this);
     }

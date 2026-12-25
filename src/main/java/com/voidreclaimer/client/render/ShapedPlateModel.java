@@ -39,20 +39,18 @@ final class ShapedPlateModel implements IDynamicBakedModel {
     private final TextureAtlasSprite[] cracks;
     /** The colour its sides take from the block's colours, as in a model file; -1 for none. */
     private final int tint;
-    private final boolean seeThrough;
     /** By shape, facing, half, wear and light ({@link #key}): the quads of each side of the block, and last those on none of them. */
     private final Map<Integer, List<List<BakedQuad>>> made = new ConcurrentHashMap<>();
 
     ShapedPlateModel(TextureAtlasSprite plate, TextureAtlasSprite[] cracks) {
-        this((state, face) -> plate, plate, cracks, -1, false);
+        this((state, face) -> plate, plate, cracks, -1);
     }
 
-    ShapedPlateModel(Skin skin, TextureAtlasSprite particle, TextureAtlasSprite[] cracks, int tint, boolean seeThrough) {
+    ShapedPlateModel(Skin skin, TextureAtlasSprite particle, TextureAtlasSprite[] cracks, int tint) {
         this.skin = skin;
         this.particle = particle;
         this.cracks = cracks;
         this.tint = tint;
-        this.seeThrough = seeThrough;
     }
 
     @Override
@@ -116,7 +114,7 @@ final class ShapedPlateModel implements IDynamicBakedModel {
         int[] vertices = new int[4 * STRIDE];
         boolean flat = Math.abs(nx) > 0.999f || Math.abs(ny) > 0.999f || Math.abs(nz) > 0.999f;
         int light = flat ? 0xFF : Math.round(255 * shade(nx, ny, nz));
-        int normal = (Math.round(nx * 127) & 0xFF) | (Math.round(ny * 127) & 0xFF) << 8 | (Math.round(nz * 127) & 0xFF) << 16;
+        int normal = WindowSides.packed(nx, ny, nz);
         float midU = (u[0] + u[1] + u[2] + u[3]) / 4;
         float midV = (v[0] + v[1] + v[2] + v[3]) / 4;
         float shrink = sprite.uvShrinkRatio();
@@ -140,7 +138,7 @@ final class ShapedPlateModel implements IDynamicBakedModel {
 
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return ChunkRenderTypeSet.of(wear(state) == 0 && !seeThrough ? RenderType.solid() : RenderType.cutout());
+        return ChunkRenderTypeSet.of(wear(state) == 0 ? RenderType.solid() : RenderType.cutout());
     }
 
     @Override
