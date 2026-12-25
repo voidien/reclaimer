@@ -523,6 +523,11 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getDust() -> table: What it holds
 - getTotal() -> number: All it holds, every kind together
 
+## strapped-fuel-tank: Strapped Fuel Tank (void_reclaimer:strapped_fuel_tank)
+- getFilled() -> number: How full it is, 0 to 1
+- getPieces() -> number: How many blocks the tank is made of
+- getTank() -> table: What the tank holds
+
 ## storage-link-cable: Storage Link Cable (void_reclaimer:storage_link_cable)
 - getNetwork() -> table: The run this cable is in
 
