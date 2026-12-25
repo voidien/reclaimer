@@ -29,7 +29,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** An Intake (engine-pieces, the owner's answers of 2026-12-25): an air scoop on any face of a hull, its mouth to any of the four sides. Flown mouth first through a cloud it scoops a little dust into a tank beside it ({@link IntakeBlockEntity}). */
+/** An Intake (engine-pieces, the owner's answers of 2026-12-25): an air scoop on any face of a hull, its mouth to any of the four sides. Flown mouth first through a cloud or a comet's tail it scoops dust into a tank beside it ({@link IntakeBlockEntity}). */
 public class IntakeBlock extends Block implements IWrenchable, EntityBlock {
     public static final MapCodec<IntakeBlock> CODEC = simpleCodec(IntakeBlock::new);
     /** Away from what it lies on. */
