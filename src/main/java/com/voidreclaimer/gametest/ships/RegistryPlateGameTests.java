@@ -246,7 +246,7 @@ public final class RegistryPlateGameTests {
                 plateOf(helper, level, station, one -> one.shownNumber() == host[0] && one.shownName().equals(rig.freighter));
                 helper.assertTrue(plate.renameVessel("Test Wren"), "it could not be renamed");
                 String names = rig.clamp(rig.station, false).dockedName() + ", " + rig.clamp(rig.station, true).dockedName();
-                helper.assertTrue(names.equals("Wren, " + rig.freighter), "renamed, the freighter's clamp and the station's call theirs " + names);
+                helper.assertTrue(names.equals("Test Wren, " + rig.freighter), "renamed, the freighter's clamp and the station's call theirs " + names);
                 helper.assertTrue(rig.clamp(rig.station, true).release() == Status.RELEASED, "the freighter was not let go");
                 helper.assertTrue(rig.clamp(rig.freighter, false).release() == Status.RELEASED, "the shuttle was not let go");
             }).thenExecuteAfter(LOOK, () -> {
