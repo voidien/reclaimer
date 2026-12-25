@@ -755,6 +755,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.AirlockPanelBlock> AIRLOCK_PANEL = BLOCKS.registerBlock("airlock_panel",
             com.voidreclaimer.hull.AirlockPanelBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.hull.AirlockPanelBlock.LOOK) == com.voidreclaimer.hull.AirlockCycle.Look.OFF ? 0 : 3));
 
+    /** Create's Redstone Link as a flat plate, on Create's own network. */
+    public static final DeferredBlock<com.voidreclaimer.hull.HullLinkBlock> HULL_LINK = BLOCKS.registerBlock("hull_link",
+            com.voidreclaimer.hull.HullLinkBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.hull.HullLinkBlock.POWERED) ? 3 : 0));
+
     /** An iris segment: touching ones are one iris, 1 x 1 up to 16 x 16, whose blades draw back from the middle out. */
     public static final DeferredBlock<com.voidreclaimer.hull.IrisHatchBlock> IRIS_HATCH = BLOCKS.registerBlock("iris_hatch",
             com.voidreclaimer.hull.IrisHatchBlock::new,

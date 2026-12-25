@@ -267,6 +267,7 @@ public final class VoidReclaimerClient {
         machineRotor(event, com.voidreclaimer.registry.ModBlockEntities.STEAM_TURBINE.get());
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.DATA_MONOLITH.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.SHIELD_PYLON.get(), com.voidreclaimer.client.render.MonolithGhostRenderer::new);
+        event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.HULL_LINK.get(), com.voidreclaimer.client.render.HullLinkRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.STORAGE_LABEL.get(), com.voidreclaimer.client.render.StorageLabelRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.CHEMICAL_THRUSTER.get(), com.voidreclaimer.client.render.ThrusterPlumeRenderer::new);
         event.registerBlockEntityRenderer(com.voidreclaimer.registry.ModBlockEntities.ION_THRUSTER.get(), com.voidreclaimer.client.render.ThrusterPlumeRenderer::new);

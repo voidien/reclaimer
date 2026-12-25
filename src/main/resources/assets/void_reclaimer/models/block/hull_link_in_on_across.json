@@ -1,0 +1,402 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "all": "void_reclaimer:block/hull_link_in_on_across",
+    "particle": "void_reclaimer:block/hull_link_in_on_across_particle"
+  },
+  "elements": [
+    {
+      "name": "back",
+      "from": [1, 0, 2],
+      "to": [15, 1, 14],
+      "faces": {
+        "north": {
+          "uv": [7, 6, 14, 6.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7, 6, 14, 6.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [7, 7, 13, 7.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7, 7, 13, 7.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 0, 7, 6],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [7, 0, 14, 6],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "name": "face",
+      "from": [1, 1, 3],
+      "to": [15, 1.5, 13],
+      "faces": {
+        "north": {
+          "uv": [7, 6.5, 14, 7],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7, 6.5, 14, 7],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [7, 7.5, 12, 8],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7, 7.5, 12, 8],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0, 6, 7, 11],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot",
+      "from": [9, 1.5, 6],
+      "to": [13, 1.75, 10],
+      "faces": {
+        "up": {
+          "uv": [14, 0, 16, 2],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot side",
+      "from": [8.5, 1.5, 5.5],
+      "to": [13.5, 2.25, 6],
+      "faces": {
+        "north": {
+          "uv": [13, 7, 15.5, 7.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 7, 15.5, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14, 8, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14, 8, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12, 7.5, 14.5, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot side",
+      "from": [8.5, 1.5, 10],
+      "to": [13.5, 2.25, 10.5],
+      "faces": {
+        "north": {
+          "uv": [13, 7, 15.5, 7.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 7, 15.5, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14, 8, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14, 8, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12, 7.5, 14.5, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot end",
+      "from": [13, 1.5, 6],
+      "to": [13.5, 2.25, 10],
+      "faces": {
+        "east": {
+          "uv": [12, 8, 14, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 8, 14, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 2, 14.5, 4],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot end",
+      "from": [8.5, 1.5, 6],
+      "to": [9, 2.25, 10],
+      "faces": {
+        "east": {
+          "uv": [12, 8, 14, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 8, 14, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 2, 14.5, 4],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot",
+      "from": [3, 1.5, 6],
+      "to": [7, 1.75, 10],
+      "faces": {
+        "up": {
+          "uv": [14, 0, 16, 2],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot side",
+      "from": [2.5, 1.5, 5.5],
+      "to": [7.5, 2.25, 6],
+      "faces": {
+        "north": {
+          "uv": [13, 7, 15.5, 7.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 7, 15.5, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14, 8, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14, 8, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12, 7.5, 14.5, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot side",
+      "from": [2.5, 1.5, 10],
+      "to": [7.5, 2.25, 10.5],
+      "faces": {
+        "north": {
+          "uv": [13, 7, 15.5, 7.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [13, 7, 15.5, 7.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14, 8, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14, 8, 14.5, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [12, 7.5, 14.5, 8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot end",
+      "from": [7, 1.5, 6],
+      "to": [7.5, 2.25, 10],
+      "faces": {
+        "east": {
+          "uv": [12, 8, 14, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 8, 14, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 2, 14.5, 4],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "slot end",
+      "from": [2.5, 1.5, 6],
+      "to": [3, 2.25, 10],
+      "faces": {
+        "east": {
+          "uv": [12, 8, 14, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12, 8, 14, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 2, 14.5, 4],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "line",
+      "from": [3, 1.5, 3.75],
+      "to": [13, 1.85, 4.75],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [7, 8, 12, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7, 8, 12, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [7, 8, 12, 8.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "line",
+      "from": [3, 1.5, 11.25],
+      "to": [13, 1.85, 12.25],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [7, 8, 12, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7, 8, 12, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [7, 8, 12, 8.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "arrow foot",
+      "from": [1.85, 1.5, 6.5],
+      "to": [2.35, 1.85, 9.5],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [14.5, 7.5, 16, 8],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 7.5, 16, 8],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14.5, 2, 15, 3.5],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "name": "arrow tip",
+      "from": [1.35, 1.5, 7.5],
+      "to": [1.85, 1.85, 8.5],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14.5, 8, 15, 8.5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

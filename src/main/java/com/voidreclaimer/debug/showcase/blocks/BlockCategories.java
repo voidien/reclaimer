@@ -14,7 +14,7 @@ public final class BlockCategories {
     }
 
     private static final Set<String> HULL = Set.of("viewport", "viewport_pane", "wall_shelf", "tool_hooks", "deck_grating", "deck_grating_slab", "hull_frame", "hull_truss", "brass_trim_strip", "copper_trim_strip", "marking", "engine_housing", "engine_bell", "intake", "strapped_fuel_tank", "hull_vent", "hull_grille", "hull_pipe", "deck_railing", "hull_rungs", "antenna_mast", "landing_leg", "radiator_panel", "grab_rail", "cable_tray", "antenna_dish", "container_latch", "cargo_net", "cargo_crate", "dock_strut", "tool_rack", "parts_shelf", "cable_reel", "bunk", "crew_locker", "galley_counter", "table", "stool", "wall_screen", "floating_clutter", "plant_tray", "suit_rack", "poster", "medicine_cabinet", "porthole", "bridge_console", "registry_plate",
-            "hull_door", "hull_hatch", "sliding_hatch", "pressure_door", "blast_door", "hangar_door", "airlock_panel", "iris_hatch", "hull_lamp", "light_strip", "nav_light", "alarm_light", "alarm_panel");
+            "hull_door", "hull_hatch", "sliding_hatch", "pressure_door", "blast_door", "hangar_door", "airlock_panel", "hull_link", "iris_hatch", "hull_lamp", "light_strip", "nav_light", "alarm_light", "alarm_panel");
     /** Every other block with a block entity, shown alone and idle. */
     private static final Set<String> MACHINES = Set.of("chemical_thruster", "ion_thruster", "reaction_wheel_gyroscope", "rcs_thruster", "helm",
             "station_core", "docking_clamp", "hangar_cradle", "asteroid_tug", "mag_clamp", "uplink_seat", "crew_station", "cargo_railgun", "railgun_catcher", "probe_launcher", "heater", "fabricator",

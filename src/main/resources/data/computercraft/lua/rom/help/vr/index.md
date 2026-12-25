@@ -334,6 +334,14 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getState() -> string: What its lamp shows
 - openDoor(door: number) -> boolean: Opens one door, counted from 1, once the others are shut; false if it...
 
+## hull-redstone-link: Hull Redstone Link (void_reclaimer:hull_link)
+- getFrequency() -> values: The ids of the two items of its frequency, nil for an empty slot; nil,...
+- getSignal() -> number: The strength it sends or receives now, 0 to 15
+- isReceiver() -> boolean: Whether it receives; else it sends
+- send(strength: number): Has it send at least `strength` (0 to 15), whatever the redstone beside...
+- setFrequency([first: string], [second: string]): Sets both items of its frequency by their ids, nil or nothing for an...
+- setReceiver(receiver: boolean): Has it receive, or send
+
 ## iris-hatch: Iris Hatch
 
 ## alarm-panel: Alarm Panel (void_reclaimer:alarm_panel)

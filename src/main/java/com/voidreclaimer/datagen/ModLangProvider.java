@@ -574,6 +574,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.airlock_panel.few_doors", "An airlock needs two hull doors. This room has %s");
         add("message.void_reclaimer.airlock_panel.held", "Redstone holds a door, so the panel can't move it");
         add("message.void_reclaimer.airlock_panel.shut_held", "The Airlock Panel shut this door: redstone holds another one open");
+        add(ModItems.HULL_LINK.get(), "Hull Redstone Link");
+        add("message.void_reclaimer.hull_link.sends", "Sends the redstone signal beside it");
+        add("message.void_reclaimer.hull_link.receives", "Receives, and gives the signal out");
+        add("goggles.void_reclaimer.hull_link.sends", "Sends a signal of %s");
+        add("goggles.void_reclaimer.hull_link.receives", "Receives a signal of %s");
+        add("goggles.void_reclaimer.hull_link.unread", "Silent: an item in its slots is from a mod that is gone. Set the slot again");
         add(ModItems.IRIS_HATCH.get(), "Iris Hatch");
         add(ModItems.HULL_LAMP.get(), "Hull Lamp");
         add(ModItems.WIRED_HULL_PLATE.get(), "Wired Hull Plate");
@@ -3951,6 +3957,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.blast_door", "Two thick sliding panels that stand a blast. They join and open as Sliding Hatches do, but only with their own kind.");
         add("replicator.void_reclaimer.description.hangar_door", "Two leaves of a door that folds, on a wall, a floor or a ceiling. They join and open as Sliding Hatches do. Open, the door folds in a zigzag into the frame; a wrench makes it fold in two halves that lie flat on the wall. A hull plate in hand paints the whole door. Set the first one against the side it should fold to.");
         add("replicator.void_reclaimer.description.airlock_panel", "Goes inside a closed room with two hull doors or more, and lets only one stand open. Press it to shut that one and open the next.");
+        add("replicator.void_reclaimer.description.hull_link", "A redstone link as a flat plate. Links with the same two items in their slots share a signal through the air, from vessel to vessel too.");
         add("replicator.void_reclaimer.description.iris_hatch", "Four iris segments. Lay them in a square on a floor, a ceiling or a wall, from one block up to 16 by 16, and they are one iris whose blades draw back from the middle until the whole square is clear, wide enough for a shuttle. They open by hand, by redstone, or from a computer, partway too.");
         add("replicator.void_reclaimer.description.hull_battery", "A block of cells that stores Forge Energy for a vessel. It is charged from any side, by a cable, a Solar Panel or a run of wired plates, and feeds everything it touches: lamps, thrusters, Relays, machines. On a run of wired plates it evens out with them, charging while they are fuller and feeding them once they are emptier. It drops empty.");
         add("replicator.void_reclaimer.description.wired_conduit", "Eight thin conduits that carry Forge Energy as a wired hull plate does, in a pipe the width of a post. It bends and branches to every plate, lamp, Relay or battery it touches, so a cable at one end can light a lamp through a gap a plate would not fit. It carries power and never drains a machine.");
@@ -4294,6 +4301,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("blast_door", "A thick panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("hangar_door", "A door that folds clear of its opening. Touching ones join, up to 16 by 16. By hand, redstone or a computer. Wrench: how it folds. Hull plate: its paint.");
         blockLine("airlock_panel", "Turns a room into an airlock: its hull doors take turns, one shut before the next opens.");
+        blockLine("hull_link", "Carries a redstone signal to every link with the same two items in its slots, Create's Redstone Links and Linked Controllers too. An empty hand beside the slots switches it between sending and receiving.");
         blockLine("sliding_hatch", "A steel panel that slides aside. Touching ones facing the same way join into one door, up to 16 by 16. By hand, redstone or a computer.");
         blockLine("station_anchor", "A small starter station core. Build it into a platform and sneak-use it: the blocks connected to it become one floating station.");
         blockLine("station_core", "The heart of a station. Build it into a hull and sneak-use it: everything connected becomes one floating station. Right-click opens its chest.");
