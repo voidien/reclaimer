@@ -22,6 +22,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * ({@code flight.ShipFrame#carried}; the owner's answer n1212b-q-rejoin-dampener-frame, 2026-12-12), as Sable does not track them to it again.
  * Empty for anyone else. It names where the hull's middle was at the carry too, so the frame's first seconds of coasting fall by the pull
  * there, as the hull does: the client's copy of the vessel is still gliding from the carry then and is not read (rejoin-coast-jump).
+ * Who floats aboard a vessel that jumps is sent it too, and again as the hull's speed changes in that time ({@link Frame#follows}).
  */
 public record AddSpeedPayload(double x, double y, double z, Optional<Frame> frame) implements CustomPacketPayload {
     public static final Type<AddSpeedPayload> TYPE = new Type<>(VoidReclaimer.id("add_speed"));
@@ -36,16 +37,21 @@ public record AddSpeedPayload(double x, double y, double z, Optional<Frame> fram
      * server did not know of (1.6 b/s upward in the LAN look of rejoin-drift-cause, a guest coming out of the Helm's seat). {@code coasts}
      * false: the frame alone, read off the vessel from the first tick, as once a crossing's coast ends, or for one who stood on its deck
      * through a portal and walks beyond.
+     * {@code by}: how far a jump moved the hull and the player with it, zero for anything else ({@code flight.ShipFrame#jumped}).
      */
-    public record Frame(UUID vessel, Vec3 middle, Vec3 hull, boolean coasts) {
+    public record Frame(UUID vessel, Vec3 middle, Vec3 hull, boolean coasts, Vec3 by) {
         public static final StreamCodec<ByteBuf, Frame> STREAM_CODEC = StreamCodec.composite(
                 UUIDUtil.STREAM_CODEC, Frame::vessel,
-                ByteBufCodecs.DOUBLE, frame -> frame.middle().x,
-                ByteBufCodecs.DOUBLE, frame -> frame.middle().y,
-                ByteBufCodecs.DOUBLE, frame -> frame.middle().z,
+                VEC3, Frame::middle,
                 VEC3, Frame::hull,
                 ByteBufCodecs.BOOL, Frame::coasts,
-                (vessel, x, y, z, hull, coasts) -> new Frame(vessel, new Vec3(x, y, z), hull, coasts));
+                VEC3, Frame::by,
+                Frame::new);
+
+        /** A frame no jump gave. */
+        public Frame(UUID vessel, Vec3 middle, Vec3 hull, boolean coasts) {
+            this(vessel, middle, hull, coasts, Vec3.ZERO);
+        }
 
         /** A frame that coasts at first, as a catch-up's carry gives. */
         public Frame(UUID vessel, Vec3 middle, Vec3 hull) {
@@ -57,7 +63,15 @@ public record AddSpeedPayload(double x, double y, double z, Optional<Frame> fram
             return new Frame(vessel, Vec3.ZERO, Vec3.ZERO, false);
         }
 
-        /** The middle, or null where it is not a finite place (the coast then falls by the pull where the body is). */
+        /**
+         * The hull of {@code vessel} goes {@code hull} now, blocks a tick: for a coast that runs already, as a pilot steers soon after a jump
+         * ({@code ship.jump.JumpedCrew}). It names no middle: the coast goes on from its own.
+         */
+        public static Frame follows(UUID vessel, Vec3 hull) {
+            return new Frame(vessel, new Vec3(Double.NaN, Double.NaN, Double.NaN), hull);
+        }
+
+        /** The middle, or null where it is not a finite place: a word for a coast that runs already ({@link #follows}). */
         @javax.annotation.Nullable
         public Vec3 finiteMiddle() {
             return finite(middle);
@@ -67,6 +81,11 @@ public record AddSpeedPayload(double x, double y, double z, Optional<Frame> fram
         @javax.annotation.Nullable
         public Vec3 finiteHull() {
             return finite(hull);
+        }
+
+        /** How far a jump moved the hull, or zero where that is not a finite way. */
+        public Vec3 finiteBy() {
+            return finite(by) == null ? Vec3.ZERO : by;
         }
 
         @javax.annotation.Nullable

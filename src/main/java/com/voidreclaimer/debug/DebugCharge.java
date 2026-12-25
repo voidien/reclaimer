@@ -72,6 +72,10 @@ public final class DebugCharge {
             return;
         }
         int took = 0;
+        if (level.getBlockEntity(pos) instanceof com.voidreclaimer.ship.jump.JumpDriveBlockEntity drive) {
+            // It takes its charge rate a tick from every source together, so no number of calls in one tick fills it.
+            took = (int) Math.min(Integer.MAX_VALUE, drive.fillForDebug());
+        }
         for (int i = 0; i < MOST_CALLS; i++) {
             int now = energy.receiveEnergy(Integer.MAX_VALUE, false);
             if (now <= 0) {
