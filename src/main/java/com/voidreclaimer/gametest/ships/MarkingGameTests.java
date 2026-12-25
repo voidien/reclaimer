@@ -114,6 +114,13 @@ public final class MarkingGameTests {
                     BlockState before = level.getBlockState(pos);
                     click(helper, player, pos, face);
                     helper.assertTrue(MarkingBlock.side(level.getBlockState(pos), 0) == MarkingBlock.side(before, 1), "a wrench turned " + before + " to " + level.getBlockState(pos));
+                    BlockState turned = level.getBlockState(pos);
+                    pick(player, "caution", 4);
+                    click(helper, player, pos, face);
+                    helper.assertTrue(level.getBlockState(pos) == turned && player.getMainHandItem().getCount() == 4 && level.isEmptyBlock(pos.relative(face)),
+                            "a click with the marking it shows turned " + turned + " to " + level.getBlockState(pos));
+                    player.getInventory().clearContent();
+                    hold(player, AllItems.WRENCH.asStack());
                     level.removeBlock(hull, false);
                     helper.assertTrue(level.getBlockState(pos).is(marking), "it fell off as its block went");
                     player.setShiftKeyDown(true);
