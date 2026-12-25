@@ -2,15 +2,15 @@
 The owner's answers `n1225d-lived` (all six), `n1225d-lived-do` ("Stools sit, and a table shows an item you put on it"), `n1225d-clutter` ("Drifts slowly in place") and `n1225d-prices` ("The same as the pieces so far").
 
 - **Table** (`table`): side by side they are one long table. Use an item on its top and one of it lies there; an empty hand takes it back; a broken table drops it. Sneak to set a block on it. A script reads what lies there (`getItem`).
-- **Stool** (`stool`): sit on it, aboard a flying ship too. Create's own seat underneath, so being carried, a crash and getting up work as on any seat. No controls.
+- **Stool** (`stool`): sit on it, aboard a vessel under way too. Create's own seat underneath, so being carried, a crash and getting up work as on any seat. No controls.
 - **Wall Screen** (`wall_screen`): a Video Screen two sixteenths thick, on the same code. It joins its own kind up to 8 by 6, takes a Feed Card, and a CC program draws on it. With no camera on, it shows a calm picture (orbits, waves, stars, dawn, chart, or off) that an empty hand or a script (`setPicture`) changes for the whole screen.
   **What it cannot do:** none of the Holo Projector's modes. They are drawn by the projector in free space and did not come free. It shows a picture, a camera, or what a program draws.
 - **Floating Clutter** (`floating_clutter`): a mug, a spanner, a notebook or a pouch drifting inside its own block; still where there is gravity. Nothing bumps into it, and nothing about it is saved or sent but which one it is. Drawn within 32 blocks, with its own line in `/vrclient framecost`.
 - **Plant Tray** (`plant_tray`): four looks and a light of 10. **Suit Rack** (`suit_rack`): two blocks high. **Poster** (`poster`): eight pictures, on any face. Looks only.
 - The pictures are drawn by `tools/art/pictures/make_pictures.py`, the models by the model kit. `tools/verify.sh` checks the pictures are what the script makes.
-- Tests: TESTS_LINE
+- Tests: `LivedInGameTests` (7), a peripheral test each for the table and the Wall Screen, `aTableKeepsItsItemOnceThroughEveryRemoval` and `aPassengerOnAStoolIsCarriedAndKeepsTheShipsSpeed` (Aeronautics suite), and the unit tests `ClutterDriftTest` and `WallPictureTest`, all passing. 20 of 20 faults caught. They found three faults, fixed here: a full table let a block in hand be set on it, a Suit Rack did not turn by its upper half, and a broken table dropped only one of what lay on it.
 - Known limits, as vanilla's item frames and chests: an item on a table is in the chunk's save and the hand's in the player's, so a crash between the two saves can lose or double that one item.
-Client look: CLIENT_LINE
+Client look: seen in the test client, 2026-12-25: a cabin with all seven, a 3 by 2 Wall Screen as one picture in each of its six states and after one block was broken out, a table of three with an item on each, a Diver on a stool, all eight posters and one on the floor each way, and the clutter drifting in deep space and lying still in the Overworld. Not seen in a client: a stool on a moving ship, a camera feed or a program's drawing on a Wall Screen, and the clutter's frame cost.
 
 ## Decisions pending (for the owner)
 - **Wall Screen's price** (default taken alone, `lived-in`): the Video Screen's (dust 30/20/10/20, two circuits, a glass, after Starship), as it does all that one does. Else a hull piece's few dust and a plate after First Structure, with no camera or program on it.
