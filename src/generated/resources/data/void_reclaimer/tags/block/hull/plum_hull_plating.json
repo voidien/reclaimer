@@ -2,6 +2,7 @@
   "values": [
     "void_reclaimer:plum_hull_plating",
     "void_reclaimer:plum_hull_plating_stairs",
-    "void_reclaimer:plum_hull_plating_shaped"
+    "void_reclaimer:plum_hull_plating_shaped",
+    "void_reclaimer:plum_hull_plating_stenciled"
   ]
 }

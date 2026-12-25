@@ -39,7 +39,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 /**
  * The outline of the shape a hull plate would go in as, where the player aims (hull-shape-wheel): with a shape picked on the wheel, a slope or a
  * corner shows which way round it will lie before the plate is spent. A whole plate shows its cube: the game's own outline is black and marks the
- * block aimed at, and on dark hull in space neither it nor the side of the block can be made out. A trim in hand shows the strip a click would add, and any
+ * block aimed at, and on dark hull in space neither it nor the side of the block can be made out. A trim in hand shows the strip a click would add, a Marking what it would paint ({@link MarkingGhost}), and any
  * other block of ours the block as it would go in, facing and all (part-outline). The game's
  * outline of a shape already placed is drawn here too, along its true edges.
  */
@@ -60,6 +60,8 @@ public final class PlateShapeGhost {
 
     static {
         com.voidreclaimer.client.ClientResets.register("plate shape picked", () -> PlateShapeChoice.client() == null ? 0 : 1, () -> PlateShapeChoice.setClient(null));
+        com.voidreclaimer.client.ClientResets.register("marking picked", () -> com.voidreclaimer.hull.MarkingChoice.client().equals(com.voidreclaimer.hull.Marking.LINE) ? 0 : 1,
+                () -> com.voidreclaimer.hull.MarkingChoice.setClient(com.voidreclaimer.hull.Marking.LINE));
     }
 
     private PlateShapeGhost() {}
@@ -140,9 +142,14 @@ public final class PlateShapeGhost {
                 || !(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             return;
         }
+        if (stencil(event, mc, hit)) {
+            return;
+        }
         InteractionHand hand = Block.byItem(mc.player.getMainHandItem().getItem()) instanceof TrimBlock ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         if (!(Block.byItem(mc.player.getItemInHand(hand).getItem()) instanceof TrimBlock trim)) {
-            part(event, mc, hit);
+            if (!MarkingGhost.draw(event, mc, hit)) {
+                part(event, mc, hit);
+            }
             return;
         }
         BlockPlaceContext context = new BlockPlaceContext(mc.player, hand, mc.player.getItemInHand(hand), hit);
@@ -151,6 +158,20 @@ public final class PlateShapeGhost {
             BlockState there = mc.level.getBlockState(context.getClickedPos());
             outline(event, mc, context.getClickedPos(), STRIPS.computeIfAbsent(trim.next(state, there), PlateShapeGhost::edges), RED, GREEN, BLUE);
         }
+    }
+
+    /** With a Stencil in hand: the side of a hull plate a click would paint or wipe, outlined as a Marking put there would be. Returns whether one is held. */
+    private static boolean stencil(RenderLevelStageEvent event, Minecraft mc, BlockHitResult hit) {
+        ItemStack main = mc.player.getMainHandItem();
+        if (!((main.isEmpty() ? mc.player.getOffhandItem() : main).getItem() instanceof com.voidreclaimer.hull.StencilItem)) {
+            return false;
+        }
+        if (com.voidreclaimer.hull.StencilItem.takes(mc.player, hit.getBlockPos())) {
+            BlockPos sheet = hit.getBlockPos().relative(hit.getDirection());
+            BlockState state = com.voidreclaimer.registry.ModBlocks.MARKING.get().defaultBlockState().setValue(com.voidreclaimer.hull.MarkingBlock.FACING, hit.getDirection());
+            outline(event, mc, sheet, STRIPS.computeIfAbsent(state.getShape(mc.level, sheet), PlateShapeGhost::edges), RED, GREEN, BLUE);
+        }
+        return true;
     }
 
     /** The last part outlined, and its edges: made again when it would go in elsewhere or another way round. */
@@ -202,6 +223,16 @@ public final class PlateShapeGhost {
         return all.toFloatArray();
     }
 
+    /** The edges of a thin shape a block keeps, made once. */
+    static float[] strip(net.minecraft.world.phys.shapes.VoxelShape shape) {
+        return STRIPS.computeIfAbsent(shape, PlateShapeGhost::edges);
+    }
+
+    /** The same in the outline's own cyan. */
+    static void outline(RenderLevelStageEvent event, Minecraft mc, BlockPos pos, float[] edges) {
+        outline(event, mc, pos, edges, RED, GREEN, BLUE);
+    }
+
     /** Draws {@code edges} (six numbers each, 0 to 1 within the block) round the place {@code pos}. */
     static void outline(RenderLevelStageEvent event, Minecraft mc, BlockPos pos, float[] edges, float red, float green, float blue) {
         outline(event.getPoseStack(), event.getCamera().getPosition(), event.getPartialTick().getGameTimeDeltaPartialTick(false), mc, pos, edges, red, green, blue, ALPHA);
@@ -209,16 +240,7 @@ public final class PlateShapeGhost {
 
     private static void outline(PoseStack poses, Vec3 eye, float partialTick, Minecraft mc, BlockPos pos, float[] edges, float red, float green, float blue, float alpha) {
         poses.pushPose();
-        // Aboard a ship the place is in the ship's plot: drawn through the ship's pose as it is shown.
-        Vec3 middle = Vec3.atCenterOf(pos);
-        if (Ships.shipAt(mc.level, pos) instanceof ClientSubLevel ship) {
-            var pose = ship.renderPose(partialTick);
-            Vec3 at = pose.transformPosition(middle).subtract(eye);
-            poses.translate(at.x, at.y, at.z);
-            poses.mulPose(new org.joml.Quaternionf().set(pose.orientation()));
-        } else {
-            poses.translate(middle.x - eye.x, middle.y - eye.y, middle.z - eye.z);
-        }
+        moveTo(poses, eye, partialTick, mc, pos);
         poses.scale(1.002f, 1.002f, 1.002f);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
@@ -235,5 +257,18 @@ public final class PlateShapeGhost {
         }
         buffers.endBatch(RenderType.lines());
         poses.popPose();
+    }
+
+    /** Moves {@code poses} to the middle of the place {@code pos}, turned as it is: aboard a ship the place is in the ship's plot, so through the ship's pose as it is shown. */
+    static void moveTo(PoseStack poses, Vec3 eye, float partialTick, Minecraft mc, BlockPos pos) {
+        Vec3 middle = Vec3.atCenterOf(pos);
+        if (Ships.shipAt(mc.level, pos) instanceof ClientSubLevel ship) {
+            var pose = ship.renderPose(partialTick);
+            Vec3 at = pose.transformPosition(middle).subtract(eye);
+            poses.translate(at.x, at.y, at.z);
+            poses.mulPose(new org.joml.Quaternionf().set(pose.orientation()));
+        } else {
+            poses.translate(middle.x - eye.x, middle.y - eye.y, middle.z - eye.z);
+        }
     }
 }

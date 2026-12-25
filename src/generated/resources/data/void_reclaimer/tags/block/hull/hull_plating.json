@@ -5,6 +5,7 @@
     "void_reclaimer:cover_frame_shaped",
     "void_reclaimer:hull_plating",
     "void_reclaimer:hull_plating_stairs",
-    "void_reclaimer:hull_plating_shaped"
+    "void_reclaimer:hull_plating_shaped",
+    "void_reclaimer:hull_plating_stenciled"
   ]
 }

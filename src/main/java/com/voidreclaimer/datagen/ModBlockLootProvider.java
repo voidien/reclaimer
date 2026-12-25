@@ -83,8 +83,9 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
             wearing(set.block().get(), 0.25f);
             wearingSlab(set.slab().get(), 0.125f);
             wearing(set.stairs().get(), 0.25f);
-            // Any other shape is one plate: its item is the plate's.
+            // Any other shape is one plate: its item is the plate's. So is one with markings painted into it.
             wearing(set.shaped().get(), 0.25f);
+            wearing(set.stenciled().get(), 0.25f);
         });
         // A Carved Block's item carries its pieces (hull/CarvedBlockEntity), those it can't read too.
         add(ModBlocks.CARVED_BLOCK.get(), block -> LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1f))
@@ -111,6 +112,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         wearing(ModBlocks.HULL_TRUSS.get(), 0.0625f);
         trim(ModBlocks.BRASS_TRIM_STRIP.get());
         trim(ModBlocks.COPPER_TRIM_STRIP.get());
+        dropSelf(ModBlocks.MARKING.get());
         trim(ModBlocks.DECK_RAILING.get());
         dropSelf(ModBlocks.HULL_RUNGS.get());
         dropSelf(ModBlocks.ANTENNA_MAST.get());
@@ -273,8 +275,8 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelf(ModBlocks.RICH_ASTEROID_METALLIC.get());
         dropSelf(ModBlocks.DENSE_CORE.get());
         for (Block block : getKnownBlocks()) {
-            // One that drops nothing (a wreck's door) has no name to keep.
-            boolean drops = !block.getLootTable().equals(net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY);
+            // One that drops nothing (a wreck's door) has no name to keep, nor one made of a placed plate, which has forgotten its item's.
+            boolean drops = !block.getLootTable().equals(net.minecraft.world.level.storage.loot.BuiltInLootTables.EMPTY) && !(block instanceof com.voidreclaimer.hull.StenciledPlateBlock);
             if (drops && block instanceof EntityBlock && !block.asItem().equals(net.minecraft.world.item.Items.AIR) && !keepingNames.contains(block)) {
                 throw new IllegalStateException(block + " has a block entity, but its drop does not keep its name: give it a table through"
                         + " dropSelf, dropSelfCarryingUnread or keepingName (cp-names-kept)");

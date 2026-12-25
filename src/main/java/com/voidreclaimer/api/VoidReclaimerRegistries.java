@@ -30,6 +30,8 @@ public final class VoidReclaimerRegistries {
     public static final ResourceKey<Registry<ReplicatorCategory>> REPLICATOR_CATEGORY = key("replicator_category");
     /** Synced datapack registry: body casing materials. */
     public static final ResourceKey<Registry<Casing>> CASING = key("casing");
+    /** Synced datapack registry: what a Marking can show. */
+    public static final ResourceKey<Registry<com.voidreclaimer.api.hull.MarkingDesign>> MARKING = key("marking");
     /** Synced datapack registry: thruster trail styles. */
     public static final ResourceKey<Registry<Trail>> TRAIL = key("trail");
     /** Synced datapack registry: body size classes (scale and rank). */

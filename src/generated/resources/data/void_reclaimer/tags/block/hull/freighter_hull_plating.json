@@ -2,6 +2,7 @@
   "values": [
     "void_reclaimer:freighter_hull_plating",
     "void_reclaimer:freighter_hull_plating_stairs",
-    "void_reclaimer:freighter_hull_plating_shaped"
+    "void_reclaimer:freighter_hull_plating_shaped",
+    "void_reclaimer:freighter_hull_plating_stenciled"
   ]
 }

@@ -463,6 +463,12 @@ public final class ModBlockStateProvider extends BlockStateProvider {
             var texture = modLoc("block/" + set.grade().name());
             var full = models().cubeAll(set.grade().name(), texture);
             wearingCube(set.block().get(), full, texture);
+            // The same with markings painted into its sides: client/render/StenciledPlateModel draws those over it.
+            getVariantBuilder(set.stenciled().get()).forAllStatesExcept(state -> {
+                int stage = state.getValue(com.voidreclaimer.api.blockwear.BlockWearStage.STAGE);
+                return net.neoforged.neoforge.client.model.generators.ConfiguredModel.builder()
+                        .modelFile(stage == 0 ? full : models().getExistingFile(modLoc("block/" + set.grade().name() + "_wear_" + stage))).build();
+            }, com.voidreclaimer.hull.MarkingBlock.FACING, com.voidreclaimer.hull.MarkingBlock.TURN, com.voidreclaimer.hull.MarkingBlock.FLIPPED);
             String slab = set.grade().slab();
             wearingSlab(set.slab().get(), models().slab(slab, texture, texture, texture), models().slabTop(slab + "_top", texture, texture, texture),
                     set.grade().name(), texture);
@@ -504,6 +510,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 modLoc("block/hull_truss"));
         trim(ModBlocks.BRASS_TRIM_STRIP.get(), "brass_trim_strip");
         trim(ModBlocks.COPPER_TRIM_STRIP.get(), "copper_trim_strip");
+        // Every marking in one empty model: MarkingModel draws what the block entity says.
+        simpleBlock(ModBlocks.MARKING.get(), models().getBuilder("marking").parent(models().getExistingFile(mcLoc("block/block")))
+                .texture("particle", modLoc("block/marking/line")).renderType("cutout"));
+        itemModels().basicItem(ModBlocks.MARKING.asItem());
         railing();
         rungs();
         outside();

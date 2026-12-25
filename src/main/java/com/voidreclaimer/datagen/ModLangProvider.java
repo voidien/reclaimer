@@ -461,6 +461,7 @@ public final class ModLangProvider extends LanguageProvider {
             add(ModItems.HULL.get(grade.slab()).get(), grade.title() + " Slab");
             add(ModItems.HULL.get(grade.stairs()).get(), grade.title() + " Stairs");
             add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).shaped().get(), "Shaped " + grade.title());
+            add(com.voidreclaimer.registry.ModBlocks.HULL.get(grade.name()).stenciled().get(), "Stenciled " + grade.title());
         });
         add(com.voidreclaimer.registry.ModBlocks.CARVED_BLOCK.get(), "Carved Block");
         com.voidreclaimer.registry.ModBlocks.COVER_FRAMES.values().forEach(set -> {
@@ -487,6 +488,7 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.HULL_TRUSS.get(), "Hull Truss");
         add(ModItems.BRASS_TRIM_STRIP.get(), "Brass Trim Strip");
         add(ModItems.COPPER_TRIM_STRIP.get(), "Copper Trim Strip");
+        add(ModItems.MARKING.get(), "Marking");
         add(ModItems.DECK_RAILING.get(), "Deck Railing");
         add(ModItems.HULL_RUNGS.get(), "Hull Rungs");
         add(ModItems.ANTENNA_MAST.get(), "Antenna Mast");
@@ -3814,6 +3816,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("screen.void_reclaimer.dome_wheel.width", "%s blocks wide");
         add("screen.void_reclaimer.dome_wheel.takes", "takes %s Viewports");
         add("screen.void_reclaimer.dome_wheel.have", "Viewports you have: %s");
+        add(ModItems.STENCIL.get(), "Stencil");
+        add("tooltip.void_reclaimer.stencil", "Click a full hull plate to paint a marking into its side");
+        add("tooltip.void_reclaimer.stencil.wipe", "Sneak and click to wipe the side clean");
+        add("message.void_reclaimer.stencil.not_this", "%s can't be painted: the Stencil works on full hull plates");
+        add("message.void_reclaimer.stencil.nothing", "Nothing is painted on this side");
         add(ModItems.PLATE_CARVER.get(), "Plate Carver");
         add("tooltip.void_reclaimer.plate_carver", "Click a full block to cut pieces out of it; 128 make a block");
         add("tooltip.void_reclaimer.plate_carver.fill", "Sneak and click to fill pieces in: the block in your other hand, or the last one used");
@@ -3840,7 +3847,42 @@ public final class ModLangProvider extends LanguageProvider {
         add("carve_brush.void_reclaimer.column", "a row up and down");
         add("carve_brush.void_reclaimer.layer", "a whole layer");
         add("screen.void_reclaimer.carve_wheel", "Plate Carver");
-        add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window or Plate Carver)");
+        add("key.void_reclaimer.shape_wheel", "Shape Wheel (hold, with a hull plate, lamp, window, Marking, Stencil or Plate Carver)");
+        add("marking.void_reclaimer.line", "Line");
+        add("marking.void_reclaimer.dashed_line", "Dashed Line");
+        add("marking.void_reclaimer.line_corner", "Corner Line");
+        add("marking.void_reclaimer.line_tee", "Three-Way Line");
+        add("marking.void_reclaimer.line_cross", "Crossing Lines");
+        add("marking.void_reclaimer.double_line", "Double Line");
+        add("marking.void_reclaimer.double_corner", "Double Corner");
+        add("marking.void_reclaimer.hazard_stripes", "Hazard Stripes");
+        add("marking.void_reclaimer.hazard_corner", "Hazard Corner");
+        add("marking.void_reclaimer.arrow", "Arrow");
+        add("marking.void_reclaimer.arrow_right", "Arrow, Turning Right");
+        add("marking.void_reclaimer.arrow_left", "Arrow, Turning Left");
+        add("marking.void_reclaimer.arrow_both_ways", "Arrow, Both Ways");
+        add("marking.void_reclaimer.chevrons", "Chevrons");
+        add("marking.void_reclaimer.caution", "Sign: Caution");
+        add("marking.void_reclaimer.high_voltage", "Sign: High Voltage");
+        add("marking.void_reclaimer.radiation", "Sign: Radiation");
+        add("marking.void_reclaimer.fire", "Sign: Fire");
+        add("marking.void_reclaimer.moving_parts", "Sign: Moving Parts");
+        add("marking.void_reclaimer.landing_circle", "Landing Circle");
+        for (char c = '0'; c <= '9'; c++) {
+            add("marking.void_reclaimer." + c, "Number " + c);
+        }
+        for (char c = 'a'; c <= 'z'; c++) {
+            add("marking.void_reclaimer." + c, "Letter " + Character.toUpperCase(c));
+        }
+        add("screen.void_reclaimer.marking_wheel.page", "%s of %s");
+        add("marking_group.void_reclaimer.lines", "Lines");
+        add("marking_group.void_reclaimer.arrows", "Arrows");
+        add("marking_group.void_reclaimer.numbers", "Numbers");
+        add("marking_group.void_reclaimer.letters", "Letters");
+        add("marking_group.void_reclaimer.signs", "Warning Signs");
+        add("marking_group.void_reclaimer.landing", "Landing Circle");
+        add("screen.void_reclaimer.marking_wheel", "Markings");
+        add("tooltip.void_reclaimer.marking", "Paints: %1$s (hold %2$s to change)");
         add("screen.void_reclaimer.shape_wheel", "Plate shapes");
         add("screen.void_reclaimer.shape_wheel.let_go", "Let go: place it");
         add("screen.void_reclaimer.shape_wheel.reshape", "Right-click: reshape what I aim at");
@@ -3909,6 +3951,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.wired_hull_plate", "A hull plate with a wire in it. Forge Energy put into one from any side runs on through the plates it touches and into any lamp, Relay or battery that touches them, so one cable lights a whole hull. It carries power and never drains a machine. Four to a batch.");
         add("replicator.void_reclaimer.description.hull_lamp", "A light for a vessel, dark without Forge Energy. Touching lights share their power; a redstone signal switches them off. One cable lights a row. Four to a batch; three make six thin Light Strips.");
         add("replicator.void_reclaimer.description.brass_trim_strip", "Twelve brass strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
+        add("replicator.void_reclaimer.description.marking", "Twelve thin sheets of paint for a flat side of any block: lines, arrows, numbers, letters, warning signs and landing circles.");
         add("replicator.void_reclaimer.description.copper_trim_strip", "Twelve copper strips for the lines of a hull: along any edge of a block's face, or across its middle. A look only: they weigh almost nothing.");
         add("replicator.void_reclaimer.description.engine_housing", "Eight pieces of cowling, one ring round a thruster. A look only: the thruster works the same without.");
         add("replicator.void_reclaimer.description.engine_bell", "Four pieces of an engine's nozzle. A square of them, up to 6 by 6, is one big bell. It gives no thrust, but glows while the vessel is pushed its way.");
@@ -4202,6 +4245,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("poster", "Goes flat on any face. An empty hand or a wrench changes the picture.");
         blockLine("medicine_cabinet", "Holds one row of items. Right-click to open it. Goes on any face.");
         blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");
+        blockLine("marking", "Goes on the flat side of any block. Lines join up, landing circles laid in a square make one big circle, and a dye colours it. A wrench turns it.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");
         blockLine("repair_bay", "The heart of a Repair Bay. Put it on one edge of a box with Repair Bay Frame along all 12 edges, 3 to 256 blocks a side.");

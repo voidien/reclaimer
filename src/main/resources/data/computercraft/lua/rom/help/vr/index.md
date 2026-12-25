@@ -387,6 +387,17 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## cover-frame: Cover Frame (void_reclaimer:cover_frame)
 - getCover() -> string or nil: The id of the block it looks like, or nil for a bare frame
 
+## marking: Marking (void_reclaimer:marking)
+- getColor() -> string: Its dye, by name; a warning sign shows none and stays yellow and black
+- getMarking() -> string: The name of what it shows
+- getMarkings() -> list: Every name there is
+
+## stenciled-plate: Stenciled plate (void_reclaimer:stenciled_plate)
+- getColor(side: string) -> string or nil: The dye of what `side` shows, or nil for a bare one
+- getMarking(side: string) -> string or nil: The name of what `side` shows, or nil for a bare one
+- getMarkings() -> list: Every name there is
+- getSides() -> list: The painted sides, by the way each faces
+
 ## hull-battery: Hull Battery (void_reclaimer:hull_battery)
 - getEnergy() -> number: Forge Energy stored
 - getEnergyCapacity() -> number: The most it stores

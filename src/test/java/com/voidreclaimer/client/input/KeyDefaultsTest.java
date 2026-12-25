@@ -49,7 +49,7 @@ class KeyDefaultsTest {
                     + " zoom; whether to keep Left Alt is the Running page's row n1119e-nanite-alt"),
             Map.entry("free_look + nanite_range", "meant, as fly_free_look's: at the Helm the Swarm's scroll acts only with the Swarm active in"
                     + " hand, and then takes the wheel first (n1119e-nanite-alt)"),
-            Map.entry("module_wheel + shape_wheel", "the shape wheel opens only with a hull plate in hand, and never while the main hand is empty and a tool works from it"));
+            Map.entry("module_wheel + shape_wheel", "the shape wheel opens only with a hull plate or a marking in hand, and never while the main hand is empty and a tool works from it"));
 
     private record Key(String name, String context, String modifier, String key) {}
 

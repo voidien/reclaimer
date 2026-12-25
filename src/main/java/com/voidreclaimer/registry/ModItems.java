@@ -282,6 +282,9 @@ public final class ModItems {
     /** Puts up glass domes of Viewports ({@code hull/DomeBuilderItem}). */
     public static final DeferredItem<com.voidreclaimer.hull.DomeBuilderItem> DOME_BUILDER = ITEMS.registerItem("dome_builder",
             com.voidreclaimer.hull.DomeBuilderItem::new, new Item.Properties().stacksTo(1));
+    /** Paints markings into the sides of whole hull plates ({@code hull/StencilItem}). */
+    public static final DeferredItem<com.voidreclaimer.hull.StencilItem> STENCIL = ITEMS.registerItem("stencil",
+            com.voidreclaimer.hull.StencilItem::new, new Item.Properties().stacksTo(1));
     public static final DeferredItem<com.voidreclaimer.railgun.SensorCardItem> SENSOR_CARD = ITEMS.registerItem("sensor_card",
             com.voidreclaimer.railgun.SensorCardItem::new, new Item.Properties().stacksTo(1));
     /** A Launch Complex payload that carries one Railgun-Catcher link between two worlds; one a stack, since each notes its own link. */
@@ -364,6 +367,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> HULL_FRAME = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_FRAME);
     public static final DeferredItem<BlockItem> HULL_TRUSS = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_TRUSS);
     public static final DeferredItem<BlockItem> BRASS_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.BRASS_TRIM_STRIP);
+    public static final DeferredItem<com.voidreclaimer.hull.MarkingItem> MARKING = ITEMS.registerItem("marking",
+            properties -> new com.voidreclaimer.hull.MarkingItem(ModBlocks.MARKING.get(), properties));
     public static final DeferredItem<BlockItem> COPPER_TRIM_STRIP = ITEMS.registerSimpleBlockItem(ModBlocks.COPPER_TRIM_STRIP);
     public static final DeferredItem<BlockItem> DECK_RAILING = ITEMS.registerSimpleBlockItem(ModBlocks.DECK_RAILING);
     public static final DeferredItem<BlockItem> HULL_RUNGS = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_RUNGS);

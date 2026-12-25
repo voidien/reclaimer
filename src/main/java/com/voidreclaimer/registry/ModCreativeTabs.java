@@ -195,6 +195,7 @@ public final class ModCreativeTabs {
                 ModItems.COVER_FRAMES.values().forEach(item -> output.accept(item.get()));
                 output.accept(ModItems.PLATE_CARVER.get());
                 output.accept(ModItems.DOME_BUILDER.get());
+                output.accept(ModItems.STENCIL.get());
                 output.accept(ModItems.VIEWPORT.get());
                 output.accept(ModItems.VIEWPORT_PANE.get());
                 output.accept(ModItems.DECK_GRATING.get());
@@ -205,6 +206,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.HULL_TRUSS.get());
                 output.accept(ModItems.BRASS_TRIM_STRIP.get());
                 output.accept(ModItems.COPPER_TRIM_STRIP.get());
+                output.accept(ModItems.MARKING.get());
                 output.accept(ModItems.ENGINE_HOUSING.get());
                 output.accept(ModItems.ENGINE_BELL.get());
                 output.accept(ModItems.STRAPPED_FUEL_TANK.get());

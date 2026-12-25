@@ -74,8 +74,10 @@ public final class BlockNameGameTests {
             for (var holder : ModBlocks.BLOCKS.getEntries()) {
                 Block block = holder.get();
                 Item item = block.asItem();
-                // A wreck's Sealed Door drops nothing by design, so no item of it can lose a name.
-                if (!(block instanceof EntityBlock) || item == Items.AIR || block == ModBlocks.WRECK_DOOR.get()) {
+                // A wreck's Sealed Door drops nothing by design, so no item of it can lose a name. A painted plate is no item's own block: it was a
+                // plain plate, which keeps no name, and drops one.
+                if (!(block instanceof EntityBlock) || item == Items.AIR || block == ModBlocks.WRECK_DOOR.get()
+                        || block instanceof com.voidreclaimer.hull.StenciledPlateBlock) {
                     continue;
                 }
                 checked++;

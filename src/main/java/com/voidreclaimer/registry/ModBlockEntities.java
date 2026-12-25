@@ -122,6 +122,11 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.CarvedBlockEntity::new, ModBlocks.CARVED_BLOCK.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.DomeBlockEntity>> DOME_GLASS = BLOCK_ENTITIES.register("dome_glass",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.DomeBlockEntity::new, ModBlocks.DOME_GLASS.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.MarkingBlockEntity>> MARKING = BLOCK_ENTITIES.register("marking",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.MarkingBlockEntity::new, ModBlocks.MARKING.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.StenciledPlateBlockEntity>> STENCILED_PLATE = BLOCK_ENTITIES.register("stenciled_plate",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.StenciledPlateBlockEntity::new, ModBlocks.HULL.values().stream()
+                    .map(set -> set.stenciled().get()).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.CoverFrameBlockEntity>> COVER_FRAME = BLOCK_ENTITIES.register("cover_frame",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.CoverFrameBlockEntity::new, ModBlocks.COVER_FRAMES.values().stream()
                     .flatMap(set -> java.util.stream.Stream.of(set.block().get(), set.shaped().get())).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));

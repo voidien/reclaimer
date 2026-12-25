@@ -28,9 +28,11 @@ from make_icons import DUSTS, ICONS  # noqa: E402
 from plates.make_plates import PLATES, icons, pictures  # noqa: E402
 from plates.looks import PAINTS  # noqa: E402
 from pictures.make_pictures import POSTERS, SCREENS  # noqa: E402
+from markings.make_markings import pictures as marking_pictures  # noqa: E402
 CODE_ART = {'block/%s.png' % name for name in (*FACES, *pictures())} | {'item/%s.png' % name for name in (*ICONS, *icons())}
 CODE_ART |= {'block/poster_%s.png' % name for name in (*POSTERS, 'back')} | {'screen/%s.png' % name for name in SCREENS}
 CODE_ART |= {'gui/sprites/hud/%s.png' % name for name in DUSTS}
+CODE_ART |= {'item/marking.png', 'item/stencil.png'} | {'block/marking/%s.png' % name for name in marking_pictures()}
 CODE_ART |= {'block/%s_%s.png' % (name, kind) for name in (*PLATES, *PAINTS) for kind in ('sheet', 'door')}
 CODE_ART |= {'block/%s.png' % name for name in glass_sheets()}
 # Drawn once by a script that was not kept, and good as they are.
@@ -126,6 +128,10 @@ item(G, 'sensor_card', 'a flat dark card with a cyan circuit line and a brass co
 item(G, 'brass_trim_strip', 'two slanting brass strips side by side with small rivets',
      notes='Made in code: tools/art/plates/make_plates.py.')
 item(G, 'copper_trim_strip', 'two slanting copper strips side by side with small rivets',
+     notes='Made in code: tools/art/plates/make_plates.py.')
+item(G, 'marking', 'a thin sheet with a white painted arrow and a yellow and black hazard edge',
+     notes='Made in code: tools/art/markings/make_markings.py.')
+item(G, 'stencil', 'a square brass stencil card with an arrow cut through it, on a short dark grip',
      notes='Made in code: tools/art/plates/make_plates.py.')
 item(G, 'plate_carver', 'a hand tool seen from the side, a dark grip, a brass collar and a broad steel blade with one glowing cyan edge',
      notes='Placeholder: made in code (tools/art/plates/make_plates.py).')
@@ -390,6 +396,8 @@ block('hull_frame', 'block/hull_frame.png', 'side of a steel I-beam running up t
 block('hull_frame_end', 'block/hull_frame_end.png', 'the end of the same steel I-beam: an I profile on dark steel', tile='yes')
 block('brass_trim_strip_face', 'block/brass_trim_strip.png', 'thin brass strips along the four edges and through the middle, a rivet every eight pixels', tile='yes',
       notes='Made in code: tools/art/plates/make_plates.py. Each strip of the block shows its own two rows or columns.')
+for _marking in marking_pictures():
+    block(f'marking_{_marking}', f'block/marking/{_marking}.png', f'the {_marking.replace("_", " ")} marking, white where a dye colours it, cut out', notes='Made in code: tools/art/markings/make_markings.py.')
 block('copper_trim_strip_face', 'block/copper_trim_strip.png', 'the same strips in copper', tile='yes', notes='Made in code: tools/art/plates/make_plates.py.')
 block('engine_housing', 'block/engine_housing.png', 'the side of an engine cowling: a heat-stained copper lip at the top, a dark gap, upright cooling ribs, a brass band and a foot', tile='no',
       notes='Made in code: tools/art/plates/make_plates.py. The exhaust end is up.')

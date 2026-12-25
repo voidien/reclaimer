@@ -1,0 +1,9 @@
+{
+  "group": "lines",
+  "order": 100,
+  "name": {"text": "Pack Line"},
+  "texture": "void_reclaimer:block/marking/line",
+  "line": "single",
+  "arms": ["east", "west"],
+  "color": "lime"
+}
