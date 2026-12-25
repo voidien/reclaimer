@@ -3780,8 +3780,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("marking.void_reclaimer.fire", "Sign: Fire");
         add("marking.void_reclaimer.moving_parts", "Sign: Moving Parts");
         add("marking.void_reclaimer.landing_circle", "Landing Circle");
-        add("marking.void_reclaimer.number", "Number %s");
-        add("marking.void_reclaimer.letter", "Letter %s");
+        for (char c = '0'; c <= '9'; c++) {
+            add("marking.void_reclaimer." + c, "Number " + c);
+        }
+        for (char c = 'a'; c <= 'z'; c++) {
+            add("marking.void_reclaimer." + c, "Letter " + Character.toUpperCase(c));
+        }
+        add("screen.void_reclaimer.marking_wheel.page", "%s of %s");
         add("marking_group.void_reclaimer.lines", "Lines");
         add("marking_group.void_reclaimer.arrows", "Arrows");
         add("marking_group.void_reclaimer.numbers", "Numbers");

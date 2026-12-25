@@ -749,27 +749,36 @@ A frame of a hull plate's weight and strength that wears the look of one full bl
 | `getCover()` | the id of the block it looks like (`"minecraft:stone"`), or nil while it is bare or its cover's mod is gone |
 
 ## Marking (`MarkingPeripheral`)
-A thin sheet of paint on a flat side of a block: a line, an arrow, a number, a letter, a warning sign or a part of a landing circle. A script can keep a number or a sign on a hangar up to date.
+A thin sheet of paint on a flat side of a block: a line, an arrow, a number, a letter, a warning sign or a part of a landing circle. A computer can read one; only a turtle can put one on or change one, and it pays for it ("The marking API", next).
 
 | Function | Returns |
 |---|---|
 | `getMarking()` | the name of what it shows: `"line"`, `"arrow"`, `"7"`, `"a"`, `"caution"`, `"landing_circle"` |
-| `setMarking(name)` | shows another, by its name in any case; it lies as it did. A name there is none of is an error |
-| `getMarkings()` | list of every name `setMarking` takes |
+| `getMarkings()` | list of every name there is, which `marking.place` takes |
 | `getColor()` | its dye, by name (a warning sign stays yellow and black whatever this says) |
-| `setColor(name)` | dyes it for nothing, and all of the landing circle it is in: one of the sixteen dye names |
+
+### The marking API (turtles only)
+Every turtle has a global `marking`; no other computer has it. The program names the marking and its colour, and each one put on or changed takes one Marking from any of the turtle's slots. Each `place` and `stencil` takes the turtle's turn and gives `true`, or `false` and why: no Marking to use, no room, no flat side to paint, a sign that takes no color, or it shows that already. A refusal takes nothing. A name or colour there is none of is an error.
+
+| Function | Does |
+|---|---|
+| `marking.place(name [, color])` | paints the block behind the empty space in front, or paints over the marking there; `color` is one of the sixteen dye names, and without it a new one is white (hazard stripes yellow) and an old one keeps its own |
+| `marking.placeUp(name [, color])` | the same above the turtle |
+| `marking.placeDown(name [, color])` | the same below it |
+| `marking.stencil(name [, color])` | paints over what the Stencil painted into the side of the hull plate right in front; a bare side is refused |
+| `marking.stencilUp(name [, color])` | the same for the plate above the turtle |
+| `marking.stencilDown(name [, color])` | the same for the plate below it |
+| `marking.list()` | every name the others take |
 
 ## Stenciled plate (`StenciledPlatePeripheral`)
-A whole hull plate with markings painted into its sides by the Stencil. `side` is the way the side faces: `"up"`, `"down"`, `"north"`, `"south"`, `"east"` or `"west"`; on a ship, the ship's own ways, which stay as they were when it was assembled however it turns. A script changes the sides that are painted; painting a bare one and wiping one are done by hand.
+A whole hull plate with markings painted into its sides by the Stencil. `side` is the way the side faces: `"up"`, `"down"`, `"north"`, `"south"`, `"east"` or `"west"`; on a ship, the ship's own ways, which stay as they were when it was assembled however it turns. A computer can read them; only a turtle can change one, and it pays for it (`marking.stencil`, "The marking API"). Painting a bare side and wiping one are done by hand.
 
 | Function | Returns |
 |---|---|
 | `getSides()` | list of the painted sides |
 | `getMarking(side)` | the name of what that side shows, as the Marking's, or nil for a bare one |
-| `setMarking(side, name)` | shows another there, by its name in any case; it lies as it did. A bare side or a name there is none of is an error |
-| `getMarkings()` | list of every name `setMarking` takes |
+| `getMarkings()` | list of every name there is, which `marking.stencil` takes |
 | `getColor(side)` | its dye, by name (a warning sign stays yellow and black whatever this says), or nil for a bare side |
-| `setColor(side, name)` | dyes a painted side for nothing, and all of the landing circle it is in: one of the sixteen dye names |
 
 ## Hull Battery (`HullBatteryPeripheral`)
 A vessel's store of Forge Energy: charged from any side, it feeds everything it touches. With wired plates and other batteries it evens out by how full each is.

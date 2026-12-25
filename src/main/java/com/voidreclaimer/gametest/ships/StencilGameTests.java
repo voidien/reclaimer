@@ -15,6 +15,10 @@ import com.voidreclaimer.hull.MarkingBlock;
 import com.voidreclaimer.hull.PlateFamily;
 import com.voidreclaimer.hull.PlateShape;
 import com.voidreclaimer.hull.Reshape;
+import com.voidreclaimer.hull.NextMarking;
+import com.voidreclaimer.hull.Lying;
+import net.minecraft.gametest.framework.GameTestAssertException;
+import javax.annotation.Nullable;
 import com.voidreclaimer.hull.StenciledPlateBlock;
 import com.voidreclaimer.hull.StenciledPlateBlockEntity;
 import com.voidreclaimer.network.MarkingPayload;
@@ -54,8 +58,32 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class StencilGameTests {
     private StencilGameTests() {}
 
-    /** A click with what is in the main hand on the middle of {@code face} of the block at {@code on}, first as an item that goes before blocks does. */
+    /**
+     * A click with what is in the main hand on the middle of {@code face} of the block at {@code on}, first as an item that goes before blocks does. The
+     * Stencil paints what its outline shows, and nothing where that shows none.
+     */
     private static void click(ServerPlayer player, BlockPos on, Direction face) {
+        if (!player.getMainHandItem().is(ModItems.STENCIL.get())) {
+            press(player, on, face);
+            return;
+        }
+        NextMarking shown = NextMarking.of(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on), face, on, false));
+        StenciledPlateBlockEntity.Side was = painting(player.serverLevel(), on, face);
+        press(player, on, face);
+        StenciledPlateBlockEntity.Side is = painting(player.serverLevel(), on, face);
+        boolean painted = is != null && !is.equals(was);
+        if (painted != (shown != null) || painted && !(shown.marking().equals(is.paint().marking()) && shown.color() == is.paint().color() && shown.ring().equals(is.paint().ring())
+                && Lying.of(shown.state()).equals(is.lies()) && shown.pos().equals(on.relative(face)))) {
+            throw new GameTestAssertException("the outline shows " + shown + " and the click paints " + is + " over " + was);
+        }
+    }
+
+    @Nullable
+    private static StenciledPlateBlockEntity.Side painting(ServerLevel level, BlockPos pos, Direction face) {
+        return level.getBlockEntity(pos) instanceof StenciledPlateBlockEntity plate ? plate.on(face) : null;
+    }
+
+    private static void press(ServerPlayer player, BlockPos on, Direction face) {
         Vec3 at = Vec3.atCenterOf(on).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.5));
         player.gameMode.useItemOn(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(at, face, on, false));
     }
@@ -74,7 +102,7 @@ public final class StencilGameTests {
     /** Holds the Stencil, {@code name} picked on the wheel. */
     private static void pick(ServerPlayer player, String name) {
         hold(player, new ItemStack(ModItems.STENCIL.get()));
-        MarkingPayload.take(player, new MarkingPayload(name));
+        MarkingPayload.take(player, new MarkingPayload(com.voidreclaimer.VoidReclaimer.id(name)));
     }
 
     private static StenciledPlateBlockEntity.Side on(GameTestHelper helper, ServerLevel level, BlockPos pos, Direction face) {
@@ -105,7 +133,7 @@ public final class StencilGameTests {
                     click(player, pos, face);
                     helper.assertTrue(player.getMainHandItem().is(ModItems.STENCIL.get()) && player.getMainHandItem().getCount() == 1 && level.isEmptyBlock(pos.relative(face)), "painting took something, or put something down");
                     var side = on(helper, level, pos, face);
-                    helper.assertTrue(side.paint().marking() == Marking.of("a") && side.paint().color() == DyeColor.WHITE && side.lies().facing() == face
+                    helper.assertTrue(side.paint().marking().equals(Marking.BUILT_IN.get("a")) && side.paint().color() == DyeColor.WHITE && side.lies().facing() == face
                             && (face.getAxis().isVertical() || side.lies().side(0) == Direction.UP), "on the " + face + " side: " + side);
                     hold(player, new ItemStack(Items.RED_DYE, 5));
                     click(player, pos, face);
@@ -114,7 +142,7 @@ public final class StencilGameTests {
                     pick(player, "arrow");
                     click(player, pos, face);
                     side = on(helper, level, pos, face);
-                    helper.assertTrue(side.paint().marking() == Marking.of("arrow") && side.paint().color() == DyeColor.RED, "painted over: " + side);
+                    helper.assertTrue(side.paint().marking().equals(Marking.BUILT_IN.get("arrow")) && side.paint().color() == DyeColor.RED, "painted over: " + side);
                     for (int turn = 1; turn < 3; turn++) {
                         hold(player, AllItems.WRENCH.asStack());
                         if (turn == 1) {
@@ -177,7 +205,7 @@ public final class StencilGameTests {
                     for (int stage : new int[] {0, BlockWearStage.WORN}) {
                         BlockState plain = set.block().get().defaultBlockState().setValue(BlockWearStage.STAGE, stage);
                         level.setBlock(pos, plain, 3);
-                        helper.assertTrue(StenciledPlateBlock.paint(level, pos, Direction.UP, Marking.of("7"), Direction.NORTH), set.grade().name() + " was not painted");
+                        helper.assertTrue(StenciledPlateBlock.paint(level, pos, Direction.UP, Marking.BUILT_IN.get("7"), Direction.NORTH), set.grade().name() + " was not painted");
                         BlockState painted = level.getBlockState(pos);
                         String what = set.grade().name() + ", stage " + stage + ": " + painted;
                         helper.assertTrue(painted.is(set.stenciled().get()) && set.stenciled().get().plain(painted) == plain, what);
@@ -240,7 +268,7 @@ public final class StencilGameTests {
                 assertCircle(helper, level, middle, Direction.UP, 3);
 
                 StenciledPlateBlockEntity part = (StenciledPlateBlockEntity) level.getBlockEntity(side);
-                helper.assertTrue(StenciledPlateBlock.paint(level, side, Direction.EAST, Marking.of("k"), Direction.WEST), "a second side was not painted");
+                helper.assertTrue(StenciledPlateBlock.paint(level, side, Direction.EAST, Marking.BUILT_IN.get("k"), Direction.WEST), "a second side was not painted");
                 CompoundTag saved = part.saveWithFullMetadata(level.registryAccess());
                 helper.assertTrue(BlockEntity.loadStatic(side, part.getBlockState(), saved, level.registryAccess()) instanceof StenciledPlateBlockEntity back && back.sides().equals(part.sides()) && back.sides().size() == 2,
                         "saved as " + saved);
@@ -262,7 +290,7 @@ public final class StencilGameTests {
                 click(player, middle.north(), Direction.UP);
                 pick(player, "line_corner");
                 click(player, middle, Direction.UP);
-                int arms = Marking.LINE_CORNER.arms(on(helper, level, middle, Direction.UP).lies().turn(), false);
+                int arms = Marking.BUILT_IN.get("line_corner").arms(on(helper, level, middle, Direction.UP).lies().turn(), false);
                 helper.assertTrue(arms == (Marking.NORTH | Marking.WEST), "the corner between a line to the west and one to the north runs out by " + arms);
             } finally {
                 clear(level, middle);
@@ -340,7 +368,7 @@ public final class StencilGameTests {
         for (int down = 0; down < wide; down++) {
             for (int across = 0; across < wide; across++) {
                 var part = on(helper, level, middle.relative(centre.lies().right(), across - own.across()).relative(centre.lies().side(2), down - own.down()), facing);
-                helper.assertTrue(part.lies().equals(centre.lies()) && part.paint().marking() == Marking.LANDING_CIRCLE && part.paint().ring().equals(new MarkRing(wide, across, down)),
+                helper.assertTrue(part.lies().equals(centre.lies()) && part.paint().marking().equals(Marking.BUILT_IN.get("landing_circle")) && part.paint().ring().equals(new MarkRing(wide, across, down)),
                         "at " + across + ", " + down + " of the circle is " + part);
             }
         }

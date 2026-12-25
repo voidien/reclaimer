@@ -48,7 +48,7 @@ public final class StencilShipGameTests {
                 for (int i = 0; i < 4; i++) {
                     BlockPos wall = deck.above(1 + i / 2).east(i % 2);
                     space.setBlock(wall, ModBlocks.HULL.get("dark_hull_plating").block().get().defaultBlockState(), 3);
-                    StenciledPlateBlock.paint(space, wall, Direction.SOUTH, Marking.LANDING_CIRCLE, Direction.NORTH);
+                    StenciledPlateBlock.paint(space, wall, Direction.SOUTH, Marking.BUILT_IN.get("landing_circle"), Direction.NORTH);
                 }
                 if (space.getBlockEntity(deck.above()) instanceof StenciledPlateBlockEntity plate) {
                     plate.dye(Direction.SOUTH, DyeColor.ORANGE);
@@ -63,7 +63,7 @@ public final class StencilShipGameTests {
                 BlockPos plain = wall.above(2);
                 level.setBlock(plain, ModBlocks.HULL.get("hull_plating").block().get().defaultBlockState(), 3);
                 double withPlain = ((dev.ryanhcode.sable.sublevel.ServerSubLevel) ship).getMassTracker().getMass();
-                boolean painted = StenciledPlateBlock.paint(level, plain, Direction.UP, Marking.of("f"), Direction.NORTH);
+                boolean painted = StenciledPlateBlock.paint(level, plain, Direction.UP, Marking.BUILT_IN.get("f"), Direction.NORTH);
                 double withPainted = ((dev.ryanhcode.sable.sublevel.ServerSubLevel) ship).getMassTracker().getMass();
                 dev.ryanhcode.sable.api.physics.handle.RigidBodyHandle.of((dev.ryanhcode.sable.sublevel.ServerSubLevel) ship)
                         .teleport(new Vector3d(ship.logicalPose().position()), new Quaterniond().rotateY(Math.PI / 2));
@@ -82,7 +82,7 @@ public final class StencilShipGameTests {
                             StencilGameTests.assertCircle(helper, level, spot, Direction.EAST, 2);
                             helper.assertTrue(level.getBlockEntity(spot) instanceof StenciledPlateBlockEntity plate && plate.on(Direction.EAST).paint().color() == DyeColor.ORANGE
                                     && plate.on(Direction.EAST).lies().side(0) == Direction.UP && plate.sides().size() == 1, "a quarter turn on it is " + level.getBlockState(spot));
-                            helper.assertTrue(level.getBlockEntity(spot.above(2)) instanceof StenciledPlateBlockEntity floor && floor.on(Direction.UP).paint().marking() == Marking.of("f")
+                            helper.assertTrue(level.getBlockEntity(spot.above(2)) instanceof StenciledPlateBlockEntity floor && floor.on(Direction.UP).paint().marking().equals(Marking.BUILT_IN.get("f"))
                                     && floor.on(Direction.UP).lies().side(0) == Direction.WEST, "the letter facing north on the floor lies as " + level.getBlockState(spot.above(2)));
                         } finally {
                             AeronauticsGameTests.clearArea(server, level, anchor);
@@ -108,8 +108,8 @@ public final class StencilShipGameTests {
             space.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
             space.setBlock(near, Blocks.IRON_BLOCK.defaultBlockState(), 2);
             space.setBlock(near.east(), plate.block().get().defaultBlockState(), 2);
-            StenciledPlateBlock.paint(space, near.east(), Direction.UP, Marking.of("7"), Direction.EAST);
-            StenciledPlateBlock.paint(space, near.east(), Direction.SOUTH, Marking.of("f"), Direction.NORTH);
+            StenciledPlateBlock.paint(space, near.east(), Direction.UP, Marking.BUILT_IN.get("7"), Direction.EAST);
+            StenciledPlateBlock.paint(space, near.east(), Direction.SOUTH, Marking.BUILT_IN.get("f"), Direction.NORTH);
             ((StenciledPlateBlockEntity) space.getBlockEntity(near.east())).dye(Direction.UP, DyeColor.RED);
             var gathered = SubLevelAssemblyHelper.gatherConnectedBlocks(near, space, 100, null);
             ServerSubLevel ship = SubLevelAssemblyHelper.assembleBlocks(space, near, gathered.blocks(), gathered.boundingBox());

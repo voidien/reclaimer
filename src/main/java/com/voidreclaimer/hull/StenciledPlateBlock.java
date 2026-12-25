@@ -11,6 +11,8 @@ import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -30,6 +32,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * A whole hull plate with markings painted into its sides by the {@link StencilItem} (the owner's answer n1225d-marks-how, "Both.", 2026-12-25): one
@@ -77,14 +81,30 @@ public class StenciledPlateBlock extends WearingBlock implements EntityBlock, IW
     }
 
     /**
-     * Paints {@code marking} into the side {@code facing} of the plate at {@code pos}, for one who looks along {@code look}: joined to its like
-     * beside it, and over what was there in the colour that had. Returns whether anything changed: not where it is painted already, nor on any other block.
+     * What painting {@code marking} into the side {@code facing} of the plate at {@code pos} would leave there, for one who looks along {@code look}:
+     * joined to its like beside it, and over what is there in the colour that has. Null where it would change nothing: painted so already, or no plate.
      */
+    @Nullable
+    static StenciledPlateBlockEntity.Side next(Level level, BlockPos pos, Direction facing, Marking marking, Direction look) {
+        StenciledPlateBlockEntity.Side was = side(level, pos, facing);
+        if (painted(level.getBlockState(pos)) == null || was != null && was.paint().savedName().equals(marking.name())) {
+            return null;
+        }
+        Lying lies = PaintedFace.lie(pos, facing, marking, marking.asked(facing, look), StenciledPlateBlockEntity.near(level, facing));
+        return new StenciledPlateBlockEntity.Side(was == null ? Paint.of(marking) : was.paint().showing(marking), lies);
+    }
+
+    @Nullable
+    private static StenciledPlateBlockEntity.Side side(Level level, BlockPos pos, Direction facing) {
+        return level.getBlockEntity(pos) instanceof StenciledPlateBlockEntity plate ? plate.on(facing) : null;
+    }
+
+    /** Paints {@code marking} into the side {@code facing} of the plate at {@code pos}, as {@link #next} has it. Returns whether anything changed. */
     public static boolean paint(Level level, BlockPos pos, Direction facing, Marking marking, Direction look) {
+        StenciledPlateBlockEntity.Side next = next(level, pos, facing, marking, look);
         BlockState old = level.getBlockState(pos);
         BlockState now = painted(old);
-        StenciledPlateBlockEntity.Side was = level.getBlockEntity(pos) instanceof StenciledPlateBlockEntity plate ? plate.on(facing) : null;
-        if (now == null || was != null && was.paint().marking() == marking && was.paint().unknown() == null) {
+        if (next == null || now == null) {
             return false;
         }
         if (now != old) {
@@ -93,14 +113,46 @@ public class StenciledPlateBlock extends WearingBlock implements EntityBlock, IW
         if (!(level.getBlockEntity(pos) instanceof StenciledPlateBlockEntity plate)) {
             return false;
         }
+        plate.put(next);
         PaintedFace.Near near = StenciledPlateBlockEntity.near(level, facing);
-        Lying lies = PaintedFace.lie(pos, facing, marking, marking.asked(facing, look), near);
-        plate.put(new StenciledPlateBlockEntity.Side(was == null ? Paint.of(marking) : was.paint().showing(marking), lies));
         PaintedFace face = near.at(pos);
-        if (marking == Marking.LANDING_CIRCLE && face != null) {
+        if (marking.circle() && face != null) {
             PaintedFace.joinRing(face, near);
         }
         return true;
+    }
+
+    /**
+     * Paints {@code to} over what is on the side {@code facing} of the plate at {@code pos} for {@code by}, who looks along {@code look}: what a turtle
+     * does. In {@code dye}, or in the colour it has without one. A bare side is the Stencil's (the owner's answer n1225i-stencil-script, "Painted sides
+     * only"). Null when it is done, else why nothing changed.
+     */
+    @Nullable
+    public static String repaint(ServerPlayer by, ServerLevel level, BlockPos pos, Direction facing, Direction look, Marking to, @Nullable DyeColor dye) {
+        if (dye != null && !to.dyed()) {
+            return "This marking takes no color";
+        }
+        if (!MayBuild.at(by, level, pos)) {
+            return "Not allowed to build here";
+        }
+        PaintedFace.Near near = StenciledPlateBlockEntity.near(level, facing);
+        PaintedFace face = near.at(pos);
+        if (face == null) {
+            return "Nothing is painted on that side";
+        }
+        if (face.paint().savedName().equals(to.name()) && (dye == null || face.paint().color() == dye)) {
+            return "It shows that already";
+        }
+        // The place event asks a claim mod before anything changes, for a landing circle takes in more than this plate.
+        if (EventHooks.onBlockPlace(by, BlockSnapshot.create(level.dimension(), level, pos), facing)) {
+            return "Not allowed to build here";
+        }
+        paint(level, pos, facing, to, look);
+        if (dye != null) {
+            PaintedFace.dye(face, near, dye);
+        }
+        level.playSound(null, pos, SoundEvents.INK_SAC_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        return null;
     }
 
     /** Wipes the side {@code facing} of the plate at {@code pos}; with the last one it is the plain plate again. Returns whether there was a painting. */

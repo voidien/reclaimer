@@ -35,7 +35,7 @@ interface PaintedFace {
                 continue;
             }
             Marking beside = there.paint().marking();
-            if (marking == Marking.LANDING_CIRCLE && beside == marking) {
+            if (marking.circle() && beside.equals(marking)) {
                 return there.lies();
             }
             boolean meets = (beside.arms(there.lies().turn(), there.lies().flipped()) & Marking.turned(1, i + 2)) != 0;
@@ -46,26 +46,34 @@ interface PaintedFace {
         return new Lying(facing, marking.join(asked, open), false);
     }
 
-    /** The landing circle's marking {@code across} to the right of {@code face} and {@code down} from it as that lies, if there is one that lies the same way. */
+    /** The face {@code across} to the right of {@code pos} and {@code down} from it as {@code lies} has it, if it shows {@code like}, a landing circle's, and lies the same way. */
     @Nullable
-    private static PaintedFace beside(PaintedFace face, Near near, int across, int down) {
-        Lying lies = face.lies();
-        PaintedFace there = near.at(face.place().relative(lies.right(), across).relative(lies.side(2), down));
-        return there != null && there.lies().equals(lies) && there.paint().marking() == Marking.LANDING_CIRCLE ? there : null;
+    private static PaintedFace beside(BlockPos pos, Lying lies, Marking like, Near near, int across, int down) {
+        PaintedFace there = like.circle() ? near.at(pos.relative(lies.right(), across).relative(lies.side(2), down)) : null;
+        return there != null && there.lies().equals(lies) && there.paint().marking().equals(like) ? there : null;
+    }
+
+    /** The place {@code marking} put at {@code pos} as {@code lies} would take in the landing circle it makes there; null when it makes none. */
+    @Nullable
+    static MarkRing wouldJoin(BlockPos pos, Lying lies, Marking marking, Near near) {
+        return MarkRing.square((across, down) -> {
+            if (across == 0 && down == 0) {
+                return MarkRing.ALONE;
+            }
+            PaintedFace there = beside(pos, lies, marking, near, across, down);
+            return there == null ? null : there.paint().ring();
+        });
     }
 
     /** Makes one circle of {@code face}, a landing circle's marking just put on, and those round it that it fills a square with. */
     static void joinRing(PaintedFace face, Near near) {
-        MarkRing place = MarkRing.square((across, down) -> {
-            PaintedFace there = beside(face, near, across, down);
-            return there == null ? null : there.paint().ring();
-        });
+        MarkRing place = wouldJoin(face.place(), face.lies(), face.paint().marking(), near);
         if (place == null) {
             return;
         }
         for (int down = 0; down < place.wide(); down++) {
             for (int across = 0; across < place.wide(); across++) {
-                PaintedFace there = beside(face, near, across - place.across(), down - place.down());
+                PaintedFace there = beside(face.place(), face.lies(), face.paint().marking(), near, across - place.across(), down - place.down());
                 if (there != null) {
                     there.paint(there.paint().in(new MarkRing(place.wide(), across, down)));
                 }
@@ -87,7 +95,7 @@ interface PaintedFace {
         for (int down = 0; down < own.wide(); down++) {
             for (int across = 0; across < own.wide(); across++) {
                 boolean self = across == own.across() && down == own.down();
-                PaintedFace there = self ? face : beside(face, near, across - own.across(), down - own.down());
+                PaintedFace there = self ? face : beside(face.place(), face.lies(), face.paint().marking(), near, across - own.across(), down - own.down());
                 if (there != null && there.paint().ring().equals(new MarkRing(own.wide(), across, down))) {
                     each.accept(there);
                 }

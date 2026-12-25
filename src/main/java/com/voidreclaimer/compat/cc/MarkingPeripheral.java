@@ -10,9 +10,13 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.world.item.DyeColor;
 
-/** Lua functions of the Marking (CC: Tweaked generic peripheral): what it shows and its colour, so a script can keep a number on a hangar's door. */
+/**
+ * Lua functions of the Marking (CC: Tweaked generic peripheral): what it shows and its colour. It only reads: a turtle puts one
+ * on or changes one, and pays for it ({@link MarkingApi}; the owner's answer n1225h-marks-script, 2026-12-25).
+ */
 public final class MarkingPeripheral implements GenericPeripheral {
     @Override
     public String id() {
@@ -23,14 +27,16 @@ public final class MarkingPeripheral implements GenericPeripheral {
         return name.strip().toLowerCase(Locale.ROOT);
     }
 
-    static Marking marking(String name) throws LuaException {
-        Marking marking = Marking.of(plain(name));
+    /** The marking of that name in any case; one there is none of is an error. */
+    static Marking named(HolderLookup.Provider registries, String name) throws LuaException {
+        Marking marking = Marking.of(registries, plain(name));
         if (marking == null) {
-            throw new LuaException("unknown marking '" + name + "': getMarkings() lists them");
+            throw new LuaException("unknown marking '" + name + "': getMarkings() lists them, and marking.list() on a turtle");
         }
         return marking;
     }
 
+    /** The dye of that name in any case; one there is none of is an error. */
     static DyeColor dye(String name) throws LuaException {
         DyeColor color = DyeColor.byName(plain(name), null);
         if (color == null) {
@@ -39,36 +45,21 @@ public final class MarkingPeripheral implements GenericPeripheral {
         return color;
     }
 
-    /** The name of what it shows: {@code "line"}, {@code "arrow"}, {@code "7"}, {@code "a"} and so on. */
+    /** The name of what it shows: {@code "line"}, {@code "arrow"}, {@code "7"}, {@code "a"} and so on; one a datapack added by its whole id. */
     @LuaFunction(mainThread = true)
     public final String getMarking(MarkingBlockEntity marking) {
         return marking.savedName();
     }
 
-    /** Shows another, by its name in any case; it lies as it did. */
-    @LuaFunction(mainThread = true)
-    public final void setMarking(MarkingBlockEntity marking, String name) throws LuaException {
-        Marking to = marking(name);
-        if (to != marking.marking()) {
-            marking.show(to);
-        }
-    }
-
-    /** Every name {@code setMarking} takes. */
+    /** Every name there is: what a turtle's {@code marking.place} takes ({@link MarkingApi}). */
     @LuaFunction(mainThread = true)
     public final List<String> getMarkings(MarkingBlockEntity marking) {
-        return List.copyOf(Marking.names());
+        return marking.getLevel() == null ? List.of() : Marking.names(marking.getLevel().registryAccess());
     }
 
     /** Its dye, by name; a warning sign shows none and stays yellow and black. */
     @LuaFunction(mainThread = true)
     public final String getColor(MarkingBlockEntity marking) {
         return marking.color().getName();
-    }
-
-    /** Dyes it, as a dye does but free, and all of the landing circle it is in: one of the sixteen dye names. */
-    @LuaFunction(mainThread = true)
-    public final void setColor(MarkingBlockEntity marking, String name) throws LuaException {
-        marking.dye(dye(name));
     }
 }

@@ -1,15 +1,16 @@
 package com.voidreclaimer.hull;
 
 import javax.annotation.Nullable;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.DyeColor;
 
 /**
  * What the paint on one face shows, whether on a sheet of its own ({@link MarkingBlockEntity}) or in the side of a plate
- * ({@link StenciledPlateBlockEntity}): a marking, its dye, and its place in a landing circle. A marking saved under a name this version has none for is
+ * ({@link StenciledPlateBlockEntity}): a marking, its dye, and its place in a landing circle. A marking saved under a name no datapack has now is
  * kept as it was saved and looks like a line.
  *
- * @param unknown the name it was saved under when that is none of ours
+ * @param unknown the name it was saved under when that is none there is
  */
 public record Paint(Marking marking, @Nullable String unknown, DyeColor color, MarkRing ring) {
     private static final String MARKING = "marking";
@@ -30,7 +31,12 @@ public record Paint(Marking marking, @Nullable String unknown, DyeColor color, M
 
     /** With {@code to} painted over it, in the colour it had, or that marking's own if it was never dyed. */
     public Paint showing(Marking to) {
-        return new Paint(to, null, color == marking.plain() || !marking.dyed() ? to.plain() : color, MarkRing.ALONE);
+        return new Paint(to, null, colorAs(to), MarkRing.ALONE);
+    }
+
+    /** The colour it has once it shows {@code to}: the one it was dyed, or that marking's own. */
+    DyeColor colorAs(Marking to) {
+        return color == marking.plain() || !marking.dyed() ? to.plain() : color;
     }
 
     public Paint dyed(DyeColor to) {
@@ -51,12 +57,12 @@ public record Paint(Marking marking, @Nullable String unknown, DyeColor color, M
         }
     }
 
-    public static Paint load(CompoundTag tag) {
+    public static Paint load(CompoundTag tag, HolderLookup.Provider registries) {
         String name = tag.getString(MARKING);
-        Marking known = Marking.of(name);
-        Marking marking = known == null ? Marking.LINE : known;
+        Marking known = Marking.of(registries, name);
+        Marking marking = known == null ? Marking.plainLine(registries) : known;
         String unknown = known == null && !name.isEmpty() ? name : null;
         return new Paint(marking, unknown, DyeColor.byName(tag.getString(COLOR), marking.plain()),
-                marking == Marking.LANDING_CIRCLE ? MarkRing.of(tag.getInt(WIDE), tag.getInt(ACROSS), tag.getInt(DOWN)) : MarkRing.ALONE);
+                marking.circle() ? MarkRing.of(tag.getInt(WIDE), tag.getInt(ACROSS), tag.getInt(DOWN)) : MarkRing.ALONE);
     }
 }

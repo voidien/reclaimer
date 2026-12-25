@@ -13,6 +13,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -121,18 +122,8 @@ public final class StenciledPlateBlockEntity extends BlockEntity implements Part
     }
 
     /** Dyes what is painted on the side that faces {@code facing}, and all of the landing circle it is in. */
-    public void dye(Direction facing, net.minecraft.world.item.DyeColor to) {
-        PaintedFace.Near near = level == null ? pos -> null : near(level, facing);
-        PaintedFace.dye(new Face(facing), near, to);
-    }
-
-    /** Shows {@code to} on the painted side that faces {@code facing}, lying as it does. A landing circle's joins those round it. */
-    public void show(Direction facing, Marking to) {
-        Face face = new Face(facing);
-        face.paint(face.paint().showing(to));
-        if (to == Marking.LANDING_CIRCLE && level != null) {
-            PaintedFace.joinRing(face, near(level, facing));
-        }
+    public void dye(Direction facing, DyeColor to) {
+        PaintedFace.dye(new Face(facing), level == null ? pos -> null : near(level, facing), to);
     }
 
     @Override
@@ -164,7 +155,7 @@ public final class StenciledPlateBlockEntity extends BlockEntity implements Part
             CompoundTag side = (CompoundTag) each;
             Direction face = Direction.byName(side.getString(SIDE));
             if (face != null) {
-                read.put(face, new Side(Paint.load(side), new Lying(face, side.getInt(TURN) & 3, side.getBoolean(FLIPPED))));
+                read.put(face, new Side(Paint.load(side, registries), new Lying(face, side.getInt(TURN) & 3, side.getBoolean(FLIPPED))));
             }
         }
         sides = Collections.unmodifiableMap(read);

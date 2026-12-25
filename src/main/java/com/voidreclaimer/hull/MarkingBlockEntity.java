@@ -7,6 +7,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -74,9 +75,14 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
     /** Shows {@code to}, in the colour it had, or that marking's own if it was never dyed. A landing circle's joins those round it. */
     public void show(Marking to) {
         paint(paint.showing(to));
-        if (to == Marking.LANDING_CIRCLE && level != null && !level.isClientSide) {
+        if (to.circle() && level != null && !level.isClientSide) {
             PaintedFace.joinRing(this, near());
         }
+    }
+
+    /** The colour it has once it shows {@code to}: the one it was dyed, or that marking's own. */
+    DyeColor colorAs(Marking to) {
+        return color == marking.plain() || !marking.dyed() ? to.plain() : color;
     }
 
     /** Dyes it, and all of the landing circle it is in. */
@@ -109,7 +115,7 @@ public final class MarkingBlockEntity extends BlockEntity implements PartialSafe
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        paint = Paint.load(tag);
+        paint = Paint.load(tag, registries);
         if (level != null && level.isClientSide) {
             requestModelDataUpdate();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);

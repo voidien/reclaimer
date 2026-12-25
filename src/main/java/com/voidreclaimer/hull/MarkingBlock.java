@@ -4,12 +4,16 @@ import com.mojang.serialization.MapCodec;
 import com.simibubi.create.api.contraption.transformable.TransformableBlock;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.voidreclaimer.body.MayBuild;
+import com.voidreclaimer.registry.ModBlocks;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
@@ -40,6 +44,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * Paint on a flat side of any block (the owner's answers n1225d-marks, 2026-12-25): a line, an arrow, a number or letter, a warning sign or a part of a
@@ -105,6 +111,11 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable, Transf
         return PaintedFace.lie(pos, facing, marking, asked, near(level, facing)).in(state);
     }
 
+    /** How {@code picked} lies once a click with it has painted over the marking {@code state}. */
+    static BlockState over(BlockState state, Level level, UseOnContext click, Marking picked) {
+        return joined(state, level, click.getClickedPos(), picked, picked.asked(state.getValue(FACING), click.getHorizontalDirection()));
+    }
+
     /** On the flat side of a block, the whole of it; null on any other. */
     @Nullable
     @Override
@@ -116,7 +127,7 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable, Transf
         if (!Block.isFaceFull(level.getBlockState(on).getShape(level, on), facing)) {
             return null;
         }
-        Marking marking = context.getPlayer() == null ? Marking.LINE : MarkingChoice.of(context.getPlayer());
+        Marking marking = context.getPlayer() == null ? Marking.plainLine(level.registryAccess()) : MarkingChoice.of(context.getPlayer());
         return joined(defaultBlockState().setValue(FACING, facing), level, pos, marking, marking.asked(facing, context.getHorizontalDirection()));
     }
 
@@ -129,6 +140,56 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable, Transf
         }
     }
 
+    /**
+     * Puts {@code to} at {@code pos}, on the block {@code on} of it, or over the marking that is there, for {@code by}, who looks along {@code look}: what
+     * a turtle does. In {@code dye}, or as a hand would leave it without one. Null when it is done, else why nothing changed.
+     */
+    @Nullable
+    public static String paint(ServerPlayer by, ServerLevel level, BlockPos pos, Direction on, Direction look, Marking to, @Nullable DyeColor dye) {
+        if (dye != null && !to.dyed()) {
+            return "This marking takes no color";
+        }
+        if (!MayBuild.at(by, level, pos)) {
+            return "Not allowed to build here";
+        }
+        BlockState state = level.getBlockState(pos);
+        MarkingBlockEntity marking = at(level, pos);
+        if (marking == null) {
+            BlockPos behind = pos.relative(on);
+            if (!state.canBeReplaced()) {
+                return "No room for a marking";
+            }
+            if (!Block.isFaceFull(level.getBlockState(behind).getShape(level, behind), on.getOpposite())) {
+                return "No flat side to paint";
+            }
+            state = ModBlocks.MARKING.get().defaultBlockState().setValue(FACING, on.getOpposite());
+        } else if (marking.savedName().equals(to.name()) && (dye == null || marking.color() == dye)) {
+            return "It shows that already";
+        }
+        Direction facing = state.getValue(FACING);
+        BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
+        if (marking == null || !marking.marking().equals(to)) {
+            level.setBlock(pos, joined(state, level, pos, to, to.asked(facing, look)), Block.UPDATE_ALL);
+        }
+        // The place event asks a claim mod, over a marking that is there too: before the look changes, for that may take in a whole circle.
+        if (EventHooks.onBlockPlace(by, before, facing)) {
+            before.restore();
+            return "Not allowed to build here";
+        }
+        marking = at(level, pos);
+        if (marking == null) {
+            return "No room for a marking";
+        }
+        if (!marking.savedName().equals(to.name())) {
+            marking.show(to);
+        }
+        if (dye != null) {
+            marking.dye(dye);
+        }
+        level.playSound(null, pos, SoundEvents.INK_SAC_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        return null;
+    }
+
     /** A dye colours it, the whole of a landing circle at once; another marking in hand paints over it for nothing. */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
@@ -138,7 +199,7 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable, Transf
         }
         DyeColor dye = DyeColor.getColor(stack);
         Marking picked = stack.getItem() instanceof MarkingItem ? MarkingChoice.of(player) : null;
-        if (dye != null ? !marking.marking().dyed() || marking.color() == dye : picked == null || picked == marking.marking()) {
+        if (dye != null ? !marking.marking().dyed() || marking.color() == dye : picked == null || picked.equals(marking.marking())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
@@ -147,8 +208,7 @@ public class MarkingBlock extends BaseEntityBlock implements IWrenchable, Transf
                 level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
                 stack.consume(1, player);
             } else {
-                int asked = picked.asked(state.getValue(FACING), new UseOnContext(player, hand, hit).getHorizontalDirection());
-                level.setBlock(pos, joined(state, level, pos, picked, asked), Block.UPDATE_ALL);
+                level.setBlock(pos, over(state, level, new UseOnContext(player, hand, hit), picked), Block.UPDATE_ALL);
                 marking.show(picked);
                 level.playSound(null, pos, SoundEvents.INK_SAC_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
             }

@@ -1,6 +1,5 @@
 package com.voidreclaimer.client.render;
 
-import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.hull.Lying;
 import com.voidreclaimer.hull.MarkRing;
@@ -86,7 +85,7 @@ public final class StenciledPlateModel extends BakedModelWrapper<BakedModel> {
     /** {@code side}, a plate's whole side, with the marking on it. */
     private BakedQuad painted(BakedQuad side, Key key) {
         Marking marking = key.marking;
-        TextureAtlasSprite sprite = sprites.apply(VoidReclaimer.id(marking.texture(key.ring.wide())));
+        TextureAtlasSprite sprite = sprites.apply(marking.texture(key.ring.wide()));
         int[] vertices = side.getVertices().clone();
         float[][] at = new float[4][];
         float midU = 0;
