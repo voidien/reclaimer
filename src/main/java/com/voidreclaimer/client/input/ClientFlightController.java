@@ -158,12 +158,16 @@ public final class ClientFlightController {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && frame.isPresent() && !frame.get().coasts()) {
             com.voidreclaimer.flight.ShipFrame.keep(player, frame.get().vessel());
+        } else if (player != null && frame.isPresent() && frame.get().finiteMiddle() == null) {
+            if (frame.get().finiteHull() != null) {
+                com.voidreclaimer.flight.ShipFrame.follow(player, frame.get().vessel(), frame.get().finiteHull());
+            }
         } else if (player != null) {
             player.addDeltaMovement(speed);
             // The coast starts from the hull's speed the server sent, not the body's own once the kick is added: that carries whatever this
             // client had that the server did not know of (rejoin-drift-cause).
-            frame.ifPresent(carry -> com.voidreclaimer.flight.ShipFrame.carried(player, carry.vessel(),
-                    carry.finiteHull() != null ? carry.finiteHull() : player.getDeltaMovement(), carry.finiteMiddle()));
+            frame.ifPresent(carry -> com.voidreclaimer.flight.ShipFrame.jumped(player, carry.vessel(),
+                    carry.finiteHull() != null ? carry.finiteHull() : player.getDeltaMovement(), carry.finiteMiddle(), carry.finiteBy()));
             lastAdded = speed;
             lastAddedAt = player.level().getGameTime();
         }

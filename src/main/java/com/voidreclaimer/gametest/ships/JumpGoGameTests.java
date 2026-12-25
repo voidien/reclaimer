@@ -5,11 +5,13 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.blackhole.BlackHoles;
 import com.voidreclaimer.flight.GForceMeter;
 import com.voidreclaimer.flight.GForceTrack;
+import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.gametest.HeldDecks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.gametest.cc.CCPeripheralGameTests;
+import com.voidreclaimer.network.AddSpeedPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -67,12 +69,88 @@ public final class JumpGoGameTests {
     private static final BlockPos DEBUG = new BlockPos(569_000, 230, 0);
     private static final BlockPos SHORT = new BlockPos(571_000, 230, 0);
     private static final BlockPos EDGE = new BlockPos(573_000, 230, 0);
+    private static final BlockPos CREW = new BlockPos(575_000, 230, 0);
 
     private JumpGoGameTests() {}
 
     @AfterBatch(batch = BATCH)
     public static void afterJumps(ServerLevel level) {
         Config.JUMP_SPOOL_TICKS.set(Config.JUMP_SPOOL_TICKS.getDefault());
+    }
+
+    /**
+     * The two-player run of 2026-12-24: a passenger floating aboard a ship that had jumped was left behind as soon as its pilot steered. Their
+     * client is told the ship's frame, middle and speed with the jump, and the speed again when the pilot steers before that coast is over. One
+     * who only floats by, in no ship's frame, goes along but is told nothing.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
+    public static void aPassengerFloatingAboardKeepsTheShipsFrameThroughAJump(GameTestHelper helper) {
+        Config.JUMP_SPOOL_TICKS.set(SPOOL);
+        ServerLevel space = space(helper);
+        BlockPos far = CREW.offset(0, 0, 900);
+        TestAreas.inEntityTickingArea(helper, space, CREW, 3, () -> TestAreas.inEntityTickingArea(helper, space, far, 3, () -> {
+            clear(space, far, 13);
+            HeldDecks.Deck deck = HeldDecks.build(space, CREW, 2, new Quaterniond(), JumpGoGameTests::helmAndDrive);
+            helper.runAfterDelay(5, () -> {
+                UUID id = deck.ship().getUniqueId();
+                JumpDriveBlockEntity drive = driveOn(space, deck);
+                charge(space, drive, Config.JUMP_BUFFER.get());
+                ServerPlayer pilot = seatedAt(helper, space, deck);
+                Vec3 target = middle(deck).add(0, 0, 900);
+                pilot.setData(ModAttachments.JUMP_PLACES, new JumpPlaces(List.of(), List.of(com.voidreclaimer.marks.Waypoint.mark("Far", space.dimension(), target)), List.of()));
+                Vec3 inside = deck.world(deck.local(-1.0, 0.1, 1.0));
+                ServerPlayer crew = TestPlayers.survivalInDeepSpace(helper, inside.x, inside.y, inside.z);
+                Vec3 beside = deck.world(deck.local(1.0, 0.1, -1.0));
+                ServerPlayer passer = TestPlayers.survivalInDeepSpace(helper, beside.x, beside.y, beside.z);
+                ShipFrame.keep(crew, id);
+                TestPlayers.Recorder toldCrew = TestPlayers.record(crew, AddSpeedPayload.TYPE);
+                TestPlayers.Recorder toldPasser = TestPlayers.record(passer, AddSpeedPayload.TYPE);
+                Vec3 passerBefore = passer.position();
+                JumpRefusal refused = Jumps.startFor(pilot, "far");
+                helper.assertTrue(refused == null && Jumps.spooling(id) != null, "the jump did not spool: " + refused);
+                waitUntil(helper, 200, () -> Jumps.spooling(id) == null, () -> {
+                    AddSpeedPayload first = toldCrew.lastSent(AddSpeedPayload.class);
+                    int coasts = ShipFrame.coastLeft(crew);
+                    Vec3 landed = middle(deck);
+                    HeldDecks.setMoving(deck, 0.0, new Vec3(6.0, 0, 0));
+                    helper.runAfterDelay(8, () -> {
+                        AddSpeedPayload last = toldCrew.lastSent(AddSpeedPayload.class);
+                        int words = toldCrew.count(AddSpeedPayload.class);
+                        Vec3 coast = ShipFrame.coastFor(crew, id);
+                        // Their client has not answered yet, as one loading the far end: its coast is still to come when the server's is over.
+                        for (int tick = 0; tick < ShipFrame.SETTLE_TICKS; tick++) {
+                            ShipFrame.tick(crew);
+                        }
+                        helper.runAfterDelay(ShipFrame.SETTLE_TICKS, () -> {
+                            HeldDecks.setMoving(deck, 0.0, new Vec3(-6.0, 0, 0));
+                            helper.runAfterDelay(8, () -> {
+                                AddSpeedPayload braked = toldCrew.lastSent(AddSpeedPayload.class);
+                                int passed = toldPasser.count(AddSpeedPayload.class);
+                                double went = passer.position().subtract(passerBefore).z;
+                                String seen = "with the jump " + first + ", the coast " + coasts + " ticks; as it flew off " + last + ", " + words + " in all, the coast "
+                                        + coast + "; as it braked " + braked + "; the passer-by went " + went + " and was told " + passed;
+                                VoidReclaimer.LOGGER.info("JUMPCREW: {}", seen);
+                                TestPlayers.stopRecording(crew);
+                                TestPlayers.stopRecording(passer);
+                                TestPlayers.remove(crew);
+                                TestPlayers.remove(passer);
+                                tidy(space, deck, pilot);
+                                helper.assertTrue(first != null && first.frame().isPresent() && first.frame().get().vessel().equals(id) && first.frame().get().coasts()
+                                        && first.frame().get().middle().distanceTo(landed) < 1.0 && first.frame().get().hull().length() < 0.01 && Math.abs(first.frame().get().by().z - 900) < 9.0 && first.speed().length() == 0.0,
+                                        "the jump did not tell the passenger the ship's frame: " + seen);
+                                helper.assertTrue(coasts > 50, "the server's own frame of the passenger does not coast: " + seen);
+                                helper.assertTrue(Math.abs(last.frame().get().hull().x - 0.3) < 0.01 && last.frame().get().finiteMiddle() == null && words == 2,
+                                        "the passenger was not told, once, that the ship flew off: " + seen);
+                                helper.assertTrue(coast != null && Math.abs(coast.x - 0.3) < 0.01, "the server's frame does not go with the ship: " + seen);
+                                helper.assertTrue(braked != last && braked.frame().get().hull().length() < 0.01, "a passenger whose client was still loading was not told that the ship braked: " + seen);
+                                helper.assertTrue(Math.abs(went - 900) < 2.0 && passed == 0, "a passer-by did not come along, or was given the ship's frame: " + seen);
+                                helper.succeed();
+                            });
+                        });
+                    });
+                });
+            });
+        }));
     }
 
     /**
