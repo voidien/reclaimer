@@ -450,8 +450,6 @@ public class HullDetailGameTests {
         TestAreas.inLoadedArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
-            ItemStack wrench = AllItems.WRENCH.asStack();
-            player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
             List<String> kept = new java.util.ArrayList<>();
             int asked = 0;
@@ -462,6 +460,9 @@ public class HullDetailGameTests {
                         continue;
                     }
                     level.setBlock(at, block.defaultBlockState(), 2 | 16);
+                    // A new one each time: a shelf takes it.
+                    ItemStack wrench = AllItems.WRENCH.asStack();
+                    player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
                     BlockState state = level.getBlockState(at);
                     // As the game asks: the item's click first, then the block's own if that one leaves it to the block.
                     if (state.useItemOn(wrench, level, player, InteractionHand.MAIN_HAND, hit) == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION
@@ -469,10 +470,10 @@ public class HullDetailGameTests {
                         kept.add(id.getPath());
                     }
                     player.closeContainer();
-                    player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
                     asked++;
                 }
             } finally {
+                TestPlayers.remove(player);
                 clear(level, at);
             }
             helper.assertTrue(kept.isEmpty(), "a wrench does not turn " + kept);
