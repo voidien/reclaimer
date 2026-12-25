@@ -26,27 +26,36 @@ public final class HelmSeats {
 
     private HelmSeats() {}
 
-    /** Server thread only. A seat is forgotten once it is removed. */
-    /** Seats {@code player} at the first Helm aboard a ship within {@code reach} blocks, for the debug command. False if there is none. */
+    /** Seats {@code player} at the nearest Helm aboard a ship within {@code reach} blocks, for the debug command. False if there is none. */
     public static boolean sitNearest(net.minecraft.server.level.ServerPlayer player, double reach) {
         return sitNearest(player, reach, false);
     }
 
-    /** The same at the first Helm, or with {@code station} at the first free Crew Station. */
+    /**
+     * The same at the nearest Helm, or with {@code station} at the nearest free Crew Station, measured where the chair flies: Sable names the
+     * ships in reach in no order of distance, and the first one named was once a ship 60 blocks off.
+     */
     public static boolean sitNearest(net.minecraft.server.level.ServerPlayer player, double reach, boolean station) {
         net.minecraft.server.level.ServerLevel level = player.serverLevel();
         var box = new dev.ryanhcode.sable.companion.math.BoundingBox3d(player.getBoundingBox().inflate(reach));
+        java.util.Map<BlockPos, Double> chairs = new java.util.HashMap<>();
         for (var ship : dev.ryanhcode.sable.companion.SableCompanion.INSTANCE.getAllIntersecting(level, box)) {
             if (ship instanceof dev.ryanhcode.sable.sublevel.ServerSubLevel server) {
-                for (net.minecraft.core.BlockPos pos : Ships.blocksOf(level, server)) {
-                    if (!station && level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
-                        helm.seat(player);
-                        return true;
-                    }
-                    if (station && level.getBlockEntity(pos) instanceof CrewStationBlockEntity chair && chair.seat(player)) {
-                        return true;
+                for (BlockPos pos : Ships.blocksOf(level, server)) {
+                    var chair = level.getBlockEntity(pos);
+                    if (station ? chair instanceof CrewStationBlockEntity : chair instanceof HelmBlockEntity) {
+                        chairs.put(pos.immutable(), server.logicalPose().transformPosition(net.minecraft.world.phys.Vec3.atCenterOf(pos)).distanceToSqr(player.position()));
                     }
                 }
+            }
+        }
+        for (BlockPos pos : chairs.entrySet().stream().sorted(java.util.Map.Entry.comparingByValue()).map(java.util.Map.Entry::getKey).toList()) {
+            if (level.getBlockEntity(pos) instanceof HelmBlockEntity helm) {
+                helm.seat(player);
+                return true;
+            }
+            if (level.getBlockEntity(pos) instanceof CrewStationBlockEntity chair && chair.seat(player)) {
+                return true;
             }
         }
         return false;

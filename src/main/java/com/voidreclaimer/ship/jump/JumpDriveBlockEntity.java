@@ -63,6 +63,16 @@ public class JumpDriveBlockEntity extends BlockEntity implements com.simibubi.cr
         return stored;
     }
 
+    /** Fills it at once, past the charge rate, for {@code debug charge} alone; returns what it took, in FE. */
+    public long fillForDebug() {
+        long took = Math.max(0L, capacity() - stored);
+        if (took > 0) {
+            stored += took;
+            setChanged();
+        }
+        return took;
+    }
+
     /** The most it holds, in FE: config {@code jump.buffer}. */
     public long capacity() {
         return Config.JUMP_BUFFER.get();
