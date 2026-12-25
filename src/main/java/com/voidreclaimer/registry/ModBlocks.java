@@ -619,7 +619,7 @@ public final class ModBlocks {
     /** A reel of copper cable on its frame. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CABLE_REEL = BLOCKS.registerBlock("cable_reel",
             of -> new com.voidreclaimer.hull.FacePieceBlock(15, of), seeThrough(1.0f, SoundType.WOOD));
-    /** A strapped crate for a hold: one row of items. */
+    /** A strapped crate for a hold: three rows of items, as a chest (the owner's answer of 2026-12-25). */
     public static final DeferredBlock<com.voidreclaimer.hull.CargoCrateBlock> CARGO_CRATE = BLOCKS.registerBlock("cargo_crate",
             com.voidreclaimer.hull.CargoCrateBlock::new, seeThrough(1.2f, SoundType.WOOD));
     /** For the rooms people lived in: half a bunk, two of which make a bed nobody sleeps in. A look, as the three after it. */

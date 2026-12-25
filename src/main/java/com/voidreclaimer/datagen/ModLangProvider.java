@@ -3995,7 +3995,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.antenna_dish", "Two dishes for a hull or a station. A look only: they receive nothing.");
         add("replicator.void_reclaimer.description.container_latch", "Sixteen pairs of locking rods for a container's door. A look only: they lock nothing.");
         add("replicator.void_reclaimer.description.cargo_net", "Sixteen nets for any face, to lay over crates. A look only: a body floats through them.");
-        add("replicator.void_reclaimer.description.cargo_crate", "Eight strapped crates for a hold. Each holds one row of items.");
+        add("replicator.void_reclaimer.description.cargo_crate", "Eight strapped crates for a hold. Each holds as much as a chest.");
         add("replicator.void_reclaimer.description.dock_strut", "Six lengths of strut, to reach from a dock to a parked vessel. A look only: it holds no vessel.");
         add("replicator.void_reclaimer.description.tool_rack", "Four boards of tools for a workshop's wall. A look only: the tools stay on it.");
         add("replicator.void_reclaimer.description.parts_shelf", "Four shelves of bins and spare parts. A look only: they hold no items.");
@@ -4241,7 +4241,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("cable_tray", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("container_latch", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("cargo_net", "Goes on any face. Create's wrench turns it a quarter.");
-        blockLine("cargo_crate", "Holds one row of items. Right-click to open it.");
+        blockLine("cargo_crate", "Holds as much as a chest. Right-click to open it.");
         blockLine("dock_strut", "Click its end with another to make it longer. The last piece carries the pad.");
         blockLine("tool_rack", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("parts_shelf", "A look only: it holds no items. Goes on any face.");
