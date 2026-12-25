@@ -108,6 +108,33 @@ class AirlockCycleTest {
         assertEquals(Look.OFF, cycle.step(doors.seen().subList(0, 1), 2).look(), "one way is no airlock");
     }
 
+    /** A door shut by a hand while a signal is on it can't be opened by anything else: a press goes past it, and asking for it is refused. */
+    @Test
+    void aWayRedstoneHoldsShutIsPassedOver() {
+        Doors doors = new Doors(3);
+        AirlockCycle cycle = new AirlockCycle();
+        doors.held[1] = true;
+        doors.open[0] = true;
+        doors.tick(cycle);
+        assertFalse(cycle.ask(doors.seen(), 1), "asked for the way held shut");
+        assertTrue(cycle.next(doors.seen()));
+        assertEquals(2, cycle.asked());
+        doors.held[2] = true;
+        cycle.restart(0);
+        assertFalse(cycle.next(doors.seen()), "every other way is held shut");
+    }
+
+    @Test
+    void aCycleCutOffGoesOn() {
+        Doors doors = new Doors(2);
+        AirlockCycle cycle = new AirlockCycle();
+        cycle.resume(0, 1);
+        for (int i = 0; i < 40; i++) {
+            doors.tick(cycle);
+        }
+        assertTrue(doors.open[1] && !doors.open[0]);
+    }
+
     /** Hands, presses and signals at random: two ways never stand open longer than it takes to see it, unless redstone holds both. */
     @Test
     void whateverIsPressedTwoWaysNeverStayOpen() {

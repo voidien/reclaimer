@@ -25,19 +25,28 @@ public final class AirlockRoom {
     public static final int MOST = 4096;
 
     /**
+     * @param loaded whether all of it was there to look at: false if it reaches into a chunk that isn't loaded, and then nothing else is known
      * @param closed whether the walls and doors close it, within {@link #MOST} blocks
      * @param ways   the ways out, the nearest to the panel first; each the doors that make it, one block for a door
      */
-    public record Found(boolean closed, List<List<BlockPos>> ways) {
+    public record Found(boolean loaded, boolean closed, List<List<BlockPos>> ways) {
         /** Whether it is an airlock: closed, with two ways out or more. */
         public boolean isAirlock() {
             return closed && ways.size() >= 2;
         }
     }
 
+    /** No closed room: it is open to space, or bigger than the walk goes; the two can't be told apart. */
+    public static final Found OPEN = new Found(true, false, List.of());
+
     private AirlockRoom() {}
 
     public static Found around(Level level, BlockPos panel) {
+        return around(level, panel, MOST);
+    }
+
+    /** {@link #around(Level, BlockPos)} through at most {@code most} blocks. */
+    public static Found around(Level level, BlockPos panel, int most) {
         Set<BlockPos> room = new HashSet<>();
         Set<BlockPos> doors = new HashSet<>();
         Deque<BlockPos> next = new ArrayDeque<>();
@@ -51,22 +60,25 @@ public final class AirlockRoom {
                 if (room.contains(to) || doors.contains(to) || stopsLeaving(here, way)) {
                     continue;
                 }
-                if (!level.isLoaded(to) || level.isOutsideBuildHeight(to)) {
-                    return new Found(false, List.of());
+                if (level.isOutsideBuildHeight(to)) {
+                    return OPEN;
+                }
+                if (!level.isLoaded(to)) {
+                    return new Found(false, false, List.of());
                 }
                 BlockState state = level.getBlockState(to);
                 if (HullDoors.isHullDoor(state)) {
                     doors.add(to);
                 } else if (!stopsEntering(state.getCollisionShape(level, to, CollisionContext.empty()), way)) {
-                    if (room.size() >= MOST) {
-                        return new Found(false, List.of());
+                    if (room.size() >= most) {
+                        return OPEN;
                     }
                     room.add(to);
                     next.add(to);
                 }
             }
         }
-        return new Found(true, ways(level, panel, doors));
+        return new Found(true, true, ways(level, panel, doors));
     }
 
     /** Whether a block's shape fills the whole face a body moving {@code way} would pass, wherever in the block it stands. */

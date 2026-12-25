@@ -501,9 +501,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.PRESSURE_DOOR.get(), "Pressure Door");
         add(ModItems.BLAST_DOOR.get(), "Blast Door");
         add(ModItems.AIRLOCK_PANEL.get(), "Airlock Panel");
-        add("message.void_reclaimer.airlock_panel.not_closed", "This room isn't closed: walls and hull doors must shut it in on every side");
+        add("message.void_reclaimer.airlock_panel.not_closed", "This room isn't closed, or is over %s blocks big: walls and hull doors must shut it in on every side");
         add("message.void_reclaimer.airlock_panel.few_doors", "An airlock needs two hull doors. This room has %s");
-        add("message.void_reclaimer.airlock_panel.held", "Redstone holds a door open");
+        add("message.void_reclaimer.airlock_panel.held", "Redstone holds a door, so the panel can't move it");
+        add("message.void_reclaimer.airlock_panel.shut_held", "The Airlock Panel shut this door: redstone holds another one open");
         add(ModItems.IRIS_HATCH.get(), "Iris Hatch");
         add(ModItems.HULL_LAMP.get(), "Hull Lamp");
         add(ModItems.WIRED_HULL_PLATE.get(), "Wired Hull Plate");

@@ -129,6 +129,69 @@ public class AirlockGameTests {
         });
     }
 
+    /**
+     * The panel notices by itself what changes round it: a third door, then a hole. A door shut by a hand while redstone powers it can't be
+     * opened, and a press or a script is told so. A cycle cut off by a restart goes on after it.
+     */
+    @GameTest(template = "empty", timeoutTicks = 700)
+    public static void thePanelKeepsUpWithItsRoom(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(1_799_800, 80, 0);
+        TestAreas.inEntityTickingArea(helper, floor.east(), 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos at = AirlockRooms.build(level, floor);
+            BlockPos west = floor.west();
+            BlockPos east = floor.east(3);
+            BlockPos roof = floor.offset(1, 2, 0);
+            BlockState plate = ModBlocks.HULL.get(HullGrade.STANDARD.name()).block().get().defaultBlockState();
+            java.util.function.Supplier<AirlockPanelBlockEntity> panel = () -> (AirlockPanelBlockEntity) level.getBlockEntity(at);
+            int look = 2 * AirlockPanelBlockEntity.SEARCH_EVERY;
+            run(helper, List.of(
+                    new Do(5, () -> {
+                        helper.assertTrue(panel.get().next(), "a first cycle is refused");
+                        // As a restart does: the block entity is saved in the middle of the cycle and another is made of it.
+                        helper.runAfterDelay(4, () -> {
+                            helper.assertTrue(panel.get().look() == AirlockCycle.Look.CYCLING, "saved while it is " + panel.get().look());
+                            net.minecraft.nbt.CompoundTag saved = panel.get().saveWithFullMetadata(level.registryAccess());
+                            level.removeBlockEntity(at);
+                            level.setBlockEntity(net.minecraft.world.level.block.entity.BlockEntity.loadStatic(at, level.getBlockState(at), saved, level.registryAccess()));
+                        });
+                    }),
+                    new Do(CYCLE + 10, () -> {
+                        helper.assertTrue(HullDoors.isOpen(level, west), "a cycle cut off by a restart did not go on");
+                        level.setBlock(roof, ModBlocks.HULL_HATCH.get().defaultBlockState().setValue(HullHatchBlock.SIDE, Direction.DOWN), 3);
+                    }),
+                    new Do(look, () -> {
+                        helper.assertTrue(panel.get().look() == AirlockCycle.Look.READY, "with a third door the lamp is " + panel.get().look());
+                        HullDoors.setOpen(level, roof, true);
+                    }),
+                    new Do(CYCLE, () -> {
+                        helper.assertTrue(HullDoors.isOpen(level, roof) && !HullDoors.isOpen(level, west), "the panel didn't notice a third door: it and the west one stand open");
+                        level.setBlock(roof, plate, 3);
+                        level.setBlock(west.west(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+                    }),
+                    new Do(6, () -> {
+                        BlockState door = level.getBlockState(west);
+                        level.setBlock(west, door.setValue(net.minecraft.world.level.block.DoorBlock.OPEN, false), 2 | 16);
+                        level.setBlock(west.above(), level.getBlockState(west.above()).setValue(net.minecraft.world.level.block.DoorBlock.OPEN, false), 2 | 16);
+                        helper.assertTrue(HullDoors.isPowered(level, west) && !HullDoors.isOpen(level, west), "the west door is not held shut");
+                    }),
+                    new Do(6, () -> {
+                        helper.assertTrue(!panel.get().open(0), "a script is told a door held shut opens");
+                        helper.assertTrue(panel.get().open(1), "the other door is refused");
+                    }),
+                    new Do(CYCLE, () -> {
+                        helper.assertTrue(HullDoors.isOpen(level, east), "the other door did not open");
+                        helper.assertTrue(key(panel.get().press()).equals("held"), "a press with the other door held shut says nothing");
+                        level.removeBlock(west.west(), false);
+                        level.removeBlock(roof, false);
+                    }),
+                    new Do(look, () -> {
+                        helper.assertTrue(panel.get().look() == AirlockCycle.Look.OFF, "with a hole in the roof nobody pressed, the lamp is " + panel.get().look());
+                        AirlockRooms.clear(level, floor);
+                    })).iterator());
+        });
+    }
+
     /** A signal that comes on at the panel is one press, however long it stays. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void redstoneAtThePanelIsOnePress(GameTestHelper helper) {
@@ -180,6 +243,7 @@ public class AirlockGameTests {
             level.setBlock(panel, ModBlocks.AIRLOCK_PANEL.get().defaultBlockState().setValue(FacePieceBlock.FACING, Direction.SOUTH), 3);
             AirlockRoom.Found found = AirlockRoom.around(level, panel);
             helper.assertTrue(found.isAirlock() && found.ways().stream().map(List::size).toList().equals(List.of(2, 2)), "the room is " + found);
+            helper.assertTrue(AirlockRoom.around(level, panel, 16).closed() && !AirlockRoom.around(level, panel, 15).closed(), "a room of 16 blocks is not closed within 16, or is within 15");
             helper.assertTrue(level.getBlockState(found.ways().get(0).get(0)).is(ModBlocks.PRESSURE_DOOR.get()), "the door nearest the panel is not the first: " + found);
             level.setBlock(floor.offset(2, 2, 1), ModBlocks.HULL_HATCH.get().defaultBlockState().setValue(HullHatchBlock.SIDE, Direction.DOWN), 3);
             helper.assertTrue(AirlockRoom.around(level, panel).ways().size() == 3, "with a hatch in the roof the room is " + AirlockRoom.around(level, panel));

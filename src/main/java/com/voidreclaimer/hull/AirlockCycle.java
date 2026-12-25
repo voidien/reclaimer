@@ -7,7 +7,7 @@ import net.minecraft.util.StringRepresentable;
 /**
  * An airlock's rule: of the ways out of its room, only one stands open at a time. Asked for the next one, or finding a second one opened by
  * hand, it shuts them all, waits until they are at rest and {@link #PAUSE} ticks more, and opens the one asked for. A way that redstone
- * holds open can't be shut: it stays, and the others are shut. Pure, so it can be unit tested; {@link AirlockPanelBlockEntity} feeds it what
+ * holds open can't be shut: it stays, and the others are shut. One that redstone holds shut can't be opened, so it is passed over. Pure, so it can be unit tested; {@link AirlockPanelBlockEntity} feeds it what
  * it sees and does what it says.
  */
 public final class AirlockCycle {
@@ -41,7 +41,7 @@ public final class AirlockCycle {
      *
      * @param open  whether it is open at all, or on its way open
      * @param still whether nothing of it moves
-     * @param held  whether redstone holds it open
+     * @param held  whether redstone holds it as it is: open, or shut (shut by a hand while the signal is on)
      */
     public record Way(boolean open, boolean still, boolean held) {}
 
@@ -65,18 +65,37 @@ public final class AirlockCycle {
         this.waited = 0;
     }
 
+    /** The way that opens once all are shut, or -1. */
+    public int asked() {
+        return asked;
+    }
+
+    /** Goes on with a cycle that was cut off, by a restart say: {@code asked} opens once all are shut. */
+    public void resume(int last, int asked) {
+        restart(last);
+        this.asked = asked;
+    }
+
     public boolean cycling() {
         return asked != NONE;
     }
 
-    /** Asks for the way after the last one opened. False while it is already cycling, or while redstone holds a way. */
+    /** Asks for the way after the last one opened that can be opened. False while it is already cycling, or if redstone leaves it none. */
     public boolean next(List<Way> ways) {
-        return ask(ways, last == NONE ? 0 : (last + 1) % Math.max(1, ways.size()));
+        for (int i = 0; i < ways.size(); i++) {
+            if (ask(ways, (last + 1 + i) % ways.size())) {
+                return true;
+            }
+        }
+        return false;
     }
 
-    /** Asks for one way. False while it is already cycling, while redstone holds a way, or if that way is the one open already. */
+    /**
+     * Asks for one way. False while it is already cycling, while redstone holds a way open or this one shut, or if this one is the one open
+     * already.
+     */
     public boolean ask(List<Way> ways, int way) {
-        if (way < 0 || way >= ways.size() || ways.size() < 2 || cycling() || ways.stream().anyMatch(Way::held)) {
+        if (way < 0 || way >= ways.size() || ways.size() < 2 || cycling() || ways.get(way).held() || ways.stream().anyMatch(other -> other.open() && other.held())) {
             return false;
         }
         if (ways.get(way).open() && ways.stream().filter(Way::open).count() == 1) {
