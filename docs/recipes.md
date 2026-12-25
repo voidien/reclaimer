@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-259 rows, with the 16 envelope colours as one and shells at the default price. 168 open in survival today.
+261 rows, with the 16 envelope colours as one and shells at the default price. 170 open in survival today.
 
 ## Replicator
 
@@ -103,6 +103,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `suit_rack` | Suit Rack x4 | blocks | 2 / 0 / 0 / 3 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 3 |  |  |
 | `table` | Table x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `tether_anchor` | Tether Anchor | blocks | 11 / 5 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 15 / 5 / 0 / 0 |  |  |
+| `tool_hooks` | Tool Hooks x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `tool_rack` | Tool Rack x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `tube_bend` | Tube Bend x16 | blocks | 4 / 0 / 0 / 0 | 20 s | 4 #void_reclaimer:components/plate | 12 / 0 / 0 / 0 |  |  |
 | `tube_crossing` | Tube Crossing x16 | blocks | 4 / 0 / 0 / 0 | 20 s | 4 #void_reclaimer:components/plate | 12 / 0 / 0 / 0 |  |  |
@@ -111,6 +112,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `tube_window` | Tube Window x16 | blocks | 0 / 4 / 0 / 0 | 20 s | 4 #void_reclaimer:components/plate | 8 / 4 / 0 / 0 |  |  |
 | `vessel_sensor` | Vessel Sensor | blocks | 22 / 4 / 10 / 20 | 50 s | 2 #void_reclaimer:components/circuit | 30 / 20 / 10 / 20 |  |  |
 | `viewport` | Viewport x4 | blocks | 0 / 4 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 2 / 4 / 0 / 0 |  |  |
+| `wall_shelf` | Wall Shelf x4 | blocks | 1 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 0 |  |  |
 | `wide_tube_bend` | Wide Tube Bend x16 | blocks | 4 / 0 / 0 / 0 | 20 s | 4 #void_reclaimer:components/plate | 12 / 0 / 0 / 0 |  |  |
 | `wide_tube_crossing` | Wide Tube Crossing x16 | blocks | 4 / 0 / 0 / 0 | 20 s | 4 #void_reclaimer:components/plate | 12 / 0 / 0 / 0 |  |  |
 | `wide_tube_end_cap` | Wide Tube End Cap x16 | blocks | 4 / 0 / 0 / 0 | 20 s | 4 #void_reclaimer:components/plate | 12 / 0 / 0 / 0 |  |  |
