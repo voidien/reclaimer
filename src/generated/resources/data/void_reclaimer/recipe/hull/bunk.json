@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "void_reclaimer:hull_plating"
+    },
+    "W": {
+      "tag": "minecraft:wool"
+    }
+  },
+  "pattern": [
+    "WW",
+    "##"
+  ],
+  "result": {
+    "count": 4,
+    "id": "void_reclaimer:bunk"
+  }
+}

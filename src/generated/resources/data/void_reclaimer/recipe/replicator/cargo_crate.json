@@ -18,7 +18,7 @@
   ],
   "milestone": "void_reclaimer:first_structure",
   "result": {
-    "count": 4,
+    "count": 8,
     "id": "void_reclaimer:cargo_crate"
   },
   "ticks": 400

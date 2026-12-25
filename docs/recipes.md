@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-229 rows, with the 16 envelope colours as one and shells at the default price. 140 open in survival today.
+233 rows, with the 16 envelope colours as one and shells at the default price. 144 open in survival today.
 
 ## Replicator
 
@@ -60,16 +60,19 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `antenna_mast` | Antenna Mast x6 | blocks | 1 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 0 |  |  |
 | `brass_trim_strip` | Brass Trim Strip x12 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
 | `bridge_console` | Bridge Console x2 | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
+| `bunk` | Bunk x4 | blocks | 1 / 0 / 0 / 3 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 3 |  |  |
 | `cable_reel` | Cable Reel x4 | blocks | 1 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 2 / 0 / 0 |  |  |
 | `cable_tray` | Cable Tray x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
-| `cargo_crate` | Cargo Crate x4 | blocks | 0 / 0 / 0 / 4 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 4 |  |  |
-| `cargo_net` | Cargo Net x8 | blocks | 0 / 0 / 0 / 3 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 3 |  |  |
-| `container_latch` | Container Latch x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
+| `cargo_crate` | Cargo Crate x8 | blocks | 0 / 0 / 0 / 4 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 4 |  |  |
+| `cargo_net` | Cargo Net x16 | blocks | 0 / 0 / 0 / 3 | 20 s | 1 #void_reclaimer:components/plate | 2 / 0 / 0 / 3 |  |  |
+| `container_latch` | Container Latch x16 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
 | `copper_trim_strip` | Copper Trim Strip x12 | blocks | 1 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 0 |  |  |
+| `crew_locker` | Crew Locker x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `deck_grating` | Deck Grating x8 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `deck_railing` | Deck Railing x8 | blocks | 1 / 0 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 1 |  |  |
 | `dock_strut` | Dock Strut x6 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
 | `engine_housing` | Engine Housing x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 2 #void_reclaimer:components/plate | 6 / 1 / 0 / 0 |  |  |
+| `galley_counter` | Galley Counter x4 | blocks | 1 / 1 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 1 / 0 / 1 |  |  |
 | `grab_rail` | Grab Rail x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
 | `hazard_plating` | Hazard Plate x8 | blocks | 2 / 2 / 0 / 1 | 20 s | 2 #void_reclaimer:components/plate | 6 / 2 / 0 / 1 |  |  |
 | `hull_door` | Hull Door | blocks | 2 / 1 / 0 / 0 | 15 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
@@ -82,6 +85,7 @@ Build a first base: make a Backup Core, and place 10 blocks for its platform
 | `hull_truss` | Hull Truss x8 | blocks | 1 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 0 |  |  |
 | `hull_vent` | Hull Vent x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
 | `landing_leg` | Landing Leg x4 | blocks | 2 / 0 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 0 / 0 / 0 |  |  |
+| `medicine_cabinet` | Medicine Cabinet x4 | blocks | 1 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 3 / 2 / 0 / 0 |  |  |
 | `parts_shelf` | Parts Shelf x4 | blocks | 1 / 0 / 0 / 2 | 20 s | 1 #void_reclaimer:components/plate | 3 / 0 / 0 / 2 |  |  |
 | `porthole` | Porthole x4 | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
 | `radiator_panel` | Radiator Panel x8 | blocks | 2 / 1 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 1 / 0 / 0 |  |  |
