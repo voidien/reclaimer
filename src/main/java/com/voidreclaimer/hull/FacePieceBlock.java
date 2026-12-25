@@ -26,7 +26,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * A flat piece with an up and a down, on any face of a hull. On a wall it stands upright; on a floor or a ceiling its foot is toward the player.
- * Create's wrench turns it a quarter on its face. A look and no more.
+ * Create's wrench turns it a quarter on its face. A look and no more, but for the ones that are climbed ({@link ClimbPieceBlock}).
  */
 public class FacePieceBlock extends Block implements IWrenchable {
     public static final MapCodec<FacePieceBlock> CODEC = RecordCodecBuilder.mapCodec(of -> of.group(ExtraCodecs.intRange(1, 16).fieldOf("height").forGetter(piece -> piece.height),
@@ -47,6 +47,11 @@ public class FacePieceBlock extends Block implements IWrenchable {
             shapes.put(facing, Shapes.create(OnFace.turned(facing, new AABB(0, 0, 0, 1, height / 16.0, 1))));
         }
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.UP).setValue(ACROSS, false));
+    }
+
+    /** How far it stands off its face, in sixteenths. */
+    protected int height() {
+        return height;
     }
 
     @Override
