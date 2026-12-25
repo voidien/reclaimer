@@ -1594,6 +1594,128 @@ final class MachineScenes {
     }
 
     /**
+     * Structure {@code ponder/mag_clamp.nbt}: a small vessel with a Mag Clamp facing east and a lever that switches it, and a wreck's hull two
+     * blocks before its face. Its lines are "The Mag Clamp and the Helm's holds" in {@code docs/design/ships-and-stations.md}.
+     */
+    static void magClamp(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("mag_clamp", "Pulling a Vessel in with a Mag Clamp");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos clamp = util.grid().at(1, 2, 2);
+        Selection lever = util.select().position(0, 3, 2);
+        ElementLink<WorldSectionElement> ship = scene.world().showIndependentSection(util.select().fromTo(0, 2, 1, 1, 3, 3), Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(80).text("Build a Mag Clamp into a vessel or a station, its face outward")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(clamp));
+        scene.idle(90);
+
+        ElementLink<WorldSectionElement> wreck = scene.world().showIndependentSection(util.select().fromTo(4, 2, 1, 4, 3, 3), Direction.WEST);
+        scene.idle(20);
+        scene.world().toggleRedstonePower(lever);
+        scene.effects().indicateRedstone(util.grid().at(0, 3, 2));
+        scene.overlay().showText(100).text("Switch it on with redstone, a computer or %1$s at the Helm. It pulls in a vessel up to four blocks before its face, on Forge Energy",
+                        boundKeys(ModKeyMappings.TOGGLE_MAG_CLAMPS)).attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().blockSurface(clamp, Direction.EAST));
+        scene.idle(30);
+        scene.world().moveSection(wreck, new Vec3(-2, 0, 0), 50);
+        scene.idle(80);
+
+        scene.effects().indicateSuccess(clamp);
+        scene.overlay().showText(90).text("Once they touch it locks. The two move as one, and holding takes no energy")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(clamp));
+        scene.idle(20);
+        Vec3 along = new Vec3(0, 0.75, 0);
+        scene.world().moveSection(ship, along, 30);
+        scene.world().moveSection(wreck, along, 30);
+        scene.idle(40);
+        scene.world().moveSection(ship, along.scale(-1), 30);
+        scene.world().moveSection(wreck, along.scale(-1), 30);
+        scene.idle(40);
+
+        scene.world().toggleRedstonePower(lever);
+        scene.effects().indicateRedstone(util.grid().at(0, 3, 2));
+        scene.world().moveSection(wreck, new Vec3(1.5, 0, 0), 80);
+        scene.overlay().showText(80).text("Switched off, it lets go, and the other drifts on as it was")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(clamp, Direction.EAST));
+        scene.idle(90);
+    }
+
+    /**
+     * Structure {@code ponder/repair_bay.nbt}: a Repair Bay's frame of five a side with its block on the front edge, a chest on that and a Dust
+     * Tank behind it, and a small ship with a hull plate that is taken away until the bay puts it back. Its lines are "The Repair Bay" in
+     * {@code docs/design/ships-and-stations.md}.
+     */
+    static void repairBay(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("repair_bay", "Mending a Vessel in a Repair Bay");
+        scene.configureBasePlate(0, 0, 5);
+        scene.scaleSceneView(0.8f);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos bay = util.grid().at(2, 1, 0);
+        BlockPos chest = util.grid().at(2, 2, 0);
+        BlockPos tank = util.grid().at(2, 1, 1);
+        BlockPos cracked = util.grid().at(2, 3, 1);
+        BlockPos lost = util.grid().at(1, 3, 2);
+        Selection vessel = util.select().fromTo(1, 3, 1, 3, 4, 3);
+        scene.world().setBlock(lost, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), false);
+        Selection stores = util.select().position(chest).add(util.select().position(tank));
+        for (int y = 1; y <= 5; y++) {
+            scene.world().showSection(util.select().fromTo(0, y, 0, 4, y, 4).substract(vessel).substract(stores), Direction.DOWN);
+            scene.idle(4);
+        }
+        scene.idle(10);
+        scene.overlay().showText(110).text("Put a Repair Bay on one edge of a box and build Repair Bay Frame along all 12 edges, from 3 to 256 blocks a side")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(bay, Direction.NORTH));
+        scene.idle(120);
+
+        scene.overlay().showControls(util.vector().blockSurface(bay, Direction.NORTH), net.createmod.catnip.math.Pointing.RIGHT, 50).rightClick();
+        scene.effects().indicateSuccess(bay);
+        scene.overlay().showText(90).text("The bay forms when the edges close. Use it with empty hands to see whether it has, and why not")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(bay, Direction.NORTH));
+        scene.idle(100);
+
+        scene.world().showSection(stores, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("It pays from the storage and Dust Tanks beside it, and runs on Forge Energy")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(chest, Direction.NORTH));
+        scene.idle(100);
+
+        ElementLink<WorldSectionElement> ship = scene.world().showIndependentSection(vessel, Direction.DOWN);
+        scene.world().moveSection(ship, new Vec3(0, 4, 0), 0);
+        for (int i = 0; i < 6; i++) {
+            scene.world().incrementBlockBreakingProgress(cracked);
+        }
+        scene.idle(15);
+        scene.world().moveSection(ship, new Vec3(0, -4, 0), 50);
+        scene.overlay().showText(90).text("Fly a damaged vessel slowly in, until all of it is inside, and the bay holds it still")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().centerOf(1, 5, 0));
+        scene.idle(100);
+
+        scene.overlay().showText(110).text("It mends cracked blocks with dust, and puts back lost ones from the storage")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(lost, Direction.WEST));
+        scene.idle(30);
+        for (int i = 0; i < 4; i++) {
+            scene.world().incrementBlockBreakingProgress(cracked);
+        }
+        scene.world().restoreBlocks(util.select().position(cracked));
+        scene.effects().indicateSuccess(cracked);
+        scene.idle(25);
+        scene.world().restoreBlocks(util.select().position(lost));
+        scene.effects().indicateSuccess(lost);
+        scene.idle(65);
+
+        scene.world().moveSection(ship, new Vec3(0, 4, 0), 60);
+        scene.overlay().showText(110).text("When the work is done it lets the vessel go. A flight key held at the Helm, or Let go on the bay's screen, frees it sooner")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(bay, Direction.NORTH));
+        scene.idle(120);
+    }
+
+    /**
      * Structure {@code ponder/artificial_mass.nbt}: a lit Gravity Generator on the floor, and above it a small vessel, a deck of casing with
      * two lit Artificial Mass blocks and a lever between them. Its lines are what {@code MassPullGameTests} shows and "Artificial Mass" in
      * {@code docs/design/world-and-dust.md}.

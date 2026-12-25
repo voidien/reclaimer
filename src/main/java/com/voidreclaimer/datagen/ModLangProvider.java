@@ -2979,6 +2979,18 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.hangar_cradle.text_4", "A comparator reads about half while a vessel comes or goes, and full while one is parked: use it for a lamp, or for the hangar's doors");
         add("void_reclaimer.ponder.hangar_cradle.text_5", "Use the pad with empty hands, or hold a flight key at the parked vessel's Helm, and it is let go");
         add("void_reclaimer.ponder.hangar_cradle.text_6", "A redstone signal at any cradle switches the whole pad off, so point the comparator away from it. A parked vessel stays parked");
+        add("void_reclaimer.ponder.mag_clamp.header", "Pulling a Vessel in with a Mag Clamp");
+        add("void_reclaimer.ponder.mag_clamp.text_1", "Build a Mag Clamp into a vessel or a station, its face outward");
+        add("void_reclaimer.ponder.mag_clamp.text_2", "Switch it on with redstone, a computer or %1$s at the Helm. It pulls in a vessel up to four blocks before its face, on Forge Energy");
+        add("void_reclaimer.ponder.mag_clamp.text_3", "Once they touch it locks. The two move as one, and holding takes no energy");
+        add("void_reclaimer.ponder.mag_clamp.text_4", "Switched off, it lets go, and the other drifts on as it was");
+        add("void_reclaimer.ponder.repair_bay.header", "Mending a Vessel in a Repair Bay");
+        add("void_reclaimer.ponder.repair_bay.text_1", "Put a Repair Bay on one edge of a box and build Repair Bay Frame along all 12 edges, from 3 to 256 blocks a side");
+        add("void_reclaimer.ponder.repair_bay.text_2", "The bay forms when the edges close. Use it with empty hands to see whether it has, and why not");
+        add("void_reclaimer.ponder.repair_bay.text_3", "It pays from the storage and Dust Tanks beside it, and runs on Forge Energy");
+        add("void_reclaimer.ponder.repair_bay.text_4", "Fly a damaged vessel slowly in, until all of it is inside, and the bay holds it still");
+        add("void_reclaimer.ponder.repair_bay.text_5", "It mends cracked blocks with dust, and puts back lost ones from the storage");
+        add("void_reclaimer.ponder.repair_bay.text_6", "When the work is done it lets the vessel go. A flight key held at the Helm, or Let go on the bay's screen, frees it sooner");
         add("void_reclaimer.ponder.sliding_hatch.header", "Building a Door from Sliding Hatches");
         add("void_reclaimer.ponder.sliding_hatch.text_1", "Touching Sliding Hatches that lie the same way and slide the same way are one door, up to 16 by 16, that opens and shuts as one");
         add("void_reclaimer.ponder.sliding_hatch.text_2", "A hatch placed beside a door takes that door's slide, so a door grows a block at a time");

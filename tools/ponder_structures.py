@@ -154,6 +154,19 @@ STRUCTURES = {
                           + [((x, 5, z), {'Name': 'void_reclaimer:steel_hull_plating'}) for x, z in ((2, 2), (3, 1), (3, 2), (3, 3), (4, 2))]
                           + [((4, 5, z), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'east'}}) for z in (1, 3)]
                           + [((3, 6, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'west'}})]),
+    # A small vessel with a Mag Clamp facing east and a lever over the plate behind it, floating, and a wreck's hull two blocks before the clamp's face.
+    'mag_clamp': dict([((0, 2, z), {'Name': 'void_reclaimer:steel_hull_plating'}) for z in range(1, 4)]
+                      + [((1, 2, 2), {'Name': 'void_reclaimer:mag_clamp', 'Properties': {'facing': 'east'}}), ((0, 3, 2), LEVER),
+                         ((0, 3, 3), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'east'}})]
+                      + [((4, 2, z), {'Name': 'void_reclaimer:pale_hull_plating'}) for z in range(1, 4)]
+                      + [((4, 3, 2), {'Name': 'void_reclaimer:pale_hull_plating'})]),
+    # A Repair Bay's frame along the edges of a box of five, its block on the front edge with a chest on it and a Dust Tank behind it, and a small ship inside.
+    'repair_bay': dict([((x, y, z), {'Name': 'void_reclaimer:repair_bay_frame'}) for x in range(5) for y in range(1, 6) for z in range(5)
+                        if (x in (0, 4)) + (y in (1, 5)) + (z in (0, 4)) >= 2]
+                       + [((2, 1, 0), {'Name': 'void_reclaimer:repair_bay'}), ((2, 2, 0), CHEST), ((2, 1, 1), {'Name': 'void_reclaimer:dust_tank'})]
+                       + [((x, 3, z), {'Name': 'void_reclaimer:steel_hull_plating'}) for x, z in ((1, 2), (2, 1), (2, 2), (2, 3), (3, 2))]
+                       + [((3, 3, z), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'east'}}) for z in (1, 3)]
+                       + [((2, 4, 2), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'west'}})]),
     # A lit Gravity Generator standing on the floor, a Solar Panel west of it to power it and a lever east of it to switch it off.
     'gravity_generator': {(2, 1, 2): {'Name': 'void_reclaimer:gravity_generator', 'Properties': {'facing': 'up', 'lit': 'true', 'powered': 'false'}},
                           (1, 1, 2): {'Name': 'void_reclaimer:solar_panel'}, (3, 1, 2): LEVER},
