@@ -3,13 +3,10 @@ package com.voidreclaimer.client.debug;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.voidreclaimer.client.hud.PinnedBlockSource;
+import com.voidreclaimer.debug.GogglesReadout;
 import com.voidreclaimer.marks.HudMarks;
 import com.voidreclaimer.network.PinBlockPayload;
 import com.voidreclaimer.registry.ModAttachments;
-import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
-import dev.ryanhcode.sable.sublevel.SubLevel;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -20,10 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -62,8 +55,6 @@ public final class PinsClient {
         }));
     }
 
-    private record Found(BlockEntity entity, double distance) {}
-
     private static int add(int radius) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
@@ -71,42 +62,8 @@ public final class PinsClient {
         if (level == null || player == null) {
             return 0;
         }
-        Vec3 eyes = player.getEyePosition();
-        List<Found> found = new ArrayList<>();
-        int chunks = (radius >> 4) + 1;
-        ChunkPos middle = player.chunkPosition();
-        for (int x = -chunks; x <= chunks; x++) {
-            for (int z = -chunks; z <= chunks; z++) {
-                if (level.getChunkSource().getChunkNow(middle.x + x, middle.z + z) instanceof LevelChunk chunk) {
-                    for (BlockEntity entity : chunk.getBlockEntities().values()) {
-                        double distance = Vec3.atCenterOf(entity.getBlockPos()).distanceTo(eyes);
-                        if (distance <= radius) {
-                            found.add(new Found(entity, distance));
-                        }
-                    }
-                }
-            }
-        }
-        SubLevelContainer container = SubLevelContainer.getContainer(level);
-        if (container != null) {
-            for (SubLevel ship : container.getAllSubLevels()) {
-                for (var holder : ship.getPlot().getLoadedChunks()) {
-                    LevelChunk chunk = holder.getChunk();
-                    if (chunk == null) {
-                        continue;
-                    }
-                    for (BlockEntity entity : chunk.getBlockEntities().values()) {
-                        double distance = ship.logicalPose().transformPosition(Vec3.atCenterOf(entity.getBlockPos())).distanceTo(eyes);
-                        if (distance <= radius) {
-                            found.add(new Found(entity, distance));
-                        }
-                    }
-                }
-            }
-        }
-        found.sort(Comparator.comparingDouble(Found::distance));
         int sent = 0;
-        for (Found one : found) {
+        for (GogglesReadout.Found one : GogglesReadout.near(level, player.getEyePosition(), radius)) {
             if (sent >= HudMarks.MOST_PINS) {
                 break;
             }
