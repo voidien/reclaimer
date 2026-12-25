@@ -1,0 +1,5 @@
+## A wrench reaches the Gravity Generator and a lone Spire (2026-12-25)
+- The game asks a block about a click before it asks the item in the hand. The Gravity Generator opened its screen and a Spire tried to start, so Create's wrench never swapped the generator's mode or turned a Spire that has no tower yet, though both were built to. Both pass the wrench on now, as the lamps, wired plates and Nav Light do (`hull/ShapedBlock.wrench`). A wrench on a standing Spire is a click as before.
+- Found in a client look at the Hangar Door, which had the same fault on its own branch (fixed there).
+- Tests: `GravityGameTests.aGravityGeneratorIsSetByHand` and `SpireTowerGameTests.aWrenchCannotTurnAStandingTower` give the whole click now, where they called the block's wrench method themselves and passed; the unit test `WrenchReachesBlockTest` finds any block of ours that answers both and does not pass the wrench on. Seen to fail: `faults-wrench.txt`, 3 faults, run with the ship.
+Not seen in a client: the wrench on either block.

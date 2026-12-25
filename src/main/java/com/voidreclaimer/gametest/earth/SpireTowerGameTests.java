@@ -236,7 +236,9 @@ public final class SpireTowerGameTests {
                 helper.assertTrue(level.getBlockState(pos).getValue(BlockStateProperties.HORIZONTAL_FACING) == FACING, "the wrench turned a standing tower");
 
                 SpireAssembly.disassemble(spire);
-                block.onWrenched(level.getBlockState(pos), wrench);
+                // The whole click, as the game gives it: the block is asked before the wrench is.
+                player.setItemInHand(InteractionHand.MAIN_HAND, com.simibubi.create.AllItems.WRENCH.asStack());
+                player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
                 helper.assertTrue(level.getBlockState(pos).getValue(BlockStateProperties.HORIZONTAL_FACING) != FACING, "the wrench did not turn a lone Spire");
                 helper.succeed();
             } finally {
