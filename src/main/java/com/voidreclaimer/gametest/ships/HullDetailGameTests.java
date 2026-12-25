@@ -605,16 +605,18 @@ public class HullDetailGameTests {
             try {
                 for (Direction look : Direction.Plane.HORIZONTAL) {
                     Direction right = look.getClockWise();
-                    BlockPos first = deck.relative(right, -2);
-                    for (int i = 0; i < 5; i++) {
+                    BlockPos first = deck.relative(right, -1);
+                    for (int i = -1; i < 4; i++) {
                         level.setBlock(first.relative(right, i), Blocks.STONE.defaultBlockState(), 3);
                     }
                     for (int i = 0; i < 4; i++) {
                         setDown(player, first.relative(right, i), look, bunk);
                     }
                     helper.assertTrue(heads(level, first.above(), right, 4).equals("HfHf"), "looking " + look + " four bunks are " + heads(level, first.above(), right, 4));
-                    setDown(player, first.relative(right, 4), look.getOpposite(), bunk);
-                    helper.assertTrue(heads(level, first.above(), right, 5).equals("HfHfH"), "one the other way round is a foot: " + heads(level, first.above(), right, 5));
+                    // Left of the row, so the pillow's side of each of the two is the other one.
+                    BlockPos other = first.relative(right, -1);
+                    setDown(player, other, look.getOpposite(), bunk);
+                    helper.assertTrue(heads(level, other.above(), right, 5).equals("HHfHf"), "one the other way round makes a foot: " + heads(level, other.above(), right, 5));
                     level.setBlock(first.above(), Blocks.AIR.defaultBlockState(), 3);
                     helper.assertTrue(heads(level, first.above(), right, 4).equals("-HfH"), "with the first gone they are " + heads(level, first.above(), right, 4));
                     clear(level, deck);
