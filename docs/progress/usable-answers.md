@@ -1,0 +1,21 @@
+## 2026-12-25: today's answers on the usable pieces (`usable-answers`)
+The owner's answers of the afternoon of 2026-12-25 on `usable-storage`, `suit-rack`, `intake-dust`, `show-shelves` and `signal-link`. Where those notes say otherwise, this one holds.
+- **Cargo Crate:** 27 stacks, as a chest (9 before). What a crate of the smaller size held stays in its first row.
+- **The Lifter** carries a Crew Locker and a Cargo Crate with what they hold (`#void_reclaimer:lifter_can_carry`).
+- **On a Create contraption** a locker, a cabinet and a crate are storage on the way, as a barrel is: its drills, harvesters and deployers fill them and take from them (`#create:simple_mounted_storage`).
+- **Wall Shelf and Tool Hooks:** a whole stack on each place. One thing shows as one, more than one as two; goggles and a computer give the number.
+- **Hull Redstone Link:** sneaking with an empty hand keeps it to its own vessel, where it hears only links there that are kept so too. Peripheral: `isOwnVessel`, `setOwnVessel`.
+- **Intake:** 0.2 dust a block (0.02 before), twice a body's, and Comet Dust in a comet's tail. A server whose config file already has `intakeScoop` keeps its old number.
+- **Suit Rack:** it shows its suit only while a set hangs there; the icon keeps it. A turtle changes the set for a player who stands still before the rack: `suit.swap()`, `suit.swapUp()`, `suit.swapDown()` (`docs/CC_PERIPHERALS.md`, "The suit API").
+- Tests: `StowageGameTests`, `LifterGameTests`, `ShelfGameTests`, `HullLinkGameTests`, `CometTailGameTests.anIntakeScoopsCometDustInTheTail`, `CCRealTurtleGameTests.aTurtleChangesTheSetOfAPlayerStillBeforeTheRack`, `CCPeripheralGameTests.theHullLinkIsAPeripheral` and `theShelfIsAPeripheral`.
+- Seen to fail: FAULTS_LINE
+- Client look: CLIENT_LINE
+- Not tested: an Intake beside a fluid tank that takes only whole millibuckets, where a second's dust is less than one.
+- Left: a stack of a mod that is gone, in a locker that rides a contraption, is lost if the mod comes back while it still rides: Create writes its own copy of the slots back when it stops.
+
+## Decisions pending (for the owner)
+- (n1225w-rack-anyone) **May a turtle change the set of any player who stands at the rack?** Yes, whoever is nearest and still (taken) / only the player who placed the turtle.
+- (n1225w-intake-twice) **Is twice as much as a body right for the Intake?** Twice, 0.2 dust a block (taken) / four times / one and a half times.
+- (n1225w-link-sneak) **Is sneaking with an empty hand right for keeping a link to its own vessel?** Yes (taken) / undo it.
+- (n1225w-shelf-two) **Is two of a thing enough to show a stack on a shelf?** Yes (taken) / undo it.
+- (n1225w-rack-icon) **May the Suit Rack's icon keep its suit?** Yes (taken) / undo it.
