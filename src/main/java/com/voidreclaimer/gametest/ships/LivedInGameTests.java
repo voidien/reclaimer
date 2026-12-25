@@ -202,10 +202,18 @@ public class LivedInGameTests {
                 player.setShiftKeyDown(false);
                 helper.assertTrue(one.feed() == CameraRules.NO_ID && two.feed() == CameraRules.NO_ID && one.picture() == WallPicture.WAVES, "sneaking left feed " + one.feed() + " and " + one.picture());
 
+                // Three wide and two high is one picture: one of the six draws it, and a press on any of them changes it for all.
+                WallScreenBlockEntity[] six = {one, two, three, screen(level, at.west().below()), screen(level, at.below()), screen(level, at.east().below())};
+                use(player, at.below(), Direction.SOUTH, ItemStack.EMPTY);
+                for (WallScreenBlockEntity each : six) {
+                    helper.assertTrue(each.wide() == 3 && each.high() == 2 && each.picture() == WallPicture.STARS, "of six, one is " + each.wide() + " by " + each.high() + " and shows " + each.picture());
+                }
+                helper.assertTrue(java.util.Arrays.stream(six).filter(VideoScreenBlockEntity::drawsPicture).count() == 1, "the six draw more or less than one picture");
+
                 BlockState plain = ModBlocks.VIDEO_SCREEN.get().defaultBlockState().setValue(VideoScreenBlock.FACING, Direction.SOUTH).setValue(VideoScreenBlock.FACE, AttachFace.WALL);
                 level.setBlock(at.above(), plain, 3);
                 plain.getBlock().setPlacedBy(level, at.above(), plain, null, ItemStack.EMPTY);
-                helper.assertTrue(one.high() == 1 && ((VideoScreenBlockEntity) level.getBlockEntity(at.above())).wide() == 1, "a Video Screen joined a Wall Screen");
+                helper.assertTrue(one.high() == 2 && ((VideoScreenBlockEntity) level.getBlockEntity(at.above())).wide() == 1, "a Video Screen joined a Wall Screen");
             } finally {
                 clear(level, at);
             }
