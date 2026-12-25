@@ -27,6 +27,8 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -175,14 +177,23 @@ public final class Ghosts {
             }
         }
         CompoundTag data = vessel != null && state.is(com.voidreclaimer.registry.ModTags.GHOST_KEEPS_DATA) ? com.voidreclaimer.station.BayCopies.blockData(level, pos) : null;
+        BlockPos second = secondHalf(pos, state);
+        // Popped off by its first half, the second drops its own loot whatever this break says, and a bed's item is its head's.
+        boolean quiet = !drop && second != null && level.getBlockState(second).is(state.getBlock());
+        if (quiet) {
+            level.setBlock(second, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+        }
         level.destroyBlock(pos, drop, by);
+        if (quiet) {
+            level.blockUpdated(second, state.getBlock());
+            Blocks.AIR.defaultBlockState().updateNeighbourShapes(level, second, Block.UPDATE_ALL);
+        }
         // A vessel the break emptied may be gone now: its ghost would outlive it.
         if (level.getBlockState(pos).isAir() && Ships.sameShipAt(level, pos, vessel)) {
             leave(level, vessel, pos, BlockWear.whole(state), data);
             // A block that lost its support with it leaves its ghost too, so the hull's ghosts and the Swarm put it back (L170). Only one
             // that could not stand there now: a block gone for another reason (a part split off to a vessel of its own) leaves none.
             // The second half of a two-half block goes with its first, whatever it says it could stand on.
-            BlockPos second = secondHalf(pos, state);
             around.forEach((next, there) -> {
                 if (level.getBlockState(next).isAir() && (next.equals(second) || !there.canSurvive(level, next))) {
                     leave(level, vessel, next, BlockWear.whole(there));
