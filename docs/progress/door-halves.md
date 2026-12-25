@@ -5,5 +5,4 @@
 - Neither half goes back onto a player: a repair asked only whether one stood where the bottom goes, and closed a door on whoever was at its top.
 - A top's ghost already saved with no bottom to come with is dropped at the next look; `debug ghosts` calls it a half block.
 - A bed broken by a crash that drops nothing dropped its item all the same, beside the ghost that would bring it back: its head let it fall. Neither half drops anything now.
-- The top of a Helm's chair leaves no ghost (`#void_reclaimer:leaves_no_ghost`): the Helm grows it back, and a repair listed it as a missing block no item could pay for.
 - Not seen in a client: what a repair places is read back by a GameTest.
