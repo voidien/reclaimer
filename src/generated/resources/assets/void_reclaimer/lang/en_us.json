@@ -802,7 +802,7 @@
   "dust.void_reclaimer.silicate": "Silicate",
   "entity.void_reclaimer.body_host": "Remote Shell",
   "entity.void_reclaimer.body_host.wreck": "Wreck",
-  "entity.void_reclaimer.cargo_crate": "Cargo Crate",
+  "entity.void_reclaimer.cargo_crate": "Railgun Crate",
   "entity.void_reclaimer.debris_rock": "Debris Rock",
   "entity.void_reclaimer.helm_seat": "Helm Seat",
   "entity.void_reclaimer.helper_drone": "Helper Drone",

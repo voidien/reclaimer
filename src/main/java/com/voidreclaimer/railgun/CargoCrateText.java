@@ -3,7 +3,7 @@ package com.voidreclaimer.railgun;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-/** What a Cargo Crate tells a player who takes from it (a class of its own, so a test can read it without starting the game). */
+/** What a Railgun Crate tells a player who takes from it (a class of its own, so a test can read it without starting the game). */
 final class CargoCrateText {
     private CargoCrateText() {}
 
