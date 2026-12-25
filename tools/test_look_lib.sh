@@ -134,6 +134,21 @@ check "the pointer is put off in the full window" "1" "$(grep -c '^xt hover 1270
 : > "$CALLS"; ( cd "$work"; export LOOK_WINDOW=800x600; source tools/client-test/look_lib.sh; look_init lkw >/dev/null; look_off; look_done )
 check "the pointer is put off inside a small window" "1" "$(grep -c '^xt hover 790 580$' "$CALLS")"
 
+# A client that does not start: a script that goes on all the same takes no shot, puts everything back and ends with 1.
+cat > "$work/no-start.sh" <<'Q'
+#!/usr/bin/env bash
+[ "$1" != start ] || { echo "q start" >> "$CALLS"; exit 1; }
+exec "$LOOK_ROOT/quick.sh" "$@"
+Q
+chmod +x "$work/no-start.sh"
+nostart() { ( cd "$work"; export LOOK_Q=$work/no-start.sh LOOK_KEEP=run/config/client.toml; source tools/client-test/look_lib.sh; look_init lkf; look_start; look_shot a; look_panel b; look_done ) > "$tmp/nostart-out" 2>&1; }
+echo "screenOpacityPercent = 50" > "$work/run/config/client.toml"
+: > "$CALLS"; nostart; check "no client: the look fails though its script goes on" "1" "$?"
+check "no client: no shot is taken" "0" "$(grep -c '^q shot\|^q crop' "$CALLS")"
+check "no client: it says why" "1" "$(grep -c 'the client did not start' "$tmp/nostart-out")"
+check "no client: the kept config is back" "screenOpacityPercent = 50" "$(cat "$work/run/config/client.toml")"
+( cd "$work"; source tools/client-test/look_lib.sh; look_init lkf >/dev/null; look_start >/dev/null 2>&1; look_shot a; look_done ); check "a client that starts: the look passes" "0" "$?"
+
 # Two prefixes, one the start of the other: a look clears only its own last shots, not those of twin-sheet.
 rm -rf "$work/shots"; mkdir -p "$work/shots"
 ( cd "$work"; source tools/client-test/look_lib.sh; look_init twin-sheet >/dev/null; look_panel a; look_done )

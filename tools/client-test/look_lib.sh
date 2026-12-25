@@ -67,6 +67,7 @@ look_init() {
     LOOK_TMP=$(mktemp -d)
     LOOK_KEPT=()
     LOOK_SAVE_KEPT=""
+    LOOK_FAILED=""
     if [ -n "${LOOK_SAVE:-}" ]; then
         [ -d "$LOOK_ROOT/run/saves/$LOOK_SAVE" ] || { echo "look_init: no save run/saves/$LOOK_SAVE to copy aside" >&2; return 1; }
         cp -a "$LOOK_ROOT/run/saves/$LOOK_SAVE" "$LOOK_TMP/save" || return 1
@@ -92,6 +93,8 @@ look_keep() {
 }
 
 # look_start: the client, then the usual setup: survival, a Drone body (locked inventory slots), a cleared inventory.
+# When the client or its window does not come up, look_start fails, and a script that does not look at that gets no shots and ends with 1 from
+# look_done: a look with no game behind it once said it passed, with nine empty pictures (2026-12-25).
 look_start() {
     local jei=$LOOK_ROOT/run/config/jei/client/default/jei-client.ini
     if [ -n "${LOOK_NOJEI:-}" ]; then
@@ -106,15 +109,17 @@ look_start() {
             printf '[ingredientList]\n\toverlaysEnabled = false\n' > "$jei"
         fi
     fi
-    $Q start || return 1
+    $Q start || { look_failed "the client did not start"; return 1; }
     look_sleep 15
-    if [ -n "${LOOK_WINDOW:-}" ]; then look_window "$LOOK_WINDOW" || return 1; fi
+    if [ -n "${LOOK_WINDOW:-}" ]; then look_window "$LOOK_WINDOW" || { look_failed "no window of $LOOK_WINDOW"; return 1; }; fi
     $Q cmd "/gamemode survival"
     $Q cmd "/void_reclaimer body preset @s drone"
     look_sleep 2
     $Q cmd "/clear @s"
     look_clear
 }
+
+look_failed() { LOOK_FAILED=1; echo "look_start: $1: this look takes no shots and fails" >&2; }
 
 # look_clear [RADIUS]: says which parked bodies and wrecks of earlier looks stand near the player (48 blocks) and removes them (quick.sh
 # leftovers: the test world vrtest alone). look_start does it where the player starts; a look that goes elsewhere calls it again there,
@@ -177,9 +182,9 @@ look_crop_box() {
 # look_shot NAME: a shot named PREFIX-NAME; look_panel NAME: that shot and PREFIX-NAME-panel, the centred image cropped (LOOK_IMAGE).
 # Each name goes in PREFIX-shots.txt, for the next look_init to clear.
 look_listed() { echo "$1" >> "$SHOTS_LIST"; }
-look_shot() { look_listed "$LOOK_PREFIX-$1"; $Q shot "$LOOK_PREFIX-$1" >/dev/null; }
+look_shot() { [ -z "${LOOK_FAILED:-}" ] || return 1; look_listed "$LOOK_PREFIX-$1"; $Q shot "$LOOK_PREFIX-$1" >/dev/null; }
 look_panel() {
-    look_shot "$1"
+    look_shot "$1" || return 1
     look_listed "$LOOK_PREFIX-$1-panel"
     $Q crop "$LOOK_PREFIX-$1" "$(look_crop_box)" "$LOOK_PREFIX-$1-panel" >/dev/null
 }
@@ -323,10 +328,11 @@ look_scene() {
     look_goggles on
 }
 
-# look_done: the client stopped, then every kept file, the save and the window put back. Runs on exit; safe to call again.
+# look_done: the client stopped, then every kept file, the save and the window put back. Runs on exit; safe to call again. Exit 1 after a
+# look_start that failed.
 look_done() {
     trap - EXIT
-    [ -n "${LOOK_TMP:-}" ] || return 0
+    [ -n "${LOOK_TMP:-}" ] || return "${LOOK_FAILED:-0}"
     $Q stop >/dev/null 2>&1
     look_sleep 2
     local i
@@ -341,4 +347,5 @@ look_done() {
     fi
     rm -rf "$LOOK_TMP"
     LOOK_TMP=""
+    return "${LOOK_FAILED:-0}"
 }
