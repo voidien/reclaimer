@@ -438,6 +438,12 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.storage_label.overflow_off", "Overflow: off");
         add(ModItems.BLUEPRINT_PRINTER.get(), "Blueprint Printer");
         add(ModItems.DUST_TANK.get(), "Dust Tank");
+        add("goggles.void_reclaimer.intake.scooping", "Scooping %s dust: %s a second");
+        add("goggles.void_reclaimer.intake.still", "Fly mouth first to scoop this cloud");
+        add("goggles.void_reclaimer.intake.no_cloud", "No dust cloud here");
+        add("goggles.void_reclaimer.intake.no_tank", "Needs a tank beside it");
+        add("goggles.void_reclaimer.intake.full", "The tank has no room");
+        add("goggles.void_reclaimer.intake.covered", "A block covers its mouth");
         add("goggles.void_reclaimer.dust_tank.empty", "Empty");
         add("goggles.void_reclaimer.dust_tank.kind", "%s: %s / %s");
         add("message.void_reclaimer.dust_tank.stored", "Stored %s dust in the tank");
@@ -4178,7 +4184,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back.");
         blockLine("engine_bell", "Put them side by side in a square, up to 6 by 6, and they are one bell. It pushes nothing, and glows while thrusters push the vessel its way.");
         blockLine("strapped_fuel_tank", "Holds eight buckets of any fluid. Pieces in a row are one tank: fill or drain any of them. A broken piece leaves its fluid to the rest, if they have room.");
-        blockLine("intake", "Goes on any face, its mouth toward you. Create's wrench turns it a quarter.");
+        blockLine("intake", "Flown mouth first through a dust cloud, scoops a little dust into a tank beside it. Create's wrench turns it.");
         blockLine("engine_housing", "Put eight round a thruster and they make one eight-sided housing, copper lip at the exhaust. More rows make it longer; a wrench turns one.");
         blockLine("tube_section", "Click a wall to start a tube, or a tube to make it longer. The way inside is one block wide: a Drone fits. After a bend, sections go on slanting.");
         blockLine("tube_window", "A tube section with a window on each of its four sides. It goes on a straight end.");
