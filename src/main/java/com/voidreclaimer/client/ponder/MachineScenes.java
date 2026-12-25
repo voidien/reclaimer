@@ -1594,6 +1594,104 @@ final class MachineScenes {
     }
 
     /**
+     * Structure {@code ponder/jump_drive.nbt}: a small vessel with a Helm at its bow, a Jump Drive amidships and two Ion Thrusters astern, facing
+     * west on a base plate of 7 by 7. The jump is the vessel gone from one end of the plate and there at the other.
+     */
+    static void jumpDrive(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("jump_drive", "Jumping a Vessel with a Jump Drive");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos drive = util.grid().at(5, 3, 3);
+        BlockPos helm = util.grid().at(4, 3, 3);
+        Selection hull = util.select().fromTo(4, 2, 2, 6, 3, 4);
+        ElementLink<WorldSectionElement> ship = scene.world().showIndependentSection(hull, Direction.DOWN);
+        scene.idle(15);
+        scene.overlay().showText(90).text("A Jump Drive moves its vessel, and everything aboard, to a place far off in deep space")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(drive));
+        scene.idle(100);
+
+        scene.overlay().showText(110).text("It charges on Forge Energy. A heavier vessel and a longer way take more, and the drives aboard one vessel add their charge together")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(drive));
+        scene.idle(120);
+
+        scene.overlay().showControls(util.vector().topOf(drive), net.createmod.catnip.math.Pointing.DOWN, 60).rightClick();
+        scene.overlay().showText(120).text("Right-click it for the places it can reach: stations and Relays you have been near, your own Backup Cores, and spots you marked from the list")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(drive, Direction.NORTH));
+        scene.idle(130);
+
+        scene.overlay().showText(90).text("Sit at the Helm to jump. %1$s opens the same list there, and a click on a place starts the drive",
+                        boundKeys(ModKeyMappings.JUMP_LIST)).attachKeyFrame()
+                .placeNearTarget().pointAt(util.vector().topOf(helm));
+        scene.idle(100);
+
+        scene.effects().indicateSuccess(drive);
+        scene.idle(30);
+        scene.effects().indicateSuccess(drive);
+        scene.idle(30);
+        scene.world().moveSection(ship, new Vec3(-4, 0, 0), 0);
+        scene.effects().indicateSuccess(drive.west(4));
+        scene.overlay().showText(100).text("A few seconds later the vessel is there, in a clear spot, turned and moving as it was")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(drive.west(4)));
+        scene.idle(110);
+
+        scene.overlay().showText(100).text("No jump starts or ends in a black hole's pull, and none starts while a clamp or a tug holds something")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(drive.west(4)));
+        scene.idle(110);
+    }
+
+    /**
+     * Structure {@code ponder/matter_extractor.nbt}: the 3 by 3 by 3 casing of Scaffold with Portal Frame at its corners, the Matter Extractor in the
+     * middle of its north face, and a Hull Battery with a Wired Conduit up to it.
+     */
+    static void matterExtractor(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("matter_extractor", "Drawing Matter from a Black Hole");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos extractor = util.grid().at(2, 2, 1);
+        Vec3 face = util.vector().blockSurface(extractor, Direction.NORTH);
+        for (int z = 3; z >= 1; z--) {
+            scene.world().showSection(util.select().fromTo(1, 1, z, 3, 3, z), Direction.DOWN);
+            scene.idle(8);
+        }
+        scene.idle(10);
+        scene.overlay().showText(120).text("Build a cube of Scaffold or Portal Frame, 3 blocks a side and filled in the middle, with the Matter Extractor in the centre of one face")
+                .attachKeyFrame().placeNearTarget().pointAt(face);
+        scene.idle(130);
+
+        scene.overlay().showControls(face, net.createmod.catnip.math.Pointing.RIGHT, 50).rightClick().whileSneaking();
+        scene.idle(10);
+        scene.effects().indicateSuccess(extractor);
+        scene.overlay().showText(90).text("Sneak and right-click the extractor with an empty hand to form it, or to be told which block is missing")
+                .attachKeyFrame().placeNearTarget().pointAt(face);
+        scene.idle(100);
+
+        scene.world().showSection(util.select().fromTo(2, 1, 0, 2, 2, 0), Direction.SOUTH);
+        scene.idle(15);
+        scene.overlay().showText(80).text("It runs on Forge Energy, and works slower on less than it needs")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(util.grid().at(2, 1, 0), Direction.NORTH));
+        scene.idle(90);
+
+        scene.overlay().showText(120).text("It must be aboard a vessel in orbit round a black hole, or a station its Station Anchor holds near one. In orbit it draws more")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 3, 2)));
+        scene.idle(130);
+        scene.overlay().showText(110).text("The nearer the black hole, the more it draws, right up to where the pull breaks hull blocks")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 3, 2)));
+        scene.idle(120);
+
+        scene.overlay().showControls(util.vector().topOf(util.grid().at(2, 3, 2)), net.createmod.catnip.math.Pointing.DOWN, 90)
+                .withItem(new net.minecraft.world.item.ItemStack(com.voidreclaimer.registry.ModMaterials.EXOTIC_MATTER.get()));
+        scene.overlay().showText(110).text("Right-click it for what it drew: materials, and dust a Fabricator can use. When it is full it waits until you empty it")
+                .attachKeyFrame().placeNearTarget().pointAt(face);
+        scene.idle(120);
+    }
+
+    /**
      * Structure {@code ponder/mag_clamp.nbt}: a small vessel with a Mag Clamp facing east and a lever that switches it, and a wreck's hull two
      * blocks before its face. Its lines are "The Mag Clamp and the Helm's holds" in {@code docs/design/ships-and-stations.md}.
      */
