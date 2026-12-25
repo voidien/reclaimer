@@ -34,7 +34,8 @@ public record AddSpeedPayload(double x, double y, double z, Optional<Frame> fram
      * The vessel whose frame the player keeps, where its middle was at the carry, in the world, and the hull's speed then, blocks a tick: the
      * client's coast starts from it, not from the body's own speed once the kick is added, which carries whatever the client had that the
      * server did not know of (1.6 b/s upward in the LAN look of rejoin-drift-cause, a guest coming out of the Helm's seat). {@code coasts}
-     * false: the frame alone, read off the vessel from the first tick, as for one who came through a portal standing on its deck.
+     * false: the frame alone, read off the vessel from the first tick, as once a crossing's coast ends, or for one who stood on its deck
+     * through a portal and walks beyond.
      */
     public record Frame(UUID vessel, Vec3 middle, Vec3 hull, boolean coasts) {
         public static final StreamCodec<ByteBuf, Frame> STREAM_CODEC = StreamCodec.composite(
