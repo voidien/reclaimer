@@ -229,6 +229,17 @@ class ShipFrameTest {
     }
 
     @Test
+    void aJumpsCoastStartsFromTheClientsOwnCopyAndWaitsForItToArrive() {
+        Vec3 by = new Vec3(0, 0, 900);
+        Vec3 middle = new Vec3(10, 0, 903);
+        assertEquals(new Vec3(10, 0, 901), ShipFrame.jumpedCopy(new Vec3(10, 0, 1), middle, by), "a copy two ticks behind stays two behind");
+        assertEquals(new Vec3(10, 0, 901), ShipFrame.jumpedCopy(new Vec3(10, 0, 901), middle, by), "a copy there already is not moved again");
+        assertEquals(false, ShipFrame.through(new Vec3(10, 0, 3), middle, 900), "a copy still where the ship jumped from");
+        assertEquals(true, ShipFrame.through(new Vec3(10, 0, 960), middle, 900), "a copy a long stall ahead of the coast has arrived");
+        assertEquals(false, ShipFrame.through(new Vec3(10, 0, 895), middle, 8), "a short jump's copy not yet moved");
+    }
+
+    @Test
     void theCoastsPaceIsWithinNothingAndItsMost() {
         assertEquals(1.0, ShipFrame.pace(Double.NaN), "not a number: the side's own tick");
         assertEquals(1.0, ShipFrame.pace(Double.POSITIVE_INFINITY));

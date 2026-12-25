@@ -5,6 +5,7 @@ import com.voidreclaimer.flight.ShipFrame;
 import com.voidreclaimer.flight.ThrusterFlight;
 import com.voidreclaimer.network.AddSpeedPayload;
 import com.voidreclaimer.ship.motion.CarriedResend;
+import com.voidreclaimer.ship.motion.RejoinPlace;
 import com.voidreclaimer.ship.motion.ShipHistory;
 import com.voidreclaimer.ship.motion.ShipKinematics;
 import com.voidreclaimer.space.hold.Holds;
@@ -34,10 +35,11 @@ import org.joml.Quaterniond;
  *
  * <p>So each is told the vessel's frame and speed with the jump, as an orbit catch-up tells its armed crew ({@link ShipFrame#carried}), and
  * coasts on that speed for {@link ShipFrame#SETTLE_TICKS} instead of reading the gliding copy. A pilot may steer in that time, unlike after a
- * catch-up, so until it is over the coast is told the hull's speed whenever it has changed ({@link ShipFrame#follow}).
+ * catch-up, so until it is over the coast is told the hull's speed whenever it has changed ({@link ShipFrame#follow}). It is their client's
+ * coast that counts, which starts when the client reads of the jump: one that stalls loading the far end starts it late.
  *
  * <p>Only one already flying in the frame of a hull that jumps: a passer-by the jump takes along keeps their own speed and no frame, and one
- * who walks is carried by the deck.
+ * who walks is carried by the deck. One who picked deep space as their frame keeps that.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class JumpedCrew {
@@ -46,8 +48,11 @@ public final class JumpedCrew {
     /** The fewest ticks between two such words to one player: a ship under thrust changes speed every tick. */
     static final int EVERY = 4;
 
-    /** The vessel a player jumped with, and the server's tick they were last told its speed. */
-    private record Told(UUID vessel, int at) {}
+    /** The longest a client that does not answer is told: a minute, as {@code CarriedResend}. */
+    static final int MOST_TICKS = 1200;
+
+    /** The vessel a player jumped with, when, the speed they were last told, blocks a second, and when, and the tick their client's coast is over by. */
+    private record Told(UUID vessel, int jumped, Vec3 speed, int at, int until) {}
 
     /* Side: server, on its thread only. */
     private static final Map<UUID, Told> FOLLOWING = new HashMap<>();
@@ -64,9 +69,9 @@ public final class JumpedCrew {
             if (rider instanceof ServerPlayer player && ThrusterFlight.isActive(player)) {
                 SubLevel frame = ShipFrame.ship(player);
                 for (ServerSubLevel hull : hulls) {
-                    if (hull == frame || frame == null && Jumps.aboard(player, hull)) {
+                    if (hull == frame) {
                         out.put(player, new AddSpeedPayload.Frame(hull.getUniqueId(), Jumps.middle(hull).add(by),
-                                ShipHistory.pointVelocity(hull, player.position()).scale(1 / 20.0)));
+                                ShipHistory.pointVelocity(hull, player.position()).scale(1 / 20.0), true, by));
                         break;
                     }
                 }
@@ -79,7 +84,7 @@ public final class JumpedCrew {
     static void jumped(ServerLevel level, List<ServerSubLevel> hulls, Map<Entity, AddSpeedPayload.Frame> frames) {
         frames.forEach((rider, frame) -> {
             ServerPlayer player = (ServerPlayer) rider;
-            ShipFrame.carried(player, frame.vessel(), frame.hull(), frame.middle());
+            ShipFrame.jumped(player, frame.vessel(), frame.hull(), frame.middle(), frame.by());
             for (ServerSubLevel hull : hulls) {
                 if (hull.getUniqueId().equals(frame.vessel())) {
                     // A client that stalls loading the far end is sent the teleport again: to its place on the hull, not where the hull was.
@@ -87,7 +92,8 @@ public final class JumpedCrew {
                             ShipKinematics.inHull(player.position(), frame.middle(), new Quaterniond(hull.logicalPose().orientation())));
                 }
             }
-            FOLLOWING.put(player.getUUID(), new Told(frame.vessel(), level.getServer().getTickCount()));
+            int now = level.getServer().getTickCount();
+            FOLLOWING.put(player.getUUID(), new Told(frame.vessel(), now, frame.hull().scale(20.0), now, now + ShipFrame.SETTLE_TICKS));
         });
     }
 
@@ -99,23 +105,27 @@ public final class JumpedCrew {
         int now = event.getServer().getTickCount();
         FOLLOWING.entrySet().removeIf(entry -> {
             ServerPlayer player = event.getServer().getPlayerList().getPlayer(entry.getKey());
-            UUID vessel = entry.getValue().vessel();
-            Vec3 coast = player == null ? null : ShipFrame.coastFor(player, vessel);
-            if (coast == null || !(Holds.ship(player.level(), vessel) instanceof ServerSubLevel ship)) {
+            Told told = entry.getValue();
+            UUID vessel = told.vessel();
+            if (player == null || now > told.until() || !(Holds.ship(player.level(), vessel) instanceof ServerSubLevel ship)) {
                 return true;
             }
+            if (RejoinPlace.unconfirmed(player) && now - told.jumped() < MOST_TICKS) {
+                told = new Told(vessel, told.jumped(), told.speed(), told.at(), now + ShipFrame.SETTLE_TICKS);
+            }
             Vec3 hull = ShipHistory.pointVelocity(ship, player.position());
-            if (tells(now - entry.getValue().at(), coast.scale(20.0), hull)) {
+            if (tells(now - told.at(), told.speed(), hull)) {
                 Vec3 perTick = hull.scale(1 / 20.0);
                 ShipFrame.follow(player, vessel, perTick);
                 PacketDistributor.sendToPlayer(player, AddSpeedPayload.of(Vec3.ZERO, Optional.of(AddSpeedPayload.Frame.follows(vessel, perTick))));
-                entry.setValue(new Told(vessel, now));
+                told = new Told(vessel, told.jumped(), hull, now, told.until());
             }
+            entry.setValue(told);
             return false;
         });
     }
 
-    /** Whether a coast at {@code coast}, last told {@code since} ticks ago, is told its hull now goes {@code hull}, blocks a second: pure. */
+    /** Whether a coast last told {@code coast}, {@code since} ticks ago, is told its hull now goes {@code hull}, blocks a second: pure. */
     static boolean tells(int since, Vec3 coast, Vec3 hull) {
         return since >= EVERY && coast.distanceToSqr(hull) > PARTED * PARTED;
     }

@@ -117,25 +117,36 @@ public final class JumpGoGameTests {
                         AddSpeedPayload last = toldCrew.lastSent(AddSpeedPayload.class);
                         int words = toldCrew.count(AddSpeedPayload.class);
                         Vec3 coast = ShipFrame.coastFor(crew, id);
-                        int passed = toldPasser.count(AddSpeedPayload.class);
-                        double went = passer.position().subtract(passerBefore).z;
-                        String seen = "with the jump " + first + ", the coast " + coasts + " ticks; as it flew off " + last + ", " + words + " in all, the coast "
-                                + coast + "; the passer-by went " + went + " and was told " + passed;
-                        VoidReclaimer.LOGGER.info("JUMPCREW: {}", seen);
-                        TestPlayers.stopRecording(crew);
-                        TestPlayers.stopRecording(passer);
-                        TestPlayers.remove(crew);
-                        TestPlayers.remove(passer);
-                        tidy(space, deck, pilot);
-                        helper.assertTrue(first != null && first.frame().isPresent() && first.frame().get().vessel().equals(id) && first.frame().get().coasts()
-                                && first.frame().get().middle().distanceTo(landed) < 1.0 && first.frame().get().hull().length() < 0.01 && first.speed().length() == 0.0,
-                                "the jump did not tell the passenger the ship's frame: " + seen);
-                        helper.assertTrue(coasts > 50, "the server's own frame of the passenger does not coast: " + seen);
-                        helper.assertTrue(Math.abs(last.frame().get().hull().x - 0.3) < 0.01 && last.frame().get().finiteMiddle() == null && words == 2,
-                                "the passenger was not told, once, that the ship flew off: " + seen);
-                        helper.assertTrue(coast != null && Math.abs(coast.x - 0.3) < 0.01, "the server's frame does not go with the ship: " + seen);
-                        helper.assertTrue(Math.abs(went - 900) < 2.0 && passed == 0, "a passer-by did not come along, or was given the ship's frame: " + seen);
-                        helper.succeed();
+                        // Their client has not answered yet, as one loading the far end: its coast is still to come when the server's is over.
+                        for (int tick = 0; tick < ShipFrame.SETTLE_TICKS; tick++) {
+                            ShipFrame.tick(crew);
+                        }
+                        helper.runAfterDelay(ShipFrame.SETTLE_TICKS, () -> {
+                            HeldDecks.setMoving(deck, 0.0, new Vec3(-6.0, 0, 0));
+                            helper.runAfterDelay(8, () -> {
+                                AddSpeedPayload braked = toldCrew.lastSent(AddSpeedPayload.class);
+                                int passed = toldPasser.count(AddSpeedPayload.class);
+                                double went = passer.position().subtract(passerBefore).z;
+                                String seen = "with the jump " + first + ", the coast " + coasts + " ticks; as it flew off " + last + ", " + words + " in all, the coast "
+                                        + coast + "; as it braked " + braked + "; the passer-by went " + went + " and was told " + passed;
+                                VoidReclaimer.LOGGER.info("JUMPCREW: {}", seen);
+                                TestPlayers.stopRecording(crew);
+                                TestPlayers.stopRecording(passer);
+                                TestPlayers.remove(crew);
+                                TestPlayers.remove(passer);
+                                tidy(space, deck, pilot);
+                                helper.assertTrue(first != null && first.frame().isPresent() && first.frame().get().vessel().equals(id) && first.frame().get().coasts()
+                                        && first.frame().get().middle().distanceTo(landed) < 1.0 && first.frame().get().hull().length() < 0.01 && Math.abs(first.frame().get().by().z - 900) < 9.0 && first.speed().length() == 0.0,
+                                        "the jump did not tell the passenger the ship's frame: " + seen);
+                                helper.assertTrue(coasts > 50, "the server's own frame of the passenger does not coast: " + seen);
+                                helper.assertTrue(Math.abs(last.frame().get().hull().x - 0.3) < 0.01 && last.frame().get().finiteMiddle() == null && words == 2,
+                                        "the passenger was not told, once, that the ship flew off: " + seen);
+                                helper.assertTrue(coast != null && Math.abs(coast.x - 0.3) < 0.01, "the server's frame does not go with the ship: " + seen);
+                                helper.assertTrue(braked != last && braked.frame().get().hull().length() < 0.01, "a passenger whose client was still loading was not told that the ship braked: " + seen);
+                                helper.assertTrue(Math.abs(went - 900) < 2.0 && passed == 0, "a passer-by did not come along, or was given the ship's frame: " + seen);
+                                helper.succeed();
+                            });
+                        });
                     });
                 });
             });

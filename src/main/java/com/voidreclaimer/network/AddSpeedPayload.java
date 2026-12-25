@@ -37,16 +37,21 @@ public record AddSpeedPayload(double x, double y, double z, Optional<Frame> fram
      * server did not know of (1.6 b/s upward in the LAN look of rejoin-drift-cause, a guest coming out of the Helm's seat). {@code coasts}
      * false: the frame alone, read off the vessel from the first tick, as once a crossing's coast ends, or for one who stood on its deck
      * through a portal and walks beyond.
+     * {@code by}: how far a jump moved the hull and the player with it, zero for anything else ({@code flight.ShipFrame#jumped}).
      */
-    public record Frame(UUID vessel, Vec3 middle, Vec3 hull, boolean coasts) {
+    public record Frame(UUID vessel, Vec3 middle, Vec3 hull, boolean coasts, Vec3 by) {
         public static final StreamCodec<ByteBuf, Frame> STREAM_CODEC = StreamCodec.composite(
                 UUIDUtil.STREAM_CODEC, Frame::vessel,
-                ByteBufCodecs.DOUBLE, frame -> frame.middle().x,
-                ByteBufCodecs.DOUBLE, frame -> frame.middle().y,
-                ByteBufCodecs.DOUBLE, frame -> frame.middle().z,
+                VEC3, Frame::middle,
                 VEC3, Frame::hull,
                 ByteBufCodecs.BOOL, Frame::coasts,
-                (vessel, x, y, z, hull, coasts) -> new Frame(vessel, new Vec3(x, y, z), hull, coasts));
+                VEC3, Frame::by,
+                Frame::new);
+
+        /** A frame no jump gave. */
+        public Frame(UUID vessel, Vec3 middle, Vec3 hull, boolean coasts) {
+            this(vessel, middle, hull, coasts, Vec3.ZERO);
+        }
 
         /** A frame that coasts at first, as a catch-up's carry gives. */
         public Frame(UUID vessel, Vec3 middle, Vec3 hull) {
@@ -76,6 +81,11 @@ public record AddSpeedPayload(double x, double y, double z, Optional<Frame> fram
         @javax.annotation.Nullable
         public Vec3 finiteHull() {
             return finite(hull);
+        }
+
+        /** How far a jump moved the hull, or zero where that is not a finite way. */
+        public Vec3 finiteBy() {
+            return finite(by) == null ? Vec3.ZERO : by;
         }
 
         @javax.annotation.Nullable
