@@ -152,6 +152,12 @@ public class StrappedTankBlockEntity extends BlockEntity implements IHaveGoggleI
         return level.isLoaded(at) && StrappedTankBlock.goesOn(level.getBlockState(at), axis) && level.getBlockEntity(at) instanceof StrappedTankBlockEntity piece ? piece : null;
     }
 
+    /** Whether the piece beside this one is another tank: it holds another fluid, or either holds one that can't be read. An empty piece joins both. */
+    boolean apartFrom(StrappedTankBlockEntity other) {
+        return unread != null || other.unread != null
+                || !share.isEmpty() && !other.share.isEmpty() && !FluidStack.isSameFluidSameComponents(share, other.share);
+    }
+
     private void hold(FluidStack now) {
         if (FluidStack.matches(share, now)) {
             return;
