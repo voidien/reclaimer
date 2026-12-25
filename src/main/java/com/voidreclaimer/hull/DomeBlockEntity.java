@@ -88,6 +88,9 @@ public final class DomeBlockEntity extends BlockEntity implements PartialSafeNBT
             if (state != level.getBlockState(worldPosition)) {
                 level.setBlock(worldPosition, state, Block.UPDATE_ALL);
             }
+            if (getBlockState() != state) {
+                setBlockState(state); // a schematic's plan sets the block and does not tell its block entity
+            }
             level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_ALL);
         }
     }
