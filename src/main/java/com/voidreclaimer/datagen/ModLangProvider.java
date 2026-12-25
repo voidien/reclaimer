@@ -500,6 +500,8 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.BUNK.get(), "Bunk");
         add(ModItems.CREW_LOCKER.get(), "Crew Locker");
         add(ModItems.GALLEY_COUNTER.get(), "Galley Counter");
+        add(ModItems.TABLE.get(), "Table");
+        add(ModItems.STOOL.get(), "Stool");
         add(ModItems.MEDICINE_CABINET.get(), "Medicine Cabinet");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
@@ -3842,6 +3844,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.bunk", "Four halves of a bunk for a crew's room, two to a bed. A look only: nobody sleeps in it.");
         add("replicator.void_reclaimer.description.crew_locker", "Four lockers for a crew's room. A look only: they hold no items.");
         add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. A look only: they cook nothing.");
+        add("replicator.void_reclaimer.description.table", "Four tables. Lay an item on one for all to see. Side by side they are one long table.");
+        add("replicator.void_reclaimer.description.stool", "Four stools to sit on, aboard a flying ship too. They have no controls.");
         add("replicator.void_reclaimer.description.medicine_cabinet", "Four cabinets of bottles for any face. A look only: they hold no items.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
@@ -4079,6 +4083,8 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("bunk", "A look only. Set two side by side for a bed: the pillow is on the left.");
         blockLine("crew_locker", "A look only: it holds no items. Set one on another for a tall one.");
         blockLine("galley_counter", "A look only: it cooks nothing. Side by side they are one worktop.");
+        blockLine("table", "Use an item on its top to lay one there for all to see; an empty hand takes it back. Side by side they are one long table.");
+        blockLine("stool", "Use it to sit down, aboard a flying ship too. It has no controls: a Helm or a Crew Station flies.");
         blockLine("medicine_cabinet", "A look only: it holds no items. Goes on any face.");
         blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");

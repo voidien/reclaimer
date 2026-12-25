@@ -770,6 +770,15 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.MEDICINE_CABINET.get(), 4)
                 .define('#', standard.block().get()).define('G', net.neoforged.neoforge.common.Tags.Items.GLASS_BLOCKS).define('D', net.neoforged.neoforge.common.Tags.Items.DYES_GREEN).pattern("GD").pattern("##")
                 .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/medicine_cabinet"));
+        // To live in: a table from iron on plates, a stool from wool on one.
+        replicator(output, "table", ModItems.TABLE.get(), 4, DustCost.of(4, 0, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        replicator(output, "stool", ModItems.STOOL.get(), 4, DustCost.of(2, 1, 0, 1), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.TABLE.get(), 4)
+                .define('#', standard.block().get()).define('I', net.neoforged.neoforge.common.Tags.Items.INGOTS_IRON).pattern("###").pattern("I I")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/table"));
+        net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.STOOL.get(), 4)
+                .define('#', standard.block().get()).define('W', net.minecraft.tags.ItemTags.WOOL).define('C', copperSheet).pattern("W").pattern("C").pattern("#")
+                .unlockedBy("has_hull_plating", has(standard.block().get())).save(output, VoidReclaimer.id("hull/stool"));
         // A ring of engine housing: as eight plates are painted, round a copper sheet for its lip.
         replicator(output, "engine_housing", ModItems.ENGINE_HOUSING.get(), 8, DustCost.of(6, 1, 0, 0), Take.none().plates(2), 20, ReplicatorCategories.BLOCKS, Milestones.FIRST_STRUCTURE);
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.BUILDING_BLOCKS, ModItems.ENGINE_HOUSING.get(), 8)

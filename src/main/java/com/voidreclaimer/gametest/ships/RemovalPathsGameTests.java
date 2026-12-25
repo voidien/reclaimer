@@ -60,6 +60,14 @@ public final class RemovalPathsGameTests {
                 })));
     }
 
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aTableKeepsItsItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_873_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("table", () -> ModBlocks.TABLE.get().defaultBlockState(), entity -> ((com.voidreclaimer.hull.TableBlockEntity) entity).slot().setStackInSlot(0, new ItemStack(Items.DIAMOND)))
+                        .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
     /** Whole and in a shape: its cover is one item, once, however it goes, and aboard a station it still shines. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aCoverFrameKeepsItsCoverOnceThroughEveryRemoval(GameTestHelper helper) {

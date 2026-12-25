@@ -2976,6 +2976,23 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    /** A Table tells what lies on it, and nil for nothing. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theTableIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_871_000, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.TablePeripheral();
+            var table = place(level, pos, ModBlocks.TABLE.get(), com.voidreclaimer.hull.TableBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Table", "getItem");
+            helper.assertTrue(lua.getItem(table).getResult()[0] == null, "an empty table has " + Arrays.toString(lua.getItem(table).getResult()));
+            table.slot().setStackInSlot(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLOCK));
+            helper.assertTrue(java.util.Map.of("name", "minecraft:clock", "displayName", "Clock").equals(lua.getItem(table).getResult()[0]), "a table with a clock has " + Arrays.toString(lua.getItem(table).getResult()));
+            level.removeBlock(pos, false);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theHelmIsAPeripheral(GameTestHelper helper) {
         BlockPos pos = new BlockPos(60_600, 80, 0);

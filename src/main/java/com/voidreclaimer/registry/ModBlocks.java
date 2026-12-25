@@ -607,6 +607,12 @@ public final class ModBlocks {
     /** A worktop with a hob and a sink that cook and pour nothing. */
     public static final DeferredBlock<com.voidreclaimer.hull.FloorPieceBlock> GALLEY_COUNTER = BLOCKS.registerBlock("galley_counter",
             of -> new com.voidreclaimer.hull.FloorPieceBlock(15, 12, of), seeThrough(1.0f, SoundType.METAL));
+    /** A table that joins the next one, and shows an item laid on it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.TableBlock> TABLE = BLOCKS.registerBlock("table",
+            com.voidreclaimer.hull.TableBlock::new, seeThrough(1.0f, SoundType.METAL));
+    /** A stool to sit on, with no controls. */
+    public static final DeferredBlock<com.voidreclaimer.hull.StoolBlock> STOOL = BLOCKS.registerBlock("stool",
+            com.voidreclaimer.hull.StoolBlock::new, seeThrough(1.0f, SoundType.METAL));
     /** Bottles behind glass, for any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> MEDICINE_CABINET = BLOCKS.registerBlock("medicine_cabinet",
             of -> new com.voidreclaimer.hull.FacePieceBlock(6, of), seeThrough(1.0f, SoundType.METAL));

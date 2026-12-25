@@ -166,6 +166,9 @@ public final class ModBlockEntities {
     /** Which kind of dust a poured pool is. */
     public static final Supplier<BlockEntityType<com.voidreclaimer.dust.DustPoolBlockEntity>> DUST_POOL = BLOCK_ENTITIES.register("dust",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.dust.DustPoolBlockEntity::new, ModBlocks.DUST_POOL.get()).build(null));
+    /** The item on a table. */
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.TableBlockEntity>> TABLE = BLOCK_ENTITIES.register("table",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.TableBlockEntity::new, ModBlocks.TABLE.get()).build(null));
 
     private ModBlockEntities() {}
 }

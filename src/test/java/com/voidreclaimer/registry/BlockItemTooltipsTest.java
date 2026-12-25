@@ -29,7 +29,7 @@ class BlockItemTooltipsTest {
             "jump_drive", "kinetic_drive_base", "landing_leg", "launch_controller", "mag_clamp", "magnetic_barrel_nozzle", "matter_extractor", "medicine_cabinet", "monolith_stone", "nav_light", "parts_shelf", "payload_chamber",
             "porthole", "portal_frame", "pressure_door", "probe_launcher", "pylon_stone", "quantum_receiver", "radiator_panel", "railgun_catcher", "rcs_thruster", "reaction_wheel_gyroscope",
             "registry_plate", "relay", "repair_bay", "repair_bay_frame", "scaffold", "shield_pylon", "sky_sensor", "sliding_hatch", "solar_panel", "solar_tracker", "solar_tracker_mk2", "spinner",
-            "station_anchor", "station_core", "rich_asteroid_carbon", "rich_asteroid_ice", "rich_asteroid_metallic", "rich_asteroid_silicate", "steam_turbine", "storage_label", "storage_link_cable", "survey_scanner", "swarm_dish", "terraforming_spire", "tether_anchor", "tool_rack",
+            "station_anchor", "station_core", "rich_asteroid_carbon", "rich_asteroid_ice", "rich_asteroid_metallic", "rich_asteroid_silicate", "steam_turbine", "stool", "storage_label", "storage_link_cable", "survey_scanner", "swarm_dish", "table", "terraforming_spire", "tether_anchor", "tool_rack",
             "uplink_seat", "vessel_sensor", "video_screen", "viewport", "wired_conduit", "wired_hull_plate");
     /** NeoForge wraps a long tooltip line, and more than this runs to four lines on a small window. */
     private static final int MOST = 170;

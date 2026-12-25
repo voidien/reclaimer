@@ -1009,7 +1009,25 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var foot = models().getExistingFile(modLoc("block/bunk"));
         horizontalBlock(ModBlocks.BUNK.get(), state -> state.getValue(com.voidreclaimer.hull.BunkBlock.HEAD) ? head : foot);
         simpleBlockItem(ModBlocks.BUNK.get(), head);
+        simpleBlockWithItem(ModBlocks.STOOL.get(), models().getExistingFile(modLoc("block/stool")));
+        table();
         simpleBlockWithItem(ModBlocks.CARGO_CRATE.get(), models().getExistingFile(modLoc("block/cargo_crate")));
+    }
+
+    /** The Table: its top, a rail on each side where no table joins it, and a leg at each corner with neither neighbour. */
+    private void table() {
+        var parts = getMultipartBuilder(ModBlocks.TABLE.get());
+        parts.part().modelFile(models().getExistingFile(modLoc("block/table_top"))).addModel().end();
+        for (net.minecraft.core.Direction side : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            // As modelled, the long rail is to the north, the short one to the west and the leg between them.
+            boolean along = side.getAxis() == net.minecraft.core.Direction.Axis.Z;
+            var join = com.voidreclaimer.hull.TableBlock.JOINS;
+            parts.part().modelFile(models().getExistingFile(modLoc(along ? "block/table_edge" : "block/table_side")))
+                    .rotationY(side == net.minecraft.core.Direction.SOUTH || side == net.minecraft.core.Direction.EAST ? 180 : 0).addModel().condition(join.get(side), false).end();
+            parts.part().modelFile(models().getExistingFile(modLoc("block/table_leg"))).rotationY(((int) side.toYRot() + 180) % 360).addModel()
+                    .condition(join.get(side), false).condition(join.get(side.getCounterClockWise()), false).end();
+        }
+        simpleBlockItem(ModBlocks.TABLE.get(), models().getExistingFile(modLoc("block/table")));
     }
 
     /** A box of {@code #steel}, its x and z changed over for a piece that lies across. */

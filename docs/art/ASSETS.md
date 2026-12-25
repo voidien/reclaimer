@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 332 | 0 | 0 | 2 | 0 | 0 | 330 |
+| Blocks | 366 | 0 | 0 | 2 | 0 | 0 | 364 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -289,7 +289,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (332)
+### Blocks (366)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -553,6 +553,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | electrolyzer_particle | `block/electrolyzer_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of electrolyzer | Change the spec in tools/art/models/specs/block, not the picture. |
 | fabricator | `block/fabricator.png` | 64x64 | no | made in code (model kit) | an open machine bench: cabinet, iron bed, four posts and a frame, a copper gantry with a print and press head over a half-made plate | Change the spec in tools/art/models/specs/block, not the picture. Whole, for the baked model |
 | fabricator_particle | `block/fabricator_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of fabricator | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_mug | `block/floating_clutter_mug.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_mug_particle | `block/floating_clutter_mug_particle.png` | None | no | made in code (model kit) | the metal of the break dust of floating_clutter_mug | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_notebook | `block/floating_clutter_notebook.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_notebook_particle | `block/floating_clutter_notebook_particle.png` | None | no | made in code (model kit) | the metal of the break dust of floating_clutter_notebook | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_pouch | `block/floating_clutter_pouch.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_pouch_particle | `block/floating_clutter_pouch_particle.png` | None | no | made in code (model kit) | the metal of the break dust of floating_clutter_pouch | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_spanner | `block/floating_clutter_spanner.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| floating_clutter_spanner_particle | `block/floating_clutter_spanner_particle.png` | None | no | made in code (model kit) | the metal of the break dust of floating_clutter_spanner | Change the spec in tools/art/models/specs/block, not the picture. |
 | galley_counter | `block/galley_counter.png` | 64x64 | no | made in code (model kit) | a galley counter: cupboards, a hob with a pot and a sink with a tap | Change the spec in tools/art/models/specs/block, not the picture. |
 | galley_counter_particle | `block/galley_counter_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of galley_counter | Change the spec in tools/art/models/specs/block, not the picture. |
 | grab_rail | `block/grab_rail.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
@@ -579,6 +587,14 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | parts_shelf_particle | `block/parts_shelf_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of parts_shelf | Change the spec in tools/art/models/specs/block, not the picture. |
 | parts_shelf_across | `block/parts_shelf_across.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | parts_shelf_across_particle | `block/parts_shelf_across_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of parts_shelf_across | Change the spec in tools/art/models/specs/block, not the picture. |
+| plant_tray_greens | `block/plant_tray_greens.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| plant_tray_greens_particle | `block/plant_tray_greens_particle.png` | None | no | made in code (model kit) | the metal of the break dust of plant_tray_greens | Change the spec in tools/art/models/specs/block, not the picture. |
+| plant_tray_herbs | `block/plant_tray_herbs.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| plant_tray_herbs_particle | `block/plant_tray_herbs_particle.png` | None | no | made in code (model kit) | the metal of the break dust of plant_tray_herbs | Change the spec in tools/art/models/specs/block, not the picture. |
+| plant_tray_sprouts | `block/plant_tray_sprouts.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| plant_tray_sprouts_particle | `block/plant_tray_sprouts_particle.png` | None | no | made in code (model kit) | the metal of the break dust of plant_tray_sprouts | Change the spec in tools/art/models/specs/block, not the picture. |
+| plant_tray_tomatoes | `block/plant_tray_tomatoes.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| plant_tray_tomatoes_particle | `block/plant_tray_tomatoes_particle.png` | None | no | made in code (model kit) | the metal of the break dust of plant_tray_tomatoes | Change the spec in tools/art/models/specs/block, not the picture. |
 | porthole | `block/porthole.png` | 64x64 | no | made in code (model kit) | a round window through a hull block, a brass rim each side | Change the spec in tools/art/models/specs/block, not the picture. |
 | porthole_particle | `block/porthole_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of porthole | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver | `block/quantum_receiver.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
@@ -609,6 +625,24 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | steam_turbine_particle | `block/steam_turbine_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of steam_turbine | Change the spec in tools/art/models/specs/block, not the picture. |
 | steam_turbine_upright | `block/steam_turbine_upright.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | steam_turbine_upright_particle | `block/steam_turbine_upright_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of steam_turbine_upright | Change the spec in tools/art/models/specs/block, not the picture. |
+| stool | `block/stool.png` | 32x32 | no | made in code (model kit) | a round stool: a padded leather seat, a brass post, a foot ring and a broad iron foot | Change the spec in tools/art/models/specs/block, not the picture. |
+| stool_particle | `block/stool_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of stool | Change the spec in tools/art/models/specs/block, not the picture. |
+| suit_rack | `block/suit_rack.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| suit_rack_particle | `block/suit_rack_particle.png` | None | no | made in code (model kit) | the metal of the break dust of suit_rack | Change the spec in tools/art/models/specs/block, not the picture. |
+| suit_rack_upper | `block/suit_rack_upper.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| suit_rack_upper_particle | `block/suit_rack_upper_particle.png` | None | no | made in code (model kit) | the metal of the break dust of suit_rack_upper | Change the spec in tools/art/models/specs/block, not the picture. |
+| suit_rack_whole | `block/suit_rack_whole.png` | None | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| suit_rack_whole_particle | `block/suit_rack_whole_particle.png` | None | no | made in code (model kit) | the metal of the break dust of suit_rack_whole | Change the spec in tools/art/models/specs/block, not the picture. |
+| table | `block/table.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| table_particle | `block/table_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of table | Change the spec in tools/art/models/specs/block, not the picture. |
+| table_edge | `block/table_edge.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| table_edge_particle | `block/table_edge_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of table_edge | Change the spec in tools/art/models/specs/block, not the picture. |
+| table_leg | `block/table_leg.png` | 16x16 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| table_leg_particle | `block/table_leg_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of table_leg | Change the spec in tools/art/models/specs/block, not the picture. |
+| table_side | `block/table_side.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| table_side_particle | `block/table_side_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of table_side | Change the spec in tools/art/models/specs/block, not the picture. |
+| table_top | `block/table_top.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
+| table_top_particle | `block/table_top_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of table_top | Change the spec in tools/art/models/specs/block, not the picture. |
 | tether_anchor | `block/tether_anchor.png` | 32x32 | no | made in code (model kit) | a mooring post: an octagonal bolted foot, an iron bollard, a copper cable reel, a big brass clip ring on top with its gate standing open and a cyan light in the hinge | Change the spec in tools/art/models/specs/block, not the picture. |
 | tether_anchor_particle | `block/tether_anchor_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of tether_anchor | Change the spec in tools/art/models/specs/block, not the picture. |
 | tool_rack | `block/tool_rack.png` | 32x32 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |

@@ -381,6 +381,8 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> BUNK = ITEMS.registerSimpleBlockItem(ModBlocks.BUNK);
     public static final DeferredItem<BlockItem> CREW_LOCKER = ITEMS.registerSimpleBlockItem(ModBlocks.CREW_LOCKER);
     public static final DeferredItem<BlockItem> GALLEY_COUNTER = ITEMS.registerSimpleBlockItem(ModBlocks.GALLEY_COUNTER);
+    public static final DeferredItem<BlockItem> TABLE = ITEMS.registerSimpleBlockItem(ModBlocks.TABLE);
+    public static final DeferredItem<BlockItem> STOOL = ITEMS.registerSimpleBlockItem(ModBlocks.STOOL);
     public static final DeferredItem<BlockItem> MEDICINE_CABINET = ITEMS.registerSimpleBlockItem(ModBlocks.MEDICINE_CABINET);
     public static final DeferredItem<BlockItem> ENGINE_HOUSING = ITEMS.registerSimpleBlockItem(ModBlocks.ENGINE_HOUSING);
     public static final DeferredItem<BlockItem> HULL_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_VENT);
