@@ -493,6 +493,10 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.CONTAINER_LATCH.get(), "Container Latch");
         add(ModItems.CARGO_NET.get(), "Cargo Net");
         add(ModItems.CARGO_CRATE.get(), "Cargo Crate");
+        add(ModItems.DOCK_STRUT.get(), "Dock Strut");
+        add(ModItems.TOOL_RACK.get(), "Tool Rack");
+        add(ModItems.PARTS_SHELF.get(), "Parts Shelf");
+        add(ModItems.CABLE_REEL.get(), "Cable Reel");
         add(ModItems.ENGINE_HOUSING.get(), "Engine Housing");
         add(ModItems.HULL_VENT.get(), "Hull Vent");
         add(ModItems.HULL_GRILLE.get(), "Hull Grille");
@@ -3784,6 +3788,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.container_latch", "Eight pairs of locking rods for a container's door. A look only: they lock nothing.");
         add("replicator.void_reclaimer.description.cargo_net", "Eight nets for any face, to lay over crates. A look only: a body floats through them.");
         add("replicator.void_reclaimer.description.cargo_crate", "Four strapped crates for a hold. A look only: they hold no items.");
+        add("replicator.void_reclaimer.description.dock_strut", "Six lengths of strut, to reach from a dock to a parked vessel. A look only: it holds no vessel.");
+        add("replicator.void_reclaimer.description.tool_rack", "Four boards of tools for a workshop's wall. A look only: the tools stay on it.");
+        add("replicator.void_reclaimer.description.parts_shelf", "Four shelves of bins and spare parts. A look only: they hold no items.");
+        add("replicator.void_reclaimer.description.cable_reel", "Four reels of copper cable for a yard. A look only.");
         add("replicator.void_reclaimer.description.hull_vent", "Four hull plates with louvres on one side. A look only: no air goes through.");
         add("replicator.void_reclaimer.description.registry_plate", "Four plates for a hull's side that show the vessel's name and number in lit letters. Set side by side they are one plate, and the name grows with it.");
         add("replicator.void_reclaimer.description.hull_grille", "Eight thin panels of bars for any face. You see through them.");
@@ -4013,6 +4021,10 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("container_latch", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("cargo_net", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("cargo_crate", "A look only: it holds no items.");
+        blockLine("dock_strut", "Click its end with another to make it longer. The last piece carries the pad.");
+        blockLine("tool_rack", "Goes on any face. Create's wrench turns it a quarter.");
+        blockLine("parts_shelf", "A look only: it holds no items. Goes on any face.");
+        blockLine("cable_reel", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("antenna_dish", "Goes on any face and looks away from it. Create's wrench turns it a quarter.");
         blockLine("copper_trim_strip", "Click near an edge of a block's face for a strip along it, or nearer the middle for one across. A face takes several; a wrench takes one off.");
         blockLine("chemical_thruster", "Pushes a vessel. Build it in with the nozzle pointing away from where you want to go; a shaft turns it, Nebulite Propellant fuels it and redstone opens the throttle.");

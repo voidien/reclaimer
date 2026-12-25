@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": {
+      "item": "void_reclaimer:hull_plating"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    }
+  },
+  "pattern": [
+    "III",
+    "###"
+  ],
+  "result": {
+    "count": 4,
+    "id": "void_reclaimer:tool_rack"
+  }
+}

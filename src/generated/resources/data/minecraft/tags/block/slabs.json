@@ -13,6 +13,7 @@
     "void_reclaimer:brass_hull_plating_slab",
     "void_reclaimer:tread_plating_slab",
     "void_reclaimer:padded_plating_slab",
+    "void_reclaimer:container_plating_slab",
     "void_reclaimer:deck_grating_slab"
   ]
 }

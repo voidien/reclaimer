@@ -583,6 +583,18 @@ public final class ModBlocks {
     /** A net over crates, which stops nobody. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CARGO_NET = BLOCKS.registerBlock("cargo_net",
             of -> new com.voidreclaimer.hull.FacePieceBlock(2, of), seeThrough(0.5f, SoundType.WOOL).noCollission());
+    /** For a shipyard: a post with a padded head that grows toward a parked ship. It holds nothing up: a look, as the three after it. */
+    public static final DeferredBlock<com.voidreclaimer.hull.ColumnPieceBlock> DOCK_STRUT = BLOCKS.registerBlock("dock_strut",
+            of -> new com.voidreclaimer.hull.ColumnPieceBlock(8, 12, of), seeThrough(1.5f, SoundType.METAL));
+    /** Tools on a board, for any face. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> TOOL_RACK = BLOCKS.registerBlock("tool_rack",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.METAL));
+    /** Two shelves of parts, which run on into the next one's: they hold no items. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> PARTS_SHELF = BLOCKS.registerBlock("parts_shelf",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(8, of), seeThrough(1.0f, SoundType.METAL));
+    /** A reel of copper cable on its frame. */
+    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> CABLE_REEL = BLOCKS.registerBlock("cable_reel",
+            of -> new com.voidreclaimer.hull.FacePieceBlock(15, of), seeThrough(1.0f, SoundType.WOOD));
     /** A crate that holds nothing: a plain block, alike from every side. */
     public static final DeferredBlock<net.minecraft.world.level.block.Block> CARGO_CRATE = BLOCKS.registerBlock("cargo_crate",
             net.minecraft.world.level.block.Block::new, seeThrough(1.2f, SoundType.WOOD));

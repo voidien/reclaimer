@@ -57,6 +57,10 @@
     "void_reclaimer:padded_plating",
     "void_reclaimer:padded_plating_slab",
     "void_reclaimer:padded_plating_stairs",
-    "void_reclaimer:padded_plating_shaped"
+    "void_reclaimer:padded_plating_shaped",
+    "void_reclaimer:container_plating",
+    "void_reclaimer:container_plating_slab",
+    "void_reclaimer:container_plating_stairs",
+    "void_reclaimer:container_plating_shaped"
   ]
 }

@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "C": {
+      "tag": "c:plates/copper"
+    },
+    "F": {
+      "item": "void_reclaimer:hull_frame"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    }
+  },
+  "pattern": [
+    "PCP",
+    "PCP",
+    " F "
+  ],
+  "result": {
+    "count": 4,
+    "id": "void_reclaimer:cable_reel"
+  }
+}

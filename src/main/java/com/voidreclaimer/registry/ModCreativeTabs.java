@@ -219,6 +219,10 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.CONTAINER_LATCH.get());
                 output.accept(ModItems.CARGO_NET.get());
                 output.accept(ModItems.CARGO_CRATE.get());
+                output.accept(ModItems.DOCK_STRUT.get());
+                output.accept(ModItems.TOOL_RACK.get());
+                output.accept(ModItems.PARTS_SHELF.get());
+                output.accept(ModItems.CABLE_REEL.get());
                 output.accept(ModItems.HULL_DOOR.get());
                 output.accept(ModItems.HULL_HATCH.get());
                 output.accept(ModItems.SLIDING_HATCH.get());
