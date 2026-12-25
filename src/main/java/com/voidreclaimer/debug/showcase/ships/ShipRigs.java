@@ -9,7 +9,9 @@ import com.voidreclaimer.station.StationAssembly;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -96,6 +98,40 @@ final class ShipRigs {
             }
         }
         return out;
+    }
+
+    /**
+     * Says which blocks aboard {@code ship} it was not built of, and which of {@code built} it lacks (the first few of each). Its plot is laid
+     * over the exhibit by {@code key}, the place of a block there is one of.
+     */
+    static void builtOf(ServerLevel level, ServerSubLevel ship, List<Placed> built, BlockPos key, List<String> problems) {
+        Map<BlockPos, BlockState> missing = new LinkedHashMap<>();
+        built.forEach(placed -> missing.put(placed.at(), placed.state()));
+        List<BlockPos> there = blocksAboard(level, ship, state -> !state.isAir());
+        List<BlockPos> keys = there.stream().filter(pos -> level.getBlockState(pos).is(missing.get(key).getBlock())).toList();
+        if (keys.size() != 1) {
+            problems.add(ship.getName() + " has " + keys.size() + " of " + missing.get(key).getBlock() + ", not the one it is measured by");
+            return;
+        }
+        BlockPos origin = keys.get(0).subtract(key);
+        List<String> extra = new ArrayList<>();
+        for (BlockPos pos : there) {
+            BlockPos at = pos.subtract(origin);
+            BlockState state = level.getBlockState(pos);
+            BlockState wanted = missing.get(at);
+            if (wanted != null && state.is(wanted.getBlock())) {
+                missing.remove(at);
+            } else {
+                extra.add(state.getBlock() + " at " + at.toShortString());
+            }
+        }
+        if (!extra.isEmpty()) {
+            problems.add(ship.getName() + " has " + extra.size() + " blocks it was not built of: " + extra.subList(0, Math.min(6, extra.size())));
+        }
+        if (!missing.isEmpty()) {
+            problems.add(ship.getName() + " lacks " + missing.size() + " of its blocks: "
+                    + missing.entrySet().stream().limit(6).map(each -> each.getValue().getBlock() + " at " + each.getKey().toShortString()).toList());
+        }
     }
 
     /** Says so if {@code ship} has not {@code count} block entities of {@code type} aboard; returns those it has. */

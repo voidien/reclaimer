@@ -125,10 +125,8 @@ public final class CarrierExhibit implements Exhibit {
         if (carrier == null || shuttle == null) {
             return problems;
         }
-        int aboard = ShipRigs.blocksAboard(site.level(), carrier, state -> !state.isAir()).size();
-        if (aboard != blocks.size()) {
-            problems.add("the carrier has " + aboard + " blocks, not the " + blocks.size() + " it was built of");
-        }
+        ShipRigs.builtOf(site.level(), carrier, withTop(blocks, CarrierLayout.HELM), CarrierLayout.HELM, problems);
+        ShipRigs.builtOf(site.level(), shuttle, withTop(CarrierLayout.shuttle(), CarrierLayout.SHUTTLE_HELM), CarrierLayout.SHUTTLE_HELM, problems);
         ShipRigs.expect(site, carrier, HelmBlockEntity.class, 1, "Helms", problems).forEach(helm -> ShipRigs.at(site, helm, CarrierLayout.HELM, problems));
         ShipRigs.expect(site, shuttle, HelmBlockEntity.class, 1, "Helms", problems).forEach(helm -> ShipRigs.at(site, helm, CarrierLayout.SHUTTLE_HELM, problems));
         for (BlockPos seat : ShipRigs.blocksAboard(site.level(), carrier, state -> state.is(ModBlocks.CREW_STATION.get()))) {
@@ -147,8 +145,15 @@ public final class CarrierExhibit implements Exhibit {
             }
         }
         uncharged(site, carrier, layout.count(ModBlocks.ION_THRUSTER.get()), layout.count(ModBlocks.RCS_THRUSTER.get()), layout.count(ModBlocks.GYROSCOPE.get()), problems);
-        uncharged(site, shuttle, 2, 10, 1, problems);
+        uncharged(site, shuttle, 2, 8, 1, problems);
         return problems;
+    }
+
+    /** {@code blocks} and the top a Helm at {@code helm} puts over itself. */
+    private static List<Placed> withTop(List<Placed> blocks, BlockPos helm) {
+        List<Placed> out = new ArrayList<>(blocks);
+        out.add(new Placed(helm.above(), ModBlocks.HELM_TOP.get().defaultBlockState()));
+        return out;
     }
 
     private static void uncharged(Site site, ServerSubLevel ship, int ions, int jets, int gyroscopes, List<String> problems) {
