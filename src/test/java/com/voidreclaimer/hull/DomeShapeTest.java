@@ -190,6 +190,21 @@ class DomeShapeTest {
         return Math.clamp((int) Math.floor((at + 0.5) * 4), 0, 3);
     }
 
+    /** Nothing stops a body where a ship flies through: every quarter cube lies in a half cube that counts, and each block has one. */
+    @Test
+    void whatStopsABodyStopsAShip() {
+        for (int width = DomeShape.LEAST; width <= DomeShape.MOST; width += 2) {
+            for (var each : DomeShape.of(width).cells().entrySet()) {
+                DomeShape.Cell cell = each.getValue();
+                assertTrue(cell.quarters() != 0, width + " wide: nothing stops a body at " + each.getKey());
+                for (int i = 0; i < 64; i++) {
+                    int half = (i & 3) / 2 + 2 * ((i >> 2 & 3) / 2) + 4 * ((i >> 4) / 2);
+                    assertTrue((cell.quarters() & 1L << i) == 0 || (cell.halves() & 1 << half) != 0, width + " wide: the quarter " + i + " at " + each.getKey() + " is in no half of " + cell.halves());
+                }
+            }
+        }
+    }
+
     /** What a body bumps into is at most half as thick as what a ship does, over the whole dome. */
     @Test
     void aBodyComesCloserThanAShip() {

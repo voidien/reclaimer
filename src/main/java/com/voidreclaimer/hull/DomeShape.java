@@ -293,7 +293,10 @@ public final class DomeShape {
         });
         Map<Vec3i, Integer> takes = takes(parts.keySet(), glass);
         Map<Vec3i, Cell> cells = new LinkedHashMap<>();
-        parts.forEach((at, drawn) -> cells.put(at, new Cell((int) cubes(all.get(at), at, 2), cubes(all.get(at), at, 4), takes.get(at), List.copyOf(drawn))));
+        parts.forEach((at, drawn) -> {
+            int halves = (int) cubes(all.get(at), at, 2, -1L);
+            cells.put(at, new Cell(halves, cubes(all.get(at), at, 4, quartersOf(halves)), takes.get(at), List.copyOf(drawn)));
+        });
         return java.util.Collections.unmodifiableMap(cells);
     }
 
@@ -325,8 +328,21 @@ public final class DomeShape {
         return takes;
     }
 
-    /** Which little cubes of a block the glass passes through, {@code side} of them to an edge: x counts first, then z, then y. The fullest always is one. */
-    private static long cubes(List<Shard> shards, Vec3i at, int side) {
+    /** Every quarter cube of these half cubes. */
+    private static long quartersOf(int halves) {
+        long quarters = 0;
+        for (int i = 0; i < 64; i++) {
+            int half = (i & 3) / 2 + 2 * ((i >> 2 & 3) / 2) + 4 * ((i >> 4) / 2);
+            quarters |= (halves & 1 << half) != 0 ? 1L << i : 0;
+        }
+        return quarters;
+    }
+
+    /**
+     * Which little cubes of a block the glass passes through, {@code side} of them to an edge: x counts first, then z, then y. The fullest always is one.
+     * Only those of {@code of} count: a sliver too small for its half cube would stop a body where a ship flies through.
+     */
+    private static long cubes(List<Shard> shards, Vec3i at, int side, long of) {
         double[] area = new double[side * side * side];
         double half = 0.5 / side;
         int[] corner = {at.getX(), at.getY(), at.getZ()};
@@ -354,8 +370,11 @@ public final class DomeShape {
             }
         }
         long cubes = 0;
-        int most = 0;
+        int most = Long.numberOfTrailingZeros(of);
         for (int i = 0; i < area.length; i++) {
+            if ((of & 1L << i) == 0) {
+                continue;
+            }
             cubes |= area[i] > TOUCH * 4 / side / side ? 1L << i : 0;
             most = area[i] > area[most] ? i : most;
         }
