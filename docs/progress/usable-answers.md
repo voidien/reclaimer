@@ -10,7 +10,6 @@ The owner's answers of the afternoon of 2026-12-25 on `usable-storage`, `suit-ra
 - Tests: `StowageGameTests`, `LifterGameTests`, `ShelfGameTests`, `HullLinkGameTests`, `CometTailGameTests.anIntakeScoopsCometDustInTheTail`, `CCRealTurtleGameTests.aTurtleChangesTheSetOfAPlayerStillBeforeTheRack`, `CCPeripheralGameTests.theHullLinkIsAPeripheral` and `theShelfIsAPeripheral`.
 - Seen to fail: 12 of 12 faults caught (`tools/fault.py`), one of them only after its line named the right test: links kept to two different vessels are told apart by `aLinkAboardTalksToOneOffTheVessel`.
 - Client look: 2026-12-25, a shelf and hooks with single things and stacks (one shown as one, a stack as two); a Suit Rack bare, with its suit as a click hung four modules there, and bare again as the next put them back on; a link's "Shares only with this vessel's Hull Redstone Links that are set so too", with Jade's line for it.
-- Not tested: an Intake beside a fluid tank that takes only whole millibuckets, where a second's dust is less than one.
 - Left: a stack of a mod that is gone, in a locker that rides a contraption, is lost if the mod comes back while it still rides: Create writes its own copy of the slots back when it stops.
 
 ## Decisions pending (for the owner)
