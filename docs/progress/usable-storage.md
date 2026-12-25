@@ -5,6 +5,7 @@ The owner's answer of 2026-12-25: these pieces store items, with a peripheral, a
 - A Fabricator aboard counts them as storage (`#void_reclaimer:linked_storage`).
 - What they hold goes with them aboard a ship or a station and back, once. Broken, they drop it. A stack of a mod that is gone is kept as saved and goes with the block's own item.
 - Tests: `StowageGameTests`, three in `RemovalPathsGameTests`, two in `KeptItemsGameTests`, three holders in `StationGameTests`.
+- Client look: 2026-12-25, a Crew Locker, a Medicine Cabinet and a Cargo Crate against a wall, and the locker's screen with its two rows.
 
 ## Decisions pending (for the owner)
 - (n1225q-stowage-slots) **How much do they hold?** Crew Locker 18 stacks, Medicine Cabinet and Cargo Crate 9 each (taken) / a crate 27, as a chest / all 9. They are cheap: one print gives four lockers, or eight crates.

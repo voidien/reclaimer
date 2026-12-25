@@ -7,6 +7,7 @@ The owner's pick of 2026-12-25: wall shelves that show items and tool racks, han
 - The Parts Shelf and the Tool Rack, kept by the owner as looks, are unchanged.
 - Art: two models from the model kit (`tools/art/models/specs/block/wall_shelf.js`, `tool_hooks.js`).
 - Tests: `ShelfLayoutTest`, `ShelfGameTests` (2), `RemovalPathsGameTests.aWallShelfKeepsEveryItemOnceThroughEveryRemoval`, `KeptItemsGameTests.aWallShelfItemCarriesWhatItCantReadAndSetDownKeepsIt`, `CCPeripheralGameTests.theShelfIsAPeripheral`, a holder in `StationGameTests`.
+- Client look: 2026-12-25, a shelf with six things and hooks with four tools on a wall, and both on all four sides of a pillar.
 
 ## Decisions pending (for the owner)
 - (n1225q-shelf-names) **Their names:** Wall Shelf and Tool Hooks (taken), beside the Parts Shelf and Tool Rack that are looks only / the two looks go, and these take their names.

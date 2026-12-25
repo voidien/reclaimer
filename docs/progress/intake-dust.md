@@ -5,6 +5,7 @@ The owner's answer of 2026-12-25: an Intake gathers a little dust into a tank it
 - It holds nothing and saves nothing. The dust counts toward no milestone, as none taken from a tank does.
 - Goggles and Jade say the kind and the rate, or what it lacks. Peripheral `intake`: `getStatus`, `getRate`, `getKind`, `hasTank`. No screen, so no far screen.
 - Tests: `IntakeScoopTest`, `IntakeGameTests`, `CCPeripheralGameTests.theIntakeIsAPeripheral`.
+- Not seen in a client: an Intake at work; its lines are in the GameTest `anIntakeSaysWhatItLacks`.
 
 ## Decisions pending (for the owner)
 - (n1225q-intake-rate) **Is the Intake's rate right?** 0.02 dust a block, a fifth of a body's, so 0.2 a second at 10 blocks a second in the thickest dust (taken) / half that / as much as a body. Each Intake on a ship scoops on its own.

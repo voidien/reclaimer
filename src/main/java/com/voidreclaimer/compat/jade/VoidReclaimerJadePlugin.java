@@ -1,5 +1,6 @@
 package com.voidreclaimer.compat.jade;
 
+import com.simibubi.create.api.equipment.goggles.IProxyHoveringInformation;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.control.BlockNames;
@@ -95,7 +96,12 @@ public class VoidReclaimerJadePlugin implements IWailaPlugin {
 
         @Override
         public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
-            if (accessor.getBlockEntity() instanceof MachineGoggles.Readout readout) {
+            BlockEntity entity = accessor.getBlockEntity();
+            // A part of a machine of several blocks shows what the one with the state does, as with Create's goggles.
+            if (entity == null && accessor.getBlock() instanceof IProxyHoveringInformation part) {
+                entity = accessor.getLevel().getBlockEntity(part.getInformationSource(accessor.getLevel(), accessor.getPosition(), accessor.getBlockState()));
+            }
+            if (entity instanceof MachineGoggles.Readout readout) {
                 MachineGoggles.forJade(readout).forEach(tooltip::add);
             }
         }

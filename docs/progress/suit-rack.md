@@ -4,6 +4,7 @@ The owner's answer of 2026-12-25: the rack holds the worn modules as one set and
 - Hands only: no hopper, funnel or turtle reaches a set. A computer reads it (`getSet`), goggles name it.
 - The set goes with the rack aboard a ship or a station and back, once. Broken, it drops the modules; one of a mod that is gone is kept as saved and goes with the rack's own item.
 - Tests: `SuitRackGameTests`, `RemovalPathsGameTests.aSuitRackKeepsItsSetOnceThroughEveryRemoval`, `KeptItemsGameTests.aSuitRackItemCarriesAModuleItCantReadAndSetDownKeepsIt`, `CCPeripheralGameTests.theSuitRackIsAPeripheral`.
+- Client look: 2026-12-25, an empty hand on the rack with five modules worn: "Set changed: 0 on, 5 off". Fixed there: Jade said nothing on the rack's upper half (goggles did); it reads the lower one now, a Docking Collar's ring too.
 
 ## Decisions pending (for the owner)
 - (n1225q-rack-core) **Does the rack take the parts the body can't be without?** No, a part that can't come off on its own stays on (taken) / yes, it swaps the core too.
