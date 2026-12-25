@@ -612,15 +612,19 @@ public final class Jumps {
     /**
      * Moves a vessel so its middle, now at {@code from}, is at {@code to}, and what is joined to it by the same ({@code chain}), each hull
      * turned and moving as it was, and with them every loose thing inside a hull's box or within {@link #CARRY_MARGIN} of it: what Sable
-     * does not carry. A flash and a sound at both ends. How many loose things went.
+     * does not carry. Who floats aboard keeps the vessel's frame ({@link JumpedCrew}). A flash and a sound at both ends. How many loose
+     * things went.
      */
     private static int jump(ServerLevel level, JoinedHulls chain, Vec3 from, Vec3 to) {
         Vec3 by = to.subtract(from);
         int radius = farChunks(chain);
-        int carried = carry(looseRound(level, chain), by, Vec3.ZERO, () -> {
+        List<Entity> riders = looseRound(level, chain);
+        Map<Entity, AddSpeedPayload.Frame> frames = JumpedCrew.frames(chain.hulls(), riders, by);
+        int carried = carry(riders, rider -> by, rider -> Vec3.ZERO, frames::get, () -> {
             chain.hulls().forEach(hull -> GForceMeter.carried(level, riders(box(hull.boundingBox()))));
             chain.move(level, by);
         });
+        JumpedCrew.jumped(level, chain.hulls(), frames);
         flash(level, from);
         flash(level, to);
         holdFarEnd(level, to, radius);
@@ -848,7 +852,7 @@ public final class Jumps {
         return hole != null && at.distanceTo(hole.centre()) <= hole.reach();
     }
 
-    private static Vec3 middle(ServerSubLevel ship) {
+    static Vec3 middle(ServerSubLevel ship) {
         Vector3dc at = ship.logicalPose().position();
         return new Vec3(at.x(), at.y(), at.z());
     }
