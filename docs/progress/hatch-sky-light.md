@@ -4,5 +4,7 @@
 - **The fix:** `client/render/ShipSkyLight` sets it to 1 at each frame's start, in every one of those shaders. Sable still sets each ship's own share. No file of Sable's is touched; a Sable without the number is passed over.
 - Tests: `ShipSkyLightTest`. Seen to fail (`tools/fault.py`): 3 of 3 (the number set to 0, a shader not loaded yet asked for its number, the check for the number turned round).
 Client look: 2026-12-25, a new world with no ship: a Sliding Hatch in a frame, one in the open and a Blast Door, all part open, are as bright as the hull plates beside them, as placed and after a reload of the chunks. Before the fix the same panels were nearly black.
+- Looks changed: assembly
+- Not by this change: the Drone's gyroscope rings turn all the time in that view, so the picture shows them wherever they were as it was shot. The same code shot on its own gives a third pose, the lighting the same in all of them. `look-idle-still` holds the idle for the whole look check.
 - Known issues: none.
 - Ref: found on the look at the Hangar Door (`hangar-door`), the owner's answer n1225d-fold.
