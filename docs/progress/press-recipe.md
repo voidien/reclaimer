@@ -6,6 +6,6 @@
 - `docs/progression.md`, `docs/recipes.md` made again; `docs/reachability.md` does not change.
 - Tests: `EveryItemHasARecipeOrAReasonTest` (its reason for having none is gone), `PoweredPressRecipeTest`, `PressingPlacesTest`, `PoweredPressGameTests.theReplicatorMakesAPressFromExpansionOn`.
 - Seen to fail (`tools/fault.py`): 8 of 8 faults: another block for the Mechanical Press, 70 dust, an earlier milestone (in the unit test and in the game), another JEI category, one Power Cell, another item made (in the game and in the list of items with no recipe).
-- Still to come: its Ponder scene. The moving ram, light and sound are `press-look`.
-- Client look (2026-12-25): the recipe in the Replicator and in JEI (30, 15 and 15 dust, 90 seconds, Expansion), and the press beside JEI's Pressing recipes.
+- Left: its Ponder scene. The moving ram, light and sound are `press-look`.
+- Client look: 2026-12-25, the recipe in the Replicator and in JEI (30, 15 and 15 dust, 90 seconds, Expansion), and the press beside JEI's Pressing recipes.
 - The owner's answers of 2026-12-25: 30 Metallic, 15 Silicate and 15 Carbon (`n1225y-press-dust-kinds`); 90 seconds (`n1225y-press-time`).
