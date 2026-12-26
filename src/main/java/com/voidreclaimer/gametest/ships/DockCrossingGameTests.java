@@ -37,7 +37,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * What crosses by itself between a station and a vessel its Docking Clamp holds, before the clamp has a pipe or cable side of its own. A
+ * What crosses by itself between a station and a vessel its Docking Clamp holds, apart from what the clamp itself passes on. A
  * docked vessel is blocks of the station's plot ({@code station/DockedShip}), so what touches works as in one build and what does not touch
  * does not. Run with a Docking Clamp only: a Docking Collar and a Hangar Cradle dock through the same {@code DockedShip}.
  */
@@ -61,8 +61,8 @@ public final class DockCrossingGameTests {
 
     /**
      * A plain block between the station's pipe and the vessel's tank, and between its Wired Plate and the vessel's Hull Battery: with the pump
-     * running and the plate charged, nothing goes across, though the clamp holds the vessel. This is today's behaviour, not a rule: once the
-     * clamp itself takes a pipe and a cable, it still holds here, since neither is the clamp's own.
+     * running and the plate charged, nothing goes across, though the clamp holds the vessel. The plate touches the clamp too, which would
+     * charge the vessel ({@code DockChargeGameTests}), so a computer has stopped the clamp.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     public static void nothingCrossesToADockedVesselThatTheStationsPipeAndPlateDoNotTouch(GameTestHelper helper) {
@@ -79,6 +79,7 @@ public final class DockCrossingGameTests {
                     .thenExecuteAfter(5, () -> {
                         rig.supply();
                         rig.dock();
+                        rig.entity(CLAMP, DockingClampBlockEntity.class).setFills(false);
                         rig.motor(true);
                     })
                     .thenWaitUntil(() -> {

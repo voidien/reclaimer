@@ -166,6 +166,11 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 "createpropulsion:platinum_fluid_vessel", "createpropulsion:thruster", "createpropulsion:vector_thruster", "createpropulsion:liquid_vector_thruster")) {
             dockFills.addOptional(net.minecraft.resources.ResourceLocation.parse(tank));
         }
+        // And what a cable there charges (station/DockCharge): batteries and what a vessel flies and lives by. Not Wired Plates, which the
+        // batteries feed; nor machines and lamps; nor TFMG's accumulator, which empties its joined blocks when it is laid out anew.
+        tag(com.voidreclaimer.registry.ModTags.DOCK_CHARGES).add(ModBlocks.HULL_BATTERY.get(), ModBlocks.HELM.get(), ModBlocks.BUNK.get(), ModBlocks.ION_THRUSTER.get(), ModBlocks.RCS_THRUSTER.get(),
+                        ModBlocks.GYROSCOPE.get(), ModBlocks.JUMP_DRIVE.get(), ModBlocks.RELAY.get(), ModBlocks.MAG_CLAMP.get(), ModBlocks.VESSEL_SENSOR.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.ARTIFICIAL_MASS.get())
+                .addOptional(net.minecraft.resources.ResourceLocation.parse("createaddition:modular_accumulator")).addOptional(net.minecraft.resources.ResourceLocation.parse("createpropulsion:ion_thruster"));
         // Our machines with screens, which open from afar over the network; a pack can add its own (far machine screens).
         tag(ModBlocks.FAR_SCREENS).add(ModBlocks.FABRICATOR.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
                 ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.DATA_MONOLITH.get());

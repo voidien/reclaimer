@@ -73,7 +73,7 @@ public final class HangarCradlePeripheral implements GenericPeripheral {
         return DockFillLua.reading(cradle);
     }
 
-    /** Whether a pipe may fill the ship. The parked ship's tanks, that is; on at first. */
+    /** Whether a pipe may fill the ship. The parked ship's tanks, that is, and whether a cable may charge its batteries; on at first. */
     @LuaFunction(mainThread = true)
     public final boolean isFillOn(HangarCradleBlockEntity cradle) {
         return cradle.fills();

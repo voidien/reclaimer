@@ -53,6 +53,7 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     /** The vessel it took in as blocks, and the taking and letting go of it, which the Hangar Cradle shares. */
     private final DockedShip docked = new DockedShip(this);
     private final net.neoforged.neoforge.fluids.capability.IFluidHandler pipe = new DockFill.Pipe(this, () -> docked);
+    private final DockCharge.Port[] cable = DockCharge.Port.of(this, () -> docked);
     private boolean dockedByPower;
     /**
      * Let go by hand or by a computer while powered (the owner's answer of 2026-12-13, "stays released"): the power does not take that ship
@@ -183,6 +184,11 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     @Override
     public net.neoforged.neoforge.fluids.capability.IFluidHandler fluids() {
         return pipe;
+    }
+
+    @Override
+    public net.neoforged.neoforge.energy.IEnergyStorage energy(@Nullable Direction side) {
+        return DockCharge.Port.at(cable, side);
     }
 
     @Nullable

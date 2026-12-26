@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -40,6 +41,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * empty ones; of any of these, the nearest to the holder first. Where they stand is looked up at most once in {@link #LOOK_TICKS}, not at every push; what each has room for is asked every time.
  *
  * <p>Nothing goes in for the first {@link #SETTLE_TICKS} after the vessel's blocks were moved: a tank of several blocks hands out its pieces then.
+ *
+ * <p>Power goes across the same way, by {@link DockCharge}, which asks this for the vessel's blocks, when they are whole and the stop.
  */
 public final class DockFill {
     /** Ticks a look for the vessel's tanks is good for: one built or loaded aboard meanwhile is filled after that. */
@@ -69,9 +72,10 @@ public final class DockFill {
 
     /**
      * What goes across, for the goggles and computers: the last fluid pushed in while this vessel is held (empty for none yet), the millibuckets
-     * of it that went across in a second, and how much of it the vessel has in how much room, over the tanks that hold it or would take it.
+     * of it that went across in a second, and how much of it the vessel has in how much room, over the tanks that hold it or would take it; and
+     * the same of power.
      */
-    public record Reading(State state, FluidStack fluid, int rate, long stored, long capacity) {
+    public record Reading(State state, FluidStack fluid, int rate, long stored, long capacity, DockCharge.Reading power) {
         CompoundTag save(HolderLookup.Provider registries) {
             CompoundTag tag = new CompoundTag();
             tag.putString("state", state.name());
@@ -79,6 +83,7 @@ public final class DockFill {
             tag.putInt("rate", rate);
             tag.putLong("stored", stored);
             tag.putLong("capacity", capacity);
+            tag.put("power", power.save());
             return tag;
         }
 
@@ -89,7 +94,8 @@ public final class DockFill {
             } catch (IllegalArgumentException unknown) {
                 state = State.IDLE;
             }
-            return new Reading(state, FluidStack.parseOptional(registries, tag.getCompound("fluid")), tag.getInt("rate"), tag.getLong("stored"), tag.getLong("capacity"));
+            return new Reading(state, FluidStack.parseOptional(registries, tag.getCompound("fluid")), tag.getInt("rate"), tag.getLong("stored"), tag.getLong("capacity"),
+                    DockCharge.Reading.read(tag.getCompound("power")));
         }
 
         void lines(List<Component> lines) {
@@ -102,20 +108,27 @@ public final class DockFill {
             if (!fluid.isEmpty() && capacity > 0) {
                 MachineGoggles.say(lines, ChatFormatting.GRAY, "dock_fill.aboard", fluid.getHoverName(), stored, capacity);
             }
+            power.lines(lines);
         }
     }
 
+    /** Where the vessel's tanks are, and its blocks that take power, each the nearest to the holder first. */
+    private record Parts(List<BlockPos> tanks, List<BlockPos> batteries) {
+        static final Parts NONE = new Parts(List.of(), List.of());
+    }
+
     private final DockedShip docked;
+    private final DockCharge charge;
     /** Stopped by a computer. Saved with the holder; one saved before there was a stop is not stopped. */
     private boolean stopped;
 
-    /** The vessel's blocks, to look one up in, and where its tanks are, as of {@link #lookedAt}; null until asked for again. */
+    /** The vessel's blocks, to look one up in, and where its tanks and batteries are, as of {@link #lookedAt}; null until asked for again. */
     @Nullable
     private Set<BlockPos> cells;
     @Nullable
-    private List<BlockPos> tanks;
+    private Parts parts;
     private long lookedAt;
-    /** Whether the tanks have had their {@link #SETTLE_TICKS}, and since when they run; -1 for not known to. */
+    /** Whether they have had their {@link #SETTLE_TICKS}, and since when they run; -1 for not known to. */
     private boolean settled;
     private long runningSince = -1;
 
@@ -123,29 +136,33 @@ public final class DockFill {
     private FluidStack fluid = FluidStack.EMPTY;
     private long movedAt = Long.MIN_VALUE / 2;
     private long refusedAt = Long.MIN_VALUE / 2;
-    /** What went across in this second of the game's time and in the one before. */
-    private long second;
-    private int inSecond;
-    private int inLastSecond;
+    private final DockRate rate = new DockRate();
     @Nullable
     private Reading said;
     private long saidAt;
 
     DockFill(DockedShip docked) {
         this.docked = docked;
+        this.charge = new DockCharge(docked, this);
+    }
+
+    /** The same for power. */
+    DockCharge charge() {
+        return charge;
     }
 
     /** The holder's blocks changed: another vessel, none, or this one with fewer or moved blocks. */
     void forget() {
         cells = null;
-        tanks = null;
+        parts = null;
         said = null;
         settled = false;
         runningSince = -1;
         if (!docked.isDocked()) {
             fluid = FluidStack.EMPTY;
             movedAt = refusedAt = Long.MIN_VALUE / 2;
-            inSecond = inLastSecond = 0;
+            rate.clear();
+            charge.clear();
         }
     }
 
@@ -163,7 +180,7 @@ public final class DockFill {
 
     /** Puts {@code resource} into the vessel's tanks: how much of it they took, or would take. */
     int fill(ServerLevel level, FluidStack resource, IFluidHandler.FluidAction action) {
-        if (resource.isEmpty() || stopped || !docked.isHeldNow(level) || !settled(level)) {
+        if (resource.isEmpty() || !takes(level)) {
             return 0;
         }
         List<IFluidHandler> into = handlers(level);
@@ -181,14 +198,20 @@ public final class DockFill {
         return moved;
     }
 
+    /** Whether anything goes in now: not stopped, a vessel held that stays so, and its blocks whole. */
+    boolean takes(ServerLevel level) {
+        return !stopped && docked.isHeldNow(level) && settled(level);
+    }
+
     /**
-     * Whether the vessel's tanks are whole again after a move. Counted from the first push that finds them all running, not from the move: a
+     * Whether the vessel's tanks and batteries are whole again after a move. Counted from the first push that finds them all running, not from the move: a
      * chunk of the station's plot, just made or just loaded, may run no block entity for a good while.
      */
     private boolean settled(ServerLevel level) {
         if (!settled) {
             long now = level.getGameTime();
-            if (!tanks(level).stream().allMatch(at -> !level.isLoaded(at) || ((LevelChunkInvoker) level.getChunkAt(at)).void_reclaimer$isTicking(at))) {
+            Parts aboard = parts(level);
+            if (!Stream.concat(aboard.tanks().stream(), aboard.batteries().stream()).allMatch(at -> !level.isLoaded(at) || ((LevelChunkInvoker) level.getChunkAt(at)).void_reclaimer$isTicking(at))) {
                 runningSince = -1;
             } else if (runningSince < 0 || now < runningSince) {
                 runningSince = now;
@@ -212,17 +235,7 @@ public final class DockFill {
                 fluid = resource.copyWithAmount(1);
             }
             movedAt = now;
-            roll(now);
-            inSecond += moved;
-        }
-    }
-
-    private void roll(long now) {
-        long at = now / SECOND;
-        if (at != second) {
-            inLastSecond = at == second + 1 ? inSecond : 0;
-            inSecond = 0;
-            second = at;
+            rate.add(now, moved);
         }
     }
 
@@ -233,7 +246,6 @@ public final class DockFill {
             return null;
         }
         long now = level.getGameTime(), stored = 0, capacity = 0;
-        roll(now);
         if (!fluid.isEmpty()) {
             for (IFluidHandler tank : handlers(level)) {
                 int at = tankFor(tank, fluid);
@@ -246,7 +258,7 @@ public final class DockFill {
         State state = stopped ? State.STOPPED
                 : now - refusedAt < SAID_TICKS && refusedAt > movedAt ? capacity > 0 ? State.FULL : State.NO_TANK
                 : now - movedAt < SAID_TICKS ? State.FILLING : State.IDLE;
-        return new Reading(state, fluid, state == State.FILLING ? Math.max(inSecond, inLastSecond) : 0, stored, capacity);
+        return new Reading(state, fluid, state == State.FILLING ? (int) Math.min(Integer.MAX_VALUE, rate.perSecond(now)) : 0, stored, capacity, charge.reading(level));
     }
 
     /** {@link #reading}, worked out at most once a second: for the goggles, which are asked far more often. */
@@ -287,13 +299,13 @@ public final class DockFill {
         return with;
     }
 
-    /** The vessel's tanks, each once however many blocks it is made of, in the order of {@link #tanks}. */
+    /** The vessel's tanks, each once however many blocks it is made of, the nearest to its holder first. */
     private List<IFluidHandler> handlers(ServerLevel level) {
         List<IFluidHandler> found = new ArrayList<>();
         // Create's tanks hand out one object for all their blocks.
         Set<IFluidHandler> counted = Collections.newSetFromMap(new IdentityHashMap<>());
         Set<BlockPos> covered = new HashSet<>();
-        for (BlockPos at : tanks(level)) {
+        for (BlockPos at : parts(level).tanks()) {
             // As it is now: since the look it can be broken, built over or unloaded.
             if (covered.contains(at) || !level.isLoaded(at) || !level.getBlockState(at).is(ModTags.DOCK_FILLS)) {
                 continue;
@@ -311,41 +323,64 @@ public final class DockFill {
         return found;
     }
 
-    /** Where the vessel's tanks stand, the nearest to its holder first, as of at most {@link #LOOK_TICKS} ago. */
-    private List<BlockPos> tanks(ServerLevel level) {
-        long now = level.getGameTime();
-        if (tanks == null || now < lookedAt || now - lookedAt >= LOOK_TICKS) {
-            tanks = look(level);
-            lookedAt = now;
-        }
-        return tanks;
+    /** Where the vessel's blocks that take power stand, the nearest to its holder first. */
+    List<BlockPos> batteries(ServerLevel level) {
+        return parts(level).batteries();
     }
 
-    private List<BlockPos> look(ServerLevel level) {
-        BlockPos holder = docked.holderPos();
-        ServerSubLevel station = Ships.shipAt(level, holder);
-        if (station == null) {
-            return List.of();
-        }
+    /** Whether the block at {@code pos}, in the station's plot, is one of the vessel's, or of a ship docked to it. */
+    boolean isAboard(BlockPos pos) {
+        return cells().contains(pos);
+    }
+
+    private Set<BlockPos> cells() {
         if (cells == null) {
             cells = new HashSet<>(docked.blocks());
         }
-        List<BlockPos> found = new ArrayList<>();
+        return cells;
+    }
+
+    /** As of at most {@link #LOOK_TICKS} ago. */
+    private Parts parts(ServerLevel level) {
+        long now = level.getGameTime();
+        if (parts == null || now < lookedAt || now - lookedAt >= LOOK_TICKS) {
+            parts = look(level);
+            lookedAt = now;
+        }
+        return parts;
+    }
+
+    private Parts look(ServerLevel level) {
+        BlockPos holder = docked.holderPos();
+        ServerSubLevel station = Ships.shipAt(level, holder);
+        if (station == null) {
+            return Parts.NONE;
+        }
+        Set<BlockPos> aboard = cells();
+        List<BlockPos> tanks = new ArrayList<>(), batteries = new ArrayList<>();
         // What came docked to the vessel is among its blocks here, and is another vessel.
         Set<BlockPos> others = new HashSet<>();
         for (BlockEntity entity : Ships.entitiesOf(level, station)) {
-            if (!cells.contains(entity.getBlockPos())) {
+            if (!aboard.contains(entity.getBlockPos())) {
                 continue;
             }
             if (entity instanceof DockHolder other) {
                 others.addAll(other.dockedShip().blocks());
-            } else if (entity.getBlockState().is(ModTags.DOCK_FILLS)) {
-                found.add(entity.getBlockPos().immutable());
+            }
+            if (entity.getBlockState().is(ModTags.DOCK_FILLS)) {
+                tanks.add(entity.getBlockPos().immutable());
+            }
+            if (entity.getBlockState().is(ModTags.DOCK_CHARGES)) {
+                batteries.add(entity.getBlockPos().immutable());
             }
         }
-        found.removeIf(others::contains);
-        found.sort(Comparator.<BlockPos>comparingDouble(at -> at.distSqr(holder)).thenComparing(Comparator.naturalOrder()));
-        return List.copyOf(found);
+        return new Parts(nearest(tanks, others, holder), nearest(batteries, others, holder));
+    }
+
+    /** {@code found} without {@code others}, the nearest to {@code holder} first. */
+    private static List<BlockPos> nearest(List<BlockPos> found, Set<BlockPos> others, BlockPos holder) {
+        return found.stream().filter(at -> !others.contains(at))
+                .sorted(Comparator.<BlockPos>comparingDouble(at -> at.distSqr(holder)).thenComparing(Comparator.naturalOrder())).toList();
     }
 
     /** What a pipe sees of a holder: a way in with no tank of its own. */

@@ -288,7 +288,8 @@ public final class DockFillGameTests {
                 int rate = rig.clamp(CLAMP).filling().rate();
                 helper.assertTrue(rate > 150 && rate <= 200, "10 mB a tick read as " + rate + " mB a second");
                 Map<String, Object> lua = new com.voidreclaimer.compat.cc.DockingClampPeripheral().getFilling(rig.clamp(CLAMP));
-                helper.assertTrue(lua.equals(Map.of("state", "filling", "name", "minecraft:water", "rate", rate, "amount", 400L, "capacity", (long) TANK)), "a computer reads " + lua);
+                helper.assertTrue(lua.equals(Map.of("state", "filling", "name", "minecraft:water", "rate", rate, "amount", 400L, "capacity", (long) TANK,
+                        "power", Map.of("state", "no_battery", "rate", 0L, "amount", 0L, "capacity", 0L))), "a computer reads " + lua);
                 rig.pipe(CLAMP).fill(water(TANK), FluidAction.EXECUTE);
             }).thenExecuteAfter(1, () -> {
                 rig.pipe(CLAMP).fill(water(10), FluidAction.SIMULATE);
@@ -553,7 +554,7 @@ public final class DockFillGameTests {
     }
 
     /** Pushes at every tick from this one on, until {@code whole} has passed and for a second after it, however late the plot's chunks begin to tick. */
-    private static void pushUntilWhole(GameTestSequence steps, Runnable push, Runnable whole) {
+    static void pushUntilWhole(GameTestSequence steps, Runnable push, Runnable whole) {
         for (int tick = 0; tick < 20; tick++) {
             steps.thenExecuteAfter(tick == 0 ? 0 : 1, push);
         }
@@ -668,7 +669,7 @@ public final class DockFillGameTests {
     }
 
     /** The goggles' lines, as the keys after {@code goggles.void_reclaimer.}. */
-    private static List<String> says(com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation block) {
+    static List<String> says(com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation block) {
         List<Component> lines = new ArrayList<>();
         block.addToGoggleTooltip(lines, false);
         List<String> keys = new ArrayList<>();

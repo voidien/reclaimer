@@ -424,6 +424,8 @@ public final class ReadoutKinds {
         IEnergyStorage energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, at, side);
         IFluidHandler fluid = level.getCapability(Capabilities.FluidHandler.BLOCK, at, side);
         boolean tank = fluid != null && fluid.getTanks() > 0;
+        // A way in with no store of its own, a Docking Clamp's to the ship it holds, has nothing to read, as one with no tank.
+        energy = energy != null && energy.getMaxEnergyStored() <= 0 && !energy.canExtract() ? null : energy;
         if (energy == null && !tank) {
             return null;
         }
