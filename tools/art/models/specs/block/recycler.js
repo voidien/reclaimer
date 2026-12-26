@@ -1,0 +1,1 @@
+module.exports = { about: "the Recycler at work (lit=true) and as an item: the Powered Press's grey foot and dark posts, an open rim, two toothed rollers over a tray of cyan light, a little brass", particle: "iron", build: require("./_recycler.js")(true) };

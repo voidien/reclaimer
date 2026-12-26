@@ -17,6 +17,7 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.machine.MachineGoggles;
+import com.voidreclaimer.recycler.RecyclerBlock;
 import com.voidreclaimer.recycler.RecyclerBlockEntity;
 import com.voidreclaimer.recycler.RecyclerPages;
 import com.voidreclaimer.recycler.RecyclerWork;
@@ -27,6 +28,7 @@ import com.voidreclaimer.registry.ModDataMaps;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.registry.ModMaterials;
+import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.replicator.DustCost;
 import com.voidreclaimer.replicator.Milestones;
 import com.voidreclaimer.replicator.Replicator;
@@ -166,6 +168,46 @@ public final class RecyclerGameTests {
                 helper.assertTrue(said(recycler).equals(RecyclerWork.EMPTY), "empty, it says " + said(recycler));
             }).thenSucceed();
         });
+    }
+
+    /**
+     * Its lights are on and it grinds while it works, no oftener than once a second; it is heard as an item ends, and the clients
+     * are told of that end at once, or their rollers would turn on an item that is gone. After its work the lights go out.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRecyclerIsLitAndHeardWhileItWorks(GameTestHelper helper) {
+        at(helper, new BlockPos(1_988_000, 80, 0), (level, pos, recycler) -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() + 0.5);
+            var heard = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSoundPacket.class);
+            List<CompoundTag> told = TestPlayers.blockEntityUpdates(player, pos);
+            int[] tellings = new int[1];
+            helper.startSequence().thenIdle(3).thenExecute(() -> {
+                helper.assertTrue(!level.getBlockState(pos).getValue(RecyclerBlock.LIT) && heard.isEmpty(), "with nothing to do it is lit, or heard: " + heard.size());
+                items(level, pos).insertItem(0, item(1), false);
+            }).thenIdle(3).thenExecute(() -> {
+                helper.assertTrue(level.getBlockState(pos).getValue(RecyclerBlock.LIT), "it is dark at work");
+                helper.assertTrue(level.getBlockEntity(pos) == recycler && left(recycler) == 1, "lit, it lost its item");
+                helper.assertTrue(times(heard, ModSounds.RECYCLER_GRIND.get()) == 1, "as it starts it grinds " + times(heard, ModSounds.RECYCLER_GRIND.get()) + " times");
+            }).thenWaitUntil(() -> {
+                tellings[0] = left(recycler) == 0 ? tellings[0] : told.size();
+                helper.assertTrue(left(recycler) == 0, "it is still " + recycler.status());
+            }).thenIdle(2).thenExecute(() -> {
+                helper.assertTrue(told.size() > tellings[0] && told.getLast().getString("recycler_status").equals(RecyclerWork.EMPTY),
+                        "two ticks after the item's end the clients were told " + (told.isEmpty() ? "nothing" : told.getLast().getString("recycler_status")));
+                int ground = times(heard, ModSounds.RECYCLER_GRIND.get());
+                helper.assertTrue(ground == ticks() / 20 && times(heard, ModSounds.RECYCLER_DONE.get()) == 1,
+                        "for one item it ground " + ground + " times and ended " + times(heard, ModSounds.RECYCLER_DONE.get()) + " times");
+                helper.assertTrue(level.getBlockState(pos).getValue(RecyclerBlock.LIT), "its lights went out at once: a slow feed would flicker");
+            }).thenIdle(com.voidreclaimer.machine.press.PressMotion.LIGHT_TICKS + 3).thenExecute(() -> {
+                helper.assertTrue(!level.getBlockState(pos).getValue(RecyclerBlock.LIT), "it stays lit after its work");
+                TestPlayers.stopRecording(player);
+                level.getServer().getPlayerList().remove(player);
+            }).thenSucceed();
+        });
+    }
+
+    private static int times(List<net.minecraft.network.protocol.Packet<?>> heard, net.minecraft.sounds.SoundEvent sound) {
+        return (int) heard.stream().filter(packet -> packet instanceof net.minecraft.network.protocol.game.ClientboundSoundPacket played && played.getSound().value() == sound).count();
     }
 
     /** Each thing it refuses stays whole in the slot at no cost, its goggles say which reason it is, and a hopper below takes it out. */

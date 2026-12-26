@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 519 | 0 | 0 | 2 | 0 | 0 | 517 |
+| Blocks | 523 | 0 | 0 | 2 | 0 | 0 | 521 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -292,7 +292,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (519)
+### Blocks (523)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -761,6 +761,10 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | rcs_thruster_particle | `block/rcs_thruster_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of rcs_thruster | Change the spec in tools/art/models/specs/block, not the picture. |
 | reaction_wheel_gyroscope | `block/reaction_wheel_gyroscope.png` | 32x32 | no | made in code (model kit) | a reaction wheel: a square andesite cage with brass corners, a heavy copper-rimmed iron wheel on an upright spindle, a leaning brass gimbal | Change the spec in tools/art/models/specs/block, not the picture. Parts wheel (spins about y through 0,8,0) and ring (rocks about x through 0,8,0; its rest lean is in the file, so turn it 0 to -45) |
 | reaction_wheel_gyroscope_particle | `block/reaction_wheel_gyroscope_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of reaction_wheel_gyroscope | Change the spec in tools/art/models/specs/block, not the picture. |
+| recycler | `block/recycler.png` | 64x64 | no | made in code (model kit) | the Recycler at work (lit=true) and as an item: the Powered Press's grey foot and dark posts, an open rim, two toothed rollers over a tray of cyan light, a little brass | Change the spec in tools/art/models/specs/block, not the picture. |
+| recycler_particle | `block/recycler_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of recycler | Change the spec in tools/art/models/specs/block, not the picture. |
+| recycler_off | `block/recycler_off.png` | 64x64 | no | made in code (model kit) | the Recycler waiting (lit=false): the same, its lights dark | Change the spec in tools/art/models/specs/block, not the picture. |
+| recycler_off_particle | `block/recycler_off_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of recycler_off | Change the spec in tools/art/models/specs/block, not the picture. |
 | relay | `block/relay.png` | 32x32 | no | made in code (model kit) | a deep-space antenna mast two blocks tall, dark (lit=false): a low foot with power sockets, a thin four-rod boom, a big brass-lipped dish ahead, electronics behind it, a small copper dish looking back, a lamp and two needles on top | Change the spec in tools/art/models/specs/block, not the picture. Reaches y 32, look only |
 | relay_particle | `block/relay_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of relay | Change the spec in tools/art/models/specs/block, not the picture. |
 | relay_lit | `block/relay_lit.png` | 32x32 | no | made in code (model kit) | the antenna mast with its head lamp and both dish feeds lit (lit=true) | Change the spec in tools/art/models/specs/block, not the picture. |

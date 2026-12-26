@@ -303,7 +303,12 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                 .modelFile(state.getValue(com.voidreclaimer.machine.press.PoweredPressBlock.LIT) ? press : pressOff).build());
         simpleBlockItem(ModBlocks.POWERED_PRESS.get(), kitWhole("powered_press", "ram"));
         // A placeholder until its own art: the press's open frame, with no ram in it.
-        simpleBlockWithItem(ModBlocks.RECYCLER.get(), pressOff);
+        // Without its rollers, which RecyclerRenderer draws; the item is whole, its lights on.
+        var recycler = models().getExistingFile(modLoc("block/recycler"));
+        var recyclerOff = models().getExistingFile(modLoc("block/recycler_off"));
+        getVariantBuilder(ModBlocks.RECYCLER.get()).forAllStates(state -> ConfiguredModel.builder()
+                .modelFile(state.getValue(com.voidreclaimer.recycler.RecyclerBlock.LIT) ? recycler : recyclerOff).build());
+        simpleBlockItem(ModBlocks.RECYCLER.get(), kitWhole("recycler", "front_roller", "back_roller"));
         // A glass dome over a planted bed; the model names its own translucent render type.
         var greenhouse = models().getExistingFile(modLoc("block/greenhouse"));
         simpleBlock(ModBlocks.GREENHOUSE.get(), greenhouse);

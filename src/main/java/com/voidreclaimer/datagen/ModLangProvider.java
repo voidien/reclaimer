@@ -3967,6 +3967,8 @@ public final class ModLangProvider extends LanguageProvider {
         add("subtitles.void_reclaimer.thruster", "Thrusters fire");
         add("subtitles.void_reclaimer.dampener", "Dampener hums");
         add("subtitles.void_reclaimer.powered_press_hit", "Powered Press thuds");
+        add("subtitles.void_reclaimer.recycler_grind", "Recycler grinds");
+        add("subtitles.void_reclaimer.recycler_done", "Recycler finishes an item");
         add("subtitles.void_reclaimer.sensor_pulse", "Sensor pulse");
         add("subtitles.void_reclaimer.sensor_echo", "Sensor echo");
         add("subtitles.void_reclaimer.prospector_ping", "Prospector ping");
