@@ -458,19 +458,35 @@ tasks.withType(Test).configureEach {
     }
 }
 
+// The unit tests that need the game's registries, so NeoForge's own test start (junit-fml), which fastTest goes without. A new one that
+// fails under fastTest goes here. `./gradlew slowUnitTest` runs these alone, in under a minute: tools/heavy.sh runs it before a ship
+// takes its place in the queue (q-hrvh1, 2026-12-25: a landing waited its turn, then stopped on one of them).
+def slowUnitTests = [
+        '**/ConfigConditionTest.class', '**/ItemsMadeCriterionTest.class', '**/LinkStateTest.class',
+        '**/RecipeDescriptionTest.class', '**/ReplicatorLogicTest.class', '**/RecipeInputsTest.class', '**/ObjectivesTest.class',
+        '**/ExhibitsListedTest.class', '**/HintTest.class', '**/CodexEntryTest.class', '**/FabricatorShortOfTest.class',
+        '**/ReplicatorSyncTest.class', '**/WithersKeepUnreadTest.class', '**/BodyDockedTest.class', '**/DockingTest.class', '**/PayPoolTest.class', '**/JobReturnTest.class', '**/StorageViewTest.class',
+        '**/FabricatorJobTest.class', '**/TwinAnvilMenuTest.class', '**/ReplicatorPricesTest.class', '**/EveryItemHasARecipeOrAReasonTest.class', '**/PaysAsPlainTest.class',
+        '**/RelicSignalCodecTest.class', '**/RelicHeavyPartsCodecTest.class', '**/RelicLockedRoomCodecTest.class', '**/CoreLinkPayTest.class',
+        '**/ArGhostsTest.class', '**/StorageRefusalStripTest.class', '**/LifterStateTest.class'
+]
+
+// Only the `test` task gets NeoForge's start, so slowUnitTest narrows that one, and only when it is asked for by name.
+tasks.register('slowUnitTest') {
+    group = 'verification'
+    dependsOn 'test'
+}
+if (gradle.startParameter.taskNames.any { it == 'slowUnitTest' || it == ':slowUnitTest' }) {
+    tasks.named('test', Test) { include slowUnitTests }
+}
+
 tasks.register('fastTest', Test) {
     group = 'verification'
     useJUnitPlatform()
     testClassesDirs = sourceSets.test.output.classesDirs
     classpath = sourceSets.test.runtimeClasspath.filter { !it.name.startsWith('junit-fml') } + fileTree(layout.buildDirectory.dir('create-libs')) { include '*.jar' }
     maxHeapSize = '1G'
-    exclude '**/ConfigConditionTest.class', '**/ItemsMadeCriterionTest.class', '**/LinkStateTest.class',
-            '**/RecipeDescriptionTest.class', '**/ReplicatorLogicTest.class', '**/RecipeInputsTest.class', '**/ObjectivesTest.class',
-            '**/ExhibitsListedTest.class', '**/HintTest.class', '**/CodexEntryTest.class', '**/FabricatorShortOfTest.class',
-            '**/ReplicatorSyncTest.class', '**/WithersKeepUnreadTest.class', '**/BodyDockedTest.class', '**/DockingTest.class', '**/PayPoolTest.class', '**/JobReturnTest.class', '**/StorageViewTest.class',
-            '**/FabricatorJobTest.class', '**/TwinAnvilMenuTest.class', '**/ReplicatorPricesTest.class', '**/EveryItemHasARecipeOrAReasonTest.class', '**/PaysAsPlainTest.class',
-            '**/RelicSignalCodecTest.class', '**/RelicHeavyPartsCodecTest.class', '**/RelicLockedRoomCodecTest.class', '**/CoreLinkPayTest.class',
-            '**/ArGhostsTest.class', '**/StorageRefusalStripTest.class', '**/LifterStateTest.class'
+    exclude slowUnitTests
 }
 
 // Mods are constructed in parallel, and Registrate has a race: an addon's callback that arrives between two steps of Create registering
