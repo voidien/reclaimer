@@ -140,8 +140,12 @@ def parse(graph, path, data):
         if group:
             inputs.append((frozenset(group), count if count is not None else amount(entry, group)))
 
-    if kind == 'minecraft:crafting_shaped':
-        short = 'crafting'
+    if kind in ('minecraft:crafting_shaped', 'create:mechanical_crafting'):
+        # A Mechanical Crafter's recipe has a pattern and a key too: read with Create's others it cost nothing.
+        if kind == 'minecraft:crafting_shaped':
+            short = 'crafting'
+        else:
+            ops = [short]
         pattern = ''.join(data.get('pattern', []))
         for key in sorted(set(pattern) - {' '}):
             add(data.get('key', {}).get(key), pattern.count(key))
