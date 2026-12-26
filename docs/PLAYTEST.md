@@ -214,6 +214,19 @@ One private connection per player to the server of section 9f. A player reaches 
 - [ ] Hold a flight key in the parked shuttle: it leaves with a small push. Fly straight back in once it is clear.
 - [ ] A comparator on the pad, wired to sliding hatches: they open for a ship coming or going and shut on a parked one. Keep the wire off the pad's own edge, where a signal switches it off.
 
+## 9j. Pieces that do something (2026-12-25)
+- [ ] Fill a Crew Locker, a Medicine Cabinet and a Cargo Crate aboard a vessel (the crate holds 27 stacks, as a chest). Fly, jump, dock, leave the game and come back: all is still there. The other player opens the same one while you have it open: you both see each change.
+- [ ] Carry a full Cargo Crate with a Lifter from one vessel to the other.
+- [ ] Put a drill and a locker on one piston or bearing: what the drill breaks is in the locker when it stops.
+- [ ] Use an empty hand on a Suit Rack: every module you can take off hangs there, and the rack shows a suit only while a set hangs on it. Again: they go back on, each in its place, and the rack is bare. Then let the other player use it with a body of another size: what does not fit stays on the rack.
+- [ ] Put a turtle in front of a Suit Rack and run `suit.swap()` while you stand still before the rack: your set changes. With the other player standing there instead, it changes nothing and says why: a turtle works only for the player who placed it.
+- [ ] Put single things and whole stacks on a Wall Shelf and Tool Hooks, and take them back. Each place holds a whole stack; more than one of a thing shows as two.
+- [ ] Lay an Intake with its mouth forward and a Dust Tank behind it, and fly through a cloud: goggles give the rate, 0.2 dust a block in the thickest dust, twice what a body gathers. Does it feel worth its place on the hull? In a comet's tail it scoops Comet Dust.
+- [ ] Two Hull Redstone Links with the same two items, one on a lamp: they work over the gap between two vessels. Sneak with an empty hand on both to keep each to its own vessel: now each hears only links aboard its own vessel that are kept so too.
+- [ ] Hit a vessel with an alarm light aboard: the light goes off, and the wall switch panel stops it.
+- [ ] Paint a landing circle over 5 by 5 plates, a number on the hull and a warning sign at the airlock, once with Markings and once with the Stencil. Both must look right from 50 blocks away and as the vessel turns.
+- [ ] Put up a glass dome and a wide window, and dye them. Walk under the dome, then bump into it with a vessel.
+
 ## 10. Report
 For anything wrong, send: stage number, what you did, what you expected, what happened, the world's mods (Sodium and the others loaded?), a screenshot if visual, and `logs/latest.log` if the game crashed or errors showed in chat.
 
