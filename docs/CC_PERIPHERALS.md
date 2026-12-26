@@ -548,6 +548,14 @@ Type `void_reclaimer:crew_station`. Read-only: a computer gives the controls wit
 | `isFlying()` | whether they have the vessel's controls |
 | `hasHelm()` | whether the station works with a Helm: the nearest of its own vessel. With none it is a seat and nothing more |
 
+## Bunk (`BunkPeripheral`)
+Type `void_reclaimer:bunk`, the same of either half of a bed. Read-only: a computer puts nobody to bed and gets nobody up.
+
+| Function | Returns |
+|---|---|
+| `getOccupant()` | the name of whoever lies in it, or nil |
+| `isCharging()` | whether it charged that body at its last look, about a second ago: only aboard a vessel, with power, at the Helm's rate (config `ship.helmCharge`) |
+
 ## Table (`TablePeripheral`)
 Type `void_reclaimer:table`. Read-only: only a hand lays an item on a table or takes it, so a computer reads what lies there and can't move it (no hopper, funnel or inventory function reaches it either).
 

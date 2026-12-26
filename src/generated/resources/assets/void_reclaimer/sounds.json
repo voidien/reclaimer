@@ -146,6 +146,17 @@
     ],
     "subtitle": "subtitles.void_reclaimer.nanite_build"
   },
+  "powered_press_hit": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "block.heavy_core.place",
+        "pitch": 0.7,
+        "volume": 0.9
+      }
+    ],
+    "subtitle": "subtitles.void_reclaimer.powered_press_hit"
+  },
   "prospector_ping": {
     "sounds": [
       {

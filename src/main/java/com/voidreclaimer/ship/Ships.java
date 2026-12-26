@@ -326,14 +326,14 @@ public final class Ships {
         return best;
     }
 
-    /** The chair on {@code ship} nearest to {@code world}: a Crew Station's, or a Helm's as {@link #helmNearest} finds it. Null with none. */
+    /** The chair of the kind {@code chair} on {@code ship} nearest to {@code world}: a Crew Station, a Bunk, or a Helm as {@link #helmNearest} finds it. Null with none. */
     @Nullable
-    public static BlockPos chairNearest(ServerLevel level, ServerSubLevel ship, Vec3 world, boolean station) {
-        if (!station) {
+    public static BlockPos chairNearest(ServerLevel level, ServerSubLevel ship, Vec3 world, Class<? extends ShipChair> chair) {
+        if (chair == HelmBlockEntity.class) {
             HelmBlockEntity helm = helmNearest(level, ship, world);
             return helm == null ? null : helm.getBlockPos();
         }
-        return entitiesOf(level, ship).stream().filter(CrewStationBlockEntity.class::isInstance).map(net.minecraft.world.level.block.entity.BlockEntity::getBlockPos)
+        return entitiesOf(level, ship).stream().filter(chair::isInstance).map(net.minecraft.world.level.block.entity.BlockEntity::getBlockPos)
                 .min(java.util.Comparator.comparingDouble(pos -> ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)).distanceToSqr(world))).orElse(null);
     }
 

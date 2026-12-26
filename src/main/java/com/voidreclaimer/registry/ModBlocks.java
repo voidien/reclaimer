@@ -626,7 +626,7 @@ public final class ModBlocks {
     /** A strapped crate for a hold: three rows of items, as a chest (the owner's answer of 2026-12-25). */
     public static final DeferredBlock<com.voidreclaimer.hull.CargoCrateBlock> CARGO_CRATE = BLOCKS.registerBlock("cargo_crate",
             com.voidreclaimer.hull.CargoCrateBlock::new, seeThrough(1.2f, SoundType.WOOD));
-    /** For the rooms people lived in: half a bunk, two of which make a bed nobody sleeps in. A look, as the three after it. */
+    /** For the rooms people lived in: half a bunk, two of which make a bed to lie in, which charges a body aboard. */
     public static final DeferredBlock<com.voidreclaimer.hull.BunkBlock> BUNK = BLOCKS.registerBlock("bunk",
             com.voidreclaimer.hull.BunkBlock::new, seeThrough(1.0f, SoundType.WOOD));
     /** A locker with two rows of items; one on another is a tall one. */
@@ -957,7 +957,8 @@ public final class ModBlocks {
 
     /** The Powered Press: four things pressed at once, by Forge Energy and a little dust (2026-12-25). */
     public static final DeferredBlock<com.voidreclaimer.machine.press.PoweredPressBlock> POWERED_PRESS =
-            BLOCKS.registerBlock("powered_press", com.voidreclaimer.machine.press.PoweredPressBlock::new, seeThrough(2.0f, SoundType.METAL));
+            BLOCKS.registerBlock("powered_press", com.voidreclaimer.machine.press.PoweredPressBlock::new,
+                    seeThrough(2.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.machine.press.PoweredPressBlock.LIT) ? 3 : 0));
 
     /** The Greenhouse: oxygen from water and sunlight, for the Spires (oxygen, PR 2, 2026-11-19). */
     public static final DeferredBlock<com.voidreclaimer.machine.GreenhouseBlock> GREENHOUSE =

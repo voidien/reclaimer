@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -61,7 +62,7 @@ public final class HelmSeats {
         return false;
     }
 
-    /** Who is sitting at the Helms and Crew Stations among {@code blocks}, by chair, for moving those blocks to another ship without losing them. */
+    /** Who is sitting at the Helms, Crew Stations and Bunks among {@code blocks}, by chair, for moving those blocks to another ship without losing them. */
     public static java.util.Map<BlockPos, HelmSeat> at(Level level, java.util.List<BlockPos> blocks) {
         java.util.Map<BlockPos, HelmSeat> seats = new java.util.HashMap<>();
         for (BlockPos block : blocks) {
@@ -93,6 +94,15 @@ public final class HelmSeats {
             }
         }
         return null;
+    }
+
+    /** Takes away every other seat at {@code only}'s chair: one back from a save finds someone in its place. Server thread only. */
+    static void keepOnly(HelmSeat only) {
+        for (HelmSeat seat : List.copyOf(SEATS)) {
+            if (seat != only && !seat.isRemoved() && seat.level() == only.level() && seat.helmPos().equals(only.helmPos()) && seat.onItsVessel()) {
+                seat.discard();
+            }
+        }
     }
 
     /** The Crew Station's seat that flies the vessel of the Helm at {@code helm}, or null. The seat goes with its vessel, so it must stand on the Helm's; a removed one has no passenger. */

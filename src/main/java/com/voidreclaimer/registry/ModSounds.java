@@ -43,6 +43,9 @@ public final class ModSounds {
     /** A crash's crunch (crash damage PR 1, {@code ship/CrashFx}): volume and pitch set by the hit's speed. */
     public static final Supplier<SoundEvent> CRASH_CRUNCH = register("crash_crunch");
 
+    /** The Powered Press's ram hits its pads. */
+    public static final Supplier<SoundEvent> POWERED_PRESS_HIT = register("powered_press_hit");
+
     private ModSounds() {}
 
     private static Supplier<SoundEvent> register(String name) {

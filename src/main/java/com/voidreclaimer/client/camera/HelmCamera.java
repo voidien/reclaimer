@@ -22,10 +22,10 @@ import net.minecraft.world.phys.Vec3;
 public final class HelmCamera {
     private HelmCamera() {}
 
-    /** The ship the entity sits at the Helm of, or null. */
+    /** The ship the entity sits at the Helm of, or null: also for one in a Bunk, whose camera stays in the cabin. */
     @Nullable
     public static SubLevel pilotedShip(@Nullable Entity entity) {
-        if (!(entity instanceof Player player) || !(player.getVehicle() instanceof HelmSeat seat)) {
+        if (!(entity instanceof Player player) || !(player.getVehicle() instanceof HelmSeat seat) || seat.inBunk()) {
             return null;
         }
         return Ships.shipAt(player.level(), seat.helmPos());

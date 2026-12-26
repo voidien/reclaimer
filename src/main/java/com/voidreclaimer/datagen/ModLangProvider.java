@@ -509,6 +509,13 @@ public final class ModLangProvider extends LanguageProvider {
         add(ModItems.TOOL_HOOKS.get(), "Tool Hooks");
         add(ModItems.CABLE_REEL.get(), "Cable Reel");
         add(ModItems.BUNK.get(), "Bunk");
+        add("goggles.void_reclaimer.bunk.free", "Free: click it to lie down");
+        add("goggles.void_reclaimer.bunk.occupant", "In it: %s");
+        add("goggles.void_reclaimer.bunk.not_on_vessel", "Not on a vessel: no charge for a body");
+        add("goggles.void_reclaimer.bunk.charging", "Charging the body in it");
+        add("goggles.void_reclaimer.bunk.no_power", "No power to charge a body");
+        add("message.void_reclaimer.bunk.taken", "This Bunk is taken by %s.");
+        add("message.void_reclaimer.bunk.too_big", "This body is too big for a Bunk.");
         add(ModItems.CREW_LOCKER.get(), "Crew Locker");
         add(ModItems.GALLEY_COUNTER.get(), "Galley Counter");
         add(ModItems.TABLE.get(), "Table");
@@ -3930,6 +3937,7 @@ public final class ModLangProvider extends LanguageProvider {
 
         add("subtitles.void_reclaimer.thruster", "Thrusters fire");
         add("subtitles.void_reclaimer.dampener", "Dampener hums");
+        add("subtitles.void_reclaimer.powered_press_hit", "Powered Press thuds");
         add("subtitles.void_reclaimer.sensor_pulse", "Sensor pulse");
         add("subtitles.void_reclaimer.sensor_echo", "Sensor echo");
         add("subtitles.void_reclaimer.prospector_ping", "Prospector ping");
@@ -4015,7 +4023,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.tool_rack", "Four boards of tools for a workshop's wall. A look only: the tools stay on it.");
         add("replicator.void_reclaimer.description.parts_shelf", "Four shelves of bins and spare parts for any face. Each holds one row of items.");
         add("replicator.void_reclaimer.description.cable_reel", "Four reels of copper cable for a yard. A look only.");
-        add("replicator.void_reclaimer.description.bunk", "Four halves of a bunk for a crew's room, two to a bed. A look only: nobody sleeps in it.");
+        add("replicator.void_reclaimer.description.bunk", "Four halves of a bunk for a crew's room, two to a bed. Click one to lie down: aboard a vessel with power it charges your body.");
         add("replicator.void_reclaimer.description.crew_locker", "Four lockers for a crew's room. Each holds two rows of items.");
         add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. Each has a crafting grid.");
         add("replicator.void_reclaimer.description.wall_shelf", "Four wall shelves. Put up to six stacks of items on one for all to see. Side by side they are one long shelf.");
@@ -4039,6 +4047,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
         add("replicator.void_reclaimer.description.blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it. It takes a deployed schematic, a saved blueprint or any Create schematic; sneak with an empty hand to take it back.");
+        add("replicator.void_reclaimer.description.powered_press", "Presses four things at once with Forge Energy and a little Metallic dust: all a Mechanical Press does on a belt or a Depot, nothing done in a Basin.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby, and a body standing on it, on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
@@ -4235,10 +4244,9 @@ public final class ModLangProvider extends LanguageProvider {
     private void addBlockTooltips() {
         for (String id : List.of("backup_core", "cargo_railgun", "charging_pad", "cloud_siphon", "data_monolith", "electrolyzer", "fabricator",
                 "crew_station", "greenhouse", "heater", "kinetic_drive_base", "magnetic_barrel_nozzle", "monolith_stone", "payload_chamber", "portal_frame",
-                "probe_launcher", "pylon_stone", "railgun_catcher", "relay", "shield_pylon", "spinner", "uplink_seat")) {
+                "powered_press", "probe_launcher", "pylon_stone", "railgun_catcher", "relay", "shield_pylon", "spinner", "uplink_seat")) {
             blockLine(id);
         }
-        blockLine("powered_press", "Presses four things at once with Forge Energy and a little Metallic dust: all a Mechanical Press does on a belt or a Depot, nothing done in a Basin.");
         blockLine("holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout.");
         blockLine("airship_propeller", "A propeller that out-pushes an Andesite one. It needs air and a turning shaft, so it does nothing in space.");
         blockLine("artificial_mass", "Gravity fields pull on it, and so on the vessel carrying it. A computer sets its mass from 0 to 1; more mass uses more power.");
@@ -4262,7 +4270,7 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("tool_rack", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("parts_shelf", "Holds one row of items. Right-click to open it. Goes on any face.");
         blockLine("cable_reel", "Goes on any face. Create's wrench turns it a quarter.");
-        blockLine("bunk", "A look only. Set two side by side for a bed: the pillow is on the left.");
+        blockLine("bunk", "Click to lie down. Set two side by side for a bed: the pillow is on the left. Aboard a vessel, power beside it charges your body.");
         blockLine("crew_locker", "Holds two rows of items. Right-click to open it. Set one on another for a tall one.");
         blockLine("galley_counter", "Right-click to craft on it. What is left on the grid comes back to you. Side by side they are one worktop.");
         blockLine("wall_shelf", "Use an item on one of its six places to put the stack there for all to see; an empty hand takes it back.");

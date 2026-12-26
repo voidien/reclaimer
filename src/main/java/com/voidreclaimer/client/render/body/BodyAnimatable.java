@@ -158,9 +158,9 @@ public final class BodyAnimatable implements GeoReplacedEntity {
         return animations != null && animations.getAnimation(name) != null;
     }
 
-    /** Whether the wearer is in a seat: a rider, or the body left in an Uplink Seat ({@link #inUplinkSeat}). */
+    /** Whether the wearer is in a seat: a rider, or the body left in an Uplink Seat ({@link #inUplinkSeat}). One in a Bunk lies straight, as it stands. */
     static boolean seated(LivingEntity wearer) {
-        return wearer.isPassenger() || inUplinkSeat(wearer);
+        return wearer.isPassenger() && !(wearer.getVehicle() instanceof com.voidreclaimer.ship.HelmSeat seat && seat.inBunk()) || inUplinkSeat(wearer);
     }
 
     /** Whether this is the main body shown in an Uplink Seat while its mind is away: it stands on the seat's top and rides nothing. */

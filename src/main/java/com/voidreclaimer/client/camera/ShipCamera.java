@@ -46,13 +46,20 @@ public final class ShipCamera {
      * ({@link HelmSeat#eyeShift}): rolled a quarter turn, a pilot looked out from inside the deck beside the chair. {@code eyeHeight} is the camera's own.
      */
     public static net.minecraft.world.phys.Vec3 seatGap(net.minecraft.world.entity.player.Player player, float partial, double eyeHeight) {
-        if (!(player.getVehicle() instanceof HelmSeat seat) || !(Ships.shipAt(player.level(), seat.helmPos()) instanceof ClientSubLevel client)) {
+        if (!(player.getVehicle() instanceof HelmSeat seat)) {
+            return net.minecraft.world.phys.Vec3.ZERO;
+        }
+        if (!(Ships.shipAt(player.level(), seat.helmPos()) instanceof ClientSubLevel client)) {
+            if (seat.inBunk()) {
+                return seat.lyingEyeShift(null, player, player.getPosition(partial).y - seat.getPosition(partial).y + eyeHeight);
+            }
             return net.minecraft.world.phys.Vec3.ZERO;
         }
         net.minecraft.world.phys.Vec3 drawn = client.renderPose(partial).transformPosition(net.minecraft.world.phys.Vec3.atBottomCenterOf(seat.helmPos()));
         net.minecraft.world.phys.Vec3 at = seat.getPosition(partial);
         double height = player.getPosition(partial).y - at.y + eyeHeight;
-        return drawn.add(0.0, HelmSeat.SEAT_HEIGHT, 0.0).subtract(at).add(HelmSeat.eyeShift(client.renderPose(partial), height));
+        net.minecraft.world.phys.Vec3 shift = seat.inBunk() ? seat.lyingEyeShift(client.renderPose(partial), player, height) : HelmSeat.eyeShift(client.renderPose(partial), height);
+        return drawn.add(0.0, HelmSeat.SEAT_HEIGHT, 0.0).subtract(at).add(shift);
     }
 
     /**
