@@ -9,7 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
- * A Helm's Forge Energy, which charges the body of whoever sits in it ({@link BodyCharge}): a small buffer filled from any side as every
+ * A Helm's Forge Energy, or a Bunk's ({@link BunkBlockEntity}), which charges the body of whoever is in it ({@link BodyCharge}): a small buffer filled from any side as every
  * ship block's is, by a cable, a Hull Battery or a Wired Hull Plate touching it; nothing can be taken out. Flying takes none of it, so a
  * Helm with no power flies as it always has.
  */

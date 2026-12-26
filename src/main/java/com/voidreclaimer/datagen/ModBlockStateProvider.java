@@ -296,10 +296,12 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var dish = models().slab("swarm_dish", modLoc("block/swarm_dish_side"), modLoc("block/swarm_dish_bottom"), modLoc("block/swarm_dish_top"));
         simpleBlock(ModBlocks.SWARM_DISH.get(), dish);
         simpleBlockItem(ModBlocks.SWARM_DISH.get(), dish);
-        // Whole, its ram up; the ram is a file of its own, for the look that moves it.
-        var press = kitWhole("powered_press", "ram");
-        simpleBlock(ModBlocks.POWERED_PRESS.get(), press);
-        simpleBlockItem(ModBlocks.POWERED_PRESS.get(), press);
+        // Without its ram, which PoweredPressRenderer draws; the item is whole, its ram up and its lights on.
+        var press = models().getExistingFile(modLoc("block/powered_press"));
+        var pressOff = models().getExistingFile(modLoc("block/powered_press_off"));
+        getVariantBuilder(ModBlocks.POWERED_PRESS.get()).forAllStates(state -> ConfiguredModel.builder()
+                .modelFile(state.getValue(com.voidreclaimer.machine.press.PoweredPressBlock.LIT) ? press : pressOff).build());
+        simpleBlockItem(ModBlocks.POWERED_PRESS.get(), kitWhole("powered_press", "ram"));
         // A glass dome over a planted bed; the model names its own translucent render type.
         var greenhouse = models().getExistingFile(modLoc("block/greenhouse"));
         simpleBlock(ModBlocks.GREENHOUSE.get(), greenhouse);

@@ -67,9 +67,9 @@ public final class ClientPilotController {
 
     private ClientPilotController() {}
 
-    /** Whether the player sits in a vessel's chair, at its Helm or a Crew Station, whether they fly or not ({@link ClientControls#flies}). */
+    /** Whether the player sits in a vessel's chair, at its Helm or a Crew Station, whether they fly or not ({@link ClientControls#flies}). Not in a Bunk, where the keys and the screen are as on any seat. */
     public static boolean isPiloting(LocalPlayer player) {
-        return player.getVehicle() instanceof HelmSeat;
+        return player.getVehicle() instanceof HelmSeat seat && !seat.inBunk();
     }
 
     /** The seat the player sits in, or null. */

@@ -44,9 +44,9 @@ public final class ClientControls {
         return now != null && seat != null && now.chair().equals(seat.helmPos()) ? now : null;
     }
 
-    /** Whether {@code player} sits at a Crew Station. */
+    /** Whether {@code player} sits at a Crew Station, or lies in a Bunk. */
     private static boolean atStation(LocalPlayer player, HelmSeat seat) {
-        return player.level().getBlockState(seat.helmPos()).getBlock() instanceof CrewStationBlock;
+        return player.level().getBlockState(seat.helmPos()).getBlock() instanceof CrewStationBlock || seat.inBunk();
     }
 
     /** Whether {@code player} flies the vessel they sit in: their keys and mouse are its. */

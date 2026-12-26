@@ -193,6 +193,13 @@ public final class ModRecipeProvider extends RecipeProvider {
         // Placeholder price and milestone: a small station block, opened with the second dust kind, a little dearer than the Dust Sensor module.
         replicator(output, "sky_sensor", ModItems.SKY_SENSOR.get(), 1, DustCost.of(15, 20, 5, 10), Take.none().circuits(1), 40,
                 ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        // The Powered Press (the owner's price, row n1225w-press-price): built round a Mechanical Press, beside 2 Power Cells, 2 circuits, 4 plates
+        // and 60 dust. That dust is what it costs beside its components, so it is not a base less what they stand for. The kinds and the time
+        // are placeholders.
+        output.accept(VoidReclaimer.id("replicator/powered_press"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.POWERED_PRESS.get())),
+                DustCost.of(30, 15, 0, 15), 90 * 20, ReplicatorCategories.BLOCKS, Milestones.EXPANSION, Optional.empty(), Optional.empty(),
+                List.of(SizedIngredient.of(com.simibubi.create.AllBlocks.MECHANICAL_PRESS.get(), 1), SizedIngredient.of(ComponentKinds.tag(ComponentKinds.POWER_CELL), 2),
+                        SizedIngredient.of(ComponentKinds.tag(ComponentKinds.CIRCUIT), 2), SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 4))), null);
         // The Ore Prospector's reading as a block, opened with the module (Expansion). The owner's answer of 2026-11-14, "a dearer price or later
         // milestone so the module comes first": it is built round an Ore Prospector, so the module comes first and the block costs one more.
         output.accept(VoidReclaimer.id("replicator/survey_scanner"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.SURVEY_SCANNER.get())),

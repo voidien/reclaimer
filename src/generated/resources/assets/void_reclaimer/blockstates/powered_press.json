@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
-      "model": "void_reclaimer:block/powered_press_whole"
+    "lit=false": {
+      "model": "void_reclaimer:block/powered_press_off"
+    },
+    "lit=true": {
+      "model": "void_reclaimer:block/powered_press"
     }
   }
 }

@@ -433,11 +433,11 @@ public final class DockedShip {
             }
         }
         places.forEach((seat, place) -> {
-            BlockPos chair = Ships.chairNearest(server, ship, place, seat.atStation());
+            BlockPos chair = Ships.chairNearest(server, ship, place, seat.chair());
             if (chair != null) {
                 seat.moveTo(chair, ship);
                 Vec3 helm = flown.get(seat);
-                seat.fly(helm == null ? null : Ships.chairNearest(server, ship, helm, false));
+                seat.fly(helm == null ? null : Ships.chairNearest(server, ship, helm, com.voidreclaimer.ship.HelmBlockEntity.class));
             }
         });
         if (!dockedName.isBlank()) {

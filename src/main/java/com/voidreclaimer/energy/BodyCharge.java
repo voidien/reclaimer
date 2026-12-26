@@ -13,8 +13,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 
 /**
- * Charging a body from a block with Forge Energy, once a second ({@link #LOOK_TICKS}): the Helm its pilot sits at
- * ({@code ship/HelmPower}), or the Charging Pad it stands on ({@code helper/ChargingPadBlockEntity}), which charges a parked body too.
+ * Charging a body from a block with Forge Energy, once a second ({@link #LOOK_TICKS}): the Helm its pilot sits at or the
+ * Bunk it lies in ({@code ship/HelmPower}), or the Charging Pad it stands on ({@code helper/ChargingPadBlockEntity}), which charges a parked body too.
  * Server only.
  *
  * <p>The block makes up what sunlight does not give, to its own rate: it never adds to a sun as strong, and takes Forge Energy only for the

@@ -128,6 +128,7 @@ public final class FrameCost {
     public static final String TABLE = "render/TableRenderer";
     public static final String SUIT_RACK = "render/SuitRackRenderer";
     public static final String VIDEO_SCREEN = "render/VideoScreenRenderer";
+    public static final String POWERED_PRESS = "render/PoweredPressRenderer";
 
     // Entity renderers, the body and its layer.
     public static final String BODY_HOST = "render/body/BodyHostRenderer";
@@ -358,7 +359,7 @@ public final class FrameCost {
             CAMERA_SENSOR_UPLOAD,
             DEEP_SPACE_SKY, DYSON_SKY, RUINED_EARTH_SKY, DYSON_EARTH_SKY,
             AIRSHIP_PROPELLER, THRUSTER_PLUME, FLOATING_CLUTTER, GRAVITY_PREVIEW, HELM, HOLO_PROJECTOR, HOLO_GPU, ENGINE_BELL, IRIS_HATCH, REGISTRY_PLATE, LAUNCH_COMPLEX, MACHINE_ROTOR, MONOLITH_GHOST, HULL_LINK, STORAGE_LABEL,
-            SLIDING_HATCH, HANGAR_DOOR, SOLAR_WING, SPIRE_TOWER, SHELF, TABLE, SUIT_RACK, VIDEO_SCREEN,
+            SLIDING_HATCH, HANGAR_DOOR, SOLAR_WING, SPIRE_TOWER, SHELF, TABLE, SUIT_RACK, VIDEO_SCREEN, POWERED_PRESS,
             BODY_HOST, BODY, BODY_PARTS_LAYER, BODY_GPU, BODY_PLAYER, BODY_CAMERA_DISTANCE, CARGO_CRATE, DEBRIS_ROCK, HELPER_DRONE,
             HELD_BEFORE_LIVING, HELD_AFTER_LIVING,
             CAMERA_SETTLE_ANGLES, FLIGHT_CAMERA_ANGLES, HELD_CAMERA_ANGLES, ORBIT_CAMERA_ANGLES, PHOTO_MODE_ANGLES, SHIP_CAMERA_ANGLES,

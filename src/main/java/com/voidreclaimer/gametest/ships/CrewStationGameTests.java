@@ -16,6 +16,7 @@ import com.voidreclaimer.network.ToggleFlightSettingPayload;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModEntities;
+import com.voidreclaimer.ship.BunkBlockEntity;
 import com.voidreclaimer.ship.CrewControls;
 import com.voidreclaimer.ship.CrewStationBlockEntity;
 import com.voidreclaimer.ship.HelmBlockEntity;
@@ -503,7 +504,7 @@ public final class CrewStationGameTests {
             UUID id = visitor.getUniqueId();
             Vec3 middle = new Vec3(visitor.logicalPose().position().x(), visitor.logicalPose().position().y(), visitor.logicalPose().position().z());
             HelmBlockEntity helm = Ships.helmNearest(space, visitor, middle);
-            CrewStationBlockEntity station = (CrewStationBlockEntity) space.getBlockEntity(Ships.chairNearest(space, visitor, middle, true));
+            CrewStationBlockEntity station = (CrewStationBlockEntity) space.getBlockEntity(Ships.chairNearest(space, visitor, middle, CrewStationBlockEntity.class));
             ServerPlayer sitter = member(helper, space, "vrSitter", middle.add(0, 3, 0));
             ServerPlayer crew = member(helper, space, "vrCrew", middle.add(0, 3, 0));
             helper.assertTrue(station.seat(crew), "the crew member could not sit");
@@ -562,6 +563,69 @@ public final class CrewStationGameTests {
         });
     }
 
+    /** Whoever lies in a Bunk lies in it still once the vessel has docked and been let go, though a Crew Station and the Helm stand right beside it. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aSleeperStaysInTheBunkThroughADock(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_931_000, 200, 3_000);
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerLevel space = server.getLevel(ModDimensions.DEEP_SPACE);
+        space.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+        int x = pos.getX(), y = pos.getY(), z = pos.getZ();
+        String vessel = "vr_test_" + x;
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            AeronauticsGameTests.clearArea(server, space, pos);
+            AeronauticsGameTests.command(server, space, pos, "fill " + x + " " + y + " " + (z + 5) + " " + x + " " + y + " " + (z + 8) + " minecraft:stone");
+            space.setBlock(pos.offset(0, 1, 8), ModBlocks.HELM.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(0, 1, 6), ModBlocks.BUNK.get().defaultBlockState(), 3);
+            space.setBlock(pos.offset(0, 1, 5), ModBlocks.CREW_STATION.get().defaultBlockState(), 3);
+            AeronauticsGameTests.command(server, space, pos, "sable assemble connected " + x + " " + y + " " + (z + 5));
+            AeronauticsGameTests.nameShip(server, space, pos.south(6));
+        }).thenIdle(2).thenExecute(() -> {
+            space.setBlock(pos, ModBlocks.STATION_CORE.get().defaultBlockState(), 3);
+            space.setBlock(pos.south(), Blocks.STONE.defaultBlockState(), 3);
+            AeronauticsGameTests.command(server, space, pos, "setblock " + x + " " + y + " " + (z + 2) + " void_reclaimer:docking_clamp[facing=south]");
+            StationCoreBlockEntity core = (StationCoreBlockEntity) space.getBlockEntity(pos);
+            core.setStationName("BunkDock");
+            helper.assertTrue(StationAssembly.assemble(core) == StationAssembly.Result.ASSEMBLED, "station assembly failed");
+        }).thenIdle(5).thenExecute(() -> {
+            ServerSubLevel visitor = StationGameTests.shipNamed(space, vessel);
+            RigidBodyHandle.of(visitor).teleport(new Vector3d(visitor.logicalPose().position()).add(0, 0, -1.9), new Quaterniond(visitor.logicalPose().orientation()));
+        }).thenIdle(5).thenExecute(() -> {
+            ServerSubLevel visitor = StationGameTests.shipNamed(space, vessel);
+            Vec3 middle = new Vec3(visitor.logicalPose().position().x(), visitor.logicalPose().position().y(), visitor.logicalPose().position().z());
+            BunkBlockEntity bunk = (BunkBlockEntity) space.getBlockEntity(Ships.chairNearest(space, visitor, middle, BunkBlockEntity.class));
+            ServerPlayer sleeper = member(helper, space, "vrSleeper", middle.add(0, 3, 0));
+            helper.assertTrue(bunk.seat(sleeper), "the sleeper could not lie down");
+            DockingClampBlockEntity clamp = StationGameTests.clampOf(space, "BunkDock");
+            var docked = clamp.dock();
+            helper.assertTrue(docked == DockingClampBlockEntity.Status.DOCKED, "the clamp did not dock: " + docked);
+            helper.runAfterDelay(5, () -> {
+                String at = lyingIn(space, sleeper);
+                helper.assertTrue(at.isEmpty(), "docked, the sleeper " + at);
+                helper.assertTrue(clamp.release() == DockingClampBlockEntity.Status.RELEASED, "the clamp did not let go");
+                helper.runAfterDelay(5, () -> {
+                    String after = lyingIn(space, sleeper);
+                    ServerSubLevel free = sleeper.getVehicle() instanceof HelmSeat seat ? Ships.shipAt(space, seat.helmPos()) : null;
+                    TestPlayers.remove(sleeper);
+                    StationGameTests.remove(server, space, pos, "BunkDock");
+                    if (free != null) {
+                        StationGameTests.remove(server, space, pos, free.getName());
+                    }
+                    helper.assertTrue(after.isEmpty(), "let go, the sleeper " + after);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
+    /** What is wrong with {@code sleeper} lying in a Bunk, or "". */
+    private static String lyingIn(ServerLevel space, ServerPlayer sleeper) {
+        if (!(sleeper.getVehicle() instanceof HelmSeat seat)) {
+            return "rides " + sleeper.getVehicle();
+        }
+        return space.getBlockEntity(seat.helmPos()) instanceof BunkBlockEntity bunk && bunk.occupant() == sleeper ? "" : "is in " + space.getBlockState(seat.helmPos());
+    }
+
     /** A crew member flying, and the Helm's sitter with them, come out of the Atmospheric Portal in their own chairs, the same one flying. */
     @GameTest(template = "empty", timeoutTicks = 600, batch = "crew_station_portal")
     public static void theCrewCrossesThePortalInItsChairs(GameTestHelper helper) {
@@ -589,7 +653,7 @@ public final class CrewStationGameTests {
             ServerSubLevel body = StationGameTests.shipNamed(space, name);
             Vec3 at = Vec3.atCenterOf(ship.above(3));
             HelmBlockEntity helm = Ships.helmNearest(space, body, at);
-            CrewStationBlockEntity station = (CrewStationBlockEntity) space.getBlockEntity(Ships.chairNearest(space, body, at, true));
+            CrewStationBlockEntity station = (CrewStationBlockEntity) space.getBlockEntity(Ships.chairNearest(space, body, at, CrewStationBlockEntity.class));
             crew[0] = member(helper, space, "vrSitter", at);
             crew[1] = member(helper, space, "vrCrew", at);
             helper.assertTrue(station.seat(crew[1]), "the crew member could not sit");

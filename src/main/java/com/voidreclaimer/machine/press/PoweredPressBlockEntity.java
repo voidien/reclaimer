@@ -20,6 +20,7 @@ import com.voidreclaimer.registry.KeepsUnread;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.registry.SavedStacks;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -111,6 +113,12 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
     /** Whether anything its goggles show may have changed since the clients were told, and what they were told. */
     private boolean untold = true;
     private int told;
+    /** Whether the last tick ended a stroke: the clients are told on the next one, when it is known whether another begins. */
+    private boolean landed;
+    /** Ticks since it last worked, for its lights. */
+    private int idle;
+    /** A client's own: how far into the stroke the ram is drawn, now and a tick ago ({@link PressMotion#follow}). */
+    private int drawn, drawnBefore;
 
     public PoweredPressBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.POWERED_PRESS.get(), pos, state);
@@ -119,15 +127,56 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
     // ---- Work ------------------------------------------------------------------------------------------------------
 
     static void serverTick(Level level, BlockPos pos, BlockState state, PoweredPressBlockEntity press) {
+        boolean landed = press.landed;
+        press.landed = false;
         press.work((ServerLevel) level);
-        if (press.untold && (level.getGameTime() + pos.asLong()) % TELL_TICKS == 0) {
+        press.idle = press.status.equals(PressRules.PRESSING) ? 0 : Math.min(press.idle + 1, PressMotion.LIGHT_TICKS);
+        boolean lit = PressMotion.lit(state.getValue(PoweredPressBlock.LIT), press.idle);
+        if (lit != state.getValue(PoweredPressBlock.LIT)) {
+            level.setBlock(pos, state.setValue(PoweredPressBlock.LIT, lit), Block.UPDATE_CLIENTS);
+        }
+        if (landed || press.untold && (level.getGameTime() + pos.asLong()) % TELL_TICKS == 0) {
             press.untold = false;
-            int now = MachineGoggles.shown(press::addMachineLines);
-            if (now != press.told) {
+            int now = 31 * MachineGoggles.shown(press::addMachineLines) + press.padsShown();
+            if (landed || now != press.told) {
                 press.told = now;
-                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+                BlockState is = press.getBlockState();
+                level.sendBlockUpdated(pos, is, is, Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    /** What lies on its pads, as a number: one thing swapped for another there, or a finished one taken out, is told too. */
+    private int padsShown() {
+        int hash = 0;
+        for (int slot : lying()) {
+            hash = 31 * hash + (slot < 0 ? 0 : ItemStack.hashItemAndComponents(inventory.getStackInSlot(slot)));
+        }
+        return hash;
+    }
+
+    /** The slot whose thing lies on each pad, -1 for none ({@link PressMotion#lying}). */
+    public int[] lying() {
+        int[] counts = new int[HELD];
+        for (int slot = 0; slot < HELD; slot++) {
+            counts[slot] = inventory.getStackInSlot(slot).getCount();
+        }
+        return PressMotion.lying(counts);
+    }
+
+    /** On a client: counts the stroke on between two tellings, and brings the ram after it. */
+    static void clientTick(Level level, BlockPos pos, BlockState state, PoweredPressBlockEntity press) {
+        int ticks = Config.PRESS_TICKS.get();
+        if (press.status.equals(PressRules.PRESSING)) {
+            press.progress = Math.min(ticks, press.progress + 1);
+        }
+        press.drawnBefore = press.drawn;
+        press.drawn = PressMotion.follow(press.drawn, press.progress, ticks);
+    }
+
+    /** How far down the ram is drawn on a client, 0 (up) to 1. */
+    public float ramDown(float partialTick) {
+        return PressMotion.between(drawnBefore, drawn, partialTick, Config.PRESS_TICKS.get());
     }
 
     private void work(ServerLevel level) {
@@ -144,8 +193,13 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
         }
         if (now.equals(PressRules.PRESSING)) {
             stored -= perTick;
-            if (++progress >= Config.PRESS_TICKS.get()) {
+            int ticks = Config.PRESS_TICKS.get();
+            if (++progress == PressMotion.hitTick(ticks)) {
+                level.playSound(null, worldPosition, ModSounds.POWERED_PRESS_HIT.get(), SoundSource.BLOCKS, 0.6f, 1f);
+            }
+            if (progress >= ticks) {
                 progress = 0;
+                landed = true;
                 stroke(level);
             }
             touched();
@@ -294,7 +348,7 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
         return status;
     }
 
-    /** How far down the ram is, 0 to 1. */
+    /** How much of its stroke is done, 0 to 1. */
     public float progress() {
         return Math.min(1f, (float) progress / Config.PRESS_TICKS.get());
     }

@@ -388,6 +388,7 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1225x-press-tank) **Is a tank of 16 dust (64 things) and power for 40 strokes enough?** Yes (taken) / a bigger tank, which goes longer without a pipe.
 - (n1225-seal-event-partway) **Does a door that goes from half open to wider tell addons too?** Every change of how far open it is / only from shut to open and back. Taken: every change, with how far, as the atmosphere addon asks for.
 - (n1225-seal-never-doors) **Can a pack say that one of our own doors never closes a room?** Yes, `never_airtight` wins over everything / no, our doors always do. Taken: yes; no door of ours is in the tag.
+- (n1226y-press-which-sound) **Which sound should the Powered Press make?** A low, heavy metal thud (taken) / a hammer on metal, as the Smithing Table / a piston's hiss.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -11203,6 +11204,44 @@ The owner's "Build it" on `q-hrvh1` (agent board). A landing had waited its turn
 - It ran its 30 classes in 32 s beside two other jobs.
 - Tests: `tools/test_heavy.sh` (seven checks), `tools/test_light.sh` (one). Seen to fail: with the reason of `data_core` taken out of the recipe test's list, `slowUnitTest` fails; with the refusal in `tools/heavy.sh` made to do nothing, "a failed one ships nothing" fails (the ship ran).
 - Not seen in a client: a tool, nothing to see.
+
+## 2026-12-25: a Bunk to lie in, which charges your body (`bunk-lie-down`)
+The owner's Build it of 2026-12-25. A click on a Bunk lies down in it; a click, sneaking or a movement key gets up. It works in the world and aboard a vessel under way, on the Helm's own seat.
+- Aboard a vessel with power (a cable, a Hull Battery or a Wired Hull Plate touching either half) the body in it charges by the Helm's rule and config; elsewhere it does not, and the goggles say why.
+- One to a bed. A body over 2 blocks tall (a Colossus) is refused with a line. It is no bed: no sleep, no skipped night, no respawn point. A Bunk that becomes another's foot lets its occupant up.
+- Peripheral `void_reclaimer:bunk`: `getOccupant()`, `isCharging()`.
+- Tests: `BunkPlaceTest`, `BunkGameTests` (four), `CrewStationGameTests.aSleeperStaysInTheBunkThroughADock`.
+- A key held through the click gets nobody up: keys count only once the client's first rider input has come (`ServerPlayerRiderKeysMixin`), and all were let go since.
+- Known issues: `bunk-flight-keys-no-helm`, `bunk-login-counts-as-helm`, `bunk-old-goggles`, `bunk-free-readout`, `bunk-charging-stale`.
+- Client look: 2026-12-25, a Mech lies on its back, head on the pillow, off a vessel; aboard one turning at 12 degrees a second its view lies too, the goggles say "Charging the body in it", and its energy rose from 100 to 134. Seen since: a Drone and a Diver lying, and a Mech from outside aboard a still vessel, head on the pillow each time. Not seen in a client: the two refusal lines ("This Bunk is taken by ...", "This body is too big for a Bunk.").
+- The first of the look's two short taps of W (0.09 s) did not get the body up, the second did. Cause not found; one possible: the server looks at the keys once a tick, so a tap between two looks is lost.
+- The owner's answers of 2026-12-25, all as built: bodies up to 2 blocks tall (`n1225q-bunk-big`); a click with a block in hand places it (`n1225q-bunk-block`); no charge off a vessel (`n1225q-bunk-offship`); the buffer's little power is not saved (`n1225q-bunk-buffer`).
+
+## 2026-12-25: the Powered Press moves, lights up and is heard (`press-look`)
+The second PR of the owner's Powered Press: its look. What it makes, takes and costs is unchanged.
+- **The ram** comes down with the stroke, is down from 0.7 to 0.8 of it, and is up again as the results come. It is a part of its own (`PoweredPressRenderer`, a `PartialModel`, timed as `render/PoweredPressRenderer`); its rod is longer in the model, so it stays in the head all the way down.
+- **What lies on the four pads** is drawn there, pressed flat as the ram lands. What it made lies on the empty pads, one thing a pad, until it is taken out (the owner's answer of 2026-12-25, `n1225y-press-made`; `PressMotion.lying`).
+- **The lights** are cyan while it works and dark while it waits: a new block state `lit`, as the Relay's, with a second model (`powered_press_off`, the same spec) and light 3. They stay on for 20 ticks after the last work, so a slow feed does not flicker. The item keeps its lights on.
+- **Sound:** a low, heavy metal thud as the ram hits: our own sound event `powered_press_hit`, vanilla's heavy core behind it for now. The owner asked for another sound than Create's (`n1225y-press-sound`); which one is asked again.
+- **No new synced field.** The client already gets the whole block entity (slots, progress, status). It counts the stroke on by itself between two tellings; they are now also sent at each stroke's end, and when one thing on a pad is swapped for another.
+- No new saved field in the block entity; the block state `lit` is new, and a press placed before it loads dark.
+- Tests: `PressMotionTest` (the ram's place, the client's count, short of power, a new or broken stroke, the flattening, the lights), `PoweredPressGameTests.aPoweredPressIsLitWhileItWorks`.
+- Seen to fail (`tools/fault.py`): 15 of 15 faults in `PressMotion` (unit) and 3 of 3 in the game: the lights never set, never out, and what it made not counted for the pads.
+- Client look: 2026-12-25, dark lamps and the ram up while it waits, cyan at work; the ram goes down and up through a whole stroke with no gap at its rod; ingots lie flat and an iron block is pressed flat, neither comes through the ram; four sheets lie on the empty pads after the stroke, a waiting ingot keeps its own pad, and taken out they are gone; short of power the ram waits where it is; emptied in mid-stroke it goes back up; the same aboard a vessel under way; whole and lit in the hand and beside JEI's Pressing recipes. Not seen: the ram on a turning bearing (in the look neither a press nor a plain stone began to turn, so the set-up was at fault; the cause was not found).
+- Not seen or heard: the sound (the test client has none), and the press in a Ponder scene (it has none yet).
+- Looks changed: none (the look set has screens and two arena scenes, none with a Powered Press).
+
+## 2026-12-25: the Powered Press can be made (`press-recipe`)
+"Made and reached" of the owner's Powered Press (rows `n1225w-press-go` and `n1225w-press-price`): until now it was in creative mode only.
+- **Recipe:** `replicator/powered_press`, in the Blocks tab, opens at Expansion with the Power Cell. The owner's price: a Mechanical Press, 2 Power Cells, 2 circuits, 4 plates and 60 dust. The components are our own kinds by tag (`void_reclaimer:components/...`), as every Expansion recipe takes them, so a stand-in serves. The 60 is what it costs beside its components, so there is no second price in dust alone, as with the Survey Scanner.
+- **JEI:** the Powered Press is shown as a place for Create's own Pressing category.
+- Its line in the Replicator is the one under its name. The wiki and the test's list of items with no recipe no longer say it is creative only.
+- `docs/progression.md`, `docs/recipes.md` made again; `docs/reachability.md` does not change.
+- Tests: `EveryItemHasARecipeOrAReasonTest` (its reason for having none is gone), `PoweredPressRecipeTest`, `PressingPlacesTest`, `PoweredPressGameTests.theReplicatorMakesAPressFromExpansionOn`.
+- Seen to fail (`tools/fault.py`): 8 of 8 faults: another block for the Mechanical Press, 70 dust, an earlier milestone (in the unit test and in the game), another JEI category, one Power Cell, another item made (in the game and in the list of items with no recipe).
+- Left: its Ponder scene. The moving ram, light and sound are `press-look`.
+- Client look: 2026-12-25, the recipe in the Replicator and in JEI (30, 15 and 15 dust, 90 seconds, Expansion), and the press beside JEI's Pressing recipes.
+- The owner's answers of 2026-12-25: 30 Metallic, 15 Silicate and 15 Carbon (`n1225y-press-dust-kinds`); 90 seconds (`n1225y-press-time`).
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

@@ -1,5 +1,6 @@
 package com.voidreclaimer.ship;
 
+import com.voidreclaimer.hull.BunkBlock;
 import com.voidreclaimer.registry.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -43,6 +44,10 @@ public class HelmSeat extends Entity {
     private net.minecraft.world.level.ChunkPos loading;
     /** Whether its chair is a Crew Station's, not a Helm's: read from the block while it stands, and saved, so a seat whose chair is gone still knows. */
     private boolean station;
+    /** Whether its rider's client has told the server their keys since they sat down. Not saved: a login starts anew. */
+    private boolean heardKeys;
+    /** What its chair is, read from the block while it stands. Not saved: a seat back from a save reads it again before anyone asks. */
+    private Class<? extends ShipChair> chair = HelmBlockEntity.class;
     /** At a Crew Station: the Helm its sitter flies, or null while they do not ({@link CrewControls}). Not saved: after a restart the Helm's sitter flies. */
     @Nullable
     private BlockPos flies;
@@ -78,7 +83,9 @@ public class HelmSeat extends Entity {
         dev.ryanhcode.sable.sublevel.SubLevel ship = Ships.shipAt(level, helm);
         seat.ship = ship == null ? null : ship.getUniqueId();
         seat.setPos(where.x, where.y + SEAT_HEIGHT, where.z);
-        seat.station = level.getBlockEntity(helm) instanceof CrewStationBlockEntity;
+        if (level.getBlockEntity(helm) instanceof ShipChair chair) {
+            seat.isOf(chair);
+        }
         HelmSeats.track(seat);
         return seat;
     }
@@ -100,7 +107,38 @@ public class HelmSeat extends Entity {
         return seat;
     }
 
-    /** Whether this is a Crew Station's seat, not a Helm's. */
+    private void isOf(ShipChair now) {
+        chair = now.getClass();
+        station = !(now instanceof HelmBlockEntity);
+    }
+
+    /** What its chair is: a Helm, a Crew Station or a Bunk. A vessel laid anew seats its rider in the nearest of the same kind. Server only. */
+    public Class<? extends ShipChair> chair() {
+        return chair;
+    }
+
+    /** Whether the server has heard the rider's keys since they sat down: until then it takes every key as let go. Server only. */
+    boolean heardKeys() {
+        return heardKeys;
+    }
+
+    /** The rider's client told the server its keys. */
+    public void hearKeys() {
+        heardKeys = true;
+    }
+
+    /** Whether whoever rides this lies in a Bunk: they fly nothing, and their keys, view and screen are as on any seat. On either side. */
+    public boolean inBunk() {
+        return level().getBlockState(helmPos()).getBlock() instanceof BunkBlock;
+    }
+
+    /** Whether its Bunk has become the foot of another set down beside it: that one is the bed's head now, and whoever lay here gets up. */
+    private boolean onFoot() {
+        var state = level().getBlockState(helmPos());
+        return state.getBlock() instanceof BunkBlock && !state.getValue(BunkBlock.HEAD);
+    }
+
+    /** Whether this is a seat that is no Helm's: a Crew Station's or a Bunk's. */
     public boolean atStation() {
         return station;
     }
@@ -132,7 +170,14 @@ public class HelmSeat extends Entity {
      * anyone not at a Helm on a ship.
      */
     public static Vec3 eyeShift(Entity rider) {
-        if (!(rider.getVehicle() instanceof HelmSeat seat) || !(Ships.shipAt(rider.level(), seat.helmPos()) instanceof dev.ryanhcode.sable.sublevel.SubLevel on)) {
+        if (!(rider.getVehicle() instanceof HelmSeat seat)) {
+            return Vec3.ZERO;
+        }
+        dev.ryanhcode.sable.sublevel.SubLevel on = Ships.shipAt(rider.level(), seat.helmPos());
+        if (seat.inBunk()) {
+            return seat.lyingEyeShift(on == null ? null : on.logicalPose(), rider, rider.getY() - seat.getY() + rider.getEyeHeight());
+        }
+        if (on == null) {
             return Vec3.ZERO;
         }
         return eyeShift(on.logicalPose(), rider.getY() - seat.getY() + rider.getEyeHeight());
@@ -141,6 +186,14 @@ public class HelmSeat extends Entity {
     /** The same by the ship's {@code pose}, for eyes {@code height} above the seat. */
     public static Vec3 eyeShift(dev.ryanhcode.sable.companion.math.Pose3dc pose, double height) {
         return com.voidreclaimer.space.hold.FrameLook.eyeShift(pose.transformNormal(new Vec3(0.0, 1.0, 0.0)).normalize(), SEAT_HEIGHT + height);
+    }
+
+    /** In a Bunk, how far {@code rider}'s eyes, on the pillow, are from {@code height} straight over the seat, where vanilla puts them. {@code pose} is the vessel's, null off one. */
+    public Vec3 lyingEyeShift(@Nullable dev.ryanhcode.sable.companion.math.Pose3dc pose, Entity rider, double height) {
+        Vec3 base = Vec3.atBottomCenterOf(helmPos());
+        Vec3 eyes = base.add(BunkPlace.eyes(BunkBlock.headSide(level().getBlockState(helmPos())), rider.getBbHeight(), rider.getEyeHeight(), rider.getBbWidth()));
+        Vec3 turned = pose == null ? eyes.subtract(base) : pose.transformPosition(eyes).subtract(pose.transformPosition(base));
+        return turned.subtract(0.0, SEAT_HEIGHT + height, 0.0);
     }
 
     /** The Helm block this seat belongs to. */
@@ -293,7 +346,7 @@ public class HelmSeat extends Entity {
         if (isRemoved()) {
             return;
         }
-        if (getPassengers().isEmpty() || !(level().getBlockEntity(helmPos()) instanceof ShipChair)) {
+        if (getPassengers().isEmpty() || !(level().getBlockEntity(helmPos()) instanceof ShipChair) || onFoot()) {
             if (waitsForVessel()) {
                 return;
             }
@@ -306,7 +359,9 @@ public class HelmSeat extends Entity {
         boolean back = restored;
         restored = false;
         loading = null;
-        station = level().getBlockEntity(helmPos()) instanceof CrewStationBlockEntity;
+        if (level().getBlockEntity(helmPos()) instanceof ShipChair now) {
+            isOf(now);
+        }
         if (!onItsVessel()) {
             discard();
             return;
@@ -397,7 +452,7 @@ public class HelmSeat extends Entity {
      */
     public static Vec3 dismountSpot(Level level, BlockPos helm, LivingEntity passenger) {
         var state = level.getBlockState(helm);
-        double base = state.getBlock() instanceof CrewStationBlock ? CrewStationBlock.BASE_TOP : HelmBlock.BASE_TOP;
+        double base = state.getBlock() instanceof BunkBlock ? BunkBlock.BASE_TOP : state.getBlock() instanceof CrewStationBlock ? CrewStationBlock.BASE_TOP : HelmBlock.BASE_TOP;
         Vec3 top = new Vec3(helm.getX() + 0.5, helm.getY() + base, helm.getZ() + 0.5);
         if (fits(level, passenger, top)) {
             return top;
@@ -424,7 +479,7 @@ public class HelmSeat extends Entity {
                 .makeBoundingBox(feet).deflate(1.0e-3);
         for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
             var state = level.getBlockState(pos);
-            if (state.getBlock() instanceof HelmBlock || state.getBlock() instanceof CrewStationBlock) {
+            if (state.getBlock() instanceof HelmBlock || state.getBlock() instanceof CrewStationBlock || state.getBlock() instanceof BunkBlock) {
                 for (net.minecraft.world.phys.AABB part : state.getCollisionShape(level, pos).toAabbs()) {
                     if (part.move(pos).intersects(box)) {
                         return dismountSpot(level, pos.immutable(), body);

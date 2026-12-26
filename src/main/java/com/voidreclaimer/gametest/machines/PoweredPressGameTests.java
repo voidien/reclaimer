@@ -16,12 +16,20 @@ import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.helper.HelperDroneItem;
 import com.voidreclaimer.helper.HelperLinks;
+import com.voidreclaimer.machine.press.PoweredPressBlock;
 import com.voidreclaimer.machine.press.PoweredPressBlockEntity;
+import com.voidreclaimer.machine.press.PressMotion;
 import com.voidreclaimer.machine.press.PressRules;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.registry.ModMaterials;
+import com.voidreclaimer.replicator.Milestones;
+import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.replicator.ReplicatorData;
+import com.voidreclaimer.replicator.ReplicatorJob;
+import com.voidreclaimer.replicator.ReplicatorLogic;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
@@ -155,6 +163,27 @@ public final class PoweredPressGameTests {
     }
 
     /** Create's Sturdy Sheet is lava, then the press twice: one stroke takes it one step on, and a second one ends it. */
+    /** Its lights (the lit state) are on while it works and go out after, and the change of state leaves what it holds alone. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPoweredPressIsLitWhileItWorks(GameTestHelper helper) {
+        at(helper, new BlockPos(1_916_520, 80, 0), (level, pos, press) -> {
+            power(level, pos, 1_000_000);
+            dust(level, pos, DustKinds.METALLIC, 4f);
+            helper.startSequence().thenIdle(3).thenExecute(() -> {
+                helper.assertTrue(!level.getBlockState(pos).getValue(PoweredPressBlock.LIT), "it is lit with nothing to do");
+                items(level, pos).insertItem(0, new ItemStack(Items.IRON_INGOT), false);
+            }).thenIdle(3).thenExecute(() -> {
+                helper.assertTrue(level.getBlockState(pos).getValue(PoweredPressBlock.LIT), "it is dark at work");
+                helper.assertTrue(level.getBlockEntity(pos) == press && count(press, 0, PressRules.PADS, Items.IRON_INGOT) == 1, "lit, it lost its ingot");
+            }).thenIdle(stroke() + PressMotion.LIGHT_TICKS + 3).thenExecute(() -> {
+                helper.assertTrue(!level.getBlockState(pos).getValue(PoweredPressBlock.LIT), "it stays lit after its work");
+                helper.assertTrue(made(press, AllItems.IRON_SHEET.get()) == 1, "it made " + made(press, AllItems.IRON_SHEET.get()) + " sheets");
+                int[] lying = press.lying();
+                helper.assertTrue(lying[0] == PressRules.PADS && lying[1] == -1, "the sheet does not lie on its first empty pad: " + java.util.Arrays.toString(lying));
+            }).thenSucceed();
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aPoweredPressTakesAnAssemblyLineOneStepOn(GameTestHelper helper) {
         at(helper, new BlockPos(1_916_040, 80, 0), (level, pos, press) -> {
@@ -430,5 +459,45 @@ public final class PoweredPressGameTests {
             level.setBlock(bearing, Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
+    }
+
+    /**
+     * It is made in the Replicator (row n1225w-press-price): shut until Expansion, refused one Power Cell short with nothing taken, and then
+     * one press for the Mechanical Press, the components and the 60 dust, all of them used.
+     */
+    @GameTest(template = "empty")
+    public static void theReplicatorMakesAPressFromExpansionOn(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_938_000.5, 80, 0.5);
+        try {
+            ResourceLocation recipe = VoidReclaimer.id("replicator/powered_press");
+            player.getInventory().clearContent();
+            List.of(new ItemStack(AllBlocks.MECHANICAL_PRESS.get()), new ItemStack(ModMaterials.POWER_CELL.get()), new ItemStack(ModMaterials.CIRCUIT.get(), 2),
+                    new ItemStack(ModMaterials.PLATE.get(), 4)).forEach(player.getInventory()::add);
+            player.setData(ModAttachments.DUST, DustData.of(30, 15, 0, 15));
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.AWAKENING).withUnlocked(Milestones.FIRST_DUST)
+                    .withUnlocked(Milestones.FIRST_STRUCTURE).withUnlocked(Milestones.DIVERSIFIED));
+            ReplicatorLogic.QueueResult early = Replicator.queue(player, recipe);
+            helper.assertTrue(early == ReplicatorLogic.QueueResult.LOCKED, "before Expansion: " + early);
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
+            ReplicatorLogic.QueueResult oneCell = Replicator.queue(player, recipe);
+            helper.assertTrue(oneCell == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS && player.getInventory().countItem(ModMaterials.PLATE.get()) == 4,
+                    "with one Power Cell: " + oneCell + ", plates left " + player.getInventory().countItem(ModMaterials.PLATE.get()));
+            player.getInventory().add(new ItemStack(ModMaterials.POWER_CELL.get()));
+            ReplicatorLogic.QueueResult whole = Replicator.queue(player, recipe);
+            helper.assertTrue(whole == ReplicatorLogic.QueueResult.QUEUED, "with all of it: " + whole);
+            // Skip to the last tick of the 90 s job.
+            ReplicatorData data = Replicator.data(player);
+            ReplicatorJob job = data.jobs().get(0);
+            Replicator.store(player, data.withJobs(List.of(job.withProgress(job.total() - 1))));
+            player.doTick();
+            player.doTick();
+            helper.assertTrue(player.getInventory().countItem(ModItems.POWERED_PRESS.get()) == 1, "no press was delivered");
+            for (Item used : List.of(AllBlocks.MECHANICAL_PRESS.get().asItem(), ModMaterials.POWER_CELL.get(), ModMaterials.CIRCUIT.get(), ModMaterials.PLATE.get())) {
+                helper.assertTrue(player.getInventory().countItem(used) == 0, used + " was not used");
+            }
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
     }
 }

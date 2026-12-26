@@ -237,6 +237,10 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - hasHelm() -> boolean: Whether there is a Helm aboard for this station to work with
 - isFlying() -> boolean: Whether whoever sits here flies the vessel
 
+## bunk: Bunk (void_reclaimer:bunk)
+- getOccupant() -> string or nil: The name of whoever lies in it, or nil
+- isCharging() -> boolean: Whether it charges the body in it
+
 ## table: Table (void_reclaimer:table)
 - getItem() -> values: What lies on the table
 

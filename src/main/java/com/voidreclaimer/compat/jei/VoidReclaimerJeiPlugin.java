@@ -188,6 +188,8 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         // JEI's own "+" works on the counter's grid as it is: the client has a plain crafting table's menu there.
         registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.GALLEY_COUNTER.get()), mezz.jei.api.constants.RecipeTypes.CRAFTING);
         registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.FABRICATOR.get()), FabricatingJeiCategory.TYPE);
+        // Create's own Pressing category, whose type it makes this way: the Powered Press runs the same recipes.
+        registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.POWERED_PRESS.get()), mezz.jei.api.recipe.RecipeType.createRecipeHolderType(com.simibubi.create.Create.asResource("pressing")));
     }
 
     /**

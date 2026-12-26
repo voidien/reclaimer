@@ -51,6 +51,10 @@ public final class ModSoundDefinitionsProvider extends SoundDefinitionsProvider 
                 .subtitle("subtitles.void_reclaimer.crash_crunch")
                 .with(vanilla("entity.zombie.attack_iron_door").pitch(0.6).volume(0.7))
                 .with(vanilla("block.anvil.land").pitch(0.5).volume(0.5)));
+        // The Powered Press (press-look; the owner, 2026-12-25: not Create's own press sound): a vanilla stand-in until real audio exists.
+        add(ModSounds.POWERED_PRESS_HIT, definition()
+                .subtitle("subtitles.void_reclaimer.powered_press_hit")
+                .with(vanilla("block.heavy_core.place").pitch(0.7).volume(0.9)));
         add(ModSounds.SHIELD_UP, definition()
                 .subtitle("subtitles.void_reclaimer.shield_up")
                 .with(vanilla("block.beacon.activate").pitch(0.8)));
