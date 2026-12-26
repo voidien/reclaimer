@@ -7,6 +7,7 @@ import com.simibubi.create.content.contraptions.bearing.ClockworkBearingBlockEnt
 import com.simibubi.create.content.contraptions.bearing.MechanicalBearingBlockEntity;
 import com.simibubi.create.content.contraptions.piston.LinearActuatorBlockEntity;
 import com.voidreclaimer.mixin.PistonContraptionAccessor;
+import com.voidreclaimer.station.BayCopies;
 import com.voidreclaimer.station.DockedShip;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -152,6 +153,7 @@ public final class MovingParts {
             }
         });
         DockedShip.setDown(level, from, moved);
+        BayCopies.setDown(level, contraption, transform, machine);
     }
 
     /** Stops {@code machine} if it is one of Create's that moves blocks and it does; answers whether it did. */
