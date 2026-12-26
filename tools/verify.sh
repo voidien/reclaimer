@@ -264,7 +264,8 @@ fi
 if every_tool || touches '^tools/(gametest\.sh|test_gametest\.sh|test-slots|fault\.py)'; then
     side gametest-tool bash tools/test_gametest.sh
 fi
-if every_tool || touches '^tools/(fault|test_fault)'; then
+# build.gradle too: fault.py reads the slow unit tests' list from it (a move of that list turned main red, 2026-12-25).
+if every_tool || touches '^(tools/(fault|test_fault)|build\.gradle$)'; then
     side fault python3 tools/test_fault.py
 fi
 if every_tool || touches '^tools/(client-test/pseudo_locale|test_pseudo_locale|client-test/quick)'; then
