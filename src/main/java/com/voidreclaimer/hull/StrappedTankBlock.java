@@ -98,7 +98,7 @@ public class StrappedTankBlock extends BaseEntityBlock implements IWrenchable {
         return side.getAxis() != axis ? state : state.setValue(side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? HIGH : LOW, joins(state, level, pos, neighbour, neighbourPos));
     }
 
-    /** A vessel or a print sets the pieces before what they hold, so the ends are looked at again a little later. */
+    /** A print sets the pieces before what they hold, so the ends are looked at again a little later. A vessel's move skips this: {@link StrappedTankBlockEntity#onLoad}. */
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moving) {
         super.onPlace(state, level, pos, old, moving);
