@@ -1,5 +1,6 @@
 package com.voidreclaimer.hull;
 
+import com.voidreclaimer.registry.ModBlocks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -14,11 +15,14 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * The room round an Airlock Panel, found by looking: every block a body could move through from the panel, as far as the walls and our own
- * doors ({@link HullDoors}), open or shut. A dome's glass closes a room too, though no block of it fills a face. Doors that touch are one way out: a double door, or two Sliding Hatch doors that meet in the middle.
+ * doors ({@link HullDoors}), open or shut. What the tag {@code airtight} holds is wall whatever its shape (a dome's glass, no block of which
+ * fills a face), and what {@code never_airtight} holds never is, not even a door of ours. Doors that touch are one way out: a double door, or
+ * two Sliding Hatch doors that meet in the middle.
  */
 public final class AirlockRoom {
     /** The most blocks of room it looks through: more is no airlock, or the room is open to space. */
@@ -54,7 +58,8 @@ public final class AirlockRoom {
         next.add(panel.immutable());
         while (!next.isEmpty()) {
             BlockPos at = next.poll();
-            VoxelShape here = level.getBlockState(at).getCollisionShape(level, at, CollisionContext.empty());
+            BlockState stands = level.getBlockState(at);
+            VoxelShape here = stands.is(ModBlocks.NEVER_AIRTIGHT) ? Shapes.empty() : stands.getCollisionShape(level, at, CollisionContext.empty());
             for (Direction way : Direction.values()) {
                 BlockPos to = at.relative(way);
                 if (room.contains(to) || doors.contains(to) || stopsLeaving(here, way)) {
@@ -67,9 +72,10 @@ public final class AirlockRoom {
                     return new Found(false, false, List.of());
                 }
                 BlockState state = level.getBlockState(to);
-                if (HullDoors.isHullDoor(state)) {
+                if (isWay(state)) {
                     doors.add(to);
-                } else if (!(state.getBlock() instanceof DomeBlock) && !stopsEntering(state.getCollisionShape(level, to, CollisionContext.empty()), way)) {
+                } else if (state.is(ModBlocks.NEVER_AIRTIGHT)
+                        || !state.is(ModBlocks.AIRTIGHT) && !stopsEntering(state.getCollisionShape(level, to, CollisionContext.empty()), way)) {
                     if (room.size() >= most) {
                         return OPEN;
                     }
@@ -79,6 +85,11 @@ public final class AirlockRoom {
             }
         }
         return new Found(true, true, ways(level, panel, doors));
+    }
+
+    /** Whether it is a way out: a door of ours, but for one a pack says never closes a room. */
+    private static boolean isWay(BlockState state) {
+        return HullDoors.isHullDoor(state) && !state.is(ModBlocks.NEVER_AIRTIGHT);
     }
 
     /** Whether a block's shape fills the whole face a body moving {@code way} would pass, wherever in the block it stands. */
@@ -118,7 +129,7 @@ public final class AirlockRoom {
                     List<BlockPos> joined = new ArrayList<>(6);
                     for (Direction side : Direction.values()) {
                         BlockPos to = at.relative(side);
-                        if (level.isLoaded(to) && HullDoors.isHullDoor(level.getBlockState(to))) {
+                        if (level.isLoaded(to) && isWay(level.getBlockState(to))) {
                             joined.add(to);
                         }
                     }

@@ -10,8 +10,8 @@
 #
 # Light means one of three things, and anything else is refused: it starts a game or a full build, which is what ran this machine out
 # of memory (docs/machine.md), and belongs in tools/heavy.sh.
-#   1. ./gradlew with only these tasks: compileJava, compileTestJava, classes, testClasses, fastTest (and --rerun only when fastTest is
-#      the one task).
+#   1. ./gradlew with only these tasks: compileJava, compileTestJava, classes, testClasses, fastTest, slowUnitTest (the unit tests fastTest
+#      leaves out, about 30 s; --rerun only when fastTest is the one task).
 #   2. tools/fault.py (or python3 tools/fault.py) when every fault is a "unit" or "tool" one and no unit filter may match a class
 #      fastTest leaves out: `fault.py --lane` reads the command line
 #      as a run would and says so, and each tool target's command must be a tool test of the list below. The run gets
@@ -66,7 +66,7 @@ test_progression.py test_pseudo_locale.py test_quick_gui.py test_quick_idle.py t
 test_ship.sh test_spots_first.sh test_stretch_status.py test_verified.sh test_verify_order.py test_warm_weight.sh"
 
 usage() {
-    echo "usage: tools/light.sh ./gradlew [compileJava|compileTestJava|classes|testClasses|fastTest]... [-flags]" >&2
+    echo "usage: tools/light.sh ./gradlew [compileJava|compileTestJava|classes|testClasses|fastTest|slowUnitTest]... [-flags]" >&2
     echo "       tools/light.sh [python3] tools/fault.py FAULTS   (unit and tool faults only)" >&2
     echo "       tools/light.sh [python3|bash] tools/test_NAME.py|.sh [ARGS]   (a tool test on light.sh's list)" >&2
 }
@@ -199,6 +199,7 @@ for arg in "${@:2}"; do
     case "$arg" in
         compileJava|compileTestJava|classes|testClasses) tasks=$((tasks + 1)) ;;
         fastTest) tasks=$((tasks + 1)); fast=$((fast + 1)) ;;
+        slowUnitTest) tasks=$((tasks + 1)) ;;
         --rerun) rerun=1 ;;
         -q|--quiet|--offline|--console=*|--tests|-i|--info) ;;
         -P*|-D*|--*) echo "light.sh: '$arg' can change what the build does; use tools/heavy.sh" >&2; exit 2 ;;

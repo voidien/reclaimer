@@ -882,6 +882,27 @@ for arg in "$@"; do
     esac
 done
 
+# A ship, or a landing script that calls one, first runs the unit tests fastTest leaves out (./gradlew slowUnitTest, about a minute in the
+# light lane), when its branch changes src or build.gradle: one that fails joins no queue (q-hrvh1, 2026-12-25). A landing script is run
+# from its branch's checkout. VR_SLOW_TESTS=skip leaves it out.
+if [ -z "${VR_HEAVY_HELD:-}" ] && [ "${VR_SLOW_TESTS:-}" != skip ]; then
+    for arg in "$@"; do
+        slow_top=""
+        case "$arg" in
+            tools/ship.sh | */tools/ship.sh) slow_top=$(cd "$(dirname "$arg")/.." 2>/dev/null && pwd) ;;
+            *.sh) [ -f "$arg" ] && grep -qE '^[^#]*tools/ship\.sh' "$arg" && slow_top=$(git rev-parse --show-toplevel 2>/dev/null) ;;
+        esac
+        [ -n "$slow_top" ] || continue
+        if grep -qs "'slowUnitTest'" "$slow_top/build.gradle" && [ -x "$slow_top/tools/light.sh" ] \
+            && [ -n "$(cd "$slow_top" && { git diff --name-only origin/main...HEAD; git diff --name-only HEAD; } 2>/dev/null | grep -E '^(src/|build\.gradle$)')" ] \
+            && ! (cd "$slow_top" && tools/light.sh ./gradlew slowUnitTest -q >&2); then
+            echo "heavy.sh: a unit test that fastTest leaves out failed (above); nothing was queued" >&2
+            exit 1
+        fi
+        break
+    done
+fi
+
 # The job log's line is made here but for the times the job gets the lock and ends, and its status, which the shell under the lock
 # adds (below).
 printf -v asked '%(%s)T' -1

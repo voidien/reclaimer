@@ -386,6 +386,8 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1225x-press-shares-dust) **May a Fabricator beside a Powered Press draw on its dust?** No, it is the press's own (taken) / yes, as from a Dust Tank.
 - (n1225x-press-start) **When does a stroke start?** As soon as one pad has something, and what is put on during the stroke is pressed too (taken) / only when all four are full, or after a short wait.
 - (n1225x-press-tank) **Is a tank of 16 dust (64 things) and power for 40 strokes enough?** Yes (taken) / a bigger tank, which goes longer without a pipe.
+- (n1225-seal-event-partway) **Does a door that goes from half open to wider tell addons too?** Every change of how far open it is / only from shut to open and back. Taken: every change, with how far, as the atmosphere addon asks for.
+- (n1225-seal-never-doors) **Can a pack say that one of our own doors never closes a room?** Yes, `never_airtight` wins over everything / no, our doors always do. Taken: yes; no door of ours is in the tag.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -11180,6 +11182,27 @@ The owner's Build it of 2026-12-25 on both.
 - Client look: the shelf's screen, two shelves side by side, the counter's grid and a recipe on it, both aboard a vessel (the grid stays open at 0.5 blocks a second), and the tooltips and Replicator lines at GUI scale 2 (`shelf-*.png`). Not seen: items coming back at log-out (a GameTest covers it).
 - Old wording: none.
 - Closes: n1225x-idea-parts-shelf, n1225x-idea-galley
+
+## 2026-12-25: room air, PR 1: what closes a room, and doors that tell (`room-air-seal`)
+Nothing changes in play. The first of six PRs of "Room air and real greenhouses" (approved by the owner on 2026-12-25, `n1225z-air-go`).
+- **Tags** `#void_reclaimer:airtight` and `#void_reclaimer:never_airtight`: a pack or addon says which blocks close a room whatever their shape. Never wins over airtight and over our doors; airtight wins over the shape. The first holds only the dome's glass, which `AirlockRoom` named in code before; the second is empty.
+- **`DoorMovedEvent`:** told on the server once each time a door or hatch of ours opens, shuts or goes partway, in the world or aboard a vessel, with all its blocks and how far open it was and goes. It can't be cancelled.
+- **`#c:carbon_dioxide`:** holds `tfmg:carbon_dioxide` when TFMG is there. Nothing reads it yet.
+- These are the parked atmosphere addon's hooks 1 (the tags) and 2 (doors that tell). Hook 1's interface, which faces of a block seal, is not built: the event says how open a door is.
+- **What one look costs:** `AirlockRoom.around`, once warm: 0.06 ms for a room of 200 blocks, 1.09 ms for one of 4,096, 0.44 ms for open space to the cap (means of 200). Over 2 ms were only the bench's very first look (3.35 ms, 200 blocks, the game cold) and the worst of the 200 at 4,096 blocks (5.90 ms, cause not looked for). Nothing was optimised.
+- Tests: unit `DoorGroupsTest.aDoorThatSettlesMovesOnlyIfABlockOfItDoes`; GameTests `RoomSealGameTests` (5); bench `aLookForAClosedRoomBench`. Seen to fail: 14 of 14 game faults and the unit one. `tools/verify.sh` passes (2026-12-25), the airlock tests as they were.
+- **Found by the tests:** a door worked by redstone changes its second half only after the first half's own update, so it tells from `HullDoorBlock.onPlace`, when both halves agree, and not from the methods that open it.
+- **Fixed after the review:** a listener that shut a Hull or Pressure Door again inside the event left it half open, its halves chasing each other to the update limit. A half now follows the other as it stands (`HullDoorBlock.updateShape`), not as it stood when it sent the update (`aDoorShutAgainByItsListenerIsWhole`).
+Not seen in a client: nothing visible changed.
+
+## 2026-12-25: a landing runs the slow unit tests before it queues (`slow-tests-first`)
+The owner's "Build it" on `q-hrvh1` (agent board). A landing had waited its turn, then stopped on `EveryItemHasARecipeOrAReasonTest`, one of the unit tests `fastTest` leaves out.
+- `./gradlew slowUnitTest` runs only the unit tests `fastTest` leaves out; the two share one list in `build.gradle`. `tools/light.sh` takes it as a light task.
+- `tools/heavy.sh` runs it before `tools/ship.sh`, or a landing script that calls it, takes a ticket, when the branch changes `src/` or `build.gradle`. A failure queues nothing. `VR_SLOW_TESTS=skip` leaves it out.
+- Limit: a landing script is read from the checkout it is started in, so it must be started in its branch's own worktree.
+- It ran its 30 classes in 32 s beside two other jobs.
+- Tests: `tools/test_heavy.sh` (seven checks), `tools/test_light.sh` (one). Seen to fail: with the reason of `data_core` taken out of the recipe test's list, `slowUnitTest` fails; with the refusal in `tools/heavy.sh` made to do nothing, "a failed one ships nothing" fails (the ship ran).
+- Not seen in a client: a tool, nothing to see.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

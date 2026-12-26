@@ -23,6 +23,7 @@ public final class ModFluidTagsProvider extends FluidTagsProvider {
         // Common gas tags (the Oxygen Calls page, 2026-11-19): ours, and TFMG's hydrogen when it is there.
         tag(ModTags.C_OXYGEN).add(ModFluids.OXYGEN_GAS.source().get());
         tag(ModTags.C_HYDROGEN).add(ModFluids.HYDROGEN_GAS.source().get()).addOptional(ResourceLocation.fromNamespaceAndPath("tfmg", "hydrogen"));
+        tag(ModTags.C_CARBON_DIOXIDE).addOptional(ResourceLocation.fromNamespaceAndPath("tfmg", "carbon_dioxide"));
         // Each other fluid of ours under its own shared name (the owner's standing rule of 2026-12-07); our Liquid Silicon shares
         // c:liquid_silicon with TFMG's, so either works in both mods' recipes (row n1207b, round 2).
         for (ModFluids.Entry fluid : ModFluids.ALL) {

@@ -29,6 +29,7 @@ light=$PWD/tools/light.sh
 "$light" "$tmp/gradlew" compileTestJava fastTest -q; check "compile and fastTest run" 0 $?
 "$light" "$tmp/gradlew" fastTest --tests '*WarmRunsTest' -q; check "a test filter is not a task" 0 $?
 "$light" "$tmp/gradlew" build 2>/dev/null; check "a build is refused" 2 $?
+"$light" "$tmp/gradlew" slowUnitTest 2>/dev/null; check "the unit tests fastTest leaves out are light" 0 $?
 "$light" "$tmp/gradlew" compileJava runGameTestServer 2>/dev/null; check "a GameTest run is refused beside a light task" 2 $?
 "$light" "$tmp/gradlew" -q 2>/dev/null; check "no task is refused" 2 $?
 "$light" "$tmp/gradlew" compileJava -PgametestWarm 2>/dev/null; check "a property is refused" 2 $?
@@ -36,7 +37,7 @@ light=$PWD/tools/light.sh
 "$light" 2>/dev/null; check "no command is refused" 2 $?
 "$light" "$tmp/gradlew" fastTest -q --rerun --tests '*WarmRunsTest'; check "--rerun with fastTest alone runs" 0 $?
 "$light" "$tmp/gradlew" compileJava fastTest --rerun 2>/dev/null; check "--rerun beside a compile is refused" 2 $?
-check "a refused command never ran" 4 "$(grep -c '^start' "$tmp/calls")"
+check "a refused command never ran" 5 "$(grep -c '^start' "$tmp/calls")"
 
 # Faults and tool tests (n1201c-heavy-light-lane), in a made-up checkout: a stand-in fault.py whose --lane says heavy for a main, aero,
 # restart or datagen target and "bad" for a command line it cannot read, and stand-in tool tests; each notes how it was run.

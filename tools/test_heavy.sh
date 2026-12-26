@@ -752,6 +752,25 @@ rm -f "$tmp/sc-ran"
 (cd "$tmp/sc" && VR_TEST_LOOK_EXIT=0 SHIP_LOOKS=skip bash "$heavy" tools/ship.sh a b c >/dev/null 2>&1)
 check "a ship due a look check is whole-machine; one not due, or skipping it, is not" "whole=1|whole=|whole=" "$(tr '\n' '|' < "$tmp/sc-ran" | sed 's/|$//')"
 
+# A ship, or a landing script that calls one, runs the unit tests fastTest leaves out before it takes a ticket (q-hrvh1): a stand-in light.sh
+# writes down what it was asked and fails while $VR_TEST_SLOW_EXIT is set.
+git init -q "$tmp/su" && (cd "$tmp/su" && git config user.email t@t && git config user.name t && mkdir -p tools src \
+    && printf "tasks.register('slowUnitTest')\n" > build.gradle \
+    && printf '#!/bin/sh\necho "light $*" >> "%s/su-ran"\nexit "${VR_TEST_SLOW_EXIT:-0}"\n' "$tmp" > tools/light.sh \
+    && printf '#!/bin/sh\necho shipped >> "%s/su-ran"\n' "$tmp" > tools/ship.sh && chmod +x tools/*.sh \
+    && printf 'exec tools/ship.sh a b c\n' > "$tmp/su-land.sh" && printf '# not tools/ship.sh\ntrue\n' > "$tmp/su-other.sh" \
+    && git add -A && git commit -qm base && git update-ref refs/remotes/origin/main HEAD \
+    && echo a > src/A.java && git add -A && git commit -qm change)
+su() { rm -f "$tmp/su-ran"; (cd "$tmp/su" && env -u VR_HEAVY_HELD bash "$heavy" "$@" >/dev/null 2>&1); echo "$?|$(cat "$tmp/su-ran" 2>/dev/null | tr '\n' '|')"; }
+check "a ship runs the slow unit tests first" "0|light ./gradlew slowUnitTest -q|shipped|" "$(su tools/ship.sh a b c)"
+check "so does a landing script" "0|light ./gradlew slowUnitTest -q|shipped|" "$(su bash "$tmp/su-land.sh")"
+check "a failed one ships nothing" "1|light ./gradlew slowUnitTest -q|" "$(VR_TEST_SLOW_EXIT=1 su bash "$tmp/su-land.sh")"
+check "and takes no ticket" 0 "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+check "VR_SLOW_TESTS=skip leaves them out" "0|shipped|" "$(VR_SLOW_TESTS=skip su tools/ship.sh a b c)"
+check "a script that only names the ship in a comment is no landing" "0|" "$(su bash "$tmp/su-other.sh")"
+(cd "$tmp/su" && git update-ref refs/remotes/origin/main HEAD && echo d > d.md && git add -A && git commit -qm docs)
+check "a docs branch goes straight to the queue" "0|shipped|" "$(su tools/ship.sh a b c)"
+
 # A holder still waiting for the Android build says so (n1201d-queue-android-wait): a stand-in Android build (its command line is
 # what heavy.sh looks for), a job that takes the lock and waits in that loop, and --queue's lines; then the stand-in ends and the job runs.
 bash -c 'exec -a anvil/gradle/wrapper sleep 40' &

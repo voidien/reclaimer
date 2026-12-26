@@ -159,7 +159,7 @@ public class SlidingHatchBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable net.minecraft.world.entity.LivingEntity placer, net.minecraft.world.item.ItemStack stack) {
         if (!level.isClientSide()) {
-            SlidingHatches.settle(level, pos);
+            SlidingHatches.settle(level, pos, true, true);
         }
     }
 
@@ -175,7 +175,7 @@ public class SlidingHatchBlock extends BaseEntityBlock {
             BlockPos next = pos.relative(direction);
             BlockState neighbour = level.getBlockState(next);
             if (direction.getAxis() != axis && neighbour.is(this) && neighbour.getValue(AXIS) == axis && neighbour.getValue(SLIDE) == state.getValue(SLIDE)) {
-                SlidingHatches.settle(level, next);
+                SlidingHatches.settle(level, next, false, !moving);
             }
         }
     }

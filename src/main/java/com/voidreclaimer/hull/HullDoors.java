@@ -1,6 +1,11 @@
 package com.voidreclaimer.hull;
 
+import com.voidreclaimer.api.event.DoorMovedEvent;
+import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.ship.motion.ShipEvents;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.SoundType;
@@ -21,6 +26,13 @@ public final class HullDoors {
             SoundEvents.METAL_PRESSURE_PLATE_CLICK_ON, SoundEvents.STONE_BUTTON_CLICK_OFF, SoundEvents.STONE_BUTTON_CLICK_ON));
 
     private HullDoors() {}
+
+    /** Tells addons that the door made of {@code blocks} went {@code from} so far open {@code to} so far ({@link DoorMovedEvent}), once every block of it has changed. */
+    public static void tellMoved(Level level, List<BlockPos> blocks, float from, float to) {
+        if (from != to && !blocks.isEmpty() && level instanceof ServerLevel server) {
+            ShipEvents.ask(new DoorMovedEvent(server, blocks, Ships.idAt(server, blocks.get(0)), from, to), "the door stays as it is");
+        }
+    }
 
     /** Whether {@code state} is one of ours. */
     public static boolean isHullDoor(BlockState state) {
