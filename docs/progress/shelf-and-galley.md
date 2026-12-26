@@ -7,6 +7,6 @@ The owner's Build it of 2026-12-25 on both.
 - No far screen for either: a computer reads the shelf, and the counter has nothing to read. The counter has no block entity, so no peripheral.
 - Tests: `StowageGameTests` (the shelf joins its two tests, and `aPartsShelfFromWhenItWasALookHoldsItems`), `GalleyGameTests`, `RemovalPathsGameTests.aPartsShelfKeepsEveryItemOnceThroughEveryRemoval`, a holder in `StationGameTests`, both in `HullDetailGameTests.aWrenchTurnsAPieceThatAnswersAClick`.
 - Seen to fail: 9 of 9 faults caught (`tools/fault.py`), each for its own reason: no hopper, no Fabricator, not on a contraption, nothing dropped, two rows, the vanilla crafting table check, no check at all, nothing given back at log-out, nothing given back at closing.
-- Not seen in a client: the shelf's screen, the counter's grid, and the new tooltips and Replicator lines.
+- Client look: the shelf's screen, two shelves side by side, the counter's grid and a recipe on it, both aboard a vessel (the grid stays open at 0.5 blocks a second), and the tooltips and Replicator lines at GUI scale 2 (`shelf-*.png`). Not seen: items coming back at log-out (a GameTest covers it).
 - Old wording: none.
 - Closes: n1225x-idea-parts-shelf, n1225x-idea-galley
