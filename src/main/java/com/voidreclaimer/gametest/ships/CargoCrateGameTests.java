@@ -2,6 +2,7 @@ package com.voidreclaimer.gametest.ships;
 
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.gametest.TestAreas;
+import com.voidreclaimer.gametest.TestCommands;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.railgun.CargoCrate;
@@ -197,6 +198,38 @@ public final class CargoCrateGameTests {
             crate.discard();
             helper.assertTrue(com.voidreclaimer.railgun.CrateList.of(space).stream().noneMatch(each -> each.id().equals(crate.getUUID())), "a gone crate stayed on the list");
             helper.succeed();
+        });
+    }
+
+    /** {@code debug crates make} sets down one drifting crate, named as the game names it, holding what was asked for; without the permission it makes none. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theDebugCommandMakesAFilledCrate(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_937_000, 300, 8);
+        TestAreas.inEntityTickingArea(helper, at, 2, () -> {
+            var player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY(), at.getZ() - 1.5);
+            ServerLevel space = player.serverLevel();
+            var here = new net.minecraft.world.phys.AABB(at).inflate(8);
+            space.getEntitiesOfClass(CargoCrate.class, here).forEach(Entity::discard);
+            try {
+                String command = "void_reclaimer debug crates make minecraft:copper_ingot 2 " + at.getX() + " " + at.getY() + " " + at.getZ();
+                TestCommands.run(player.createCommandSourceStack().withPermission(0), command);
+                helper.assertTrue(space.getEntitiesOfClass(CargoCrate.class, here).isEmpty(), "a player with no permission made a crate");
+                var said = TestCommands.run(player.createCommandSourceStack().withPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS), command);
+                var crates = space.getEntitiesOfClass(CargoCrate.class, here);
+                helper.assertTrue(crates.size() == 1, "it made " + crates.size() + " crates and said " + said);
+                CargoCrate crate = crates.getFirst();
+                helper.assertTrue(crate.position().equals(Vec3.atCenterOf(at)), "it stands at " + crate.position());
+                helper.assertTrue(crate.getName().getString().equals("Railgun Crate"), "it is named " + crate.getName().getString());
+                helper.assertTrue(crate.getDeltaMovement().length() > 0.01, "it drifts at " + crate.getDeltaMovement());
+                player.getInventory().clearContent();
+                crate.interact(player, InteractionHand.MAIN_HAND);
+                helper.assertTrue(player.getInventory().countItem(Items.COPPER_INGOT) == 128 && crate.isRemoved(),
+                        "it gave " + player.getInventory().countItem(Items.COPPER_INGOT) + " copper and has " + crate.load() + " stacks left");
+                helper.succeed();
+            } finally {
+                space.getEntitiesOfClass(CargoCrate.class, here).forEach(Entity::discard);
+                TestPlayers.remove(player);
+            }
         });
     }
 

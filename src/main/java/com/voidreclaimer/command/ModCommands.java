@@ -837,6 +837,10 @@ public final class ModCommands {
         return flights.size();
     }
 
+    /** Blocks ahead of the source that {@code debug crates make} sets a crate down, and how fast it drifts, in blocks a tick: slow enough to look at. */
+    private static final double CRATE_AHEAD = 4.0;
+    private static final double CRATE_DRIFT = 0.02;
+
     private static int crates(CommandSourceStack source) {
         var level = source.getLevel();
         var rows = com.voidreclaimer.railgun.CrateList.of(level);
@@ -847,6 +851,22 @@ public final class ModCommands {
                     + row.owner().map(owner -> ", for " + owner).orElse("")), false);
         }
         return rows.size();
+    }
+
+    /** One Railgun Crate with {@code stacks} full stacks of {@code item}, made as a flight that was knocked off course makes it, drifting slowly the way the source looks. */
+    private static int makeCrate(CommandSourceStack source, net.minecraft.world.item.ItemStack item, int stacks, @javax.annotation.Nullable net.minecraft.core.BlockPos at) {
+        var level = source.getLevel();
+        var ahead = net.minecraft.world.phys.Vec3.directionFromRotation(source.getRotation());
+        var where = at == null ? source.getPosition().add(ahead.scale(CRATE_AHEAD)) : net.minecraft.world.phys.Vec3.atCenterOf(at);
+        var load = java.util.Collections.nCopies(stacks, item.copyWithCount(item.getMaxStackSize())).stream().map(stack -> stack.save(level.registryAccess())).toList();
+        var player = source.getPlayer();
+        var crate = com.voidreclaimer.railgun.CargoCrate.make(level, where, ahead.scale(CRATE_DRIFT), load, java.util.UUID.randomUUID(), player == null ? null : player.getUUID());
+        if (crate == null) {
+            source.sendFailure(Component.literal("The level refused the crate"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.empty().append(crate.getName()).append(" at " + crate.blockPosition().toShortString() + ": " + stacks + " stacks of ").append(item.getHoverName()), false);
+        return 1;
     }
 
     private static int probes(CommandSourceStack source) {
@@ -1755,7 +1775,18 @@ public final class ModCommands {
                                 .then(Commands.literal("up").executes(ctx -> shield(ctx.getSource(), true)))
                                 .then(Commands.literal("down").executes(ctx -> shield(ctx.getSource(), false))))
                         .then(Commands.literal("pylon").executes(ctx -> pylon(ctx.getSource())))
-                        .then(Commands.literal("crates").executes(ctx -> crates(ctx.getSource())))
+                        .then(Commands.literal("crates")
+                                .executes(ctx -> crates(ctx.getSource()))
+                                .then(Commands.literal("make")
+                                        .executes(ctx -> makeCrate(ctx.getSource(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT), 1, null))
+                                        .then(Commands.argument("item", net.minecraft.commands.arguments.item.ItemArgument.item(context))
+                                                .executes(ctx -> makeCrate(ctx.getSource(), net.minecraft.commands.arguments.item.ItemArgument.getItem(ctx, "item").createItemStack(1, false), 1, null))
+                                                .then(Commands.argument("stacks", IntegerArgumentType.integer(1, com.voidreclaimer.railgun.RailgunEnd.SLOTS))
+                                                        .executes(ctx -> makeCrate(ctx.getSource(), net.minecraft.commands.arguments.item.ItemArgument.getItem(ctx, "item").createItemStack(1, false),
+                                                                IntegerArgumentType.getInteger(ctx, "stacks"), null))
+                                                        .then(Commands.argument("pos", net.minecraft.commands.arguments.coordinates.BlockPosArgument.blockPos())
+                                                                .executes(ctx -> makeCrate(ctx.getSource(), net.minecraft.commands.arguments.item.ItemArgument.getItem(ctx, "item").createItemStack(1, false),
+                                                                        IntegerArgumentType.getInteger(ctx, "stacks"), net.minecraft.commands.arguments.coordinates.BlockPosArgument.getLoadedBlockPos(ctx, "pos"))))))))
                         .then(Commands.literal("railguns")
                                 .executes(ctx -> railguns(ctx.getSource()))
                                 .then(Commands.literal("hurry").executes(ctx -> {
