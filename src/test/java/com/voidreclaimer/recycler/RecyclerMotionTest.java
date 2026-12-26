@@ -1,8 +1,6 @@
 package com.voidreclaimer.recycler;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -33,12 +31,5 @@ class RecyclerMotionTest {
         assertEquals(0f, RecyclerMotion.stands(40, 40, 1f, 40));
         assertEquals(0.975f, RecyclerMotion.stands(40, 1, 0f, 40), 1e-5f, "the next item is not drawn with the last one's end");
         assertEquals(0f, RecyclerMotion.stands(40, 40, 0f, 1), "a setting made shorter in the middle of an item");
-    }
-
-    @Test
-    void itGrindsAtOnceAndThenOnceASecond() {
-        assertTrue(RecyclerMotion.grinds(0, -RecyclerMotion.GRIND_TICKS), "it is silent as it starts");
-        assertFalse(RecyclerMotion.grinds(119, 100));
-        assertTrue(RecyclerMotion.grinds(120, 100));
     }
 }

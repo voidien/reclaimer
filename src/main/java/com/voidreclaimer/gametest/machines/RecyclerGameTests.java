@@ -171,31 +171,33 @@ public final class RecyclerGameTests {
     }
 
     /**
-     * Its lights are on and it grinds while it works, no oftener than once a second; it is heard as an item ends, and the clients
+     * Its lights are on and it is silent while it works; it grinds and drops its gravel once as an item ends, and the clients
      * are told of that end at once, or their rollers would turn on an item that is gone. After its work the lights go out.
      */
     @GameTest(template = "empty", timeoutTicks = 300)
-    public static void aRecyclerIsLitAndHeardWhileItWorks(GameTestHelper helper) {
+    public static void aRecyclerIsLitAtWorkAndHeardAsAnItemEnds(GameTestHelper helper) {
         at(helper, new BlockPos(1_988_000, 80, 0), (level, pos, recycler) -> {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 3, pos.getZ() + 0.5);
             var heard = TestPlayers.recordPackets(player, net.minecraft.network.protocol.game.ClientboundSoundPacket.class);
             List<CompoundTag> told = TestPlayers.blockEntityUpdates(player, pos);
             int[] tellings = new int[1];
+            int[] loudest = new int[1];
             helper.startSequence().thenIdle(3).thenExecute(() -> {
                 helper.assertTrue(!level.getBlockState(pos).getValue(RecyclerBlock.LIT) && heard.isEmpty(), "with nothing to do it is lit, or heard: " + heard.size());
                 items(level, pos).insertItem(0, item(1), false);
             }).thenIdle(3).thenExecute(() -> {
                 helper.assertTrue(level.getBlockState(pos).getValue(RecyclerBlock.LIT), "it is dark at work");
                 helper.assertTrue(level.getBlockEntity(pos) == recycler && left(recycler) == 1, "lit, it lost its item");
-                helper.assertTrue(times(heard, ModSounds.RECYCLER_GRIND.get()) == 1, "as it starts it grinds " + times(heard, ModSounds.RECYCLER_GRIND.get()) + " times");
             }).thenWaitUntil(() -> {
+                loudest[0] = left(recycler) == 0 ? loudest[0] : heard.size();
                 tellings[0] = left(recycler) == 0 ? tellings[0] : told.size();
                 helper.assertTrue(left(recycler) == 0, "it is still " + recycler.status());
             }).thenIdle(2).thenExecute(() -> {
                 helper.assertTrue(told.size() > tellings[0] && told.getLast().getString("recycler_status").equals(RecyclerWork.EMPTY),
                         "two ticks after the item's end the clients were told " + (told.isEmpty() ? "nothing" : told.getLast().getString("recycler_status")));
+                helper.assertTrue(loudest[0] == 0, "at work, before its item ended, it was heard " + loudest[0] + " times");
                 int ground = times(heard, ModSounds.RECYCLER_GRIND.get());
-                helper.assertTrue(ground == ticks() / 20 && times(heard, ModSounds.RECYCLER_DONE.get()) == 1,
+                helper.assertTrue(ground == 1 && times(heard, ModSounds.RECYCLER_DONE.get()) == 1,
                         "for one item it ground " + ground + " times and ended " + times(heard, ModSounds.RECYCLER_DONE.get()) + " times");
                 helper.assertTrue(level.getBlockState(pos).getValue(RecyclerBlock.LIT), "its lights went out at once: a slow feed would flicker");
             }).thenIdle(com.voidreclaimer.machine.press.PressMotion.LIGHT_TICKS + 3).thenExecute(() -> {

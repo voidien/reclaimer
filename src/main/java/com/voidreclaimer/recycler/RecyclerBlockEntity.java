@@ -105,8 +105,6 @@ public class RecyclerBlockEntity extends BlockEntity implements IHaveGoggleInfor
     private boolean finished;
     /** Ticks since it last worked, for its lights. */
     private int idle;
-    /** The game's time when it last ground aloud. */
-    private long ground = -RecyclerMotion.GRIND_TICKS;
     /** A client's own: its rollers' speed and how far they have turned, and how far into the item it is drawn, each now and a tick ago. */
     private float speed, turned, turnedBefore;
     private int drawn, drawnBefore;
@@ -177,10 +175,6 @@ public class RecyclerBlockEntity extends BlockEntity implements IHaveGoggleInfor
         }
         if (RecyclerWork.working(now)) {
             stored -= perTick;
-            if (RecyclerMotion.grinds(level.getGameTime(), ground)) {
-                ground = level.getGameTime();
-                level.playSound(null, worldPosition, ModSounds.RECYCLER_GRIND.get(), SoundSource.BLOCKS, 0.5f, 1f);
-            }
             if (++progress >= Config.RECYCLER_TICKS.get()) {
                 progress = 0;
                 dust = DustTransfer.plus(dust, verdict.dust().amounts(), capacity());
@@ -188,6 +182,8 @@ public class RecyclerBlockEntity extends BlockEntity implements IHaveGoggleInfor
                 inventory.setStackInSlot(0, stack.copyWithCount(stack.getCount() - 1));
                 changed = true; // each item is asked about for itself
                 finished = true;
+                // Silent while it works, both sounds as an item ends (the owner, 2026-12-26).
+                level.playSound(null, worldPosition, ModSounds.RECYCLER_GRIND.get(), SoundSource.BLOCKS, 0.5f, 1f);
                 level.playSound(null, worldPosition, ModSounds.RECYCLER_DONE.get(), SoundSource.BLOCKS, 0.5f, 1f);
             }
             touched();

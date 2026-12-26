@@ -56,8 +56,8 @@ public final class ModSoundDefinitionsProvider extends SoundDefinitionsProvider 
                 .subtitle("subtitles.void_reclaimer.powered_press_hit")
                 .with(vanilla("block.heavy_core.place").pitch(0.7).volume(0.9)));
         // The Recycler (recycler-model): vanilla stand-ins until real audio exists, a low grindstone and a fall of gravel.
+        // They play together as an item ends, so only the second has a subtitle.
         add(ModSounds.RECYCLER_GRIND, definition()
-                .subtitle("subtitles.void_reclaimer.recycler_grind")
                 .with(vanilla("block.grindstone.use").pitch(0.6).volume(0.6)));
         add(ModSounds.RECYCLER_DONE, definition()
                 .subtitle("subtitles.void_reclaimer.recycler_done")
