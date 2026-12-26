@@ -56,6 +56,11 @@ public final class ModTags {
      */
     public static final TagKey<net.minecraft.world.level.block.Block> DOCK_FILLS = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("dock_fills"));
     /**
+     * Batteries and other blocks a cable at a Docking Clamp, Docking Collar or Hangar Cradle charges aboard the vessel it holds
+     * ({@code station/DockCharge}). Only blocks that keep what they are given belong in it.
+     */
+    public static final TagKey<net.minecraft.world.level.block.Block> DOCK_CHARGES = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("dock_charges"));
+    /**
      * Items whose sneaking use on a block is the item's own, not the block's: in flight, where Shift is the down thruster, a use with one
      * while thrust-down is held skips the block's use as a sneaking use does ({@code flight/FlightSneakUse}), and Shift
      * pressed while aiming at a block with one does not thrust ({@code client/input/ShiftThrust}). The Helper Drone and the Plate Carver.

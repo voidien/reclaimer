@@ -33,11 +33,14 @@ public interface DockHolder {
     /** What a pipe at it fills: the tanks of the vessel it holds ({@link DockFill}). It never gives any. */
     net.neoforged.neoforge.fluids.capability.IFluidHandler fluids();
 
+    /** What a cable at its face {@code side}, or at none, charges: the batteries of the vessel it holds ({@link DockCharge}). It never gives any. */
+    net.neoforged.neoforge.energy.IEnergyStorage energy(@Nullable net.minecraft.core.Direction side);
+
     /** What goes across into the vessel it holds, and how full that is; null when it holds none. Server only. */
     @Nullable
     DockFill.Reading filling();
 
-    /** Whether a pipe may fill the vessel it holds; a computer can stop it. */
+    /** Whether a pipe may fill and a cable charge the vessel it holds; a computer can stop it. */
     boolean fills();
 
     /** Allows or stops {@link #fills}: for this vessel and the next, until it is set again. */

@@ -103,9 +103,9 @@ public class BunkBlockEntity extends BlockEntity implements ShipChair, IHaveGogg
                 && head.getBlockState().getValue(BunkBlock.HEAD) ? head : this;
     }
 
-    /** Its Forge Energy, input only. */
+    /** Its Forge Energy, input only: the head's for either half, so that whoever adds up what a vessel takes counts a Bunk once. */
     public IEnergyStorage energy() {
-        return input;
+        return head().input;
     }
 
     /** A click by {@code player}: they lie down, or get up when it is they who lie here. What to tell them, or null. */

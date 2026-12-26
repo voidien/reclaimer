@@ -61,6 +61,7 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
     private final DockedShip docked = new DockedShip(this);
     /** The way in for a pipe at any cradle of the pad this is the first cell of ({@link #fluids}). */
     private final net.neoforged.neoforge.fluids.capability.IFluidHandler pipe = new DockFill.Pipe(this, this::parked);
+    private final DockCharge.Port[] cable = DockCharge.Port.of(this, this::parked);
     /** The cell {@link #parked} found holding a ship, or null, and when it looked. */
     @Nullable
     private HangarCradleBlockEntity parkedBy;
@@ -164,6 +165,12 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
     @Override
     public net.neoforged.neoforge.fluids.capability.IFluidHandler fluids() {
         return first().pipe;
+    }
+
+    /** Each cradle has its own, as whatever gives power reads what was taken at each. */
+    @Override
+    public net.neoforged.neoforge.energy.IEnergyStorage energy(@Nullable Direction side) {
+        return DockCharge.Port.at(cable, side);
     }
 
     /** What the pad holds, for each push of a pipe: with nothing parked it looks over the pad once in {@link #LOOK_TICKS}. */

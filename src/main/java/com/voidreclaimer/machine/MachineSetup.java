@@ -66,6 +66,10 @@ public final class MachineSetup {
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DOCKING_CLAMP.get(), (entity, side) -> entity.fluids());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DOCKING_COLLAR.get(), (entity, side) -> entity.fluids());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.HANGAR_CRADLE.get(), (entity, side) -> entity.fluids());
+        // Power the same way (station/DockCharge).
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DOCKING_CLAMP.get(), (entity, side) -> entity.energy(side));
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DOCKING_COLLAR.get(), (entity, side) -> entity.energy(side));
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.HANGAR_CRADLE.get(), (entity, side) -> entity.energy(side));
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_ANCHOR.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.VESSEL_SENSOR.get(),

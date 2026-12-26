@@ -83,7 +83,7 @@ public final class DockingClampPeripheral implements GenericPeripheral {
         return DockFillLua.reading(clamp);
     }
 
-    /** Whether a pipe may fill the ship. The docked ship's tanks, that is; on at first. */
+    /** Whether a pipe may fill the ship. The docked ship's tanks, that is, and whether a cable may charge its batteries; on at first. */
     @LuaFunction(mainThread = true)
     public final boolean isFillOn(DockingClampBlockEntity clamp) {
         return clamp.fills();
