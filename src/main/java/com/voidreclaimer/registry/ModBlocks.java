@@ -628,9 +628,9 @@ public final class ModBlocks {
     /** A locker with two rows of items; one on another is a tall one. */
     public static final DeferredBlock<com.voidreclaimer.hull.CrewLockerBlock> CREW_LOCKER = BLOCKS.registerBlock("crew_locker",
             com.voidreclaimer.hull.CrewLockerBlock::new, seeThrough(1.0f, SoundType.METAL));
-    /** A worktop with a hob and a sink that cook and pour nothing. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FloorPieceBlock> GALLEY_COUNTER = BLOCKS.registerBlock("galley_counter",
-            of -> new com.voidreclaimer.hull.FloorPieceBlock(15, 12, of), seeThrough(1.0f, SoundType.METAL));
+    /** A worktop with a hob and a sink, and the game's own crafting grid. */
+    public static final DeferredBlock<com.voidreclaimer.hull.GalleyCounterBlock> GALLEY_COUNTER = BLOCKS.registerBlock("galley_counter",
+            com.voidreclaimer.hull.GalleyCounterBlock::new, seeThrough(1.0f, SoundType.METAL));
     /** A table that joins the next one, and shows an item laid on it. */
     public static final DeferredBlock<com.voidreclaimer.hull.TableBlock> TABLE = BLOCKS.registerBlock("table",
             com.voidreclaimer.hull.TableBlock::new, seeThrough(1.0f, SoundType.METAL));
