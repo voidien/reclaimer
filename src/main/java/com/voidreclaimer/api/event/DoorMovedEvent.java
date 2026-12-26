@@ -13,8 +13,12 @@ import net.neoforged.bus.api.Event;
  * Door, the Hull Hatch, the Sliding Hatch, the Blast Door, the Hangar Door, the Iris Hatch and a wreck's Sealed Door.
  *
  * <p>It is told once a move for the whole door, however many blocks it has, after every block of it lets through or stops what it now
- * should; the panels of a door that slides or folds may still be on their way. It is not told for a door placed, broken, or taken up or set
- * down with a vessel, unless what is left of the door opens or shuts by it. A handler that throws is logged once and the door stays as it is.
+ * should; the panels of a door that slides or folds may still be on their way. A door placed or broken is not told, but for two cases: what is
+ * left of a door that opens or shuts as a block of it is broken, and a door that slides, folds or is an iris and opens at once as it is placed
+ * by a signal. Nor is a block moved away (a vessel taken up or set down, a piston), even if what stays behind of its door shuts by it.
+ *
+ * <p>A handler that throws is logged once and the door stays as it is. Move a door from a handler on the next tick, not at once: moved at
+ * once, its event comes inside this one, so handlers after yours hear that it shut before they hear that it opened.
  */
 public final class DoorMovedEvent extends Event {
     private final ServerLevel level;

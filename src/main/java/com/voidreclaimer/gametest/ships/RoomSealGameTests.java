@@ -154,6 +154,46 @@ public final class RoomSealGameTests {
         });
     }
 
+    /** A listener that shuts a door again inside the event that it opened leaves both halves shut and hears two moves, however the door was opened. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aDoorShutAgainByItsListenerIsWhole(GameTestHelper helper) {
+        BlockPos foot = new BlockPos(1_924_100, 80, 0);
+        TestAreas.inLoadedArea(helper, foot, 4, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, foot.getX() + 0.5, foot.getY(), foot.getZ() + 2.5);
+            try {
+                level.setBlock(foot.below(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                AirlockRooms.door(level, foot);
+                TestEventListeners.DOORS_TOLD.put(foot, new CopyOnWriteArrayList<>());
+                TestEventListeners.DOORS_SHUT_AGAIN.add(foot);
+                java.util.Map<String, Runnable> ways = new java.util.LinkedHashMap<>();
+                ways.put("clicked at its foot", () -> click(level, player, foot));
+                ways.put("clicked at its head", () -> click(level, player, foot.above()));
+                ways.put("given a signal at its foot", () -> level.setBlock(foot.north(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3));
+                ways.put("let go", () -> level.setBlock(foot.north(), Blocks.AIR.defaultBlockState(), 3));
+                ways.put("given a signal at its head", () -> level.setBlock(foot.above().north(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3));
+                ways.forEach((way, open) -> {
+                    open.run();
+                    List<String> told = List.copyOf(TestEventListeners.DOORS_TOLD.get(foot));
+                    TestEventListeners.DOORS_TOLD.get(foot).clear();
+                    boolean low = level.getBlockState(foot).getValue(DoorBlock.OPEN);
+                    boolean high = level.getBlockState(foot.above()).getValue(DoorBlock.OPEN);
+                    List<String> want = way.equals("let go") ? List.of() : List.of("0.0>1.0 of 2 on world after", "1.0>0.0 of 2 on world after");
+                    helper.assertTrue(!low && !high && told.equals(want), "a door " + way + " and shut again has its foot open " + low + ", its head open " + high
+                            + " and told " + told.size() + " moves: " + told.subList(0, Math.min(3, told.size())));
+                });
+            } finally {
+                TestEventListeners.DOORS_SHUT_AGAIN.remove(foot);
+                TestEventListeners.DOORS_TOLD.remove(foot);
+                TestPlayers.remove(player);
+                for (BlockPos pos : BlockPos.betweenClosed(foot.offset(-1, -1, -1), foot.offset(1, 2, 1))) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 2 | 16);
+                }
+            }
+            helper.succeed();
+        });
+    }
+
     /** Aboard a vessel under way a door tells its vessel; an open door taken up with the vessel, block by block, tells nothing where it stood. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aDoorAboardAMovingVesselTellsItsVessel(GameTestHelper helper) {

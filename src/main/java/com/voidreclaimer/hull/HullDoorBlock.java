@@ -2,7 +2,9 @@ package com.voidreclaimer.hull;
 
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
@@ -30,5 +32,15 @@ public class HullDoorBlock extends DoorBlock {
             boolean open = state.getValue(OPEN);
             HullDoors.tellMoved(level, List.of(foot, foot.above()), open ? 0f : 1f, open ? 1f : 0f);
         }
+    }
+
+    /**
+     * Follows the other half as it stands now, not as it stood when it sent this update: a listener of the move may have shut the door again
+     * between the two, and the halves would then chase each other, open and shut, to the game's update limit.
+     */
+    @Override
+    protected BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor level, BlockPos pos, BlockPos facingPos) {
+        boolean half = facing == (state.getValue(HALF) == DoubleBlockHalf.LOWER ? Direction.UP : Direction.DOWN);
+        return super.updateShape(state, facing, half ? level.getBlockState(facingPos) : facingState, level, pos, facingPos);
     }
 }

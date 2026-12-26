@@ -768,6 +768,9 @@ public final class TestEventListeners {
      */
     public static final Map<net.minecraft.core.BlockPos, List<String>> DOORS_TOLD = new ConcurrentHashMap<>();
 
+    /** A Hull or Pressure Door whose foot is put in this set is shut again at once, inside its own event, each time it opens. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> DOORS_SHUT_AGAIN = ConcurrentHashMap.newKeySet();
+
     @SubscribeEvent
     static void onDoorMoved(com.voidreclaimer.api.event.DoorMovedEvent event) {
         if (DOORS_TOLD.isEmpty()) {
@@ -779,6 +782,10 @@ public final class TestEventListeners {
         String line = event.getFrom() + ">" + event.getTo() + " of " + event.getBlocks().size() + " on " + (event.getShip() == null ? "world" : event.getShip())
                 + (between ? "" : stands ? " after" : " before");
         event.getBlocks().stream().map(DOORS_TOLD::get).filter(java.util.Objects::nonNull).distinct().forEach(told -> told.add(line));
+        var state = event.getLevel().getBlockState(event.getPos());
+        if (event.isOpen() && DOORS_SHUT_AGAIN.contains(event.getPos()) && state.getBlock() instanceof net.minecraft.world.level.block.DoorBlock door) {
+            door.setOpen(null, event.getLevel(), state, event.getPos(), false);
+        }
     }
 
     /** Weather does not reach this player. */

@@ -136,7 +136,7 @@ public final class IrisHatches {
      * The iris changed shape: it goes on where it was going, or fully open if a signal holds it, worked out for its new size.
      *
      * @param placed whether the block at {@code pos} was just placed into it, so that how far open it stands says nothing yet
-     * @param told   whether addons are told if the door opens or shuts by it: not while Sable takes a vessel up or sets it down block by block
+     * @param told   whether addons are told if the door opens or shuts by it: not when a block of it was moved away, as Sable takes a vessel up or sets it down
      */
     static void settle(Level level, BlockPos pos, boolean placed, boolean told) {
         List<BlockPos> door = door(level, pos);
