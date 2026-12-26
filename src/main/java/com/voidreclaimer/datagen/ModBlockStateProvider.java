@@ -296,6 +296,10 @@ public final class ModBlockStateProvider extends BlockStateProvider {
         var dish = models().slab("swarm_dish", modLoc("block/swarm_dish_side"), modLoc("block/swarm_dish_bottom"), modLoc("block/swarm_dish_top"));
         simpleBlock(ModBlocks.SWARM_DISH.get(), dish);
         simpleBlockItem(ModBlocks.SWARM_DISH.get(), dish);
+        // Whole, its ram up; the ram is a file of its own, for the look that moves it.
+        var press = kitWhole("powered_press", "ram");
+        simpleBlock(ModBlocks.POWERED_PRESS.get(), press);
+        simpleBlockItem(ModBlocks.POWERED_PRESS.get(), press);
         // A glass dome over a planted bed; the model names its own translucent render type.
         var greenhouse = models().getExistingFile(modLoc("block/greenhouse"));
         simpleBlock(ModBlocks.GREENHOUSE.get(), greenhouse);

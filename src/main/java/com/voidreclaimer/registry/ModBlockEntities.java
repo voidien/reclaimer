@@ -45,6 +45,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.SolarPanelBlockEntity::new, ModBlocks.SOLAR_PANEL.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.dyson.SwarmDishBlockEntity>> SWARM_DISH = BLOCK_ENTITIES.register("swarm_dish",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.dyson.SwarmDishBlockEntity::new, ModBlocks.SWARM_DISH.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.machine.press.PoweredPressBlockEntity>> POWERED_PRESS = BLOCK_ENTITIES.register("powered_press",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.press.PoweredPressBlockEntity::new, ModBlocks.POWERED_PRESS.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.GreenhouseBlockEntity>> GREENHOUSE = BLOCK_ENTITIES.register("greenhouse",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.GreenhouseBlockEntity::new, ModBlocks.GREENHOUSE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SteamTurbineBlockEntity>> STEAM_TURBINE = BLOCK_ENTITIES.register("steam_turbine",
@@ -195,10 +197,10 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.ShelfBlockEntity::new, ModBlocks.WALL_SHELF.get(), ModBlocks.TOOL_HOOKS.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.TableBlockEntity>> TABLE = BLOCK_ENTITIES.register("table",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.TableBlockEntity::new, ModBlocks.TABLE.get()).build(null));
-    /** What a Crew Locker, a Medicine Cabinet or a Cargo Crate holds. */
+    /** What a Crew Locker, a Medicine Cabinet, a Parts Shelf or a Cargo Crate holds. */
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.StowageBlockEntity>> STOWAGE = BLOCK_ENTITIES.register("stowage",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.StowageBlockEntity::new, ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(),
-                    ModBlocks.CARGO_CRATE.get()).build(null));
+                    ModBlocks.PARTS_SHELF.get(), ModBlocks.CARGO_CRATE.get()).build(null));
     /** Of a rack's lower half: the upper one has none. */
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.SuitRackBlockEntity>> SUIT_RACK = BLOCK_ENTITIES.register("suit_rack",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.SuitRackBlockEntity::new, ModBlocks.SUIT_RACK.get()).build(null));

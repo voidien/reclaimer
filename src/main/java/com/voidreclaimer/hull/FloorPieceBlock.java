@@ -23,7 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A piece of a room that stands on the floor with its back to a wall and its front to whoever set it down. A look and no more, but for those that store ({@link Stowage}). */
+/** A piece of a room that stands on the floor with its back to a wall and its front to whoever set it down. A look and no more, but for those that store ({@link Stowage}) and the {@link GalleyCounterBlock}. */
 public class FloorPieceBlock extends HorizontalDirectionalBlock implements IWrenchable {
     public static final MapCodec<FloorPieceBlock> CODEC = RecordCodecBuilder.mapCodec(of -> of.group(ExtraCodecs.intRange(1, 16).fieldOf("depth").forGetter(piece -> piece.depth),
             ExtraCodecs.intRange(1, 16).fieldOf("height").forGetter(piece -> piece.height), propertiesCodec()).apply(of, FloorPieceBlock::new));

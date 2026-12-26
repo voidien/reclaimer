@@ -128,7 +128,7 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
         dropSelfCarryingUnread(ModBlocks.CARGO_CRATE.get());
         dropSelf(ModBlocks.DOCK_STRUT.get());
         dropSelf(ModBlocks.TOOL_RACK.get());
-        dropSelf(ModBlocks.PARTS_SHELF.get());
+        dropSelfCarryingUnread(ModBlocks.PARTS_SHELF.get());
         dropSelf(ModBlocks.CABLE_REEL.get());
         dropSelf(ModBlocks.BUNK.get());
         dropSelfCarryingUnread(ModBlocks.CREW_LOCKER.get());
@@ -231,6 +231,15 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
                                         net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
                                         .include(com.voidreclaimer.registry.ModDataComponents.TANKS.get()).include(DataComponents.CUSTOM_NAME))))));
         dropSelfCarryingUnread(ModBlocks.SPINNER.get());
+        // Its dust goes with it too (machine/press/PoweredPressBlockEntity).
+        keepingNames.add(ModBlocks.POWERED_PRESS.get());
+        add(ModBlocks.POWERED_PRESS.get(), block -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(applyExplosionCondition(block,
+                net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
+                        .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(block)
+                                .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
+                                        net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                        .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get())
+                                        .include(com.voidreclaimer.registry.ModDataComponents.HELD_DUST.get()).include(DataComponents.CUSTOM_NAME))))));
         dropSelfCarryingUnread(ModBlocks.CLOUD_SIPHON.get());
         dropSelf(ModBlocks.KINETIC_DRIVE_BASE.get());
         dropSelfCarryingUnread(ModBlocks.LAUNCH_CONTROLLER.get());

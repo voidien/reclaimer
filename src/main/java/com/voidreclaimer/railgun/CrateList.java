@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerLevel;
 
-/** Where a level's Cargo Crates were last seen: one in an unloaded chunk can't be found any other way. */
+/** Where a level's Railgun Crates were last seen: one in an unloaded chunk can't be found any other way. */
 public final class CrateList {
     /**
      * A crate as last seen.
