@@ -212,6 +212,7 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue REPLICATOR_TANK_RANGE;
     public static final ModConfigSpec.DoubleValue SALVAGE_REFUND;
     public static final ModConfigSpec.IntValue SALVAGE_TURTLE_FUEL;
+    public static final ModConfigSpec.DoubleValue RECYCLER_SHARE;
     public static final ModConfigSpec.DoubleValue NANITE_ENERGY;
     public static final ModConfigSpec.DoubleValue PRINT_REACH;
     public static final ModConfigSpec.IntValue PRINT_CELLS;
@@ -1065,6 +1066,12 @@ public final class Config {
         PRINT_REACH = BUILDER.comment("How far the Nanite Swarm reaches when it prints a ghost, in blocks.").defineInRange("printReach", 16.0, 1.0, 64.0);
         PRINT_CELLS = BUILDER.comment("Cells the Nanite Swarm prints a use, at two uses a second.").defineInRange("printCells", 2, 1, 64);
         NANITE_ENERGY = BUILDER.comment("Energy per block built by the Nanite Swarm.").defineInRange("naniteEnergy", 1.0, 0.0, 1000.0);
+        BUILDER.pop();
+
+        // The owner's answer of 2026-12-25 (n1226c-recycler-*): three quarters.
+        BUILDER.comment("The Recycler: built items back into dust.").push("recycler");
+        RECYCLER_SHARE = BUILDER.comment("Share of what an item is worth in dust, by its cheapest recipe, that the Recycler gives back. Above 0.75, check that no recipe makes an item for less dust than recycling it gives.")
+                .defineInRange("share", 0.75, 0.0, 1.0);
         BUILDER.pop();
 
         BUILDER.comment("Tether Anchor: leash and recall.").push("tether");

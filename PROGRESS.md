@@ -389,6 +389,7 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1225-seal-event-partway) **Does a door that goes from half open to wider tell addons too?** Every change of how far open it is / only from shut to open and back. Taken: every change, with how far, as the atmosphere addon asks for.
 - (n1225-seal-never-doors) **Can a pack say that one of our own doors never closes a room?** Yes, `never_airtight` wins over everything / no, our doors always do. Taken: yes; no door of ours is in the tag.
 - (n1226y-press-which-sound) **Which sound should the Powered Press make?** A low, heavy metal thud (taken) / a hammer on metal, as the Smithing Table / a piston's hiss.
+- (n1226r-recycler-steam-vent) A Micro Alloy Sheet (2 dust) makes a Steam Vent the Replicator sells for 80, so recycling vents would pay 58 dust each. Default taken: the vent is in `#void_reclaimer:never_recycled`, so the Recycler leaves it. The other way is to change a price.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -11242,6 +11243,50 @@ The second PR of the owner's Powered Press: its look. What it makes, takes and c
 - Left: its Ponder scene. The moving ram, light and sound are `press-look`.
 - Client look: 2026-12-25, the recipe in the Replicator and in JEI (30, 15 and 15 dust, 90 seconds, Expansion), and the press beside JEI's Pressing recipes.
 - The owner's answers of 2026-12-25: 30 Metallic, 15 Silicate and 15 Carbon (`n1225y-press-dust-kinds`); 90 seconds (`n1225y-press-time`).
+
+## 2026-12-25: what crosses to a docked vessel today (`dock-what-crosses`)
+The first step of filling a docked vessel through its clamp (`n1226b-core-more`): tests, and one fix they led to.
+- A docked vessel is blocks of the station's plot (`station/DockedShip`), so what touches works as in one build. `DockCrossingGameTests` (Aeronautics suite) states it:
+  - With a plain block between, a running pump and a charged Wired Plate of the station bring nothing to the vessel's tank and Hull Battery.
+  - Where the pipe ends at the vessel's Strapped Fuel Tank and the plate touches its Hull Battery, water and power cross. Power goes either way, towards the emptier battery. The totals stay the same, and the vessel leaves with what crossed.
+  - Strapped Fuel Tanks end to end across the seam are one tank while docked. Each piece keeps its own share until something fills or drains the tank; then all of it is shared out evenly over the pieces of both, and the vessel leaves with that.
+- **Fixed: the tank of a vessel that left stayed open at the end where the station's had been.** Sable sets a vessel's blocks without `onPlace`, where a tank looked at its ends. It looks soon after it is set or loaded now (`StrappedTankBlockEntity.onLoad`). What the tanks held was right all along.
+- For the clamp's cable side (the third step): a vessel's battery that touches a station's plate already drains into a station with less, so a clamp that fills must not send that power round again.
+- Tests: the four of `DockCrossingGameTests` pass, and `EnginePiecesGameTests` (6) still does. The whole suites were not run.
+- Seen to fail: 5 of 5 faults caught (`tools/fault.py`): a plate that reaches a block too far, power made as two blocks even out, a tank that shares out less than it holds, a tank that does not look at its ends as it is loaded, and a lifted tank that hands on what was copied.
+- Left: only a Docking Clamp is tested. A Docking Collar and a Hangar Cradle dock through the same `DockedShip`. Chemical Thruster, Bio Engine and Dust Tanks were not tried.
+- Known issues: a docked vessel's strapped tank shares its fuel with a station's it stands end to end with (`docs/known-issues/dock-what-crosses.md`).
+- Not seen in a client: the closed end is read from the block's state; the models for it are the ones a broken tank already shows.
+- The owner's answer of 2026-12-25 (`n1226d-da-dock-tanks-join`): strapped tanks that stand end to end stay as they are, one tank while docked.
+
+## 2026-12-25: the fault tool reads the slow unit tests' list again (`fault-reads-slow-list`)
+- **`main` was red on `307751ca5`** (GitHub run 51886208314), in the tool tests only: `tools/test_fault.py`. `slow-tests-first` had moved the list of unit tests that need the game out of `fastTest`'s block in `build.gradle` into `slowUnitTests`, and `tools/fault.py` still looked in the block, so it read none. A unit fault on one of those classes was then called light, and would have proved nothing in the light lane.
+- `fault.py` reads `slowUnitTests` now.
+- The landing did not see it, as `tools/verify.sh` ran that test only for a change to the fault tool. A change to `build.gradle` runs it now too.
+- Seen to fail: `tools/test_fault.py` before the fix, on the same line as in the CI.
+- Known issues: none. No player text.
+
+## Recycler PR 1: its rules, and the proof that no recipe loop pays
+The owner approved the plan on 2026-12-25 (`n1226c-recycler-go`). No block yet: this is what the block will ask, and the test that says it is safe.
+
+- **The rules** (`recycler/RecycleRules`, pure; `Recycling` reads a stack): dust at three quarters of `DustWorth` (`recycler.share`), or the whole `salvage_value` for what no recipe prices; less by a part's condition or a tool's durability; an issued part taken for nothing; and three refusals, each its own answer: it holds something, it has no worth, `#void_reclaimer:never_recycled`.
+- **What counts as holding something** (`HeldContents`): anything a stack carries past its item's defaults, unless it is on this list of plain ones or is an empty container. Looked up in the registries of the game, Create, Aeronautics, Simulated, Offroad, TFMG and CC: Tweaked.
+  - Plain, so no contents. The game's: stack size, damage and its limit, unbreakable, names, lore, rarity, enchantments, repair cost, attribute modifiers, model data, tooltip and glint flags, fire resistance, dye, base colour, banner patterns, trim, block state. Ours: `issued` and `starter_shell` (read as marks), `condition`, `helper_battery`, `helper_links`, `nanite_range`, `light_pattern`, `carve_brush`, `dome_width`, `sensor_link`, `camera_link`, `cargo_relay_link`, `planet_sectors`, `planet_marks`. Create's: the toolbox's number, backtank air, and the settings of the wand, the zapper and the shaper.
+  - Ours that count when there is anything in them: `held_dust`, `tanks`, `helper_tank`, `helper_fluid`, `helper_cargo`, `runner_trip`, `runner_filters` (a slot can hold a real filter), `lifter_load`, `hud_link`, `orbital_computer` (an upgrade paid for), `artifact`, `shell_body` (when it is not the item's own), `blueprint`, `schematic`, `relic_kind`, `dust_kind`, `carving`, `carver_pieces`, `carve_pattern`. `kept_unread` always counts, even empty.
+  - Everything else counts, a mod's nobody here knows too: container, bundle, block entity and entity data, books, potions, maps, stored enchantments, Create's packages, clipboards, filters, schematics and half-made pieces, CC's computer and disk numbers, TFMG's spools and fuel. The item's own item and fluid handlers are asked last (a water bucket).
+- **The loop proof** (`recycler/RecipeLoops`, pure; `RecyclerLoopGameTests` over every loaded recipe): a way pays when what comes out gives more than the cheapest chain from dust alone costs. Replicator and Fabricator prices, crafting, stonecutting, furnaces, smithing, Create's and the addons' processing with chances, by-products, fluids and kept tools, and sequences with their loops.
+
+The numbers are the game's own, as the test writes them to `recycler-loops.txt` in the run folder.
+
+- **Loops: one, closed by the tag.** A Micro Alloy Sheet (2 dust by our Create chain) compacts into Aeronautics' Steam Vent, which the Replicator prices at 80: 60 back, +58 each time. With it in `#void_reclaimer:never_recycled` no recipe pays from dust alone. The report also says, for each item in the tag, what it would give and the least dust that makes it.
+- **The two small propellers** (wooden and andesite) are in the tag too: the owner's answer of 2026-12-25 (`n1226r-recycler-propellers`). A first count on paper had found a loop there; the game's own recipes have none.
+- **The owner's other answers of 2026-12-25, all as built:** mined things may give dust (`n1226r-recycler-free-dust`); a charge or an enchantment does not stop it (`n1226r-recycler-charge`); a starter shell's free parts are left (`n1226r-recycler-starter-shell`). Its Build it on `q-41tqb` (ingots count as nothing, so a Motor gets a worth) comes in a PR of its own and settles `n1226r-recycler-parts`.
+- **Dust from inputs no dust pays for: 76 recipes.** Mined or found things: an Amethyst Cluster crushed, +101.25 (a shard counts 13.5); an Adjustable Burner from an iron sheet, a coal block and redstone, +73.7; a Mounted Potato Cannon, +57.2; a deepslate diamond ore crushed, +28.7; 16 Pylon Stone, +22.5; Feed Card and Sensor Card, +5.75, with a TFMG Circuit Board in place of our Circuit; 4 Hull Plating, +2.3.
+- **Among those 76, some only look free:** a Light Ion Drive +104.75, an Ion Drive +82.5, a Core Mk III +73.5 and most others built with our Circuit, Power Cell, Motor or Superconductor. Those parts cost dust, but the Recycler gives nothing for them (see "Found on the way"), so the report counts them as nothing put in.
+- **One kind into another: 94 recipes that pay nothing in all.** The best rate: a Compact Gyro gives 48.75 for 49 (2.5 carbon gone, 0.5 metallic and 1.75 silicate more), and that leaves out the Circuit it takes, so the true rate is worse. Ice comes out more only by four Offroad tires, at a heavy loss. No recipe turns another dust into Comet Dust.
+- **Found on the way:** `DustWorth` gives nothing for whatever needs a thing that is only crafted from itself in another shape (an ingot from its nuggets or block, redstone from its block), though its comment says an ingot counts as none. So our Circuit, Power Cell, Motor and Superconductor cost dust and have no worth, and the Recycler leaves them. Not changed here, as block wear's prices read it too.
+
+Not seen in a client: there is no block yet; the only text is the config screen's Recycler section.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

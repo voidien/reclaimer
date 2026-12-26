@@ -168,9 +168,24 @@ public class StrappedTankBlockEntity extends BlockEntity implements IHaveGoggleI
 
     private void changed() {
         setChanged();
+        lookSoon();
+    }
+
+    /** Has the block's own tick look at its ends and tell clients and comparators, {@link #TELL} ticks from now. */
+    private void lookSoon() {
         if (level instanceof ServerLevel server && !server.getBlockTicks().hasScheduledTick(worldPosition, getBlockState().getBlock())) {
             server.scheduleTick(worldPosition, getBlockState().getBlock(), TELL);
         }
+    }
+
+    /**
+     * Its ends are looked at again soon after it is set or loaded. Sable moves a vessel's blocks without {@code onPlace}, so a tank that
+     * leaves a station's behind would stay open where that one was.
+     */
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        lookSoon();
     }
 
     @Override
