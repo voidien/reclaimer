@@ -3,6 +3,14 @@
     {
       "id": "aeronautics:steam_vent",
       "required": false
+    },
+    {
+      "id": "aeronautics:wooden_propeller",
+      "required": false
+    },
+    {
+      "id": "aeronautics:andesite_propeller",
+      "required": false
     }
   ]
 }

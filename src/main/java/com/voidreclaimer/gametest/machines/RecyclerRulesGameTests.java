@@ -19,10 +19,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -95,6 +97,18 @@ public final class RecyclerRulesGameTests {
         helper.assertTrue(!DustWorth.of(helper.getLevel().getRecipeManager(), helper.getLevel().registryAccess(), probe.getItem()).isFree(), "a Survey Probe is worth nothing");
         is(helper, "a Survey Probe", probe, Outcome.KEPT_OUT);
         is(helper, "an issued Survey Probe", IssuedParts.issue(probe.copy(), 1), Outcome.KEPT_OUT);
+        helper.succeed();
+    }
+
+    /** What the mod itself keeps out: Aeronautics' Steam Vent, which would pay, and its two small propellers (the owner's answer of 2026-12-25). */
+    @GameTest(template = "empty")
+    public static void theRecyclerRefusesTheVentAndTheTwoSmallPropellers(GameTestHelper helper) {
+        for (String id : List.of("steam_vent", "wooden_propeller", "andesite_propeller")) {
+            ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("aeronautics", id)));
+            helper.assertTrue(!stack.isEmpty(), "Aeronautics has no " + id);
+            helper.assertTrue(!DustWorth.of(helper.getLevel().getRecipeManager(), helper.getLevel().registryAccess(), stack.getItem()).isFree(), id + " is worth nothing");
+            is(helper, id, stack, Outcome.KEPT_OUT);
+        }
         helper.succeed();
     }
 
