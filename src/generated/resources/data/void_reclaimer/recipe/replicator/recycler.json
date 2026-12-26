@@ -1,0 +1,41 @@
+{
+  "type": "void_reclaimer:replicator",
+  "category": "void_reclaimer:blocks",
+  "cost": {
+    "void_reclaimer:carbon": 10.0,
+    "void_reclaimer:metallic": 20.0,
+    "void_reclaimer:silicate": 10.0
+  },
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "create:crushing_wheel"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "void_reclaimer:components/power_cell"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "void_reclaimer:components/circuit"
+      }
+    },
+    {
+      "count": 4,
+      "ingredient": {
+        "tag": "void_reclaimer:components/plate"
+      }
+    }
+  ],
+  "milestone": "void_reclaimer:expansion",
+  "result": {
+    "count": 1,
+    "id": "void_reclaimer:recycler"
+  },
+  "ticks": 1200
+}

@@ -162,6 +162,8 @@ From the agents' reads; none built.
 - (n1220d-idea-held-look-turn) **Let `debug look` turn a body held by a rock face:** the hold's own turn wins every frame, so on rough asteroid rock (where a playthrough stands most of the time) the look turns nothing; letting the look's frames set the held body's turn (or say at once "held: use `debug use <pos> <face>`" instead of spending 60 frames) would make aim-and-click checks work where they are needed most. (section: debug)
 - (n1222r-rd-one-job-a-block) **Let one block job fill all of a block's rows** (its side, top and back): today each face row buys the whole block again, 102 jobs at $0.20, and the faces of two jobs do not match. One prompt a block would save about half that money and make the faces belong together.
 - (n1226-bench-median) **Benches print the median beside the mean.** One pause of 96 ms made a mean of 0.31 ms read 0.79, so a bench needs several runs and a hand calculation; `TickCostBench.time` could give the median too, and one run would do. (section: debug)
+- (n1226x-i-fault-named-crash) **Let `tools/fault.py` take a named crash as a caught fault.** Today it says a crashed server proves nothing, which is right when the crash is an accident. For a fix whose fault is the crash itself, a fault could name the message it expects. The four tests of `RedockGameTests` had to be seen to fail with scripts written by hand. (2026-12-26)
+- (n1226t-i-reachability-mechanical) **Let `tools/reachability.py` read mechanical crafting patterns.** In the trial of Create: Split the Atom it called the turbine stage reachable when it was not, because it does not read what a Mechanical Crafter's pattern takes. (2026-12-26)
 
 ## Decisions pending (for the owner)
 Choices taken alone during unattended stretches, each the safest reversible default. The section named after each item has the details; the owner can overrule any of them.
@@ -403,6 +405,10 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1226x-da-dock-fill-tag) A pipe fills only the kinds of block in the tag `#void_reclaimer:dock_fills`: our Strapped Fuel Tank, Dust Tank, Chemical Thruster and Bio Engine, and the tanks and thrusters of Create, TFMG and Create Propulsion. Built so, because a hose pulley, a flare stack or a Basin aboard would swallow or pour out the fuel. The other option: everything aboard that takes fluid.
 - (n1226x-da-dock-fill-order) Dust goes to Dust Tanks first; any other fluid to tanks that hold some already, then to the nearest. The other option: all tanks filled evenly.
 - (n1226x-da-dock-fill-stop) A computer's stop stays on the clamp or pad, for the next vessel too, until it is allowed again. The other option: it ends when the vessel leaves.
+- (n1226s-recycler-dust-kinds) **The 40 dust is 20 Metallic, 10 Silicate and 10 Carbon,** the Powered Press's own shares (30, 15 and 15). The other way: other kinds, such as all Metallic.
+- (n1226s-recycler-time) **The Replicator takes 60 seconds,** the Powered Press's rate for its dust (90 seconds for 60). It costs no energy of its own, as nothing the Replicator makes does. The other way: another time.
+- (n1226s-recycler-replicator) **The Replicator makes it,** as it makes the Powered Press; the Crushing Wheel comes from the Fabricator. The other way: the Fabricator makes both.
+- (n1226t-da-tank-no-join) A docked tank that lands right beside one of the station's of the same kind stays a tank of its own, with its own fluid, until a block is built or broken there. Before, the two joined as the vessel docked. The other option: they join as it docks, and the vessel leaves with an even share.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -10260,6 +10266,55 @@ Tests: `DockFillGameTests` (aero, thirteen; also run with new plot chunks held b
 Known issues added, neither fixed here: `tank-spills-as-it-moves`, `release-and-dock-in-one-tick`.
 
 Client look: a shuttle with two Strapped Fuel Tanks on a Hangar Cradle pad of 7 by 5, fed by a pump from under the pad: its goggles said 1,280 mB a second, then no more room at 16,000 of 16,000 mB, and both tanks were full; a pipe's joint at the pad's side and on top of a Docking Clamp sits flush (2026-12-26). Not seen in a client: the goggles' filling lines on a Docking Clamp and a Docking Collar (the same code; tested), and a pipe's joint at a collar.
+
+## The Recycler can be made, and JEI says what it gives (2026-12-26)
+PR 3 of the Recycler (the owner's yes of 2026-12-25, `n1226c-recycler-go`): until now it was in creative mode only. Its own model, sound, scene and handbook text are PR 4.
+
+- **Recipe:** `replicator/recycler`, in the Blocks tab, opens at Expansion. The owner's price: a Crushing Wheel, a Power Cell, 2 circuits, 4 plates and 40 dust. The components are taken by our own tags, as the Powered Press's are, and the dust is what it costs beside them, so there is no second price in dust alone. Its line in the Replicator is the one under its name.
+- **JEI:** a Recycling category, found from any item's uses and from the Recycler: the item, each dust one of it gives, the Forge Energy and the time. One page for every item that gives dust as it comes new (742 today), worked out by the block's own rules (`RecyclerPages`: `Recycling`, `DustWorth`, `RecyclerWork.verdict`) from the recipes the client already has. No price table. What the Recycler refuses, and an issued part, has no page.
+- **What the start pays for it:** 112 ms on this PC for the whole list, measured on the GameTest server (742 pages, the worths worked out afresh); a client does it once as JEI starts and writes its own time to the log. What JEI then takes to file the pages is not in that number.
+- **On a server:** clients are now sent the data map `salvage_value` (not mandatory: a client or server without it still joins), or the wreck blocks no recipe makes would have no page there. The share, energy and time are from the client's own settings file, as every other number of ours it shows. In singleplayer nothing is sent.
+- **What the page can't say:** an addon that refuses an item or changes its dust does so on the server, for one Recycler and one item (`ItemRecycleEvent`). A worn part or tool gives less than its page; the tooltip over a dust says so.
+- **No recipe loop pays** with the Recycler itself craftable (`noRecipeLoopPaysInTheRecycler`): 0 loops over 4,618 ways. As with the Powered Press, mined things still make it look better than free: with its gold and redstone counted as nothing, one takes 48.8 dust and gives 62.8 back when recycled, +14 (`n1226r-recycler-free-dust`, the owner's answer: mined things may give dust).
+- `docs/progression.md` has its row and `docs/recipes.md` is made again; `docs/reachability.md` does not change; the wiki and `EveryItemHasARecipeOrAReasonTest` no longer say it is creative only.
+
+Tests: `RecyclerRecipeTest`, `DustGridTest`, `RecyclingPageTest`, and in `RecyclerGameTests` `theReplicatorMakesARecyclerFromExpansionOn`, `aRecyclerGivesWhatItsJeiPageSays`, `jeiListsNothingTheRecyclerRefuses`, `clientsAreSentTheSalvageValues`. Seen to fail (`tools/fault.py`), 13 of 13 faults: an earlier milestone; another machine in the Crushing Wheel's place, in the game and on paper; 50 dust; another item made; refused items on the page; a page for what the tank can't hold; the wrong energy or dust on it; `salvage_value` not sent; two wrong places or amounts on the page; the page not filled.
+
+Client look: the Recycler's own page in the Replicator (its price, 60 s, "Unlocked by: Expansion"), and Relic Scrap's Recycling page (3 Metallic, 1 Carbon, 2400 FE, 2 s), in creative; the Recycling tab is there among the uses of a Dust Tank, an Iron Ingot and a Helper Drone. The client listed 719 items in 68 ms where the GameTest server listed 742; why they differ was not looked into. Not seen: the tooltip over a dust, and an item that gives all four dusts.
+
+## A ship let go and docked again at once no longer ends the server (2026-12-26)
+Fixes the known issue `release-and-dock-in-one-tick`.
+
+- **What went wrong:** Sable looks through every ship for pieces broken off, 200 blocks a tick, at the head of each level's tick, and starts anew with every new ship. As a ship's blocks are laid down, one that has no neighbour yet waits in that look as a possible piece until the look reaches it. A ship emptied before then (docked, set down) is marked removed at once but dropped from the level's list only after the next look, so Sable split a ship that was already empty: "Sub-level assembly attempted inside plot of already removed sub-level", and the server ended. A straight bar has no such block; an H with legs of seven blocks does.
+- **It was reachable in play:** both by GameTest: two clamps on one hull as the power goes from one to the other, and a computer's `release()` and `dock()` in one tick. Two more ways, with the same cause: a station set down in the tick it was assembled, and a station of more than 200 blocks set down a tick or more after.
+- **The fix:** `ship/ShipSaveGuard`, which already dropped emptied ships before a save, does so before each level's tick too (`beforeTick`), with Sable's own `processSubLevelRemovals`. That is a moment earlier in the same tick, so nothing is seen of it. It covers every way a ship is emptied: clamp, collar, cradle, computer, station, Physics Assembler, a last block broken.
+- **Not a wait in `DockedShip.take`, as the known issue proposed:** the look takes as many ticks as the ship has blocks for (a tick for each 200, or whatever Sable's config `sub_level_splitting_heatmap_steps` says), so no fixed few ticks would do, and it would leave the other ways open. So nothing is refused: the ship docks again in the same tick, with no new status, nothing to remember and nothing to save.
+
+Tests: `RedockGameTests` (aero, four, a batch each): two clamps and a moving redstone block, the clamp's computer functions, a station set down in the same tick, and one of 381 blocks a tick later. Each was run alone with the guard's line taken out, and ended the server with that error; the computer's one also on Modrinth's Sable 2.0.6 (the others on this machine's patched 2.0.7). With the guard all four pass on both. `tools/fault.py` counts a crashed server as proving nothing, so the red runs were done by hand.
+
+Found on the way and not fixed: a station of 3 blocks stood 6.4 blocks off after it docked and let go a hull of 380 (`dock-big-hull-moves-station`).
+
+Not tested: a real computer running the two calls (the test calls the same functions the computer does), a Docking Collar and a Hangar Cradle by themselves (they use the same `DockedShip`), a Physics Assembler.
+
+Not seen in a client: nothing new to see; an emptied ship goes at the head of the same tick as before.
+
+## A tank of several blocks keeps its fluid as its ship docks, leaves, is made or set down (2026-12-26)
+Fixes most of the known issue `tank-spills-as-it-moves`: 40,000 mB in a TFMG steel tank of 2 by 2 by 2 was 16,000 after each docking and each leaving, and in Create's own tank when it landed over a chunk border.
+
+- **What it does:** a tank whose blocks all move together moves whole. Sable saves each block entity in the old place and loads it in the new; what is saved now names the tank's new places (`ship/MovedTanks`, called by `mixin/ShipMoveTanksMixin` on Sable's one method that moves blocks), so the tank never sees that it moved and never comes apart. After a quarter turn another block is at the lowest corner, which is the one that holds the fluid: the two change places in what is saved, as Create does in its contraptions.
+- **Nothing in between:** no fluid is taken out and held, so there is no state to save. A save in the very tick of the docking finds one tank with all its fluid, once. Nothing new is written to a save, and worlds from before load as they did.
+- **Which moves:** docking, hangar pads, leaving, a holder broken, Station Cores and Anchors, Helms, Simulated's Physics Assembler: all go through that one method. **Not the portal**, which lays its blocks down by itself.
+- **Which tanks:** everything built on Create's Fluid Tank: Create's and its creative one, TFMG's steel, aluminum and cast iron, Create Propulsion's platinum tank and vessel. TFMG's Blast Stove is one by its code but is left to TFMG, to come apart and join as before: it has tanks of its own that a stove moved whole would not fill from its other blocks.
+- **A tank the station built on to while it was docked** is split by Create before the vessel leaves, each block with its share. Before, the vessel took the whole amount along and the station's blocks shared some of it too.
+- **What changes besides:** a tank that lands beside one of the station's of the same kind no longer joins it as it docks; it does once a block is built or broken there. A boiler or a distillation tower aboard stays one through a docking.
+
+Tests: `MovedTankGameTests` (aero, eight): the seven kinds docking and leaving, over a chunk border each way, with what a save in that tick would hold; a quarter-turned docking at a real clamp; ships made and set down at all four turns, a lying vessel among them; a tank the station built on to; a boiler and a distillation tower; a tank that still names the place it left; a Blast Stove, left alone. Seen to fail (`tools/fault.py`), 8 of 8 faults: blocks saved without their new places as they dock, or as they leave; the fluid not handed to the new lowest corner after a turn; a lying tank measured as a standing one; a tank the station built on to not parted first; no look for the boiler or the tower once landed; a tank that still names its old place moved anyway; a Blast Stove moved whole.
+
+Known limits, both as before: until its first tick in a new place, a block other than the controller hands out an empty tank of its own, as after a world is loaded; and a second distillation controller on a tower, which TFMG breaks as its tank joins, is broken during the docking, not two ticks later.
+
+Known issues: `tank-spills-as-it-moves` is narrowed to the portal and TFMG's Blast Stove, Vat and Firebox, all read in the code and not tried. `DockFill`'s wait of 5 ticks stays, though one would do now.
+
+Not seen in a client: how a tank looks in the first moments after a docking. The server sends each block as it stands, whole from the start.
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):

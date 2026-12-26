@@ -28,6 +28,7 @@
     "PistonContraptionAccessor",
     "ContraptionGlueAccessor",
     "ShipSetDownMixin",
+    "ShipMoveTanksMixin",
     "CreateOpenPipeDustMixin",
     "CreateHosePulleyDustMixin",
     "CreateHoseDrainDustMixin",

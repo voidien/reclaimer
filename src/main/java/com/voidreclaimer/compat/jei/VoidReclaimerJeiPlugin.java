@@ -23,7 +23,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import com.voidreclaimer.client.screen.RecipeViewer;
+import com.voidreclaimer.recycler.RecyclerBlockEntity;
+import com.voidreclaimer.recycler.RecyclerPages;
 import com.voidreclaimer.registry.ModAttachments;
+import com.voidreclaimer.replicator.DustWorth;
 import com.voidreclaimer.replicator.ReplicatorData;
 import com.voidreclaimer.replicator.ReplicatorRecipe;
 import java.util.List;
@@ -71,7 +74,8 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new ReplicatorJeiCategory(registration.getJeiHelpers().getGuiHelper()),
                 new FreezingJeiCategory(registration.getJeiHelpers().getGuiHelper()),
-                new FabricatingJeiCategory(registration.getJeiHelpers().getGuiHelper()));
+                new FabricatingJeiCategory(registration.getJeiHelpers().getGuiHelper()),
+                new RecyclingJeiCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -82,6 +86,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
             registration.addRecipes(FreezingJeiCategory.TYPE,
                     Minecraft.getInstance().level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.FREEZING.get()));
             registration.addRecipes(FabricatingJeiCategory.TYPE, com.voidreclaimer.fabricator.Fabricator.ownRecipes(Minecraft.getInstance().level));
+            registration.addRecipes(RecyclingJeiCategory.TYPE, recycled(Minecraft.getInstance().level));
         }
         // Create's mixing for the Levitite Blend (a heated Basin) has a trap for anyone who automates it (i095): the page of the fluid says so.
         net.minecraft.world.level.material.Fluid blend = net.minecraft.core.registries.BuiltInRegistries.FLUID.get(ResourceLocation.parse("aeronautics:levitite_blend"));
@@ -89,6 +94,19 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
             registration.addIngredientInfo(new net.neoforged.neoforge.fluids.FluidStack(blend, net.neoforged.neoforge.fluids.FluidType.BUCKET_VOLUME),
                     mezz.jei.api.neoforge.NeoForgeTypes.FLUID_STACK, net.minecraft.network.chat.Component.translatable("jei.void_reclaimer.levitite_blend"));
         }
+    }
+
+    /** What the Recycler gives, worked out from the recipes this client has now; nothing where the settings switch the Recycler off. */
+    private static List<RecyclerPages.Entry> recycled(net.minecraft.world.level.Level level) {
+        if (!com.voidreclaimer.Config.isEnabled("recycler")) {
+            return List.of();
+        }
+        long start = System.nanoTime();
+        // A reload gives this client new recipes in the same manager, which the worths kept by manager would not notice.
+        DustWorth.forget(level.getRecipeManager());
+        List<RecyclerPages.Entry> entries = RecyclerPages.list(level.getRecipeManager(), level.registryAccess(), RecyclerBlockEntity.capacity());
+        VoidReclaimer.LOGGER.info("[recycler] {} items for JEI in {} ms", entries.size(), (System.nanoTime() - start) / 1_000_000);
+        return entries;
     }
 
     /**
@@ -188,6 +206,7 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         // JEI's own "+" works on the counter's grid as it is: the client has a plain crafting table's menu there.
         registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.GALLEY_COUNTER.get()), mezz.jei.api.constants.RecipeTypes.CRAFTING);
         registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.FABRICATOR.get()), FabricatingJeiCategory.TYPE);
+        registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.RECYCLER.get()), RecyclingJeiCategory.TYPE);
         // Create's own Pressing category, whose type it makes this way: the Powered Press runs the same recipes.
         registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.POWERED_PRESS.get()), mezz.jei.api.recipe.RecipeType.createRecipeHolderType(com.simibubi.create.Create.asResource("pressing")));
     }

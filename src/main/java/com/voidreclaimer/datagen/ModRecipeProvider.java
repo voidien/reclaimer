@@ -200,6 +200,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                 DustCost.of(30, 15, 0, 15), 90 * 20, ReplicatorCategories.BLOCKS, Milestones.EXPANSION, Optional.empty(), Optional.empty(),
                 List.of(SizedIngredient.of(com.simibubi.create.AllBlocks.MECHANICAL_PRESS.get(), 1), SizedIngredient.of(ComponentKinds.tag(ComponentKinds.POWER_CELL), 2),
                         SizedIngredient.of(ComponentKinds.tag(ComponentKinds.CIRCUIT), 2), SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 4))), null);
+        // The Recycler (the owner's price, rows n1226c-recycler-*): a Crushing Wheel, a Power Cell, 2 circuits, 4 plates and 40 dust beside them.
+        // The kinds, in the Powered Press's own shares, and the time, at its rate for each dust, are placeholders.
+        output.accept(VoidReclaimer.id("replicator/recycler"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.RECYCLER.get())),
+                DustCost.of(20, 10, 0, 10), 60 * 20, ReplicatorCategories.BLOCKS, Milestones.EXPANSION, Optional.empty(), Optional.empty(),
+                List.of(SizedIngredient.of(com.simibubi.create.AllBlocks.CRUSHING_WHEEL.get(), 1), SizedIngredient.of(ComponentKinds.tag(ComponentKinds.POWER_CELL), 1),
+                        SizedIngredient.of(ComponentKinds.tag(ComponentKinds.CIRCUIT), 2), SizedIngredient.of(ComponentKinds.tag(ComponentKinds.PLATE), 4))), null);
         // The Ore Prospector's reading as a block, opened with the module (Expansion). The owner's answer of 2026-11-14, "a dearer price or later
         // milestone so the module comes first": it is built round an Ore Prospector, so the module comes first and the block costs one more.
         output.accept(VoidReclaimer.id("replicator/survey_scanner"), new ReplicatorRecipe(List.of(new ItemStack(ModItems.SURVEY_SCANNER.get())),

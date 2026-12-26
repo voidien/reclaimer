@@ -25,7 +25,6 @@ void_reclaimer:payload_chamber  No longer made: a part of the old Mass Driver, k
 void_reclaimer:probe_capsule  Appears where a launched probe lands.
 void_reclaimer:purified_water  Pour it into the world from a bucket, or let it out of an open Create pipe end; a bucket picks it up again.
 void_reclaimer:reactor_housing  Found in wrecks.
-void_reclaimer:recycler  Only from the Creative inventory for now.
 void_reclaimer:relic_array  Found in wrecks.
 void_reclaimer:relic_cargo_rack  Found in wrecks.
 void_reclaimer:relic_casing  Found in wrecks.

@@ -39,16 +39,16 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * <p>Dust goes into the Dust Tanks before any other. Of the rest, the tanks that already hold some of the fluid are filled first, then the
  * empty ones; of any of these, the nearest to the holder first. Where they stand is looked up at most once in {@link #LOOK_TICKS}, not at every push; what each has room for is asked every time.
  *
- * <p>Nothing goes in for the first {@link #SETTLE_TICKS} after the vessel's blocks were moved: a tank of several blocks is in pieces then.
+ * <p>Nothing goes in for the first {@link #SETTLE_TICKS} after the vessel's blocks were moved: a tank of several blocks hands out its pieces then.
  */
 public final class DockFill {
     /** Ticks a look for the vessel's tanks is good for: one built or loaded aboard meanwhile is filled after that. */
     static final int LOOK_TICKS = 20;
     /**
      * Ticks the vessel's tanks must have run, after its blocks were set in the station or the holder was loaded, before any is filled. Each
-     * block entity is a new one then. A tank of several blocks, Create's or one that TFMG or Create Propulsion made of it, comes apart at its
-     * first tick and joins again at its second; what went into an empty piece meanwhile would be poured away, or some of the vessel's own
-     * fluid for it, as they join. The rest is to spare. A Create Propulsion thruster of several blocks stays whole.
+     * block entity is a new one then. A tank of several blocks, Create's or one that TFMG or Create Propulsion made of it, lands whole
+     * ({@code ship/MovedTanks}), but until its first tick each of its blocks hands out an empty tank of its own, and what went into that would
+     * be gone. The rest is to spare: it was for tanks that came apart as they moved. A Create Propulsion thruster of several blocks stays whole.
      */
     static final int SETTLE_TICKS = 5;
     private static final int SECOND = 20;

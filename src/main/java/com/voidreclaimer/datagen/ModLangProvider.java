@@ -2899,6 +2899,10 @@ public final class ModLangProvider extends LanguageProvider {
         add("jei.void_reclaimer.freezing", "Fan Freezing");
         add("jei.void_reclaimer.freezing.how", "Fan through Powder Snow");
         add("jei.void_reclaimer.unlock", "Unlocked by: %s");
+        add("jei.void_reclaimer.recycling", "Recycling");
+        add("jei.void_reclaimer.recycling.job", "%s FE, %s s");
+        add("jei.void_reclaimer.recycling.dust", "Gives %2$s %1$s");
+        add("jei.void_reclaimer.recycling.worn", "For a new one. A worn part or tool gives less.");
 
         add("milestone.void_reclaimer.awakening", "Awakening");
         // The advancement screen's milestone tab (ModAdvancementProvider); its root stands for Awakening.
@@ -4068,6 +4072,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
         add("replicator.void_reclaimer.description.blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it. It takes a deployed schematic, a saved blueprint or any Create schematic; sneak with an empty hand to take it back.");
         add("replicator.void_reclaimer.description.powered_press", "Presses four things at once, all a Mechanical Press does but in a Basin. Needs Forge Energy, and Metallic dust from a pipe or a Dust Tank touching it.");
+        add("replicator.void_reclaimer.description.recycler", "Turns built items back into part of the dust they are worth, on Forge Energy. A part issued with a new body is used up too, and gives nothing.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby, and a body standing on it, on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
@@ -4264,11 +4269,10 @@ public final class ModLangProvider extends LanguageProvider {
     private void addBlockTooltips() {
         for (String id : List.of("backup_core", "cargo_railgun", "charging_pad", "cloud_siphon", "data_monolith", "electrolyzer", "fabricator",
                 "crew_station", "greenhouse", "heater", "kinetic_drive_base", "magnetic_barrel_nozzle", "monolith_stone", "payload_chamber", "portal_frame",
-                "powered_press", "probe_launcher", "pylon_stone", "railgun_catcher", "relay", "shield_pylon", "spinner", "uplink_seat")) {
+                "powered_press", "probe_launcher", "pylon_stone", "railgun_catcher", "recycler", "relay", "shield_pylon", "spinner", "uplink_seat")) {
             blockLine(id);
         }
         blockLine("holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout.");
-        blockLine("recycler", "Turns built items back into part of the dust they are worth, on Forge Energy. A part issued with a new body is used up too, and gives nothing.");
         blockLine("airship_propeller", "A propeller that out-pushes an Andesite one. It needs air and a turning shaft, so it does nothing in space.");
         blockLine("artificial_mass", "Gravity fields pull on it, and so on the vessel carrying it. A computer sets its mass from 0 to 1; more mass uses more power.");
         blockLine("asteroid_tug", "Build it into a vessel face forward and fly into a rock. Powered or sneak-used, it grabs the rock and holds it; again lets it go.");
