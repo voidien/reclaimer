@@ -47,6 +47,8 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.dyson.SwarmDishBlockEntity::new, ModBlocks.SWARM_DISH.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.press.PoweredPressBlockEntity>> POWERED_PRESS = BLOCK_ENTITIES.register("powered_press",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.press.PoweredPressBlockEntity::new, ModBlocks.POWERED_PRESS.get()).build(null));
+    public static final Supplier<BlockEntityType<com.voidreclaimer.recycler.RecyclerBlockEntity>> RECYCLER = BLOCK_ENTITIES.register("recycler",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.recycler.RecyclerBlockEntity::new, ModBlocks.RECYCLER.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.GreenhouseBlockEntity>> GREENHOUSE = BLOCK_ENTITIES.register("greenhouse",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.machine.GreenhouseBlockEntity::new, ModBlocks.GREENHOUSE.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.machine.SteamTurbineBlockEntity>> STEAM_TURBINE = BLOCK_ENTITIES.register("steam_turbine",

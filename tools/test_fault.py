@@ -596,16 +596,15 @@ with tempfile.TemporaryDirectory() as root:
         return [suite, tests], [(path, old, new) for path, old, new in edits]
 
     a, b = f('aTest', (code, 'a = 1', 'a = 0')), f('bTest', (other, 'b = 2', 'b = 0'))
-    assert fault.groups([a, b]) == [[0, 1]], 'two tests, two files: one run'
+    assert fault.groups([a, b]) == [[0, 1]], 'two tests: one group'
     assert fault.groups([a, f('aTest,bTest', (other, 'b = 2', 'b = 0'))]) == [[0], [1]], 'a test that both name could not say which fault it met'
     assert fault.groups([a, f('bTest', (other, 'b = 2', 'b = 0'), suite='aero')]) == [[0], [1]], 'two suites are two servers'
-    assert fault.groups([a, f('bTest', (code, 'b = 2', 'b = 0')), b]) == [[0, 2], [1]], 'two places of one file: apart, and the next still shares'
-    assert fault.groups([b, f('cTest', (many[0], 'x', 'y'), (pathlib.Path(root, '.', 'Other.java'), 'b = 2', 'b = 3'))]) == [[0], [1]], \
-        'any file of a fault counts, however its path is written'
+    assert fault.groups([a, f('cTest', (code, 'b = 2', 'b = 0')), b]) == [[0, 1, 2]], 'two places of one file can be in at once'
+    assert fault.groups([a, f('cTest', (pathlib.Path(root, '.', 'Code.java'), 'a = 1; b', 'a; b')), b]) == [[0, 2], [1]], \
+        'two faults on one text cannot, however the path is written, and the next still shares'
     assert fault.groups([f('LinkGameTests', (code, 'a = 1', 'a = 0')), b, a]) == [[0], [1, 2]], 'a class runs alone, whatever comes after it'
-    assert fault.groups([f(f't{i}', (code if i % 2 else other, 'b = 2', 'z')) for i in range(4)]) == [[0, 1], [2, 3]], 'the first group with room'
     sizes = [len(g) for g in fault.groups([f(f't{i}', (many[i], 'x;', '')) for i in range(20)])]
-    assert sizes == [8, 8, 4], sizes
+    assert sizes == [10, 10], sizes
     sizes = [len(g) for g in fault.groups([f(f't{i},u{i},v{i}', (many[i], 'x;', '')) for i in range(6)])]
     assert sizes == [3, 3], f'more tests than the run prints lines for: {sizes}'
     assert fault.group_baselines([a, b, a, f('LinkGameTests'), f('LinkGameTests'), f('zTest', suite='aero')]) == [
@@ -619,42 +618,70 @@ with tempfile.TemporaryDirectory() as root:
             return '\n'.join(lines), 1
         return faulted
 
+    # Of any two faults of a group, each has a run with it in and the other out; no group takes as many runs as one by one.
+    assert [len(fault.shares(list(range(n))) or []) for n in range(1, 11)] == [0, 0, 0, 0, 4, 4, 5, 5, 5, 5], 'the runs a group takes'
+    for n in range(5, 11):
+        runs = fault.shares(list(range(n)))
+        assert all(any(i in run and j not in run for run in runs) for i in range(n) for j in range(n) if i != j), (n, runs)
+
     line = '[17:04:41] [Server thread/ERROR] [minecraft/LogTestReporter]: %s failed at 1, -60, 2! %s'
-    both = fault.grouped([0, 1], [a, b], answers(line % ('atest', 'a is 0'), line % ('btest', 'b is 0')))
-    assert both == [0, 1], both
-    assert ran[-1] == (['tools/gametest.sh', 'main', 'aTest,bTest'], {'Code.java': 'a = 0; b = 2; c = 3; d = 4;\n', 'Other.java': 'b = 0;\n'}), ran[-1]
-    assert fault.grouped([0, 1], [a, b], answers(line % ('btest', 'b is 0'))) == [1], 'a test that failed says nothing of a fault that names another'
+    five = [f(f't{i}', (many[i], 'x;', f'y{i};')) for i in range(5)]
+    runs = fault.shares(list(range(5)))
+
+    def server(breaks, silent=lambda inside: None):
+        """A server whose test t<i> fails when any fault of breaks[i] is in; `silent` gives another output for some runs."""
+        def faulted(run, changes, backup=None):
+            inside = {i for i in range(5) if many[i] in changes}
+            ran.append((run, inside, {path.name: text for path, (_, text) in changes.items()}))
+            if silent(inside) is not None:
+                return silent(inside), 1
+            failed = [line % (f't{i}', f'by {sorted(breaks[i] & inside)}') for i in range(5) if breaks[i] & inside]
+            return '\n'.join(failed + [f'{len(failed)} required tests failed' if failed else 'All 5 required tests passed :)']), 1
+        return faulted
+
+    def group(*args, faults=five):
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            caught = fault.grouped(list(range(5)), runs, faults, server(*args))
+        return caught, said.getvalue()
+
+    itself = [{i} for i in range(5)]
+    caught, said = group(itself)
+    assert caught == [0, 1, 2, 3, 4], said
+    assert [inside for _, inside, _ in ran] == [set(run) for run in runs] and len(ran) == 4, ran
+    assert all(run == ['tools/gametest.sh', 'main', 't0,t1,t2,t3,t4'] for run, _, _ in ran), 'every run has all the tests'
+    assert all(texts == {f'Many{i}.java': f'y{i};\n' for i in inside} for _, inside, texts in ran), ran
+
+    # The mistake of 2026-12-25: fault 2 (the first is 1) breaks fault 1's test, which its own fault does not. It is not caught.
+    caught, said = group([{1}, {1}, {2}, {3}, {4}])
+    assert caught == [1, 2, 3, 4], said
+    assert 'fault 1: t0 failed without it too, with ' in said and '2' in said.split('with ')[1], said
+    # Broken by both: only a run of its own can say so.
+    assert group([{0, 1}, {1}, {2}, {3}, {4}])[0] == [1, 2, 3, 4], 'a test another fault breaks too proves nothing of its own here'
+    # One that no fault breaks is not caught, and a hidden one neither.
+    assert group([set(), {1}, {2}, {3}, {4}])[0] == [1, 2, 3, 4], 'not caught'
+    # A run that did not compile, crashed or stopped short says nothing of the tests it is silent on.
+    for output in ('Code.java:1: error: nope', 'the server ended with no test summary:', line % ('t9', 'and then it died')):
+        caught, said = group(itself, lambda inside: output if inside == set(runs[0]) else None)
+        assert set(caught) < set(range(5)) and 'proves nothing' in said, (output, caught)
+        for i in caught:
+            assert all(any(i not in run and j in run for run in runs[1:]) for j in range(5) if j != i), f'{i} was not told apart: {output}'
 
     # A fault that names several tests is caught by one: the others are named, for nothing showed that they need its code (2026-12-22).
-    said = io.StringIO()
-    with contextlib.redirect_stdout(said):
-        caught = fault.grouped([0], [f('aTest,cTe,dTest', (code, 'a = 1', 'a = 0'))], answers(line % ('atest', 'a is 0'), line % ('ctest', 'c is 0')))
-    assert caught == [0], caught
-    assert said.getvalue().splitlines()[1:] == ['  atest failed at 1, -60, 2! a is 0', '  ctest failed at 1, -60, 2! c is 0',
-                                                '  NOT SEEN TO FAIL, so not shown to need its code: dTest'], said.getvalue()
-    assert fault.grouped([0, 1], [a, b], answers('Code.java:1: error: nope', line % ('btest', 'x'))) == [], 'nothing is caught by what did not compile'
-    assert fault.grouped([0, 1], [a, b], answers('the server ended with no test summary:')) == [], 'nor by a crash'
+    more = [f('t0,dTest', (many[0], 'x;', 'y0;'))] + five[1:]
+    caught, said = group(itself, faults=more)
+    assert caught == [0, 1, 2, 3, 4] and said.count('NOT SEEN TO FAIL, so not shown to need its code: dTest') == 1, said
 
     alone = []
 
     def run_alone(number, target, edits):
         alone.append(number)
-        return {2: 1, 3: 0}[number]
-    three = [a, b, f('LinkGameTests', (code, 'c = 3', ''))]
-    assert fault.run_groups(three, run_group=lambda numbers, faults: [0], run_alone=run_alone) == [0, 1, 0] and alone == [2, 3], \
-        f'the one its group missed runs alone, and so does the one with no group: {alone}'
-
-    # What a group missed shares the next run, until a run catches none.
-    def rounds(*catches):
-        runs, alone, left = [], [], list(catches)
-        codes = fault.run_groups([f(f't{i}', (many[i], 'x;', '')) for i in range(5)],
-                                 run_group=lambda numbers, faults: runs.append(list(numbers)) or left.pop(0),
-                                 run_alone=lambda number, target, edits: alone.append(number) or 0)
-        assert codes == [0] * 5, codes
-        return runs, alone
-    assert rounds([0, 2], [1, 3]) == ([[0, 1, 2, 3, 4], [1, 3, 4]], [5]), 'the last one left has nothing to share a run with'
-    assert rounds([0, 2], []) == ([[0, 1, 2, 3, 4], [1, 3, 4]], [2, 4, 5]), 'a run that catches none is not made again'
-    assert rounds([0, 1, 2, 3, 4]) == ([[0, 1, 2, 3, 4]], []), 'all caught: one run'
+        return {2: 1, 6: 0}[number]
+    codes = fault.run_groups(five + [f('LinkGameTests', (code, 'c = 3', ''))], run_group=lambda numbers, runs, faults: [0, 2, 3, 4], run_alone=run_alone)
+    assert codes == [0, 1, 0, 0, 0, 0] and alone == [2, 6], f'the one its group missed runs alone, and so does the one with no group: {alone}'
+    alone.clear()
+    assert fault.run_groups([a, b], run_group=None, run_alone=lambda number, target, edits: alone.append(number) or 0) == [0, 0] and alone == [1, 2], \
+        'a small group would save nothing: one by one'
 
 # A GameTest fault's whole output is written where `keep` says, as its chain run asks (the run itself stood in for).
 with tempfile.TemporaryDirectory() as root:

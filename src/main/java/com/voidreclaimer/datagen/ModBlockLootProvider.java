@@ -240,6 +240,15 @@ public final class ModBlockLootProvider extends BlockLootSubProvider {
                                         net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
                                         .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get())
                                         .include(com.voidreclaimer.registry.ModDataComponents.HELD_DUST.get()).include(DataComponents.CUSTOM_NAME))))));
+        // The Recycler's dust goes with it as the press's does (recycler/RecyclerBlockEntity).
+        keepingNames.add(ModBlocks.RECYCLER.get());
+        add(ModBlocks.RECYCLER.get(), block -> net.minecraft.world.level.storage.loot.LootTable.lootTable().withPool(applyExplosionCondition(block,
+                net.minecraft.world.level.storage.loot.LootPool.lootPool().setRolls(net.minecraft.world.level.storage.loot.providers.number.ConstantValue.exactly(1))
+                        .add(net.minecraft.world.level.storage.loot.entries.LootItem.lootTableItem(block)
+                                .apply(net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.copyComponents(
+                                        net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction.Source.BLOCK_ENTITY)
+                                        .include(com.voidreclaimer.registry.ModDataComponents.KEPT_UNREAD.get())
+                                        .include(com.voidreclaimer.registry.ModDataComponents.HELD_DUST.get()).include(DataComponents.CUSTOM_NAME))))));
         dropSelfCarryingUnread(ModBlocks.CLOUD_SIPHON.get());
         dropSelf(ModBlocks.KINETIC_DRIVE_BASE.get());
         dropSelfCarryingUnread(ModBlocks.LAUNCH_CONTROLLER.get());

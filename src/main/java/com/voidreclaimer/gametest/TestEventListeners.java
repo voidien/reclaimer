@@ -1805,4 +1805,31 @@ public final class TestEventListeners {
             then.run();
         }
     }
+
+    /** A Recycler at a place in this set is refused every item ({@code ItemRecycleEvent} cancelled), as an addon's rule would. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> RECYCLE_REFUSED = ConcurrentHashMap.newKeySet();
+    /** One at a place in this map gives this dust for whatever it takes. */
+    public static final Map<net.minecraft.core.BlockPos, Map<net.minecraft.resources.ResourceLocation, Float>> RECYCLE_DUST = new ConcurrentHashMap<>();
+    /** What a Recycler at a place in this map's keys asked about, before the two above answered: the item and the dust it would give. */
+    public static final Map<net.minecraft.core.BlockPos, java.util.List<String>> RECYCLE_ASKED = new ConcurrentHashMap<>();
+
+    /** A listener for one at a place in this set throws, once, as an addon's fault would. */
+    public static final java.util.Set<net.minecraft.core.BlockPos> RECYCLE_THROWS = ConcurrentHashMap.newKeySet();
+
+    @SubscribeEvent
+    static void onItemRecycle(com.voidreclaimer.api.event.ItemRecycleEvent event) {
+        java.util.List<String> seen = RECYCLE_ASKED.get(event.getPos());
+        if (seen != null) {
+            seen.add(event.getStack() + " " + new java.util.TreeMap<>(event.getDust()));
+        }
+        if (RECYCLE_THROWS.remove(event.getPos())) {
+            throw new IllegalStateException("a test's listener, throwing on purpose");
+        }
+        if (RECYCLE_REFUSED.contains(event.getPos())) {
+            event.setCanceled(true);
+        }
+        if (RECYCLE_DUST.containsKey(event.getPos())) {
+            event.setDust(RECYCLE_DUST.get(event.getPos()));
+        }
+    }
 }

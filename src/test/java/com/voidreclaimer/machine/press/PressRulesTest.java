@@ -36,6 +36,22 @@ class PressRulesTest {
     }
 
     @Test
+    void itDrawsWholeDustAndNoMoreThanItHasRoomFor() {
+        assertEquals(16f, PressRules.toDraw(0f, 3000f), "all it has room for");
+        assertEquals(1f, PressRules.toDraw(15f, 3000f));
+        assertEquals(0f, PressRules.toDraw(16f, 3000f), "full");
+        assertEquals(2f, PressRules.toDraw(0f, 2.5f), "the part of a dust stays in the tank");
+        assertEquals(0f, PressRules.toDraw(0f, 0.9f));
+        assertEquals(0f, PressRules.toDraw(3f, 0f));
+        assertEquals(0.5f, PressRules.toDraw(0.5f, 0.75f), "two parts that make a whole one");
+        assertEquals(15.5f, PressRules.toDraw(0.5f, 3000f));
+        assertEquals(0f, PressRules.toDraw(15.5f, 0.25f));
+        for (float there = 0f; there < 20f; there += 0.37f) {
+            assertEquals(true, PressRules.toDraw(0.3f, there) <= there, "more than the tank holds, of " + there);
+        }
+    }
+
+    @Test
     void withNoDustAskedPressingIsFreeOfIt() {
         assertEquals(Integer.MAX_VALUE, PressRules.affordable(0, 0f, 0));
         assertEquals(0, PressRules.dustDue(4, 0, 0));

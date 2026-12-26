@@ -10,6 +10,7 @@ import net.neoforged.neoforge.capabilities.BlockCapability;
  * {@code RegisterCapabilitiesEvent#registerBlockEntity} (or, for a block without one, {@code registerBlock}) under {@link #BLOCK}, as for
  * any block capability. A Fabricator looks for one on the blocks touching it and, on a ship or station, on every block entity aboard it:
  * a block with no block entity is found only while it touches the Fabricator, never aboard a ship, so give a tank a block entity.
+ * A Powered Press draws its Metallic dust from one touching it, and from no other, aboard a ship too.
  *
  * <p>The side asked is the face that touches the Fabricator, or {@code null} aboard a ship, where the whole store is meant and no
  * face restriction applies: a provider that offers nothing for a null side is never found aboard. A source is told apart from another by

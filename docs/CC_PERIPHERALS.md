@@ -1145,8 +1145,19 @@ Its items are read and moved by CC's own inventory methods: slots 1 to 4 are its
 | `getStatus()` | `"pressing"`, `"empty"` (nothing on its pads that it can press), or why it waits: `"full"`, `"no_power"`, `"no_dust"`, `"redstone"`, `"switched_off"` (by `setEnabled`), `"disabled"` (in the settings) |
 | `getProgress()` | how far through its stroke it is, 0 to 1 |
 | `getEnergy()`, `getEnergyCapacity()` | the Forge Energy it holds and the most it can |
-| `getDust()`, `getDustCapacity()` | the dust in its tank, `{ [kind] = amount }`, and the most it holds |
+| `getDust()`, `getDustCapacity()` | the dust in its own tank, `{ [kind] = amount }`, and the most it holds; it draws more from a Dust Tank touching it as it runs short |
 | `isEnabled()`, `setEnabled(on)` | whether it may work, and a switch for it: off, a stroke waits where it is; saved with the block |
+
+## Recycler (`RecyclerPeripheral`)
+Its one slot is read and moved by CC's own inventory methods: anything goes in, and only what it refuses comes out. CC's own `pushFluid(tank)` sends its dust to another tank, one kind a call (recycler-block, 2026-12-26).
+
+| Function | Returns |
+|---|---|
+| `getStatus()` | `"recycling"`, `"taking_issued"` (an issued part, for no dust) or `"empty"`; why it waits: `"full"` (no room for all of the item's dust), `"no_power"`, `"redstone"`, `"switched_off"` (by `setEnabled`), `"disabled"` (in the settings); why it leaves the item: `"holds_something"`, `"no_worth"`, `"kept_out"` (by a datapack's tag), `"refused"` (by an addon), `"too_much"` (more dust than its tank holds) |
+| `getProgress()` | how far it is with the item it works on, 0 to 1 |
+| `getEnergy()`, `getEnergyCapacity()` | the Forge Energy it holds and the most it can |
+| `getDust()`, `getDustCapacity()` | the dust in its tank, `{ [kind] = amount }`, and the most it holds of each kind |
+| `isEnabled()`, `setEnabled(on)` | whether it may work, and a switch for it: off, the item it works on waits; saved with the block |
 
 ## Steam Turbine (`SteamTurbinePeripheral`)
 Read-only: ice and fuel go in through funnels and hoppers.

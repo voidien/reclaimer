@@ -2184,7 +2184,7 @@ public final class CCPeripheralGameTests {
     }
 
     /** A computer in a test: it writes down the events queued on it, and can be cut off as a real one is when its block goes. */
-    public static final class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
+    public static class TestComputer implements dan200.computercraft.api.peripheral.IComputerAccess {
         public final String name;
         public final List<Object[]> events = new java.util.ArrayList<>();
         public boolean attached = true;
@@ -3207,6 +3207,64 @@ public final class CCPeripheralGameTests {
                 });
             });
         });
+    }
+
+    /** A Recycler tells what it does and what it holds, a computer switches it, and CC's own pushFluid sends its dust to a Dust Tank. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theRecyclerIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_777_480, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.RecyclerPeripheral();
+            level.removeBlock(pos, false);
+            level.removeBlock(pos.east(), false);
+            var recycler = place(level, pos, ModBlocks.RECYCLER.get(), com.voidreclaimer.recycler.RecyclerBlockEntity.class);
+            var tank = place(level, pos.east(), ModBlocks.DUST_TANK.get(), com.voidreclaimer.dust.DustTankBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Recycler", "getStatus", "getProgress", "getEnergy", "getEnergyCapacity", "getDust", "getDustCapacity", "isEnabled", "setEnabled");
+            recycler.energy().receiveEnergy(6_000, false);
+            helper.assertTrue(lua.getEnergy(recycler) == 6_000 && lua.getEnergyCapacity(recycler) == 96_000, "it reads as holding " + lua.getEnergy(recycler) + " of " + lua.getEnergyCapacity(recycler) + " FE");
+            recycler.items().insertItem(0, new ItemStack(com.voidreclaimer.registry.ModItems.RELIC_SCRAP.get()), false);
+            helper.startSequence().thenIdle(10).thenExecute(() -> {
+                double at = lua.getProgress(recycler);
+                helper.assertTrue(lua.getStatus(recycler).equals("recycling") && at > 0 && at < 1, "at work it reads as " + lua.getStatus(recycler) + " at " + at);
+                lua.setEnabled(recycler, false);
+            }).thenIdle(45).thenExecute(() -> {
+                helper.assertTrue(!lua.isEnabled(recycler) && lua.getStatus(recycler).equals("switched_off") && lua.getDust(recycler).isEmpty(), "switched off it reads as " + lua.getStatus(recycler));
+                lua.setEnabled(recycler, true);
+            }).thenIdle(45).thenExecute(() -> {
+                Map<String, Double> dust = lua.getDust(recycler);
+                float total = recycler.dust().total();
+                helper.assertTrue(lua.getStatus(recycler).equals("empty") && total > 0f && Math.abs(dust.values().stream().mapToDouble(d -> d).sum() - total) < 1e-3
+                        && lua.getDustCapacity(recycler) == com.voidreclaimer.dust.DustTankBlockEntity.capacity(), "done, it reads as " + lua.getStatus(recycler) + " with " + dust);
+                for (int kind = 0; kind < dust.size(); kind++) {
+                    pushFluid(level, pos, pos.east());
+                }
+                helper.assertTrue(recycler.dust().total() < 0.05f && Math.abs(tank.held().total() - total) < 0.05f, "a computer sent " + tank.held().amounts() + " of " + total + " and left " + recycler.dust().amounts());
+                tank.clearContent();
+                level.removeBlock(pos, false);
+                level.removeBlock(pos.east(), false);
+            }).thenSucceed();
+        });
+    }
+
+    /** Calls CC's own {@code pushFluid} on the block at {@code from}, for the one at {@code to}, as a computer wired to both does; its main-thread task runs here. */
+    private static void pushFluid(ServerLevel level, BlockPos from, BlockPos to) {
+        var target = Lookup.whole(level, to).peripheral;
+        var source = Lookup.whole(level, from).peripheral;
+        var computer = new TestComputer("push_test") {
+            @Override
+            public dan200.computercraft.api.peripheral.IPeripheral getAvailablePeripheral(String name) {
+                return name.equals("tank") ? target : null;
+            }
+        };
+        try {
+            source.callMethod(computer, task -> {
+                task.execute();
+                return 1;
+            }, Arrays.asList(source.getMethodNames()).indexOf("pushFluid"), new ObjectArguments("tank"));
+        } catch (LuaException e) {
+            throw new IllegalStateException("pushFluid", e);
+        }
     }
 
     /** An Intake tells what it does, how fast and into what: with no tank beside it, and then with one. */

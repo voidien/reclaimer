@@ -5,6 +5,7 @@ import com.voidreclaimer.compat.cc.CrewStationPeripheral;
 import com.voidreclaimer.compat.cc.HelmPeripheral;
 import com.voidreclaimer.earth.AtmosphericPortals;
 import com.voidreclaimer.earth.RuinedEarth;
+import com.voidreclaimer.gametest.HeldKeys;
 import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.network.CrewControlsPayload;
@@ -313,6 +314,76 @@ public final class CrewStationGameTests {
                 helper.assertTrue(b.helm.seat(sitter), "the sitter could not sit again");
                 flies(helper, b.helm, sitter, "who let go, got up and sat down again");
             }).thenExecute(() -> b.remove(crew, sitter)).thenSucceed();
+        });
+    }
+
+    /** Clicks the chair at {@code chair}, aboard. */
+    private static void sit(GameTestHelper helper, ServerPlayer player, BlockPos chair) {
+        player.serverLevel().getBlockState(chair).useWithoutItem(player.serverLevel(), player,
+                new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(chair), net.minecraft.core.Direction.UP, chair, false));
+        helper.assertTrue(sits(player, chair), "a click on the chair put them on " + player.getVehicle());
+    }
+
+    private static boolean sits(ServerPlayer player, BlockPos chair) {
+        return player.getVehicle() instanceof HelmSeat seat && seat.helmPos().equals(chair);
+    }
+
+    /** A key held as they sit down at the Helm flies the vessel once their client knows of the seat, with no new press; let go, it stops asking; Leave Seat gets up. */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aKeyHeldAsThePilotSitsDownFliesTheShip(GameTestHelper helper) {
+        bridge(helper, 1_942_000, false, b -> {
+            ServerPlayer pilot = b.player("vrPilot");
+            BlockPos chair = b.helm.getBlockPos();
+            HeldKeys keys = HeldKeys.of(helper, pilot).press(HeldKeys.FORWARD);
+            Vec3[] from = new Vec3[1];
+            helper.startSequence().thenIdle(5).thenExecute(() -> {
+                helper.assertTrue(pilot.getData(ModAttachments.FLIGHT_INPUT).forwardAxis() == 1, "flying with W down the server has no thrust");
+                sit(helper, pilot, chair);
+                helper.assertTrue(!b.helm.flyingAsked(), "the vessel has the key before their client can know of the seat");
+                from[0] = pilot.position();
+            }).thenIdle(40).thenExecute(() -> {
+                helper.assertTrue(sits(pilot, chair), "a key held as they sat down got them up");
+                helper.assertTrue(pilot.getData(ModAttachments.PILOT_INPUT).equals(AHEAD), "the vessel was asked " + pilot.getData(ModAttachments.PILOT_INPUT));
+                helper.assertTrue(!pilot.getData(ModAttachments.FLIGHT_INPUT).isThrusting(), "their own body still thrusts in the chair");
+                helper.assertTrue(pilot.position().distanceTo(from[0]) > 1.0, "the vessel moved only " + pilot.position().distanceTo(from[0]));
+                keys.release(HeldKeys.FORWARD);
+            }).thenIdle(3).thenExecute(() -> {
+                helper.assertTrue(sits(pilot, chair) && !b.helm.flyingAsked(), "the key let go, the vessel is still asked to fly");
+                keys.leaveSeat();
+            }).thenIdle(10).thenExecute(() -> {
+                helper.assertTrue(!pilot.isPassenger(), "Leave Seat does not get the pilot up");
+                b.remove(pilot);
+            }).thenSucceed();
+        });
+    }
+
+    /** Keys held as they sit down at a Crew Station neither get them up nor fly the vessel; given the controls, the key still down flies it with no new press. */
+    @GameTest(template = "empty", timeoutTicks = 500)
+    public static void aKeyHeldAsTheCrewSitsDownDoesNothing(GameTestHelper helper) {
+        bridge(helper, 1_943_000, true, b -> {
+            ServerPlayer crew = b.player("vrCrew");
+            BlockPos chair = b.one.getBlockPos();
+            HeldKeys keys = HeldKeys.of(helper, crew).press(HeldKeys.FORWARD, HeldKeys.JUMP);
+            helper.startSequence().thenIdle(5).thenExecute(() -> {
+                helper.assertTrue(crew.getData(ModAttachments.FLIGHT_INPUT).forwardAxis() == 1, "flying with W down the server has no thrust");
+                sit(helper, crew, chair);
+            }).thenIdle(40).thenExecute(() -> {
+                helper.assertTrue(sits(crew, chair), "keys held as they sat down got them up");
+                helper.assertTrue(crew.getData(ModAttachments.PILOT_INPUT).equals(PilotInput.NONE) && b.helm.pilot() == null, "keys held as they sat down fly the vessel");
+                helper.assertTrue(!crew.getData(ModAttachments.FLIGHT_INPUT).isThrusting(), "their own body still thrusts in the chair");
+                keys.release(HeldKeys.FORWARD, HeldKeys.JUMP);
+            }).thenIdle(3).thenExecute(() -> keys.press(HeldKeys.FORWARD)).thenIdle(5).thenExecute(() -> {
+                helper.assertTrue(sits(crew, chair), "a key pressed in the chair got them up");
+                CrewControls.key(crew);
+                flies(helper, b.helm, crew, "after the controls key");
+            }).thenIdle(5).thenExecute(() -> {
+                helper.assertTrue(sits(crew, chair) && crew.getData(ModAttachments.PILOT_INPUT).equals(AHEAD),
+                        "given the controls with W down, the vessel was asked " + crew.getData(ModAttachments.PILOT_INPUT));
+                keys.leaveSeat();
+            }).thenIdle(10).thenExecute(() -> {
+                helper.assertTrue(!crew.isPassenger(), "Leave Seat does not get them up");
+                b.remove(crew);
+            }).thenSucceed();
         });
     }
 

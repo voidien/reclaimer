@@ -4,7 +4,7 @@ import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * A block that holds dust outside any body and pays it to a Fabricator's job (the owner's answer of 2026-11-14: "dust stored in a
+ * A block that holds dust outside any body and pays it to a Fabricator's job, and gives a Powered Press touching it its Metallic dust (the owner's answer of 2026-11-14: "dust stored in a
  * block, as a tank the Fabricator draws from"). The Dust Tank block (a PR of its own) is the first; an addon's block offers one the same
  * way, through the block capability {@link DustSources#BLOCK}.
  *

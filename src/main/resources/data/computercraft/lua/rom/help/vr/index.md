@@ -290,10 +290,10 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - isOn() -> boolean: Whether its own switch is on; it still needs power and no redstone...
 - isOnline() -> boolean: Whether its field is on
 - isPowered() -> boolean: Whether a redstone signal switches it off, which a script can't override
-- setBox(width: number, height: number, depth: number) -> java.util.Map: Sets the box's sides, each kept to 1 up to `getMaxRadius()`; returns...
+- setBox(width: number, height: number, depth: number) -> java.util.Map: Sets the box's sides, each kept to 1 up to `getMaxRadius()`
 - setMode(mode: string) -> string: Sets the mode, "point" or "plane"
-- setOn(on: boolean) -> boolean: Switches it on or off (saved) and returns the switch's state, as the...
-- setRadius(radius: number) -> number: Sets the radius, kept to 1 up to `getMaxRadius()`; returns what it was...
+- setOn(on: boolean) -> boolean: Switches it on or off (saved)
+- setRadius(radius: number) -> number: Sets the radius, kept to 1 up to `getMaxRadius()`
 - setShape(shape: string) -> string: Sets the shape, "sphere" or "box"
 - setStrength(strength: number) -> number: Sets the strength, kept to -1 up to 1; returns what it was set to
 
@@ -328,7 +328,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - isPowered() -> boolean: Whether a redstone signal at any block of the door holds it open, which...
 - open() -> boolean: Opens the door fully; false if it was so already or redstone holds it
 - setOpenness(openness: number) -> boolean: Sends the door partway, from 0 shut to 1 open; false if it is there...
-- setSpeed(speed: number) -> number: Sets the door's speed, from 0.25 to 4 times the usual; it is kept with...
+- setSpeed(speed: number) -> number: Sets the door's speed, from 0.25 to 4 times the usual
 - toggle() -> boolean: Shuts the door if it is open at all, opens it fully if shut; false if...
 
 ## airlock-panel: Airlock Panel (void_reclaimer:airlock_panel)
@@ -378,7 +378,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getZoom() -> number: Its zoom, 1 to 4 (1 until set)
 - setLabel(name: string) -> boolean: Names it (an empty name clears it), as any rename of a block does...
 - setRange(blocks: number) -> number: Sets how far it sees, in blocks
-- setZoom(zoom: number) -> number: Sets its zoom, kept between 1 (its whole view) and 4; returns the zoom...
+- setZoom(zoom: number) -> number: Sets its zoom, kept between 1 (its whole view) and 4
 - turn(yaw: number, pitch: number) -> values: Turns it `yaw` degrees right of its facing (left below 0) and `pitch`...
 
 ## video-screen: Video Screen (void_reclaimer:video_screen, void_reclaimer:wall_screen)
@@ -543,7 +543,17 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getProgress() -> number: How far through its stroke it is, 0 to 1
 - getStatus() -> string: What it does
 - isEnabled() -> boolean: Whether it may work
-- setEnabled(enabled: boolean): Switches it on or off; it stays so until switched again, and a stroke...
+- setEnabled(enabled: boolean): Switches it on or off
+
+## recycler: Recycler (void_reclaimer:recycler)
+- getDust() -> table: The dust in its tank
+- getDustCapacity() -> number: The most of each kind its tank holds
+- getEnergy() -> number: Forge Energy it holds
+- getEnergyCapacity() -> number: The most it holds
+- getProgress() -> number: How far it is with the item it works on, 0 to 1
+- getStatus() -> string: What it does
+- isEnabled() -> boolean: Whether it may work
+- setEnabled(enabled: boolean): Switches it on or off
 
 ## steam-turbine: Steam Turbine (void_reclaimer:steam_turbine)
 - getBurnTicks() -> number: Ticks left on the piece of fuel burning now

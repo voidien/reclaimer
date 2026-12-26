@@ -960,6 +960,10 @@ public final class ModBlocks {
             BLOCKS.registerBlock("powered_press", com.voidreclaimer.machine.press.PoweredPressBlock::new,
                     seeThrough(2.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.machine.press.PoweredPressBlock.LIT) ? 3 : 0));
 
+    /** The Recycler: built items back into dust, by Forge Energy (2026-12-26). */
+    public static final DeferredBlock<com.voidreclaimer.recycler.RecyclerBlock> RECYCLER =
+            BLOCKS.registerBlock("recycler", com.voidreclaimer.recycler.RecyclerBlock::new, seeThrough(2.0f, SoundType.METAL));
+
     /** The Greenhouse: oxygen from water and sunlight, for the Spires (oxygen, PR 2, 2026-11-19). */
     public static final DeferredBlock<com.voidreclaimer.machine.GreenhouseBlock> GREENHOUSE =
             BLOCKS.registerBlock("greenhouse", com.voidreclaimer.machine.GreenhouseBlock::new,

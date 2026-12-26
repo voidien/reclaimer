@@ -4,6 +4,7 @@ import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.compat.cc.BunkPeripheral;
 import com.voidreclaimer.energy.EnergyData;
 import com.voidreclaimer.gametest.HeldDecks;
+import com.voidreclaimer.gametest.HeldKeys;
 import com.voidreclaimer.gametest.PlotTicks;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestBodies;
@@ -132,6 +133,44 @@ public final class BunkGameTests {
                 TestPlayers.remove(two);
             }).thenSucceed();
         });
+    }
+
+    /** Flying with a key down, they click a Bunk: the key held through the click leaves them lying, and only one pressed anew gets them up, flying on with it. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aKeyHeldThroughTheClickLeavesThemInTheBunk(GameTestHelper helper) {
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        BlockPos pos = new BlockPos(1_942_000, 200, 0);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            BlockPos.betweenClosed(pos.offset(-3, -3, -3), pos.offset(3, 3, 3)).forEach(at -> space.setBlock(at, Blocks.AIR.defaultBlockState(), 3));
+            bed(space, pos);
+            ServerPlayer one = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 1.5);
+            HeldKeys keys = HeldKeys.of(helper, one).press(HeldKeys.FORWARD, HeldKeys.JUMP);
+            helper.startSequence().thenIdle(5).thenExecute(() -> {
+                helper.assertTrue(thrust(one).equals("1 1"), "flying with two keys down the server has " + thrust(one));
+                click(one, pos);
+                helper.assertTrue(lies(one, pos), "they could not lie down");
+            }).thenIdle(40).thenExecute(() -> {
+                helper.assertTrue(lies(one, pos), "a key held through the click got them up");
+                helper.assertTrue(one.zza > 0f && thrust(one).equals("0 0"), "lying with the keys down the server has " + one.zza + " and thrust " + thrust(one));
+                keys.release(HeldKeys.FORWARD);
+            }).thenIdle(5).thenExecute(() -> {
+                helper.assertTrue(lies(one, pos), "one of two keys let go got them up");
+                keys.release(HeldKeys.JUMP);
+            }).thenIdle(5).thenExecute(() -> {
+                helper.assertTrue(lies(one, pos), "letting the keys go got them up");
+                keys.press(HeldKeys.FORWARD);
+            }).thenIdle(8).thenExecute(() -> {
+                helper.assertTrue(!one.isPassenger(), "a key pressed anew does not get them up");
+                helper.assertTrue(thrust(one).equals("1 0"), "up with the key still down the server has thrust " + thrust(one));
+                TestPlayers.remove(one);
+            }).thenSucceed();
+        });
+    }
+
+    /** The thrust the server has of {@code player}: forward, then up. */
+    private static String thrust(ServerPlayer player) {
+        var input = player.getData(ModAttachments.FLIGHT_INPUT);
+        return input.forwardAxis() + " " + input.verticalAxis();
     }
 
     /** Taken up by a Create contraption, or broken, under the one in it: they are up beside it, and its seat is gone. */

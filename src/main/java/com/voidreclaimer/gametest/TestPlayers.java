@@ -293,16 +293,27 @@ public final class TestPlayers {
         return recording.got();
     }
 
+    private static final Map<UUID, java.util.function.Consumer<CustomPacketPayload>> PAYLOAD_LISTENERS = new ConcurrentHashMap<>();
+
+    /** Hands {@code listener} every payload {@code player} is sent, beside any {@link #record}ing, until it leaves: for {@link HeldKeys}, one a player. */
+    static void onPayload(ServerPlayer player, java.util.function.Consumer<CustomPacketPayload> listener) {
+        PAYLOAD_LISTENERS.put(player.getUUID(), listener);
+    }
+
     private static void noteSent(UUID player, Object message) {
+        var listener = PAYLOAD_LISTENERS.get(player);
         Recording recording = RECORDINGS.get(player);
         PacketRecording packets = PACKET_RECORDINGS.get(player);
         UpdateRecording updates = UPDATE_RECORDINGS.get(player);
-        if (recording == null && packets == null && updates == null) {
+        if (listener == null && recording == null && packets == null && updates == null) {
             return;
         }
         if (message instanceof ClientboundBundlePacket bundle) {
             bundle.subPackets().forEach(packet -> noteSent(player, packet));
             return;
+        }
+        if (listener != null && message instanceof ClientboundCustomPayloadPacket packet) {
+            listener.accept(packet.payload());
         }
         if (recording != null && message instanceof ClientboundCustomPayloadPacket packet && recording.types().contains(packet.payload().type())) {
             recording.got().add(packet.payload());
@@ -424,6 +435,7 @@ public final class TestPlayers {
     public static void remove(ServerPlayer player) {
         stopRecording(player);
         MADE_BY.remove(player.getUUID());
+        PAYLOAD_LISTENERS.remove(player.getUUID());
         player.getServer().getPlayerList().remove(player);
     }
 
@@ -434,6 +446,7 @@ public final class TestPlayers {
     public static void disconnect(ServerPlayer player, net.minecraft.network.chat.Component reason) {
         stopRecording(player);
         MADE_BY.remove(player.getUUID());
+        PAYLOAD_LISTENERS.remove(player.getUUID());
         player.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(reason));
     }
 

@@ -73,6 +73,36 @@ public final class RoomSealGameTests {
     }
 
     /**
+     * A look reads each block in its own chunk, and stops at one that is not loaded without loading it: a room over the corner of four chunks
+     * is closed and is open with a block out in the farthest one, and what goes on into a chunk that isn't loaded is not known.
+     */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void aLookReadsEveryChunkOfARoomAndLoadsNone(GameTestHelper helper) {
+        BlockPos corner = new BlockPos(-1_927_008, 80, -32);
+        TestAreas.inLoadedArea(helper, corner, 6, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            BlockPos floor = corner.offset(-2, 0, -2);
+            AirlockRooms.shell(level, floor, 4, 2, 4);
+            boolean closed = AirlockRoom.around(level, floor).closed();
+            level.setBlock(floor.offset(4, 0, 3), Blocks.AIR.defaultBlockState(), 2);
+            AirlockRoom.Found holed = AirlockRoom.around(level, floor);
+            AirlockRooms.clear(level, floor);
+
+            BlockPos edge = corner;
+            while (level.isLoaded(edge.east())) {
+                edge = edge.east();
+            }
+            // Nothing is built there: a block set beside the edge can load the chunk past it.
+            AirlockRoom.Found past = AirlockRoom.around(level, edge);
+            boolean loaded = level.isLoaded(edge.east());
+            helper.assertTrue(closed, "a room over the corner of four chunks is open");
+            helper.assertTrue(holed.loaded() && !holed.closed(), "with a block out in the farthest chunk the room is " + holed);
+            helper.assertTrue(!past.loaded() && !past.closed() && !loaded, "space that goes on into a chunk not loaded is " + past + ", and that chunk is loaded after: " + loaded);
+            helper.succeed();
+        });
+    }
+
+    /**
      * Every door of ours tells addons once a move, after all of it has changed: worked by a hand, by redstone, by a script, or partway. One worked
      * to where it already stands, or a block set into a door that is open, tells nothing; a door that shuts as a block of it is taken out does.
      */

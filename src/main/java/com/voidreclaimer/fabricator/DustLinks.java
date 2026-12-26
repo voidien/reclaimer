@@ -62,7 +62,7 @@ public final class DustLinks {
     }
 
     /**
-     * A dust source that is a block, where it stands, and the side of the Fabricator it touches; {@code side} null for one found aboard
+     * A dust source that is a block, where it stands, and the side of the block that looked it touches; {@code side} null for one found aboard
      * the Fabricator's ship or station and not touching it.
      */
     public record Found(BlockPos at, @javax.annotation.Nullable Direction side, DustSource source) {}
@@ -74,15 +74,9 @@ public final class DustLinks {
             return found;
         }
         Set<BlockPos> counted = new HashSet<>();
-        for (Direction side : Direction.values()) {
-            BlockPos at = pos.relative(side);
-            if (!level.isLoaded(at)) {
-                continue;
-            }
-            DustSource source = level.getCapability(DustSources.BLOCK, at, side.getOpposite());
-            if (source != null && counted.add(at.immutable())) {
-                found.add(new Found(at.immutable(), side, source));
-            }
+        for (Found beside : touching(level, pos)) {
+            counted.add(beside.at());
+            found.add(beside);
         }
         if (level instanceof ServerLevel server && Ships.shipAt(server, pos) instanceof ServerSubLevel ship) {
             for (BlockPos at : aboard(server, ship)) {
@@ -90,6 +84,25 @@ public final class DustLinks {
                 if (source != null && counted.add(at.immutable())) {
                     found.add(new Found(at.immutable(), null, source));
                 }
+            }
+        }
+        return found;
+    }
+
+    /**
+     * The dust sources touching {@code pos}, and no others: what a Powered Press draws on, and the first a Fabricator does. Asks no
+     * setting, and reads nothing in an unloaded chunk.
+     */
+    public static List<Found> touching(Level level, BlockPos pos) {
+        List<Found> found = new ArrayList<>();
+        for (Direction side : Direction.values()) {
+            BlockPos at = pos.relative(side);
+            if (!level.isLoaded(at)) {
+                continue;
+            }
+            DustSource source = level.getCapability(DustSources.BLOCK, at, side.getOpposite());
+            if (source != null) {
+                found.add(new Found(at, side, source));
             }
         }
         return found;

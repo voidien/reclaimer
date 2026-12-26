@@ -81,6 +81,15 @@ public final class RemovalPathsGameTests {
                 }).skip(Path.SALVAGE, NOT_SALVAGEABLE)));
     }
 
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aRecyclerKeepsItsItemsOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_777_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("recycler", () -> ModBlocks.RECYCLER.get().defaultBlockState(),
+                        entity -> ((com.voidreclaimer.machine.HoldsItems) entity).inventory().setStackInSlot(0, new ItemStack(Items.DIAMOND, 3)))
+                        .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
     /** The Tool Hooks are the same block with fewer places. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aWallShelfKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {

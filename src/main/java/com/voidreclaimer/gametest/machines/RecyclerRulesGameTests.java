@@ -11,6 +11,7 @@ import com.voidreclaimer.recycler.RecycleRules.Outcome;
 import com.voidreclaimer.recycler.Recycling;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.registry.ModMaterials;
 import com.voidreclaimer.registry.ModRecipeTypes;
 import com.voidreclaimer.registry.ModTags;
 import com.voidreclaimer.replicator.DustWorth;
@@ -25,6 +26,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
@@ -78,6 +80,34 @@ public final class RecyclerRulesGameTests {
         is(helper, "stone", new ItemStack(Items.STONE), Outcome.NO_WORTH);
         is(helper, "nothing", ItemStack.EMPTY, Outcome.NO_WORTH);
         helper.succeed();
+    }
+
+    /**
+     * A Motor, a Circuit and the like are worth what they take past the ingots and the redstone, so they can go in. An ingot made only from
+     * its own other shapes has no worth; iron has a way in, the Fabricator's 4 Metallic Dust, and its block is worth nine of it.
+     */
+    @GameTest(template = "empty")
+    public static void aMotorHasAWorthAndAnIngotNoDustMakesHasNone(GameTestHelper helper) {
+        for (var part : List.of(ModMaterials.CIRCUIT, ModMaterials.POWER_CELL, ModMaterials.MOTOR, ModMaterials.SUPERCONDUCTOR)) {
+            is(helper, part.getId().toString(), new ItemStack(part.get()), Outcome.GIVES_DUST);
+        }
+        for (var item : List.of(Items.GOLD_INGOT, Items.GOLD_NUGGET, Items.GOLD_BLOCK, Items.COPPER_INGOT, Items.COPPER_BLOCK, Items.REDSTONE, Items.REDSTONE_BLOCK)) {
+            helper.assertTrue(worth(helper, item) == 0f, item + " is worth " + worth(helper, item));
+            is(helper, item.toString(), new ItemStack(item), Outcome.NO_WORTH);
+        }
+        float iron = worth(helper, Items.IRON_INGOT);
+        helper.assertTrue(iron > 0f && Math.abs(worth(helper, Items.IRON_BLOCK) - 9f * iron) < 1e-3f, "iron is worth " + iron + ", its block " + worth(helper, Items.IRON_BLOCK));
+        // Its way with Circuits and a Power Cell looks cheaper, as those leave their redstone out: the price in dust alone stands.
+        float relay = worth(helper, ModItems.RELAY.get());
+        float alone = (float) helper.getLevel().getRecipeManager().getAllRecipesFor(ModRecipeTypes.REPLICATOR.get()).stream()
+                .filter(holder -> holder.value().results().stream().anyMatch(made -> made.is(ModItems.RELAY.get())))
+                .flatMap(holder -> holder.value().priceInDustAlone().stream()).mapToDouble(cost -> cost.total()).min().orElseThrow();
+        helper.assertTrue(Math.abs(relay - alone) < 1e-3f, "a Relay is worth " + relay + ", not its " + alone + " in dust alone");
+        helper.succeed();
+    }
+
+    private static float worth(GameTestHelper helper, Item item) {
+        return DustWorth.of(helper.getLevel().getRecipeManager(), helper.getLevel().registryAccess(), item).total();
     }
 
     /** An issued part is taken for nothing; a starter shell's, as free, is left. */

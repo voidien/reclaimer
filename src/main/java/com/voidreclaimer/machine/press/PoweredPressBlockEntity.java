@@ -13,6 +13,7 @@ import com.voidreclaimer.dust.DustData;
 import com.voidreclaimer.dust.DustFluidHandler;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.dust.DustTransfer;
+import com.voidreclaimer.fabricator.DustLinks;
 import com.voidreclaimer.hull.DropsWhole;
 import com.voidreclaimer.machine.HoldsItems;
 import com.voidreclaimer.machine.MachineGoggles;
@@ -63,6 +64,8 @@ import net.neoforged.neoforge.items.ItemStackHandler;
  * <p>A stroke starts as soon as one pad holds something it can press, and presses all that lies there as the ram lands. Its results are worked out
  * once, then the pads are emptied and the dust taken, in one tick. What finds no room in the output is held under the ram (the last slots, which
  * no pipe sees) and goes out first; while any is held it presses nothing more.
+ *
+ * <p>Short of dust for what lies on its pads, it draws Metallic dust from the Dust Tanks touching it ({@link #draw}); it puts none back.
  */
 public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, HoldsItems, KeepsUnread, DropsWhole {
     private static final int HELD = PressRules.PADS + PressRules.OUTPUTS;
@@ -101,7 +104,7 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
 
     /** Whether each pad holds something it can press, as of the last look; looked at again when a slot changes or the recipes are loaded anew. */
     private final boolean[] ready = new boolean[PressRules.PADS];
-    private boolean anyReady;
+    private int readyPads;
     private boolean holding;
     private boolean changed = true;
     /** The recipes those answers are from: a reload brings a new manager. */
@@ -135,7 +138,7 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
         if (lit != state.getValue(PoweredPressBlock.LIT)) {
             level.setBlock(pos, state.setValue(PoweredPressBlock.LIT, lit), Block.UPDATE_CLIENTS);
         }
-        if (landed || press.untold && (level.getGameTime() + pos.asLong()) % TELL_TICKS == 0) {
+        if (landed || press.untold && press.beat(level)) {
             press.untold = false;
             int now = 31 * MachineGoggles.shown(press::addMachineLines) + press.padsShown();
             if (landed || now != press.told) {
@@ -144,6 +147,11 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
                 level.sendBlockUpdated(pos, is, is, Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    /** One tick in {@link #TELL_TICKS}, not the same one for every press. */
+    private boolean beat(Level level) {
+        return (level.getGameTime() + worldPosition.asLong()) % TELL_TICKS == 0;
     }
 
     /** What lies on its pads, as a number: one thing swapped for another there, or a finished one taken out, is told too. */
@@ -181,12 +189,17 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
 
     private void work(ServerLevel level) {
         forgetOldRecipes(level);
+        boolean looked = changed;
         if (changed) {
             changed = false;
             look(level);
         }
         int perTick = Config.PRESS_ENERGY.get();
-        String now = PressRules.status(Config.isEnabled("poweredPress"), enabled, holding, anyReady, () -> level.hasNeighborSignal(worldPosition), affordable(), stored >= perTick);
+        String now = statusNow(level, perTick);
+        // Only a press at work, or that dust alone keeps from it, asks the tanks: as something changes, and then every TELL_TICKS.
+        if ((now.equals(PressRules.PRESSING) || now.equals(PressRules.NO_DUST)) && affordable() < readyPads && (looked || !now.equals(status) || beat(level)) && draw(level)) {
+            now = statusNow(level, perTick);
+        }
         if (!now.equals(status)) {
             status = now;
             untold = true;
@@ -209,6 +222,37 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
         }
     }
 
+    private String statusNow(ServerLevel level, int perTick) {
+        return PressRules.status(Config.isEnabled("poweredPress"), enabled, holding, readyPads > 0, () -> level.hasNeighborSignal(worldPosition), affordable(), stored >= perTick);
+    }
+
+    /**
+     * Draws Metallic dust from the dust sources touching it ({@link DustLinks#touching}, as a Fabricator finds them), one after another,
+     * as much as {@link PressRules#toDraw} says; whether it got any. What a source refuses is not taken.
+     */
+    private boolean draw(ServerLevel level) {
+        List<DustLinks.Found> beside = DustLinks.touching(level, worldPosition);
+        float there = 0f;
+        for (DustLinks.Found tank : beside) {
+            there += tank.source().held().get(DustKinds.METALLIC);
+        }
+        float want = PressRules.toDraw(dust.get(DustKinds.METALLIC), there);
+        boolean any = false;
+        for (DustLinks.Found tank : beside) {
+            float part = Math.min(want, tank.source().held().get(DustKinds.METALLIC));
+            Map<ResourceLocation, Float> amounts = Map.of(DustKinds.METALLIC, part);
+            if (part > PressRules.EPSILON && tank.source().take(amounts, false)) {
+                dust = DustTransfer.plus(dust, amounts, PressRules.DUST_CAPACITY);
+                want -= part;
+                any = true;
+            }
+        }
+        if (any) {
+            touched();
+        }
+        return any;
+    }
+
     private void forgetOldRecipes(ServerLevel level) {
         if (recipes != level.getRecipeManager()) {
             recipes = level.getRecipeManager();
@@ -227,11 +271,11 @@ public class PoweredPressBlockEntity extends BlockEntity implements IHaveGoggleI
             set(after);
         }
         holding = anyHeld();
-        anyReady = false;
+        readyPads = 0;
         for (int pad = 0; pad < PressRules.PADS; pad++) {
             ItemStack stack = inventory.getStackInSlot(pad);
             ready[pad] = !stack.isEmpty() && recipe(level, stack) != null;
-            anyReady |= ready[pad];
+            readyPads += ready[pad] ? 1 : 0;
         }
         changed = false; // what it moved itself needs no second look
     }
