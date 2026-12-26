@@ -185,6 +185,8 @@ public final class VoidReclaimerJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(Items.POWDER_SNOW_BUCKET), FreezingJeiCategory.TYPE);
         // There's no crafting table in space: the Fabricator runs crafting recipes.
         registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.FABRICATOR.get()), mezz.jei.api.constants.RecipeTypes.CRAFTING);
+        // JEI's own "+" works on the counter's grid as it is: the client has a plain crafting table's menu there.
+        registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.GALLEY_COUNTER.get()), mezz.jei.api.constants.RecipeTypes.CRAFTING);
         registration.addRecipeCatalyst(new ItemStack(com.voidreclaimer.registry.ModItems.FABRICATOR.get()), FabricatingJeiCategory.TYPE);
     }
 
