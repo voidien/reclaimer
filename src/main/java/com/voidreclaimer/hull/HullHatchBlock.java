@@ -2,6 +2,7 @@ package com.voidreclaimer.hull;
 
 import com.mojang.serialization.MapCodec;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -120,11 +121,15 @@ public class HullHatchBlock extends Block {
         boolean signal = level.hasNeighborSignal(pos);
         if (signal != state.getValue(POWERED)) {
             BlockState next = state.setValue(POWERED, signal);
-            if (state.getValue(OPEN) != signal) {
+            boolean moves = state.getValue(OPEN) != signal;
+            if (moves) {
                 next = next.setValue(OPEN, signal);
                 playSound(null, level, pos, signal);
             }
             level.setBlock(pos, next, Block.UPDATE_CLIENTS);
+            if (moves) {
+                tellMoved(level, pos, signal);
+            }
         }
     }
 
@@ -139,6 +144,11 @@ public class HullHatchBlock extends Block {
         }
         level.setBlock(pos, state.setValue(OPEN, open), Block.UPDATE_CLIENTS);
         playSound(player, level, pos, open);
+        tellMoved(level, pos, open);
+    }
+
+    private static void tellMoved(Level level, BlockPos pos, boolean open) {
+        HullDoors.tellMoved(level, List.of(pos.immutable()), open ? 0f : 1f, open ? 1f : 0f);
     }
 
     private static void playSound(@Nullable Player player, Level level, BlockPos pos, boolean open) {

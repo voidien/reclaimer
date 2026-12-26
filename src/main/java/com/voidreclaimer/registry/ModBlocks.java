@@ -21,6 +21,10 @@ public final class ModBlocks {
     /** Blocks the Salvage Tool can dismantle for a dust refund: things the AI built, never natural rock. */
     /** Blocks no crash breaks. */
     public static final TagKey<Block> CRASH_PROOF = BlockTags.create(VoidReclaimer.id("crash_proof"));
+    /** Blocks that close a room whatever their shape ({@code hull/AirlockRoom}): a dome's glass. A door of ours stays a way out. */
+    public static final TagKey<Block> AIRTIGHT = BlockTags.create(VoidReclaimer.id("airtight"));
+    /** Blocks that never close a room, though they fill a face, are in {@link #AIRTIGHT} or are a door of ours. Empty by default. */
+    public static final TagKey<Block> NEVER_AIRTIGHT = BlockTags.create(VoidReclaimer.id("never_airtight"));
     /** The blocks that take a Thunderstorm's strikes harmlessly, on the ground or aboard a ship (earth/Lightning): vanilla's Lightning Rod. */
     public static final TagKey<Block> LIGHTNING_RODS = BlockTags.create(VoidReclaimer.id("lightning_rods"));
     /** Machines whose screens open from afar, over the network (far machine screens, the Antenna page's `ar1116-screens-which`). */

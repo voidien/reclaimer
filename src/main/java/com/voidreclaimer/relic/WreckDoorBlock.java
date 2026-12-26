@@ -1,6 +1,9 @@
 package com.voidreclaimer.relic;
 
 import com.mojang.serialization.MapCodec;
+import com.voidreclaimer.hull.HullDoors;
+import java.util.ArrayList;
+import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -142,14 +145,17 @@ public class WreckDoorBlock extends BaseEntityBlock {
             return false;
         }
         level.setBlock(pos, state.setValue(OPEN, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        List<BlockPos> opened = new ArrayList<>(List.of(pos.immutable()));
         for (Direction way : new Direction[] {Direction.UP, Direction.DOWN}) {
             for (BlockPos next = pos.relative(way); level.getBlockState(next).equals(state); next = next.relative(way)) {
                 level.setBlock(next, state.setValue(OPEN, true), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                opened.add(next);
             }
         }
         if (sound) {
             level.playSound(null, pos, SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1f, 0.7f);
         }
+        HullDoors.tellMoved(level, opened, 0f, 1f);
         return true;
     }
 }

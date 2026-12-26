@@ -86,7 +86,7 @@ public class IrisHatchBlock extends BaseEntityBlock {
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         if (!level.isClientSide()) {
-            IrisHatches.settle(level, pos);
+            IrisHatches.settle(level, pos, true, true);
         }
     }
 
@@ -101,7 +101,7 @@ public class IrisHatchBlock extends BaseEntityBlock {
             BlockPos next = pos.relative(direction);
             BlockState neighbour = level.getBlockState(next);
             if (direction.getAxis() != axis && neighbour.is(this) && neighbour.getValue(AXIS) == axis) {
-                IrisHatches.settle(level, next);
+                IrisHatches.settle(level, next, false, !moving);
             }
         }
     }

@@ -170,6 +170,8 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // redstone state and stays listed. Optional, so the tag loads without Create.
         // Blocks no rename changes (the owner's answer cp-rename-guard): empty, for a datapack to fill.
         tag(ModBlocks.CONTROL_PANEL_NO_RENAME);
+        tag(ModBlocks.AIRTIGHT).add(ModBlocks.DOME_GLASS.get());
+        tag(ModBlocks.NEVER_AIRTIGHT);
         var hidden = tag(ModBlocks.CONTROL_PANEL_HIDDEN).add(ModBlocks.WIRED_HULL_PLATE.get(), ModBlocks.WIRED_HULL_PLATE_SHAPED.get(), ModBlocks.WIRED_CONDUIT.get(),
                 ModBlocks.HULL_LAMP.get(), ModBlocks.HULL_LAMP_SHAPED.get(), ModBlocks.LIGHT_STRIP.get(), ModBlocks.NAV_LIGHT.get(), ModBlocks.ALARM_LIGHT.get());
         for (String carrier : CREATE_POWER_CARRIERS) {
