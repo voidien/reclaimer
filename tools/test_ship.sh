@@ -862,6 +862,34 @@ grep -q "landed look-narrow" <<< "$out" || fail "a listed screen's branch lands:
 git checkout -q -b look-wide origin/main && screen RepairBayScreen && screen ReplicatorScreen
 out=$(SHIP_UNSEEN_MEANT=1 bash tools/ship.sh "w" "W" ../body.md 2>&1) || fail "a branch with a screen off the list: $out"
 [ "$(tail -1 "$LOOK_RUNS")" = "run check" ] || fail "a screen off the list shoots every look: $(tail -1 "$LOOK_RUNS"): $out"
+# A debug command's own files (q-dexb5): not due, unless something outside client/debug/ reaches the class; its line in ClientResetEvents neither.
+git checkout -q -b look-debug origin/main
+root=src/main/java/com/voidreclaimer/client && mkdir -p $root/debug
+printf 'class ClientResetEvents {\n    void go() {\n    }\n}\n' > $root/ClientResetEvents.java
+echo 'class Kit { Drawn d; }' > $root/Kit.java
+echo 'class Drawn { Inner i; }' > $root/debug/Drawn.java
+echo 'class Inner {}' > $root/debug/Inner.java
+echo 'class Tool { Drawn d; }' > $root/debug/Tool.java
+git add -A && g commit -qm "debug base"
+due() { python3 -B tools/look_guard.py due HEAD | xargs -rn1 basename | tr '\n' ' '; }
+again() { git checkout -q -- . && git clean -qfd src; }
+echo '// more' >> $root/debug/Tool.java && echo 'class Fresh {}' > $root/debug/Fresh.java
+sed -i 's|^    }$|        // /vrclient fresh\n        event.getDispatcher().register(Commands.literal("x").then(com.voidreclaimer.client.debug.Fresh.command()));\n    }|' $root/ClientResetEvents.java
+[ "$(due)" = "" ] || fail "a debug command and its registration are due for the look check: $(due)"
+python3 -B tools/look_guard.py due HEAD && fail "due says yes for a debug command alone"
+echo '// more' >> $root/Kit.java
+[ "$(due)" = "Kit.java " ] || fail "a debug command beside a drawing class leaves that class due: $(due)"
+again && echo '// more' >> $root/debug/Drawn.java && echo '// more' >> $root/debug/Inner.java
+[ "$(due)" = "Drawn.java Inner.java " ] || fail "a debug class that a drawing class reaches, through another too, is due: $(due)"
+again && sed -i 's|^    }$|        Hud.reset();\n    }|' $root/ClientResetEvents.java
+[ "$(due)" = "ClientResetEvents.java " ] || fail "any other line in ClientResetEvents is due: $(due)"
+again && sed -i 's|^    }$|        event.getDispatcher().register(Commands.literal("x").then(com.voidreclaimer.client.debug.Tool.command()));\n        Hud.reset();\n    }|' $root/ClientResetEvents.java
+[ "$(due)" = "ClientResetEvents.java " ] || fail "a registration beside another line in ClientResetEvents is due: $(due)"
+again && sed -i 's|^    }$|        com.voidreclaimer.client.debug.Tool.on(); Hud.reset();\n    }|' $root/ClientResetEvents.java
+[ "$(due)" = "ClientResetEvents.java " ] || fail "a line that only names a debug class is due: $(due)"
+again && rm $root/debug/Tool.java
+[ "$(due)" = "Tool.java " ] || fail "a debug class taken away is due: $(due)"
+again
 client look-broken
 export LOOK_EXIT=2 LOOK_REPORT=""
 out=$(bash tools/ship.sh "b" "B" ../body.md 2>&1) && fail "a look check that could not run lands: $out"
