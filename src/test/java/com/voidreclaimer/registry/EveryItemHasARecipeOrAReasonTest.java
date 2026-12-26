@@ -77,7 +77,6 @@ class EveryItemHasARecipeOrAReasonTest {
         all.put("dense_core", "the heart of some asteroids, generated with them (asteroid/DenseCoreBlock) and mined with a drill, never crafted");
         all.put("carbon_thread", "the Spinner's output (SpinnerBlockEntity): a machine makes it from graphite, with no recipe file");
         all.put("quartz_wafer", "cast by a Spout over a Depot holding a Wafer Mould (machine/SpoutCasting) from Liquid Silicon: a machine makes it, with no recipe file");
-        all.put("recycler", "Creative only until its own recipe, the next step of its plan (recycler-block, n1226c-recycler-go)");
         return all;
     }
 

@@ -18,13 +18,21 @@ import com.voidreclaimer.gametest.TestEventListeners;
 import com.voidreclaimer.gametest.TestPlayers;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.recycler.RecyclerBlockEntity;
+import com.voidreclaimer.recycler.RecyclerPages;
 import com.voidreclaimer.recycler.RecyclerWork;
 import com.voidreclaimer.recycler.Recycling;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlocks;
+import com.voidreclaimer.registry.ModDataMaps;
 import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModItems;
+import com.voidreclaimer.registry.ModMaterials;
 import com.voidreclaimer.replicator.DustCost;
+import com.voidreclaimer.replicator.Milestones;
+import com.voidreclaimer.replicator.Replicator;
+import com.voidreclaimer.replicator.ReplicatorData;
+import com.voidreclaimer.replicator.ReplicatorJob;
+import com.voidreclaimer.replicator.ReplicatorLogic;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,6 +51,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -487,5 +496,93 @@ public final class RecyclerGameTests {
             }).thenIdle(ticks() + 5).thenExecute(() -> helper.assertTrue(left(recycler) == 0 && holds(recycler, gives(level, scrap), 1),
                     "it says " + recycler.status() + ", holds " + left(recycler) + " and gave " + recycler.dust().amounts())).thenSucceed();
         });
+    }
+
+    /** The Replicator refuses it before Expansion, and then makes one Recycler for the wheel, the components and the 40 dust, all of them used. */
+    @GameTest(template = "empty")
+    public static void theReplicatorMakesARecyclerFromExpansionOn(GameTestHelper helper) {
+        ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, 1_961_000.5, 80, 0.5);
+        try {
+            ResourceLocation recipe = VoidReclaimer.id("replicator/recycler");
+            player.getInventory().clearContent();
+            List.of(new ItemStack(ModMaterials.POWER_CELL.get()), new ItemStack(ModMaterials.CIRCUIT.get(), 2), new ItemStack(ModMaterials.PLATE.get(), 4))
+                    .forEach(player.getInventory()::add);
+            player.setData(ModAttachments.DUST, DustData.of(20, 10, 0, 10));
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.AWAKENING).withUnlocked(Milestones.FIRST_DUST)
+                    .withUnlocked(Milestones.FIRST_STRUCTURE).withUnlocked(Milestones.DIVERSIFIED));
+            ReplicatorLogic.QueueResult early = Replicator.queue(player, recipe);
+            helper.assertTrue(early == ReplicatorLogic.QueueResult.LOCKED, "before Expansion: " + early);
+            Replicator.store(player, Replicator.data(player).withUnlocked(Milestones.EXPANSION));
+            ReplicatorLogic.QueueResult noWheel = Replicator.queue(player, recipe);
+            helper.assertTrue(noWheel == ReplicatorLogic.QueueResult.NOT_ENOUGH_ITEMS && player.getInventory().countItem(ModMaterials.PLATE.get()) == 4,
+                    "with no Crushing Wheel: " + noWheel + ", plates left " + player.getInventory().countItem(ModMaterials.PLATE.get()));
+            player.getInventory().add(new ItemStack(AllBlocks.CRUSHING_WHEEL.get()));
+            ReplicatorLogic.QueueResult whole = Replicator.queue(player, recipe);
+            helper.assertTrue(whole == ReplicatorLogic.QueueResult.QUEUED, "with all of it: " + whole);
+            // Skip to the last tick of the job.
+            ReplicatorData data = Replicator.data(player);
+            ReplicatorJob job = data.jobs().get(0);
+            Replicator.store(player, data.withJobs(List.of(job.withProgress(job.total() - 1))));
+            player.doTick();
+            player.doTick();
+            helper.assertTrue(player.getInventory().countItem(ModItems.RECYCLER.get()) == 1, "no Recycler was delivered");
+            for (Item used : List.of(AllBlocks.CRUSHING_WHEEL.get().asItem(), ModMaterials.POWER_CELL.get(), ModMaterials.CIRCUIT.get(), ModMaterials.PLATE.get())) {
+                helper.assertTrue(player.getInventory().countItem(used) == 0, used + " was not used");
+            }
+            helper.assertTrue(player.getData(ModAttachments.DUST).total() < 1e-3f, "dust left: " + player.getData(ModAttachments.DUST).amounts());
+            helper.succeed();
+        } finally {
+            TestPlayers.remove(player);
+        }
+    }
+
+    /** JEI's page of the Recycler itself, which no longer comes from the Creative inventory alone: the block takes one and gives that dust for that energy. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aRecyclerGivesWhatItsJeiPageSays(GameTestHelper helper) {
+        at(helper, new BlockPos(1_962_000, 80, 0), (level, pos, recycler) -> {
+            List<RecyclerPages.Entry> pages = pages(level, RecyclerBlockEntity.capacity()).stream().filter(entry -> entry.item().is(ModItems.RECYCLER.get())).toList();
+            helper.assertTrue(pages.size() == 1, pages.size() + " pages for the Recycler");
+            RecyclerPages.Entry page = pages.get(0);
+            recycler.inventory().setStackInSlot(0, page.item().copy());
+            helper.startSequence().thenIdle(ticks() + 10).thenExecute(() -> {
+                helper.assertTrue(left(recycler) == 0 && holds(recycler, page.dust(), 1), "it gave " + recycler.dust().amounts() + ", and its page says " + page.dust().amounts());
+                helper.assertTrue(spent(recycler) == RecyclerPages.energy(), "it took " + spent(recycler) + " FE, and its page says " + RecyclerPages.energy());
+                helper.assertTrue(RecyclerPages.seconds() * 20f == ticks(), "its page says " + RecyclerPages.seconds() + " s");
+            }).thenSucceed();
+        });
+    }
+
+    /** JEI lists nothing the Recycler would leave or take for nothing: not what the tag keeps out, has no worth, or gives more than the tank holds. */
+    @GameTest(template = "empty")
+    public static void jeiListsNothingTheRecyclerRefuses(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long start = System.nanoTime();
+        List<RecyclerPages.Entry> pages = pages(level, RecyclerBlockEntity.capacity());
+        VoidReclaimer.LOGGER.info("[recycler] {} pages in {} ms, the most kinds in one {}", pages.size(), (System.nanoTime() - start) / 1_000_000,
+                pages.stream().mapToInt(entry -> entry.dust().amounts().size()).max().orElse(0));
+        List<Item> listed = pages.stream().map(entry -> entry.item().getItem()).toList();
+        helper.assertTrue(listed.contains(ModItems.DUST_TANK.get()) && listed.contains(AllBlocks.CRUSHING_WHEEL.get().asItem()), "a Dust Tank or a Crushing Wheel is not listed");
+        for (Item refused : List.of(ModItems.SURVEY_PROBE.get(), Items.GOLD_INGOT, Items.AIR)) {
+            helper.assertTrue(!listed.contains(refused), refused + " is listed");
+        }
+        for (RecyclerPages.Entry entry : pages) {
+            helper.assertTrue(entry.dust().total() > 0f, entry.item() + " is listed for no dust");
+        }
+        float most = gives(level, item(1)).amounts().values().stream().max(Float::compare).orElseThrow();
+        helper.assertTrue(pages(level, most * 0.9f).stream().noneMatch(entry -> entry.item().is(ModItems.DUST_TANK.get())),
+                "a Dust Tank is listed for a tank that can't hold what it gives");
+        helper.succeed();
+    }
+
+    private static List<RecyclerPages.Entry> pages(ServerLevel level, float capacity) {
+        return RecyclerPages.list(level.getRecipeManager(), level.registryAccess(), capacity);
+    }
+
+    /** What no recipe makes is priced by a data map the server alone reads from its packs: a client is sent it, or a server's players miss those pages. */
+    @GameTest(template = "empty")
+    public static void clientsAreSentTheSalvageValues(GameTestHelper helper) {
+        helper.assertTrue(ModDataMaps.SALVAGE_VALUE.networkCodec() != null, "salvage_value is not sent to clients");
+        helper.assertTrue(!ModDataMaps.SALVAGE_VALUE.mandatorySync(), "a client without it could not join");
+        helper.succeed();
     }
 }

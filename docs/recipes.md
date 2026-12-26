@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-266 rows, with the 16 envelope colours as one and shells at the default price. 175 open in survival today.
+267 rows, with the 16 envelope colours as one and shells at the default price. 176 open in survival today.
 
 ## Replicator
 
@@ -172,6 +172,7 @@ Build the first base (First Structure), and gather 200 dust of one kind
 |---|---|---|---|---|---|---|---|---|
 | `iris_hatch` | Iris Hatch x4 | blocks | 6 / 2 / 0 / 2 | 30 s |  |  |  |  |
 | `powered_press` | Powered Press | blocks | 30 / 15 / 0 / 15 | 90 s | 1 Mechanical Press, 2 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit, 4 #void_reclaimer:components/plate |  |  |  |
+| `recycler` | Recycler | blocks | 20 / 10 / 0 / 10 | 60 s | 1 Crushing Wheel, 1 #void_reclaimer:components/power_cell, 2 #void_reclaimer:components/circuit, 4 #void_reclaimer:components/plate |  |  |  |
 | `survey_scanner` | Survey Scanner | blocks | 36 / 22 / 20 / 30 | 60 s | 1 #void_reclaimer:components/circuit, 1 Ore Prospector |  |  |  |
 | `uplink_seat` | Uplink Seat | blocks | 36 / 22 / 20 / 40 | 60 s | 1 #void_reclaimer:components/circuit | 40 / 30 / 20 / 40 |  |  |
 | `cortex` | Cortex | modules | 52 / 44 / 30 / 60 | 120 s | 2 #void_reclaimer:components/circuit | 60 / 60 / 30 / 60 |  |  |

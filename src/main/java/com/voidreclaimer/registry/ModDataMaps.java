@@ -19,9 +19,10 @@ public final class ModDataMaps {
 
     private ModDataMaps() {}
 
-    /** What an item breaks down into, for what no recipe makes: the blocks of a wreck, and scrap. */
+    /** What an item breaks down into, for what no recipe makes: the blocks of a wreck, and scrap. Clients are sent it, for the Recycler's JEI page. */
     public static final DataMapType<net.minecraft.world.item.Item, com.voidreclaimer.replicator.DustCost> SALVAGE_VALUE =
-            DataMapType.builder(VoidReclaimer.id("salvage_value"), Registries.ITEM, com.voidreclaimer.replicator.DustCost.CODEC).build();
+            DataMapType.builder(VoidReclaimer.id("salvage_value"), Registries.ITEM, com.voidreclaimer.replicator.DustCost.CODEC)
+                    .synced(com.voidreclaimer.replicator.DustCost.CODEC, false).build();
 
     /** The water an item melts to in a Steam Turbine, in mB: only listed items go into its ice slot. */
     public static final DataMapType<net.minecraft.world.item.Item, Integer> STEAM_WATER =

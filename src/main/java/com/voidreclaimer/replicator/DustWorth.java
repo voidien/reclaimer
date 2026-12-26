@@ -249,6 +249,13 @@ public final class DustWorth {
         event.addListener((ResourceManagerReloadListener) manager -> forget());
     }
 
+    /** Drops the worths worked out from {@code recipes}: a client's are given new recipes with no reload of its own. */
+    public static void forget(RecipeManager recipes) {
+        synchronized (WORTHS) {
+            WORTHS.remove(recipes);
+        }
+    }
+
     /** Drops every worth worked out so far. */
     public static void forget() {
         synchronized (WORTHS) {
