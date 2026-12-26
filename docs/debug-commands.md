@@ -96,6 +96,7 @@ A new command, photo key, test scene or script goes here in the same PR. `DebugC
 | Find old wording a reworded rule left in the docs | `python3 tools/old_wording.py [BASE]`, `--phrase TEXT` | Tests and merging |
 | How long heavy jobs waited and ran, idle minutes in a stretch, when a queued job starts | `tools/heavy.sh --log [--since YYYY-MM-DD]` | Tests and merging |
 | Wait for a background heavy job without going idle (keeps an agent's prompt cache warm) | `tools/heavy.sh --wait TARGET [SECONDS]` | Tests and merging |
+| Run only the unit tests `fastTest` leaves out (recipes, prices, codecs), under a minute; `tools/heavy.sh` does it before a ship or a landing script joins the queue (`VR_SLOW_TESTS=skip` leaves it out) | `tools/light.sh ./gradlew slowUnitTest` | Tests and merging |
 | Run several heavy steps (one ship after another, fastTest then fault.py) under one ticket, so no job queued meanwhile runs between them | `tools/heavy.sh --chain 'STEP' 'STEP' ...` | Tests and merging |
 | Run a branch's checks (compile and fastTest in the light lane, then its fault checks and verify) in one place in the heavy queue | `tools/heavy.sh --checks [FAULTS_FILE]` | Tests and merging |
 | Is the full CI due | `python3 tools/ci_due.py [BASE]` | Tests and merging |
