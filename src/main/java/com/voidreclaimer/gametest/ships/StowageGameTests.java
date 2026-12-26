@@ -7,8 +7,12 @@ import com.simibubi.create.content.contraptions.bearing.BearingContraption;
 import com.voidreclaimer.api.body.ModuleKind;
 import com.voidreclaimer.body.BodyData;
 import com.voidreclaimer.body.ModuleSet;
+import com.voidreclaimer.fabricator.FabricatorBlockEntity;
+import com.voidreclaimer.fabricator.FabricatorRules;
+import com.voidreclaimer.fabricator.StorageCrafting;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.hull.FacePieceBlock;
 import com.voidreclaimer.hull.ShelfBlockEntity;
 import com.voidreclaimer.hull.StowageBlockEntity;
 import com.voidreclaimer.hull.SuitRackBlockEntity;
@@ -44,7 +48,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
- * A Crew Locker, a Medicine Cabinet and a Cargo Crate store items. That each keeps them once through every way it can go is in
+ * A Crew Locker, a Medicine Cabinet, a Parts Shelf and a Cargo Crate store items. That each keeps them once through every way it can go is in
  * {@link RemovalPathsGameTests}, aboard a station in {@link StationGameTests}, and what it can't read in {@code KeptItemsGameTests}.
  */
 @GameTestHolder(AeronauticsGameTests.NAMESPACE)
@@ -59,7 +63,7 @@ public final class StowageGameTests {
         TestAreas.inEntityTickingArea(helper, at, 2, () -> {
             ServerLevel level = TestPlayers.deepSpace(helper);
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
-            Map<Block, Integer> rows = Map.of(ModBlocks.CREW_LOCKER.get(), 2, ModBlocks.MEDICINE_CABINET.get(), 1, ModBlocks.CARGO_CRATE.get(), 3);
+            Map<Block, Integer> rows = Map.of(ModBlocks.CREW_LOCKER.get(), 2, ModBlocks.MEDICINE_CABINET.get(), 1, ModBlocks.PARTS_SHELF.get(), 1, ModBlocks.CARGO_CRATE.get(), 3);
             rows.forEach((block, count) -> {
                 String what = block.getName().getString();
                 level.setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16);
@@ -91,8 +95,54 @@ public final class StowageGameTests {
     }
 
     /**
-     * Riding a Create contraption, a locker, a cabinet, a crate, a shelf and a Suit Rack go down again with all they held, and where the
-     * contraption stops at a block it can't break, as bedrock, they drop with it, once. The first three the contraption uses on the way as it does a
+     * A Parts Shelf set down while it was a look has no block entity. A hopper over it fills it all the same, it opens, it faces and lies as it
+     * did, a Fabricator beside it pays for sticks from it, and the shelf next to it has none of that. One broken before anything asked it drops itself.
+     */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aPartsShelfFromWhenItWasALookHoldsItems(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1_920_000, 80, 0);
+        TestAreas.inEntityTickingArea(helper, at, 3, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            for (BlockPos near : BlockPos.betweenClosed(at.offset(-3, -3, -3), at.offset(3, 3, 3))) {
+                level.setBlock(near, Blocks.AIR.defaultBlockState(), 2 | 16);
+            }
+            var old = ModBlocks.PARTS_SHELF.get().defaultBlockState().setValue(FacePieceBlock.FACING, Direction.NORTH).setValue(FacePieceBlock.ACROSS, true);
+            for (BlockPos shelf : List.of(at, at.east(), at.east(2))) {
+                level.setBlock(shelf, old, 3);
+                level.removeBlockEntity(shelf);
+                helper.assertTrue(level.getChunkAt(shelf).getBlockEntity(shelf, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK) == null, "the old shelf already has a block entity");
+            }
+            level.destroyBlock(at.east(2), true);
+            helper.assertTrue(fell(level, at).stream().filter(stack -> stack.is(ModBlocks.PARTS_SHELF.asItem())).count() == 1, "an old shelf dropped " + fell(level, at));
+            level.setBlock(at.above(), Blocks.HOPPER.defaultBlockState(), 3);
+            ((net.minecraft.world.Container) level.getBlockEntity(at.above())).setItem(0, new ItemStack(Items.OAK_PLANKS, 3));
+            helper.startSequence().thenWaitUntil(() -> {
+                var there = level.getChunkAt(at).getBlockEntity(at, net.minecraft.world.level.chunk.LevelChunk.EntityCreationType.CHECK);
+                helper.assertTrue(there instanceof StowageBlockEntity shelf && shelf.countItem(Items.OAK_PLANKS) == 3, "the hopper has not filled the shelf: " + there);
+            }).thenExecute(() -> {
+                helper.assertTrue(level.getBlockState(at) == old, "the shelf turned into " + level.getBlockState(at));
+                helper.assertTrue(((StowageBlockEntity) level.getBlockEntity(at.east())).isEmpty(), "the shelf beside it holds what this one was given");
+                ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
+                player.gameMode.useItemOn(player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.NORTH, at, false));
+                helper.assertTrue(player.containerMenu instanceof ChestMenu menu && menu.getContainer() == level.getBlockEntity(at), "it opened " + player.containerMenu);
+                TestPlayers.remove(player);
+
+                BlockPos maker = at.below();
+                level.setBlock(maker, ModBlocks.FABRICATOR.get().defaultBlockState(), 3);
+                var made = StorageCrafting.craft(level, (FabricatorBlockEntity) level.getBlockEntity(maker), net.minecraft.resources.ResourceLocation.withDefaultNamespace("stick"), true);
+                int left = ((StowageBlockEntity) level.getBlockEntity(at)).countItem(Items.OAK_PLANKS);
+                helper.assertTrue(made == FabricatorRules.Result.QUEUED && left == 1, "the Fabricator's sticks: " + made + ", planks left on the shelf " + left);
+                for (BlockPos used : List.of(maker, at.above(), at.east(), at)) {
+                    level.setBlock(used, Blocks.AIR.defaultBlockState(), 3);
+                }
+                level.getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(5)).forEach(ItemEntity::discard);
+            }).thenSucceed();
+        });
+    }
+
+    /**
+     * Riding a Create contraption, a locker, a cabinet, a Parts Shelf, a crate, a Wall Shelf and a Suit Rack go down again with all they held, and where the
+     * contraption stops at a block it can't break, as bedrock, they drop with it, once. The ones that store the contraption uses on the way as it does a
      * barrel: what a drill put in and what was taken out is so at the end.
      */
     @GameTest(template = "empty", timeoutTicks = 100)
@@ -103,7 +153,7 @@ public final class StowageGameTests {
             BlockPos bearing = pos.below();
             ItemStack named = new ItemStack(Items.IRON_PICKAXE);
             named.set(DataComponents.CUSTOM_NAME, Component.literal("keepsake"));
-            for (Block block : List.of(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.CARGO_CRATE.get(), ModBlocks.WALL_SHELF.get(), ModBlocks.TABLE.get(), ModBlocks.SUIT_RACK.get())) {
+            for (Block block : List.of(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.PARTS_SHELF.get(), ModBlocks.CARGO_CRATE.get(), ModBlocks.WALL_SHELF.get(), ModBlocks.TABLE.get(), ModBlocks.SUIT_RACK.get())) {
                 for (boolean room : new boolean[] {true, false}) {
                     String what = block.getName().getString() + (room ? ", with room" : ", with none");
                     level.setBlock(bearing, AllBlocks.MECHANICAL_BEARING.getDefaultState().setValue(BlockStateProperties.FACING, Direction.UP), 3);

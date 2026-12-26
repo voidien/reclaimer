@@ -406,6 +406,7 @@ public final class StationGameTests {
             new Holder("wall shelf", com.voidreclaimer.registry.ModBlocks.WALL_SHELF::get, new BlockPos(1, 1, 4), be -> ((com.voidreclaimer.hull.ShelfBlockEntity) be).slots()),
             new Holder("crew locker", com.voidreclaimer.registry.ModBlocks.CREW_LOCKER::get, new BlockPos(1, 1, 1), be -> new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) be)),
             new Holder("medicine cabinet", com.voidreclaimer.registry.ModBlocks.MEDICINE_CABINET::get, new BlockPos(1, 1, 2), be -> new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) be)),
+            new Holder("parts shelf", com.voidreclaimer.registry.ModBlocks.PARTS_SHELF::get, new BlockPos(-1, 1, 1), be -> new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) be)),
             new Holder("cargo crate", com.voidreclaimer.registry.ModBlocks.CARGO_CRATE::get, new BlockPos(1, 1, 3), be -> new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) be)),
             new Holder("matter extractor", com.voidreclaimer.registry.ModBlocks.MATTER_EXTRACTOR::get, new BlockPos(1, 0, 5),
                     be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),

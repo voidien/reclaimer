@@ -91,6 +91,11 @@ public final class RemovalPathsGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aPartsShelfKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        stowage(helper, new BlockPos(1_922_000, 200, 3_000), "parts shelf", ModBlocks.PARTS_SHELF.get());
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 400)
     public static void aCargoCrateKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
         stowage(helper, new BlockPos(1_904_000, 200, 3_000), "cargo crate", ModBlocks.CARGO_CRATE.get());
     }

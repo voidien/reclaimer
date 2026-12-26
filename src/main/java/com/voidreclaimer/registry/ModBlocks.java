@@ -607,9 +607,9 @@ public final class ModBlocks {
     /** Tools on a board, for any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> TOOL_RACK = BLOCKS.registerBlock("tool_rack",
             of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.METAL));
-    /** Two shelves of parts, which run on into the next one's: they hold no items. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> PARTS_SHELF = BLOCKS.registerBlock("parts_shelf",
-            of -> new com.voidreclaimer.hull.FacePieceBlock(8, of), seeThrough(1.0f, SoundType.METAL));
+    /** Two shelves of parts, which run on into the next one's, and one row of items to a block. */
+    public static final DeferredBlock<com.voidreclaimer.hull.PartsShelfBlock> PARTS_SHELF = BLOCKS.registerBlock("parts_shelf",
+            com.voidreclaimer.hull.PartsShelfBlock::new, seeThrough(1.0f, SoundType.METAL));
     /** Two bare boards on a wall, three things to a board: what is put on them is there for all to see. */
     public static final DeferredBlock<com.voidreclaimer.hull.ShelfBlock> WALL_SHELF = BLOCKS.registerBlock("wall_shelf",
             of -> new com.voidreclaimer.hull.ShelfBlock(com.voidreclaimer.hull.ShelfBlock.Layout.SHELF, of), seeThrough(1.0f, SoundType.METAL));

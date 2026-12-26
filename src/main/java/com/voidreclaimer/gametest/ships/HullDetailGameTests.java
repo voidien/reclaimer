@@ -423,7 +423,7 @@ public class HullDetailGameTests {
             ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, at.getX() + 0.5, at.getY() + 0.5, at.getZ() - 2.5);
             player.setItemInHand(InteractionHand.MAIN_HAND, AllItems.WRENCH.asStack());
             try {
-                for (Block piece : List.of(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.AIRLOCK_PANEL.get(), ModBlocks.ALARM_PANEL.get())) {
+                for (Block piece : List.of(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.PARTS_SHELF.get(), ModBlocks.AIRLOCK_PANEL.get(), ModBlocks.ALARM_PANEL.get())) {
                     BlockState before = piece.defaultBlockState();
                     level.setBlock(at, before, 3);
                     if (level.getBlockEntity(at) instanceof net.minecraft.world.Container store) {
