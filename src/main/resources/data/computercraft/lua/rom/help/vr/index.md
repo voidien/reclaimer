@@ -531,6 +531,16 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getSunShare() -> number: The share of its full output the sun gives it, 0 to 1
 - getWater() -> number: Millibuckets of water in its tank
 
+## powered-press: Powered Press (void_reclaimer:powered_press)
+- getDust() -> table: The dust in its tank
+- getDustCapacity() -> number: The most dust its tank holds
+- getEnergy() -> number: Forge Energy it holds
+- getEnergyCapacity() -> number: The most it holds
+- getProgress() -> number: How far through its stroke it is, 0 to 1
+- getStatus() -> string: What it does
+- isEnabled() -> boolean: Whether it may work
+- setEnabled(enabled: boolean): Switches it on or off; it stays so until switched again, and a stroke...
+
 ## steam-turbine: Steam Turbine (void_reclaimer:steam_turbine)
 - getBurnTicks() -> number: Ticks left on the piece of fuel burning now
 - getFuel() -> number: Pieces of fuel waiting

@@ -3183,6 +3183,32 @@ public final class CCPeripheralGameTests {
         });
     }
 
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void thePoweredPressIsAPeripheral(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_916_160, 80, 0);
+        TestAreas.inLoadedArea(helper, pos, 2, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.PoweredPressPeripheral();
+            var press = place(level, pos, ModBlocks.POWERED_PRESS.get(), com.voidreclaimer.machine.press.PoweredPressBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, pos), "Powered Press", "getStatus", "getProgress", "getEnergy", "getEnergyCapacity", "getDust", "getDustCapacity", "isEnabled", "setEnabled");
+            press.energy().receiveEnergy(6_000, false);
+            press.fluids().fill(com.voidreclaimer.dust.DustFluid.stack(com.voidreclaimer.dust.DustKinds.METALLIC, 3f), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+            press.items().insertItem(0, new ItemStack(net.minecraft.world.item.Items.IRON_INGOT), false);
+            helper.assertTrue(lua.getEnergy(press) == 6_000 && lua.getEnergyCapacity(press) == 192_000, "it reads as holding " + lua.getEnergy(press) + " of " + lua.getEnergyCapacity(press) + " FE");
+            helper.assertTrue(lua.getDust(press).equals(java.util.Map.of(com.voidreclaimer.dust.DustKinds.METALLIC.toString(), 3.0)) && lua.getDustCapacity(press) == 16, "its dust reads as " + lua.getDust(press));
+            helper.runAfterDelay(10, () -> {
+                double at = lua.getProgress(press);
+                helper.assertTrue(lua.getStatus(press).equals("pressing") && at > 0 && at < 1, "at work it reads as " + lua.getStatus(press) + " at " + at);
+                lua.setEnabled(press, false);
+                helper.runAfterDelay(10, () -> {
+                    helper.assertTrue(!lua.isEnabled(press) && lua.getStatus(press).equals("switched_off") && lua.getProgress(press) <= at + 0.05, "switched off it reads as " + lua.getStatus(press) + " at " + lua.getProgress(press));
+                    level.removeBlock(pos, false);
+                    helper.succeed();
+                });
+            });
+        });
+    }
+
     /** An Intake tells what it does, how fast and into what: with no tank beside it, and then with one. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void theIntakeIsAPeripheral(GameTestHelper helper) {

@@ -22,6 +22,7 @@ void_reclaimer:magnetic_barrel_nozzle  No longer made: a part of the old Mass Dr
 void_reclaimer:nebulite_propellant  Pour it into the world from a bucket, or let it out of an open Create pipe end; a bucket picks it up again.
 void_reclaimer:oxygen_gas  Pour it into the world from a bucket, or let it out of an open Create pipe end; a bucket picks it up again.
 void_reclaimer:payload_chamber  No longer made: a part of the old Mass Driver, kept so older worlds still load. The Launch Complex does its work now.
+void_reclaimer:powered_press  Only in creative mode so far: its Replicator recipe comes with a later update.
 void_reclaimer:probe_capsule  Appears where a launched probe lands.
 void_reclaimer:purified_water  Pour it into the world from a bucket, or let it out of an open Create pipe end; a bucket picks it up again.
 void_reclaimer:reactor_housing  Found in wrecks.

@@ -1750,6 +1750,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.swarm_dish.state_one", "Swarm Dish: taking %1$s FE a tick, holding %3$s of %4$s FE");
         add("message.void_reclaimer.swarm_dish.dark", "Swarm Dish: it cannot see the sun, so it takes nothing; holding %s of %s FE");
         add(ModItems.GREENHOUSE.get(), "Greenhouse");
+        add(ModItems.POWERED_PRESS.get(), "Powered Press");
         add("message.void_reclaimer.greenhouse.state", "Greenhouse: making %s mB of oxygen a second; water %s mB, oxygen %s mB, of %s mB each");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             add(material.item().get(), material.name());
@@ -2841,6 +2842,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.electrolyzer.hydrogen_full", "Stopped: its hydrogen is full, pipe some out");
         add("goggles.void_reclaimer.spinner.no_graphite", "Idle: it needs High-Purity Graphite");
         add("goggles.void_reclaimer.spinner.full", "Stopped: its output is full, take the thread out");
+        add("goggles.void_reclaimer.press.pressing", "Pressing: %s%%");
+        add("goggles.void_reclaimer.press.empty", "Idle: nothing on its pads that it can press");
+        add("goggles.void_reclaimer.press.full", "Stopped: its output is full, take items out");
+        add("goggles.void_reclaimer.press.no_power", "Waiting: it needs more Forge Energy");
+        add("goggles.void_reclaimer.press.no_dust", "Waiting: it needs Metallic dust");
+        add("goggles.void_reclaimer.press.redstone", "Held off by redstone");
+        add("goggles.void_reclaimer.press.switched_off", "Switched off by a computer");
+        add("goggles.void_reclaimer.press.disabled", "Switched off in the settings");
+        add("goggles.void_reclaimer.press.items", "On its pads: %s of %s, made: %s");
+        add("goggles.void_reclaimer.press.dust", "Metallic dust: %s / %s");
+        add("message.void_reclaimer.press.dust", "Gave it %s Metallic dust");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
         add("goggles.void_reclaimer.density", "Cloud density: %s%%");
@@ -4226,6 +4238,7 @@ public final class ModLangProvider extends LanguageProvider {
                 "probe_launcher", "pylon_stone", "railgun_catcher", "relay", "shield_pylon", "spinner", "uplink_seat")) {
             blockLine(id);
         }
+        blockLine("powered_press", "Presses four things at once with Forge Energy and a little Metallic dust: all a Mechanical Press does on a belt or a Depot, nothing done in a Basin.");
         blockLine("holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout.");
         blockLine("airship_propeller", "A propeller that out-pushes an Andesite one. It needs air and a turning shaft, so it does nothing in space.");
         blockLine("artificial_mass", "Gravity fields pull on it, and so on the vessel carrying it. A computer sets its mass from 0 to 1; more mass uses more power.");

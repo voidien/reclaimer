@@ -2,7 +2,7 @@
 
 The open known issues of Void Reclaimer, by area. One line per issue.
 
-**179 open now** (written by the build): 175 issues, and 4 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
+**180 open now** (written by the build): 176 issues, and 4 things still to look at in a running game; 135 fixed ones are kept as a record at the end.
 
 - **Built, never edited (the owner, 2026-11-28):** `python3 tools/known_issues.py` writes this list from `docs/known-issues/`, one file per issue, so two branches that each fix or add one never edit the same lines; `tools/verify.sh` fails a list the files don't make, and `tools/ship.sh` builds it again after merging main. The build puts a link to its file at the end of each line, after where it came from.
 - **A PR that fixes one** deletes its file in `docs/known-issues/` and says so in its `docs/progress/<slug>.md` note; one that narrows it edits the file.
@@ -162,6 +162,7 @@ The few issues that can leave a player stuck with no way out, or lose items, kep
 - A world saved before `tracker-load-capacity` (2026-11-23) keeps the stress its Solar Tracker networks had gained, one tracker's worth for each load of the world, until each tracker is picked up and placed again. (playtest-dyson-tier1, 2026-11-23) (answered) ([L147](known-issues/L147.md))
 - A Heater under a Basin that keeps a rest of fluid, or that serves as a belt's catch, burns its whole fuel stack with nothing to heat: `HeaterRules.step` takes a new piece while a Basin with anything in it stands on the Heater (the owner's answer `n1125b-heater-idle-burn`), and at the replay's plate rig a Basin holding 125 mB Water and then finished plates burnt four Carbon Flakes in a row. The idea of asking only for what a heated recipe takes is the row `n1127c-heater-asks-by-recipe`. (`replay-1127`, 2026-11-27) ([L148](known-issues/L148.md))
 - A Heater given its power in bursts that average under 40 FE a tick (100 FE every fourth tick, say) still superheats for the ticks a burst covers, so it can flicker; a steady source such as Solar Panels cannot. No such source is known in the pack. (heater-steady, 2026-11-23) ([L150](known-issues/L150.md))
+- A Dust Bucket used on a Powered Press whose tank has no room for all of it is poured out beside the press as a dust block: `FluidUtil.interactWithFluidHandler` moves nothing, `PoweredPressBlock.useItemOn` lets the click fall through, and the bucket then does what it does on any block. The Greenhouse has the same fall-through with a bucket of water. A sealed click would fix both: hold the click when the item in the hand carries a fluid the tank takes. (found by the review of `powered-press`, 2026-12-25) ([press-bucket-poured-out](known-issues/press-bucket-poured-out.md))
 
 ## Black holes
 

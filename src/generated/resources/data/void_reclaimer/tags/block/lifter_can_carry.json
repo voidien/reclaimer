@@ -12,6 +12,7 @@
     "void_reclaimer:cloud_siphon",
     "void_reclaimer:heater",
     "void_reclaimer:steam_turbine",
+    "void_reclaimer:powered_press",
     {
       "id": "create:item_vault",
       "required": false
