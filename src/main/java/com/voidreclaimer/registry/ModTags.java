@@ -269,6 +269,8 @@ public final class ModTags {
     public static final TagKey<Fluid> C_OXYGEN = FluidTags.create(ResourceLocation.fromNamespaceAndPath("c", "oxygen"));
     /** The common tag for hydrogen: ours and TFMG's. */
     public static final TagKey<Fluid> C_HYDROGEN = FluidTags.create(ResourceLocation.fromNamespaceAndPath("c", "hydrogen"));
+    /** The common tag for carbon dioxide: TFMG's, which has none of its own; we have no such fluid. */
+    public static final TagKey<Fluid> C_CARBON_DIOXIDE = FluidTags.create(ResourceLocation.fromNamespaceAndPath("c", "carbon_dioxide"));
 
     /**
      * Blocks a Cover Frame takes the look of though they keep something ({@code hull/CoverFrame}): it wears the look only, so a lamp stays

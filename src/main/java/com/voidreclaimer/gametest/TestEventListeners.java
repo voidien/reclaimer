@@ -762,6 +762,25 @@ public final class TestEventListeners {
         }
     }
 
+    /**
+     * A place put in this map gets one line from each {@code DoorMovedEvent} of a door that has a block there: how far open it was and goes,
+     * how many blocks it has, its vessel's id or "world", and, for a door wholly open or shut, whether every block of it already stood so.
+     */
+    public static final Map<net.minecraft.core.BlockPos, List<String>> DOORS_TOLD = new ConcurrentHashMap<>();
+
+    @SubscribeEvent
+    static void onDoorMoved(com.voidreclaimer.api.event.DoorMovedEvent event) {
+        if (DOORS_TOLD.isEmpty()) {
+            return;
+        }
+        var open = net.minecraft.world.level.block.state.properties.BlockStateProperties.OPEN;
+        boolean between = event.getTo() > 0f && event.getTo() < 1f;
+        boolean stands = event.getBlocks().stream().allMatch(at -> event.getLevel().getBlockState(at).getValue(open) == event.isOpen());
+        String line = event.getFrom() + ">" + event.getTo() + " of " + event.getBlocks().size() + " on " + (event.getShip() == null ? "world" : event.getShip())
+                + (between ? "" : stands ? " after" : " before");
+        event.getBlocks().stream().map(DOORS_TOLD::get).filter(java.util.Objects::nonNull).distinct().forEach(told -> told.add(line));
+    }
+
     /** Weather does not reach this player. */
     public static final String NO_WEATHER = "vr_test_no_weather";
     /** What weather did, by id, for every level. */

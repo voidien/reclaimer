@@ -86,4 +86,13 @@ class DoorGroupsTest {
         assertEquals(0f, DoorGroups.openness(-2), 1e-6);
         assertEquals(1f, DoorGroups.openness(7), 1e-6);
     }
+
+    /** A door that settles was as open as the first of its blocks that now changes, and did not move if none does. */
+    @Test
+    void aDoorThatSettlesMovesOnlyIfABlockOfItDoes() {
+        assertEquals(1f, DoorGroups.settledFrom(List.of(1f, 1f), 1f));
+        assertEquals(0f, DoorGroups.settledFrom(List.of(1f, 0f), 1f));
+        assertEquals(0.5f, DoorGroups.settledFrom(List.of(0.5f), 0f));
+        assertEquals(0f, DoorGroups.settledFrom(List.of(), 0f));
+    }
 }

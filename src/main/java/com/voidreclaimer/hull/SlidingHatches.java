@@ -82,11 +82,13 @@ public final class SlidingHatches {
         if (door.isEmpty() || target(level, pos) == target) {
             return false;
         }
-        boolean opening = target > target(level, pos);
+        float from = target(level, pos);
+        boolean opening = target > from;
         apply(level, door, target);
         level.playSound(player, pos, opening ? SoundEvents.PISTON_EXTEND : SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.6f,
                 0.8f + level.getRandom().nextFloat() * 0.1f);
         level.gameEvent(player, opening ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, pos);
+        HullDoors.tellMoved(level, door, from, target);
         return true;
     }
 
@@ -152,8 +154,11 @@ public final class SlidingHatches {
     /**
      * A door changed shape (a block placed into it or taken out): it goes on where it was going, or fully open if a signal holds it, with
      * every block's slide and collision worked out again for its new width.
+     *
+     * @param placed whether the block at {@code pos} was just placed into it, so that how far open it stands says nothing yet
+     * @param told   whether addons are told if the door opens or shuts by it: not while Sable takes a vessel up or sets it down block by block
      */
-    static void settle(Level level, BlockPos pos) {
+    static void settle(Level level, BlockPos pos, boolean placed, boolean told) {
         List<BlockPos> door = door(level, pos);
         if (door.isEmpty()) {
             return;
@@ -168,7 +173,11 @@ public final class SlidingHatches {
         if (powered(level, pos)) {
             target = 1f;
         }
+        List<Float> were = door.stream().filter(at -> !placed || door.size() == 1 || !at.equals(pos)).map(at -> target(level, at)).toList();
         apply(level, door, target);
+        if (told) {
+            HullDoors.tellMoved(level, door, DoorGroups.settledFrom(were, target), target);
+        }
     }
 
     /** A block's signal changed: the door opens fully while any of its blocks has one, and shuts when the last goes. */

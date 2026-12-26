@@ -69,6 +69,16 @@ public final class DoorGroups {
         return (float) Math.max(0.0, Math.min(1.0, Double.isNaN(asked) ? 0.0 : asked));
     }
 
+    /** How far open a door that settles ({@code SlidingHatches.settle}) was, of its blocks' own shares: the first that differs from {@code to}, or {@code to} if none does. */
+    static float settledFrom(List<Float> were, float to) {
+        for (float was : were) {
+            if (was != to) {
+                return was;
+            }
+        }
+        return to;
+    }
+
     /** Ticks a door that slides {@code travel} blocks takes to go all the way, open to shut or back, at {@code speed}. */
     public static float duration(int travel, float speed) {
         return Math.max(FASTEST, Math.min(SLOWEST, travel * TICKS_PER_BLOCK)) / Math.max(SLOWEST_SPEED, speed);
