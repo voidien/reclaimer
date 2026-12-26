@@ -11,6 +11,4 @@ The first step of filling a docked vessel through its clamp (`n1226b-core-more`)
 - Left: only a Docking Clamp is tested. A Docking Collar and a Hangar Cradle dock through the same `DockedShip`. Chemical Thruster, Bio Engine and Dust Tanks were not tried.
 - Known issues: a docked vessel's strapped tank shares its fuel with a station's it stands end to end with (`docs/known-issues/dock-what-crosses.md`).
 - Not seen in a client: the closed end is read from the block's state; the models for it are the ones a broken tank already shows.
-
-## Decisions pending (for the owner)
-- (n1226d-da-dock-tanks-join) **Strapped Fuel Tanks of a station and a docked vessel that stand end to end:** default taken: left as they are, one tank while docked, shared out evenly once anything fills or drains it, so the vessel can leave with less than it came with. The other way: a docked vessel's tank stays its own.
+- The owner's answer of 2026-12-25 (`n1226d-da-dock-tanks-join`): strapped tanks that stand end to end stay as they are, one tank while docked.
