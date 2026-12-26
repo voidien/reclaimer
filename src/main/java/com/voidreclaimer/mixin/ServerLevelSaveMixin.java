@@ -17,6 +17,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ServerLevelSaveMixin {
     @Inject(method = "save(Lnet/minecraft/util/ProgressListener;ZZ)V", at = @At("HEAD"))
     private void void_reclaimer$dropMarkedShips(@Nullable ProgressListener progress, boolean flush, boolean skipSave, CallbackInfo ci) {
-        ShipSaveGuard.beforeSave((ServerLevel) (Object) this);
+        ShipSaveGuard.dropMarked((ServerLevel) (Object) this);
     }
 }
