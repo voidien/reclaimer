@@ -2,14 +2,20 @@ package com.voidreclaimer.station;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.LongFunction;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -258,5 +264,135 @@ class BayCopyTest {
         // A place the fresh copy holds again is not doubled.
         BayCopy back = BayCopy.keeping(row(0, 1, 2), old, index -> known(old, index), Set.of());
         assertEquals(3, back.size());
+    }
+
+    private static final String IRON = "minecraft:iron_block";
+    private static final long PISTON = at(0);
+
+    private static BayCopy follow(BayCopy copy, Long2ObjectMap<BayCopy.Landing> landings, UnaryOperator<CompoundTag> turned, BayCopy.Piston piston) {
+        return copy.followed(landings, turned, piston, (from, to) -> {});
+    }
+
+    /** Landings of iron, each {from, to} along x. */
+    private static Long2ObjectMap<BayCopy.Landing> iron(int[]... moves) {
+        Long2ObjectMap<BayCopy.Landing> landings = new Long2ObjectOpenHashMap<>();
+        for (int[] move : moves) {
+            landings.put(at(move[0]), new BayCopy.Landing(at(move[1]), IRON));
+        }
+        return landings;
+    }
+
+    /** What a copy holds, by place along x; fails when a place is in it twice. */
+    private static Map<Integer, String> held(BayCopy copy) {
+        Map<Integer, String> out = new TreeMap<>();
+        for (int i = 0; i < copy.size(); i++) {
+            assertNull(out.put(copy.place(i).getX(), copy.state(i).getString("Name")), "a place is in the copy twice: " + copy.place(i));
+        }
+        return out;
+    }
+
+    private static BayCopy of(Map<Integer, String> blocks) {
+        Map<Long, CompoundTag> at = new LinkedHashMap<>();
+        blocks.forEach((x, name) -> at.put(at(x), state(name)));
+        return BayCopy.of(at, 100);
+    }
+
+    /** The piston at 0: what was in it, a {@code out}, stands at {@code outAt} now, and its own state is {@code rest}. */
+    private static BayCopy.Piston piston(int outAt, String out, String rest) {
+        return new BayCopy.Piston(PISTON, at(outAt), state(out), saved -> saved.getString("Name").startsWith("piston") ? state(rest) : null);
+    }
+
+    @Test
+    void aDoorThatSlidOverItsOwnCellsIsWhereItLanded() {
+        // 3 to 5 slide by one: 4 and 5 are left by one block and taken by the next.
+        BayCopy copy = row(0, 3, 4, 5).owing(true);
+        BayCopy now = follow(copy, iron(new int[] {3, 4}, new int[] {4, 5}, new int[] {5, 6}), UnaryOperator.identity(), null);
+        assertEquals(Set.of(0, 4, 5, 6), held(now).keySet());
+        assertEquals(copy.savedAt(), now.savedAt());
+        assertTrue(now.owed());
+    }
+
+    @Test
+    void aCopyNothingMovedInIsTheSameOne() {
+        BayCopy copy = of(Map.of(0, IRON, 1, "minecraft:glass"));
+        assertSame(copy, follow(copy, iron(new int[] {7, 8}), UnaryOperator.identity(), null), "no copied block moved");
+        assertSame(copy, follow(copy, iron(new int[] {1, 2}), UnaryOperator.identity(), null), "the copy has another block there");
+        assertSame(copy, follow(copy, iron(new int[] {0, 0}), UnaryOperator.identity(), null), "it landed where it was");
+        assertSame(copy, follow(copy, iron(), UnaryOperator.identity(), piston(1, "head", "piston_out")), "the copy has no piston there");
+    }
+
+    @Test
+    void aBlockLandingOnACopiedOneThatDidNotMoveTakesItsPlace() {
+        BayCopy copy = of(Map.of(1, IRON, 2, "minecraft:glass", 3, "minecraft:glass"))
+                .withData(Map.of(at(2), state("glass_data"), at(3), state("kept_data")));
+        BayCopy now = follow(copy, iron(new int[] {1, 2}), UnaryOperator.identity(), null);
+        assertEquals(Map.of(2, IRON, 3, "minecraft:glass"), held(now));
+        assertEquals(Map.of(at(3), state("kept_data")), now.data(), "the glass's data went with it");
+    }
+
+    @Test
+    void aMovedBlocksDataGoesWithIt() {
+        BayCopy copy = row(0, 1, 2).withData(Map.of(at(0), state("still"), at(1), state("first"), at(2), state("second")));
+        BayCopy now = follow(copy, iron(new int[] {1, 2}, new int[] {2, 3}), UnaryOperator.identity(), null);
+        assertEquals(Map.of(at(0), state("still"), at(2), state("first"), at(3), state("second")), now.data());
+    }
+
+    @Test
+    void aBlockOfAGoneModIsKeptAsSaved() {
+        BayCopy copy = rowWithGone(2, 0, 1, 2);
+        BayCopy now = follow(copy, iron(new int[] {1, 5}, new int[] {2, 6}), saved -> {
+            assertEquals(IRON, saved.getString("Name"), "only a block that moved is read");
+            return saved;
+        }, null);
+        assertEquals(Map.of(0, IRON, 2, "gone_mod:hull", 5, IRON), held(now));
+    }
+
+    @Test
+    void aDoorTurnedForEverLeavesNoNewStates() {
+        BayCopy copy = of(Map.of(0, "minecraft:glass", 1, IRON));
+        UnaryOperator<CompoundTag> quarter = saved -> {
+            saved.putInt("turn", (saved.getInt("turn") + 1) % 4);
+            return saved;
+        };
+        for (int i = 0; i < 1001; i++) {
+            copy = follow(copy, iron(new int[] {1, 1}), quarter, null);
+        }
+        assertEquals(1, copy.state(indexOf(copy, 1)).getInt("turn"), "250 times round and a quarter");
+        assertTrue(copy.palette().size() <= 6, "glass, iron as saved and its four turns: " + copy.palette());
+        assertEquals("minecraft:glass", held(copy).get(0));
+    }
+
+    @Test
+    void aPistonsHeadComesOutOfItAndGoesBackIn() {
+        // The piston at 0 with a pole behind it, pulled in, and the block it pushes.
+        BayCopy in = of(Map.of(-1, "pole", 0, "piston_in", 1, IRON));
+        Long2ObjectMap<BayCopy.Landing> pushed = iron(new int[] {1, 2});
+        pushed.put(at(-1), new BayCopy.Landing(at(0), "pole"));
+        BayCopy out = follow(in, pushed, UnaryOperator.identity(), piston(1, "head", "piston_out"));
+        assertEquals(Map.of(0, "piston_out", 1, "head", 2, IRON), held(out), "the pole is inside it now and the head is out");
+
+        Long2ObjectMap<BayCopy.Landing> pulled = iron(new int[] {2, 1});
+        pulled.put(at(1), new BayCopy.Landing(at(0), "head"));
+        BayCopy back = follow(out, pulled, UnaryOperator.identity(), piston(-1, "pole", "piston_in"));
+        assertEquals(held(in), held(back));
+
+        int states = back.palette().size();
+        for (int i = 0; i < 1000; i++) {
+            back = follow(back, pushed, UnaryOperator.identity(), piston(1, "head", "piston_out"));
+            back = follow(back, pulled, UnaryOperator.identity(), piston(-1, "pole", "piston_in"));
+        }
+        assertEquals(states, back.palette().size(), "a door that opens and closes for ever adds no state");
+        assertEquals(held(in), held(back));
+    }
+
+    @Test
+    void whatMovedIsToldAndAMissingBlockGoesAlongWhateverItIs() {
+        BayCopy copy = of(Map.of(0, "pole", 1, "piston_in", 3, IRON, 4, "minecraft:glass", 5, "minecraft:glass"));
+        Long2ObjectMap<BayCopy.Landing> landings = iron(new int[] {3, 6}, new int[] {5, 8});
+        landings.put(at(4), new BayCopy.Landing(at(7), null));
+        Map<Long, Long> moved = new LinkedHashMap<>();
+        BayCopy now = copy.followed(landings, UnaryOperator.identity(), null, moved::put);
+        assertEquals(Map.of(0, "pole", 1, "piston_in", 5, "minecraft:glass", 6, IRON, 7, "minecraft:glass"), held(now));
+        assertEquals(Map.of(at(3), at(6), at(4), at(7)), moved, "the glass at 5 is no iron: it did not move");
     }
 }

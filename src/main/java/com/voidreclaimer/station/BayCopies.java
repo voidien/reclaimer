@@ -1,9 +1,13 @@
 package com.voidreclaimer.station;
 
+import com.simibubi.create.content.contraptions.Contraption;
+import com.simibubi.create.content.contraptions.StructureTransform;
+import com.simibubi.create.content.contraptions.piston.MechanicalPistonBlock;
 import com.voidreclaimer.Config;
 import com.voidreclaimer.VoidReclaimer;
 import com.voidreclaimer.api.blockwear.BlockWearStage;
 import com.voidreclaimer.blockwear.Ghosts;
+import com.voidreclaimer.mixin.ContraptionGlueAccessor;
 import com.voidreclaimer.ship.MovingParts;
 import com.voidreclaimer.ship.Ships;
 import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
@@ -11,6 +15,8 @@ import dev.ryanhcode.sable.platform.SableEventPlatform;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,6 +30,7 @@ import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -32,7 +39,11 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.PistonType;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
@@ -44,7 +55,8 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * the copy the vessel lacks now, and that is no ghost already, becomes a ghost ({@code Ghosts.leaveSaved}), so whatever puts ghosts back
  * (the Swarm, a repair drone, the bay's own work) puts back the pieces that broke off, whose own ghosts went with the split. The pieces
  * stay vessels of their own. Written when taken or changed, never each tick; dropped when Sable removes the vessel for good (one that
- * only unloads keeps it). Any vessel gets one, however big (no cap: the owner's answer of 2026-12-19). {@link BayCopy} is the pure part.
+ * only unloads keeps it). Between holds it follows the contraptions aboard: a door that a piston set down in other cells has them in the
+ * copy too ({@link #setDown}). Any vessel gets one, however big (no cap: the owner's answer of 2026-12-19). {@link BayCopy} is the pure part.
  */
 @EventBusSubscriber(modid = VoidReclaimer.MOD_ID)
 public final class BayCopies {
@@ -94,6 +106,11 @@ public final class BayCopies {
     /** The level's copies, by vessel. */
     static final class Data extends SavedData {
         final Map<UUID, BayCopy> copies = new LinkedHashMap<>();
+        /**
+         * By vessel, the cells of its copy whose blocks a contraption last set down and would take up again, and which contraption's they are (a
+         * piston's cell, or one token for all that landed together). Not saved: with it gone a missing block stays where the copy has it.
+         */
+        final Map<UUID, Map<Long, Object>> carried = new HashMap<>();
 
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
@@ -129,7 +146,9 @@ public final class BayCopies {
         Set<UUID> removed = REMOVED.get(level);
         if (removed != null && !removed.isEmpty()) {
             for (Iterator<UUID> it = removed.iterator(); it.hasNext(); ) {
-                if (data.copies.remove(it.next()) != null) {
+                UUID gone = it.next();
+                data.carried.remove(gone);
+                if (data.copies.remove(gone) != null) {
                     data.setDirty();
                 }
                 it.remove();
@@ -147,12 +166,14 @@ public final class BayCopies {
     public static void put(ServerLevel level, UUID vessel, BayCopy copy) {
         Data data = data(level);
         data.copies.put(vessel, copy);
+        data.carried.remove(vessel);
         data.setDirty();
     }
 
     /** Forgets {@code vessel}'s copy (the tests). */
     public static void forget(ServerLevel level, UUID vessel) {
         Data data = data(level);
+        data.carried.remove(vessel);
         if (data.copies.remove(vessel) != null) {
             data.setDirty();
         }
@@ -190,6 +211,7 @@ public final class BayCopies {
             if (fresh != null) {
                 BayCopy kept = copy == null ? fresh : BayCopy.keeping(fresh, copy, readable(level, copy)::get, moving);
                 data.copies.put(id, kept);
+                data.carried.remove(id);
                 data.setDirty();
                 return new Outcome(Kind.SAVED, kept.size());
             }
@@ -221,6 +243,164 @@ public final class BayCopies {
             data.setDirty();
         }
         return new Outcome(Kind.MARKED, missing.blocks().size());
+    }
+
+    /**
+     * {@code contraption} has set its blocks down, moved by {@code transform}: the copy of the vessel it took them from names the cells they
+     * landed in ({@link BayCopy#followed}), so the next hold marks what is missing there and not where they were. One that was lost on the
+     * way moves in the copy with the rest, and so does one lost since these blocks last landed ({@link #addMissing}). Only a block that left a cell of that vessel for a cell of the same one does. {@code machine} is a
+     * piston's own cell, null for any other ({@code MovingParts.hasSetDown}). At most two walks of the copy, and nothing is written when
+     * none of it moved.
+     */
+    public static void setDown(ServerLevel level, Contraption contraption, StructureTransform transform, @javax.annotation.Nullable BlockPos machine) {
+        Data data = data(level);
+        if (data.copies.isEmpty() || contraption.getBlocks().isEmpty()) {
+            return;
+        }
+        UUID id = Ships.idAt(level, MovingParts.takenFrom(contraption, contraption.getBlocks().keySet().iterator().next()));
+        BayCopy copy = id == null ? null : data.copies.get(id);
+        if (copy == null) {
+            return;
+        }
+        Map<Long, Optional<UUID>> owners = new HashMap<>();
+        Long2ObjectMap<BayCopy.Landing> landings = new Long2ObjectOpenHashMap<>();
+        BlockPos outAt = machine;
+        BlockState out = null;
+        BlockState inside = null;
+        for (var info : contraption.getBlocks().values()) {
+            BlockPos from = MovingParts.takenFrom(contraption, info.pos());
+            BlockPos to = transform.apply(info.pos());
+            if (to.equals(machine)) {
+                inside = info.state();
+            }
+            if (!id.equals(owner(level, from, owners)) || !id.equals(owner(level, to, owners))) {
+                continue;
+            }
+            if (from.equals(machine)) {
+                outAt = to;
+                out = transform.apply(info.state());
+            } else {
+                landings.put(from.asLong(), new BayCopy.Landing(to.asLong(), BuiltInRegistries.BLOCK.getKey(info.state().getBlock()).toString()));
+            }
+        }
+        // A piston with its head in it is pulled in. Read from what went in: one that was broken as it ran no longer stands to be asked.
+        var rest = inside != null && MechanicalPistonBlock.isPistonHead(inside) ? MechanicalPistonBlock.PistonState.RETRACTED
+                : MechanicalPistonBlock.PistonState.EXTENDED;
+        var blocks = level.holderLookup(Registries.BLOCK);
+        CompoundTag cameOut = out == null ? new CompoundTag() : NbtUtils.writeBlockState(out);
+        BayCopy.Piston piston = machine == null ? null : new BayCopy.Piston(machine.asLong(), outAt.asLong(), cameOut, saved -> {
+            BlockState was = NbtUtils.readBlockState(blocks, saved);
+            return MechanicalPistonBlock.isPiston(was) ? NbtUtils.writeBlockState(was.setValue(MechanicalPistonBlock.STATE, rest)) : null;
+        });
+        Map<Long, Object> carried = data.carried.computeIfAbsent(id, key -> new HashMap<>());
+        Object whose = machine != null ? machine : theOnly(carried, landings.keySet());
+        addMissing(level, id, contraption, transform, whose, carried, landings, outAt, owners);
+        Set<Long> returning = returning(contraption, transform, machine);
+        Object next = machine != null ? machine : new Object();
+        Map<Long, Object> landed = new HashMap<>();
+        BayCopy now = copy.followed(landings,
+                saved -> NbtUtils.writeBlockState(transform.apply(NbtUtils.readBlockState(blocks, saved))), piston, (from, to) -> {
+                    if (returning == null || returning.contains(from) || whose != null && whose.equals(carried.get(from))) {
+                        landed.put(to, next);
+                    }
+                });
+        // What it left behind is its own no more, nor another's what it took.
+        carried.values().removeIf(each -> each.equals(whose));
+        carried.keySet().removeAll(landings.keySet());
+        carried.putAll(landed);
+        if (now != copy) {
+            data.copies.put(id, now);
+            data.setDirty();
+        }
+    }
+
+    /** Whose the {@code cells} are that {@code carried} names, when they are all one contraption's, or null. */
+    @javax.annotation.Nullable
+    private static Object theOnly(Map<Long, Object> carried, Set<Long> cells) {
+        Object only = null;
+        for (long cell : cells) {
+            Object whose = carried.get(cell);
+            if (whose != null && only != null && !whose.equals(only)) {
+                return null;
+            }
+            only = whose == null ? only : whose;
+        }
+        return only;
+    }
+
+    /**
+     * Adds to {@code landings} the copied blocks that {@code whose} set down before and that are missing now, so {@code contraption} could not
+     * take them up again: a door's block lost while the door was open goes home with the door. Only one whose cell is empty (or was, before this
+     * contraption landed on it) with no ghost standing in it, and that would land in an empty cell of vessel {@code id}. A hole in the hull
+     * beside the door is nobody's, and stays.
+     */
+    private static void addMissing(ServerLevel level, UUID id, Contraption contraption, StructureTransform transform, @javax.annotation.Nullable Object whose,
+            Map<Long, Object> carried, Long2ObjectMap<BayCopy.Landing> landings, @javax.annotation.Nullable BlockPos outAt, Map<Long, Optional<UUID>> owners) {
+        Set<Long> landedOn = new HashSet<>();
+        if (outAt != null) {
+            // A piston's head comes out into the very cell that the door's block at it was lost from.
+            landedOn.add(outAt.asLong());
+        }
+        landings.values().forEach(landing -> landedOn.add(landing.to()));
+        BlockPos origin = MovingParts.takenFrom(contraption, BlockPos.ZERO);
+        Set<BlockPos> ghosts = null;
+        for (Map.Entry<Long, Object> each : carried.entrySet()) {
+            long cell = each.getKey();
+            if (!each.getValue().equals(whose) || landings.containsKey(cell)) {
+                continue;
+            }
+            BlockPos at = BlockPos.of(cell);
+            BlockPos to = transform.apply(at.subtract(origin));
+            if (!landedOn.contains(cell)) {
+                ghosts = ghosts == null ? new HashSet<>(Ghosts.places(level, id)) : ghosts;
+                if (!level.isLoaded(at) || !level.getBlockState(at).isAir() || ghosts.contains(at)) {
+                    continue;
+                }
+            }
+            if (id.equals(owner(level, to, owners)) && level.isLoaded(to) && level.getBlockState(to).isAir()) {
+                landings.put(cell, new BayCopy.Landing(to.asLong(), null));
+            }
+        }
+    }
+
+    /**
+     * The cells {@code contraption} took those blocks from that its machine takes up again when it goes back, or null for all of them. A piston
+     * that pushed ({@code machine}) leaves standing whatever is not stuck to it: only the block at a sticky head comes back, and what is glued to that.
+     */
+    @javax.annotation.Nullable
+    private static Set<Long> returning(Contraption contraption, StructureTransform transform, @javax.annotation.Nullable BlockPos machine) {
+        if (machine == null) {
+            return null;
+        }
+        // Its blocks are named as if it were pulled in: the head in the machine's cell, and what it pushes from the anchor on.
+        BlockPos forward = contraption.anchor.subtract(machine);
+        BlockPos origin = MovingParts.takenFrom(contraption, BlockPos.ZERO);
+        BlockPos went = transform.apply(BlockPos.ZERO).subtract(origin);
+        if (went.getX() * forward.getX() + went.getY() * forward.getY() + went.getZ() * forward.getZ() < 0) {
+            return null;
+        }
+        Set<BlockPos> stuck = new HashSet<>();
+        var head = contraption.getBlocks().get(BlockPos.ZERO.subtract(forward));
+        var front = contraption.getBlocks().get(BlockPos.ZERO);
+        if (head != null && front != null && MechanicalPistonBlock.isPistonHead(head.state())
+                && head.state().getValue(BlockStateProperties.PISTON_TYPE) == PistonType.STICKY
+                && front.state().getPistonPushReaction() != PushReaction.PUSH_ONLY) {
+            stuck.add(BlockPos.ZERO);
+        }
+        java.util.List<AABB> glue = new java.util.ArrayList<>(((ContraptionGlueAccessor) contraption).void_reclaimer$superglue());
+        boolean more = !stuck.isEmpty();
+        while (more) {
+            more = false;
+            for (Iterator<AABB> boxes = glue.iterator(); boxes.hasNext(); ) {
+                AABB box = boxes.next();
+                if (stuck.stream().anyMatch(cell -> box.contains(cell.getCenter()))) {
+                    contraption.getBlocks().keySet().stream().filter(cell -> box.contains(cell.getCenter())).forEach(stuck::add);
+                    boxes.remove();
+                    more = true;
+                }
+            }
+        }
+        return stuck.stream().map(cell -> cell.offset(origin).asLong()).collect(java.util.stream.Collectors.toSet());
     }
 
     /**
@@ -379,10 +559,15 @@ public final class BayCopies {
         if (!level.isLoaded(pos)) {
             return BayCopy.Cell.UNLOADED;
         }
-        UUID owner = owners.computeIfAbsent(ChunkPos.asLong(pos), chunk -> Optional.ofNullable(Ships.idAt(level, pos))).orElse(null);
-        if (!id.equals(owner)) {
+        if (!id.equals(owner(level, pos, owners))) {
             return BayCopy.Cell.NOT_ITS;
         }
         return !level.getBlockState(pos).isAir() ? BayCopy.Cell.BLOCK : moving.contains(place) ? BayCopy.Cell.MOVING : BayCopy.Cell.EMPTY;
+    }
+
+    /** The vessel {@code pos} is in, or null, asked once a chunk ({@code owners}). */
+    @javax.annotation.Nullable
+    private static UUID owner(ServerLevel level, BlockPos pos, Map<Long, Optional<UUID>> owners) {
+        return owners.computeIfAbsent(ChunkPos.asLong(pos), chunk -> Optional.ofNullable(Ships.idAt(level, pos))).orElse(null);
     }
 }

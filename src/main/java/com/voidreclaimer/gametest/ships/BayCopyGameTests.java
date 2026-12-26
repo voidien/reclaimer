@@ -500,6 +500,246 @@ public final class BayCopyGameTests {
     }
 
     /**
+     * A deck with a piston's door aboard is held clean, the door goes the other way and is set down there, and a corner breaks: the next hold
+     * marks nothing more, as the copy went with the door, block for block and state for state ({@code stale}: the copy's places that the vessel
+     * holds something else in). Then the door's last block is lost, and is marked where it stood last. With {@code blocked} that block finds
+     * its cell taken and is lost as the door is set down.
+     *
+     * @param out whether the door starts pulled in and goes out, or starts out and is pulled in
+     */
+    private static void aDoorThatMovedBetweenHolds(GameTestHelper helper, BlockPos pos, boolean out, boolean blocked) {
+        var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
+        var east = net.minecraft.core.Direction.EAST;
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState().setValue(facing, east)
+                        .setValue(MechanicalPistonBlock.STATE, out ? MechanicalPistonBlock.PistonState.RETRACTED : MechanicalPistonBlock.PistonState.EXTENDED), 3);
+                if (out) {
+                    // Two blocks in a row, so the second lands beyond the cell the first one takes from it.
+                    level.setBlock(top.west(), com.simibubi.create.AllBlocks.PISTON_EXTENSION_POLE.getDefaultState().setValue(facing, east), 3);
+                    level.setBlock(top.east(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                    level.setBlock(top.east(2), Blocks.GLASS.defaultBlockState(), 3);
+                } else {
+                    level.setBlock(top.east(), com.simibubi.create.AllBlocks.MECHANICAL_PISTON_HEAD.getDefaultState().setValue(facing, east)
+                            .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.PISTON_TYPE,
+                                    net.minecraft.world.level.block.state.properties.PistonType.STICKY), 3);
+                    level.setBlock(top.east(2), Blocks.GLASS.defaultBlockState(), 3);
+                }
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            Ghosts.forget(space, id);
+            BlockPos piston = middle(deck).above();
+            BlockPos last = out ? piston.east(3) : piston.east();
+            BlockPos corner = middle(deck).south().east();
+            helper.runAfterDelay(5, () -> {
+                List<String> seen = new ArrayList<>();
+                try {
+                    var machine = (com.simibubi.create.content.contraptions.piston.MechanicalPistonBlockEntity) space.getBlockEntity(piston);
+                    seen.add("clean " + BayCopies.taken(space, deck.ship()));
+                    machine.offset = out ? 0 : 1;
+                    machine.setSpeed(out ? -32 : 32);
+                    machine.assemble();
+                    machine.setSpeed(0);
+                    seen.add("moving " + BayCopies.diff(space, deck.ship()).map(BayCopies.Diff::moving).orElse(-1));
+                    if (blocked) {
+                        space.setBlock(last, Blocks.BEDROCK.defaultBlockState(), 3);
+                    }
+                    machine.offset = out ? 1 : 0;
+                    machine.disassemble();
+                    if (blocked) {
+                        space.setBlock(last, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                    seen.add("down " + space.getBlockState(last).is(Blocks.GLASS));
+                    seen.add("stale " + stale(space, id).stream().map(cell -> cell.subtract(last).toShortString()).toList());
+                    Ghosts.breakLeaving(space, corner, false, null);
+                    if (!blocked) {
+                        seen.add("hurt " + BayCopies.taken(space, deck.ship()) + " " + Ghosts.raw(space, id).keySet().equals(java.util.Set.of(corner)));
+                        space.setBlock(last, Blocks.AIR.defaultBlockState(), 3);
+                    }
+                    seen.add("lost " + BayCopies.taken(space, deck.ship()) + " " + Ghosts.raw(space, id).keySet().equals(java.util.Set.of(corner, last)));
+                } catch (com.simibubi.create.content.contraptions.AssemblyException e) {
+                    seen.add("can't start: " + e.component.getString());
+                } finally {
+                    Ghosts.forget(space, id);
+                    BayCopies.forget(space, id);
+                    deck.remove(space);
+                }
+                List<String> wanted = new ArrayList<>(List.of("clean " + new BayCopies.Outcome(BayCopies.Kind.SAVED, out ? 13 : 12), "moving " + (out ? 3 : 2),
+                        "down " + !blocked, "stale " + (blocked ? "[0, 0, 0]" : "[]")));
+                if (!blocked) {
+                    wanted.add("hurt " + new BayCopies.Outcome(BayCopies.Kind.MARKED, 0) + " true");
+                }
+                wanted.add("lost " + new BayCopies.Outcome(BayCopies.Kind.MARKED, 1) + " true");
+                helper.assertTrue(seen.equals(wanted), "the door's holds read " + seen + ", not " + wanted);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Moves the piston's door at {@code piston} out or in by one block, at once. */
+    private static void slide(ServerLevel space, BlockPos piston, boolean out) throws com.simibubi.create.content.contraptions.AssemblyException {
+        var machine = (com.simibubi.create.content.contraptions.piston.MechanicalPistonBlockEntity) space.getBlockEntity(piston);
+        machine.offset = out ? 0 : 1;
+        machine.setSpeed(out ? -32 : 32);
+        machine.assemble();
+        machine.setSpeed(0);
+        machine.offset = out ? 1 : 0;
+        machine.disassemble();
+    }
+
+    /**
+     * A sticky piston holds its door, one glass block, closed as the deck is held clean. The hull block beside the doorway is lost, the door
+     * opens, its glass is lost there, and the piston comes back without it: the next hold marks the glass in the doorway where it belongs and
+     * the hull block where it was, and nothing where the glass was lost. With the ghosts filled the ship is whole again: one glass, not two.
+     */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDoorsBlockLostWhileItIsOpenComesHomeWithTheDoor(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_932_000, 120, 8);
+        var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
+        var east = net.minecraft.core.Direction.EAST;
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState().setValue(facing, east)
+                        .setValue(MechanicalPistonBlock.STATE, MechanicalPistonBlock.PistonState.EXTENDED), 3);
+                level.setBlock(top.east(), com.simibubi.create.AllBlocks.MECHANICAL_PISTON_HEAD.getDefaultState().setValue(facing, east)
+                        .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.PISTON_TYPE,
+                                net.minecraft.world.level.block.state.properties.PistonType.STICKY), 3);
+                level.setBlock(top.east(2), Blocks.GLASS.defaultBlockState(), 3);
+                level.setBlock(top.east(2).south().below(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                level.setBlock(top.east(2).south(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            Ghosts.forget(space, id);
+            BlockPos piston = middle(deck).above();
+            BlockPos open = piston.east();
+            BlockPos closed = piston.east(2);
+            BlockPos frame = closed.south();
+            BlockPos corner = middle(deck).north().west();
+            helper.runAfterDelay(5, () -> {
+                List<String> seen = new ArrayList<>();
+                try {
+                    seen.add("clean " + BayCopies.taken(space, deck.ship()));
+                    space.setBlock(frame, Blocks.AIR.defaultBlockState(), 3);
+                    slide(space, piston, false);
+                    // Asked now: a hole that went along with the door would be back by the time it closes.
+                    seen.add("open " + space.getBlockState(open).is(Blocks.GLASS) + " " + stale(space, id).equals(List.of(frame)));
+                    space.setBlock(open, Blocks.AIR.defaultBlockState(), 3);
+                    slide(space, piston, true);
+                    Ghosts.breakLeaving(space, corner, false, null);
+                    seen.add("hurt " + BayCopies.taken(space, deck.ship()));
+                    var ghosts = Ghosts.raw(space, id);
+                    seen.add("marked " + ghosts.keySet().equals(java.util.Set.of(corner, closed, frame)) + " "
+                            + (ghosts.containsKey(closed) ? ghosts.get(closed).getString("Name") : "no door"));
+                    List.copyOf(ghosts.keySet()).forEach(at -> Ghosts.fillable(space, at).ifPresent(state -> {
+                        space.setBlock(at, state, 3);
+                        Ghosts.fill(space, id, at);
+                    }));
+                    seen.add("whole " + space.getBlockState(closed).is(Blocks.GLASS) + " " + stale(space, id).size());
+                    seen.add("again " + BayCopies.taken(space, deck.ship()));
+                } catch (com.simibubi.create.content.contraptions.AssemblyException e) {
+                    seen.add("can't start: " + e.component.getString());
+                } finally {
+                    Ghosts.forget(space, id);
+                    BayCopies.forget(space, id);
+                    deck.remove(space);
+                }
+                List<String> wanted = List.of("clean " + new BayCopies.Outcome(BayCopies.Kind.SAVED, 14), "open true true",
+                        "hurt " + new BayCopies.Outcome(BayCopies.Kind.MARKED, 2), "marked true minecraft:glass", "whole true 0",
+                        "again " + new BayCopies.Outcome(BayCopies.Kind.SAVED, 14));
+                helper.assertTrue(seen.equals(wanted), "the door's holds read " + seen + ", not " + wanted);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * Two blocks a sticky piston pushed out are lost out there, and it goes back in: the one at its head would have come back with it, and is in the
+     * copy at home; the one beyond comes back only when the two were {@code glued}, and else stays where it would have been left.
+     */
+    private static void whatAPistonPushedOutAndLost(GameTestHelper helper, BlockPos pos, boolean glued) {
+        var facing = net.minecraft.world.level.block.state.properties.BlockStateProperties.FACING;
+        var east = net.minecraft.core.Direction.EAST;
+        ServerLevel space = TestPlayers.deepSpace(helper);
+        TestAreas.inEntityTickingArea(helper, space, pos, 2, () -> {
+            HeldDecks.Deck deck = HeldDecks.build(space, pos, 1, new Quaterniond(), (level, top) -> {
+                level.setBlock(top, com.simibubi.create.AllBlocks.STICKY_MECHANICAL_PISTON.getDefaultState().setValue(facing, east), 3);
+                level.setBlock(top.west(), com.simibubi.create.AllBlocks.PISTON_EXTENSION_POLE.getDefaultState().setValue(facing, east), 3);
+                level.setBlock(top.east(), Blocks.IRON_BLOCK.defaultBlockState(), 3);
+                level.setBlock(top.east(2), Blocks.GLASS.defaultBlockState(), 3);
+            });
+            UUID id = deck.ship().getUniqueId();
+            BayCopies.forget(space, id);
+            BlockPos piston = middle(deck).above();
+            helper.runAfterDelay(5, () -> {
+                List<String> seen = new ArrayList<>();
+                try {
+                    if (glued) {
+                        space.addFreshEntity(new com.simibubi.create.content.contraptions.glue.SuperGlueEntity(space,
+                                new net.minecraft.world.phys.AABB(piston.east()).minmax(new net.minecraft.world.phys.AABB(piston.east(2)))));
+                    }
+                    seen.add("clean " + BayCopies.taken(space, deck.ship()));
+                    slide(space, piston, true);
+                    seen.add("out " + space.getBlockState(piston.east(3)).is(Blocks.GLASS));
+                    space.setBlock(piston.east(3), Blocks.AIR.defaultBlockState(), 3);
+                    space.setBlock(piston.east(2), Blocks.AIR.defaultBlockState(), 3);
+                    slide(space, piston, false);
+                    seen.add("missing " + stale(space, id).stream().map(cell -> cell.getX() - piston.getX()).sorted().toList());
+                } catch (com.simibubi.create.content.contraptions.AssemblyException e) {
+                    seen.add("can't start: " + e.component.getString());
+                } finally {
+                    BayCopies.forget(space, id);
+                    deck.remove(space);
+                }
+                List<String> wanted = List.of("clean " + new BayCopies.Outcome(BayCopies.Kind.SAVED, 13), "out true", "missing " + (glued ? "[1, 2]" : "[1, 3]"));
+                helper.assertTrue(seen.equals(wanted), "the piston's copy reads " + seen + ", not " + wanted);
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Unglued, only the block at the sticky head comes home in the copy. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockThePistonWouldHaveLeftOutStaysOutInTheCopy(GameTestHelper helper) {
+        whatAPistonPushedOutAndLost(helper, new BlockPos(1_933_000, 120, 8), false);
+    }
+
+    /** Glued to it, the block beyond comes home too. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockGluedToTheDoorComesHomeInTheCopy(GameTestHelper helper) {
+        whatAPistonPushedOutAndLost(helper, new BlockPos(1_934_000, 120, 8), true);
+    }
+
+    /** The places of vessel {@code id}'s copy that hold another state now than the copy has. */
+    private static List<BlockPos> stale(ServerLevel space, UUID id) {
+        BayCopy copy = BayCopies.of(space, id).orElseThrow();
+        var blocks = space.holderLookup(net.minecraft.core.registries.Registries.BLOCK);
+        return java.util.stream.IntStream.range(0, copy.size())
+                .filter(i -> space.getBlockState(copy.place(i)) != net.minecraft.nbt.NbtUtils.readBlockState(blocks, copy.state(i))).mapToObj(copy::place).toList();
+    }
+
+    /** Held clean pulled in, held damaged pushed out: the head has come out of the piston, and the pole behind went into it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDoorPushedOutSinceTheCopyIsNotBuiltTwice(GameTestHelper helper) {
+        aDoorThatMovedBetweenHolds(helper, new BlockPos(1_747_000, 120, 8), true, false);
+    }
+
+    /** Held clean pushed out, held damaged pulled in: the head is inside the piston and is not marked, and a pole stands behind it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDoorPulledInSinceTheCopyIsNotBuiltTwice(GameTestHelper helper) {
+        aDoorThatMovedBetweenHolds(helper, new BlockPos(1_908_000, 120, 8), false, false);
+    }
+
+    /** A door's block that was lost as the door was set down is marked where it would stand, beside the rest of the door. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDoorsBlockLostOnTheWayIsMarkedWhereTheDoorIs(GameTestHelper helper) {
+        aDoorThatMovedBetweenHolds(helper, new BlockPos(1_909_000, 120, 8), true, true);
+    }
+
+    /**
      * A deck held clean, then two corners gone: one with a ghost of glass (its own, left by whatever broke it), one with none. The next
      * hold leaves a ghost of iron at the bare corner from the copy, and the glass ghost stays glass and the oldest: not left again.
      */

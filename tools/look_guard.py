@@ -15,6 +15,10 @@ Due: a file under src/main/java/**/client/** or src/main/resources/assets/** the
 merge base with BASE (default origin/main), in the work tree, untracked files too (so tools/heavy.sh can ask before a ship commits).
 src/generated is left out: a new block's model and lang lines show on none of the looks, and most server features carry some.
 
+Not due (the owner's "Build it" on q-dexb5, 2026-12-25): a debug command's own files. That is a class under client/debug/ that nothing
+drawing reaches (no class outside client/debug/ names it, or names a debug class that does; ClientResetEvents, where the /vrclient commands
+are registered, does not count), and ClientResetEvents itself when every line changed in it is a comment or registers a debug class.
+
 Narrow (the owner's "Build it" on n1219b-idea-look-narrow, 2026-12-19): a branch whose due files are all screens on SCREENS shoots only
 their looks (a bare screen name takes its states too). A screen is on the list only when no other client class names it, so a change to
 it shows on its own looks alone; any other due file (a shared class, an asset, lang) means the whole check.
@@ -57,6 +61,47 @@ def narrow_looks(files):
     return sorted({look for f in files for look in SCREENS[f]})
 
 
+DEBUG = 'src/main/java/com/voidreclaimer/client/debug/'
+REGISTERS = 'src/main/java/com/voidreclaimer/client/ClientResetEvents.java'
+REGISTER_LINE = re.compile(r'^(//.*|(import|event\.getDispatcher\(\)\.register\(.*)\bcom\.voidreclaimer\.client\.debug\..*;)?$')
+
+
+def java_words(path):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return set(re.findall(r'\w+', f.read()))
+    except OSError:
+        return set()
+
+
+def drawn_debug():
+    """The debug classes something outside client/debug/ names, and those they name in turn: a change to one may show."""
+    java = git('ls-files', '--cached', '--others', '--exclude-standard', '--', 'src/main/java').splitlines()
+    debug = {os.path.basename(n)[:-5]: n for n in java if n.startswith(DEBUG) and n.endswith('.java')}
+    reached, todo = set(), [n for n in java if not n.startswith(DEBUG) and n != REGISTERS]
+    while todo:
+        for name in sorted((java_words(todo.pop()) & debug.keys()) - reached):
+            reached.add(name)
+            todo.append(debug[name])
+    return {debug[name] for name in reached}
+
+
+def only_registers(split):
+    """Whether every line changed in ClientResetEvents since SPLIT is blank, a comment or registers a debug class's command."""
+    lines = [l[1:].strip() for l in git('diff', '-U0', split, '--', REGISTERS).splitlines()
+             if l[:1] in '+-' and not l.startswith(('+++', '---'))]
+    return bool(lines) and all(REGISTER_LINE.match(l) for l in lines)
+
+
+def without_debug(files, split):
+    """FILES less a debug command's own (see "Not due" above). A debug class taken away stays due: what named it is not known here."""
+    if not any(f.startswith(DEBUG) or f == REGISTERS for f in files):
+        return files
+    drawn = drawn_debug()
+    return [f for f in files if not (f == REGISTERS and only_registers(split)
+                                     or f.startswith(DEBUG) and f.endswith('.java') and os.path.exists(f) and f not in drawn)]
+
+
 def due_files(base='origin/main'):
     split = git('merge-base', base, 'HEAD').strip()
     if not split:
@@ -64,7 +109,7 @@ def due_files(base='origin/main'):
     names = git('diff', '--name-only', '--no-renames', split, '--').split()
     names += git('ls-files', '--others', '--exclude-standard').split()
     # fnmatch's * crosses slashes, so "src/main/java/*/client/*" is src/main/java/**/client/**.
-    return sorted(n for n in set(names) if any(fnmatch.fnmatchcase(n, g) for g in GLOBS))
+    return without_debug(sorted(n for n in set(names) if any(fnmatch.fnmatchcase(n, g) for g in GLOBS)), split)
 
 
 def read_report(path):

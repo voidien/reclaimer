@@ -1,7 +1,13 @@
 package com.voidreclaimer.station;
 
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -9,8 +15,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.IntPredicate;
 import java.util.function.LongFunction;
+import java.util.function.UnaryOperator;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -108,6 +116,100 @@ public record BayCopy(long[] places, int[] states, List<CompoundTag> palette, lo
             }
         }
         return new BayCopy(allPlaces, allStates, palette, fresh.savedAt, fresh.owed, data);
+    }
+
+    /**
+     * Where a contraption set the block down that it had taken up, and the block's id ({@code Name} in its state tag), or null for a copied
+     * block that was missing and goes where it would have landed, whichever it is.
+     */
+    public record Landing(long to, @javax.annotation.Nullable String block) {}
+
+    /**
+     * A piston, which stays in its cell while the head or a pole of its own goes into it and comes out again.
+     *
+     * @param place its cell
+     * @param outAt the cell that what was inside it stands in now, or {@code place} when nothing came out
+     * @param out the state of what came out
+     * @param resting the piston's own saved state to the one it has now, or null for a state that is no piston's
+     */
+    public record Piston(long place, long outAt, CompoundTag out, UnaryOperator<CompoundTag> resting) {}
+
+    /**
+     * The copy after a contraption set its blocks down (bay-copy-follows): each copied block it had taken up, found by the cell it came from
+     * ({@code landings}) and by its id, is in the cell it landed in, its state as {@code turned} gives it and its block data with it. All
+     * move at once, so a door may slide over its own old cells. Where one lands on a copied block that did not move, the mover is kept: no place is
+     * in a copy twice. What goes into the {@code piston} leaves the copy, and what comes out joins it, when the copy holds the piston. The
+     * very same copy when nothing of it changed. An equal state is never added to the palette twice, so a door that opens and closes for ever
+     * leaves it as long as it was. {@code moved} is told of each that is in the copy still: the cell it came from and the one it is in.
+     */
+    public BayCopy followed(Long2ObjectMap<Landing> landings, UnaryOperator<CompoundTag> turned, @javax.annotation.Nullable Piston piston,
+            BiConsumer<Long, Long> moved) {
+        BitSet movers = new BitSet();
+        LongSet landed = new LongOpenHashSet();
+        CompoundTag resting = null;
+        for (int i = 0; i < places.length; i++) {
+            if (piston != null && places[i] == piston.place) {
+                resting = piston.resting.apply(state(i));
+                continue;
+            }
+            Landing landing = landings.get(places[i]);
+            if (landing != null && (landing.block == null || landing.block.equals(palette.get(states[i]).getString("Name")))) {
+                movers.set(i);
+                landed.add(landing.to);
+            }
+        }
+        boolean out = resting != null && piston.outAt != piston.place;
+        if (movers.isEmpty() && resting == null) {
+            return this;
+        }
+        if (out) {
+            landed.add(piston.outAt);
+        }
+        List<CompoundTag> newPalette = new ArrayList<>(palette);
+        Map<Integer, Integer> turnedTo = new HashMap<>();
+        LongArrayList newPlaces = new LongArrayList(places.length + 1);
+        IntArrayList newStates = new IntArrayList(places.length + 1);
+        Map<Long, CompoundTag> newData = new HashMap<>();
+        for (int i = 0; i < places.length; i++) {
+            long place = places[i];
+            int state = states[i];
+            if (piston != null && place == piston.place) {
+                state = resting == null ? state : indexOf(newPalette, resting);
+            } else if (movers.get(i)) {
+                place = landings.get(place).to;
+                if (piston != null && place == piston.place) {
+                    continue;
+                }
+                moved.accept(places[i], place);
+                state = turnedTo.computeIfAbsent(state, was -> indexOf(newPalette, turned.apply(palette.get(was).copy())));
+            } else if (landed.contains(place)) {
+                continue;
+            }
+            newPlaces.add(place);
+            newStates.add(state);
+            CompoundTag kept = data.isEmpty() ? null : data.get(places[i]);
+            if (kept != null) {
+                newData.put(place, kept);
+            }
+        }
+        if (out) {
+            newPlaces.add(piston.outAt);
+            newStates.add(indexOf(newPalette, piston.out));
+        }
+        long[] allPlaces = newPlaces.toLongArray();
+        int[] allStates = newStates.toIntArray();
+        return java.util.Arrays.equals(allPlaces, places) && java.util.Arrays.equals(allStates, states) ? this
+                : new BayCopy(allPlaces, allStates, newPalette, savedAt, owed, newData);
+    }
+
+    /** The index of {@code state} in {@code palette}, added at its end when no entry equals it. */
+    private static int indexOf(List<CompoundTag> palette, CompoundTag state) {
+        int index = palette.indexOf(state);
+        if (index < 0) {
+            palette.add(state);
+            return palette.size() - 1;
+        }
+        return index;
     }
 
     /** How many blocks the copy holds. */
