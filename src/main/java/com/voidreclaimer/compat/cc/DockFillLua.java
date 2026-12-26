@@ -15,10 +15,10 @@ final class DockFillLua {
     private DockFillLua() {}
 
     /**
-     * {state, name, dust, rate, amount, capacity, power}, or null when nothing is held: state is stopped, idle, filling, full or no_tank; name is the
+     * {state, name, dust, rate, amount, capacity, power}, or null when nothing is held: state is stopped, idle, filling, full or no_tank, or, set to unload, unloading or empty; name is the
      * last fluid pushed in while this vessel is held, with its kind in dust for dust, and both are left out before there was one; rate is in
      * millibuckets a second; amount and capacity are what the vessel has of it and the room of the tanks that hold it or would take it. power
-     * is {state, rate, amount, capacity} of the Forge Energy a cable brings: state is stopped, idle, charging, full or no_battery.
+     * is {state, rate, amount, capacity} of the Forge Energy a cable brings: state is stopped, idle, charging, full or no_battery, or unloading or empty.
      */
     @Nullable
     static Map<String, Object> reading(DockHolder holder) {

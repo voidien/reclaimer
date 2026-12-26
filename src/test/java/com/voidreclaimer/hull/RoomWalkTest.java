@@ -187,4 +187,48 @@ class RoomWalkTest {
         assertEquals(RoomWalk.OPEN, same(new Grid(cells, FULL), low, AirlockRoom.MOST, "a cube and one more"));
         assertEquals(RoomWalk.OPEN, same(new Grid(Map.of(), AIR), low, AirlockRoom.MOST, "open space"));
     }
+
+    /** A room of {@code x} by {@code y} by {@code z} from the origin in walls a block thick, open space all round, with these blocks of it knocked out. */
+    private static Grid room(int x, int y, int z, BlockPos... out) {
+        Map<BlockPos, Cell> cells = new HashMap<>();
+        for (BlockPos pos : BlockPos.betweenClosed(-1, -1, -1, x, y, z)) {
+            boolean inside = pos.getX() >= 0 && pos.getX() < x && pos.getY() >= 0 && pos.getY() < y && pos.getZ() >= 0 && pos.getZ() < z;
+            cells.put(pos.immutable(), inside ? AIR : FULL);
+        }
+        for (BlockPos pos : out) {
+            cells.put(pos, AIR);
+        }
+        return new Grid(cells, AIR);
+    }
+
+    /** The hole the walk names, "closed" or null. */
+    private static Object hole(Grid grid) {
+        RoomWalk walk = new RoomWalk();
+        RoomWalk.Look look = (to, way) -> {
+            Cell cell = grid.at(to);
+            return cell.not != 0 ? cell.not : AirlockRoom.stopsEntering(cell.shape, way) ? RoomWalk.WALL : AirlockRoom.leaves(cell.shape);
+        };
+        return walk.run(BlockPos.ZERO, AirlockRoom.leaves(grid.at(BlockPos.ZERO).shape), AirlockRoom.MOST, look) == RoomWalk.CLOSED ? "closed " + walk.size() : walk.hole(look);
+    }
+
+    /** Wherever one block is out of a wall, that block is named; of a hole two long, one of the two; a side missing altogether has no one hole. */
+    @Test
+    void theHoleInAWallIsNamed() {
+        assertEquals("closed 60", hole(room(5, 3, 4)));
+        int tried = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(-1, -1, -1, 5, 3, 4)) {
+            boolean x = pos.getX() == -1 || pos.getX() == 5, y = pos.getY() == -1 || pos.getY() == 3, z = pos.getZ() == -1 || pos.getZ() == 4;
+            if ((x ? 1 : 0) + (y ? 1 : 0) + (z ? 1 : 0) == 1) {
+                BlockPos out = pos.immutable();
+                assertEquals(out, hole(room(5, 3, 4, out)), "the hole at " + out);
+                tried++;
+            }
+        }
+        assertEquals(2 * (5 * 3 + 5 * 4 + 3 * 4), tried);
+        BlockPos low = new BlockPos(5, 1, 1), high = new BlockPos(5, 2, 1);
+        assertTrue(List.of(low, high).contains(hole(room(5, 3, 4, low, high))), "a hole two blocks high is named as " + hole(room(5, 3, 4, low, high)));
+        BlockPos[] side = BlockPos.betweenClosedStream(5, 0, 0, 5, 2, 3).map(BlockPos::immutable).toArray(BlockPos[]::new);
+        Object none = hole(room(5, 3, 4, side));
+        assertTrue(none == null || ((BlockPos) none).getX() == 5, "a room with a side missing names " + none);
+    }
 }

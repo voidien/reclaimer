@@ -189,8 +189,8 @@ public final class DockingCollarGameTests {
         });
     }
 
-    /** After a restart the shuttle is docked, there once, the way through closed round, and is let go whole. */
-    private static void stillDocked(GameTestHelper helper, BlockPos pos) {
+    /** After a restart the shuttle is docked, there once, the way through closed round, the collar turned as it was, and is let go whole. */
+    private static void stillDocked(GameTestHelper helper, BlockPos pos, boolean unloads) {
         TestAreas.inEntityTickingArea(helper, pos, 1, () -> {
             CollarRig rig = CollarRig.found(helper, pos);
             String[] was = new String[1];
@@ -199,6 +199,7 @@ public final class DockingCollarGameTests {
                     .thenExecuteAfter(60, () -> {
                         helper.assertTrue(!rig.flies(rig.shuttle) && rig.diamonds(rig.station) == 5, "back, the shuttle flies: " + rig.flies(rig.shuttle)
                                 + ", diamonds aboard the station: " + rig.diamonds(rig.station));
+                        helper.assertTrue(rig.docked(true).unloads() == unloads, "back, the collar is turned round to unload: " + !unloads);
                         was[0] = rig.wrongWithTheWay(rig.docked(true));
                         rig.docked(false).release();
                     })
@@ -213,15 +214,18 @@ public final class DockingCollarGameTests {
         });
     }
 
-    /** A shuttle docked at a collar when the server stops is docked when it is back. */
+    /** A shuttle docked at a collar when the server stops is docked when it is back, and the collar still turned round to unload it. */
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aShipAtACollarOutlivesARestartBeforeRestart(GameTestHelper helper) {
-        dockBefore(helper, RESTART_SPOT, rig -> helper.succeed());
+        dockBefore(helper, RESTART_SPOT, rig -> {
+            rig.docked(true).setUnloads(true);
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aShipAtACollarOutlivesARestartAfterRestart(GameTestHelper helper) {
-        stillDocked(helper, RESTART_SPOT);
+        stillDocked(helper, RESTART_SPOT, true);
     }
 
     /** A crash just after a shuttle docked at a collar, before the level's next save: it is there once, docked. */
@@ -232,6 +236,6 @@ public final class DockingCollarGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 500)
     public static void aShipJustDockedAtACollarOutlivesACrashAfterRestart(GameTestHelper helper) {
-        stillDocked(helper, CRASH_SPOT);
+        stillDocked(helper, CRASH_SPOT, false);
     }
 }

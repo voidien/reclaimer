@@ -47,10 +47,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class DockChargeGameTests {
     /** What a Hull Battery holds, and takes from one source at a time, and what a gyroscope holds, by the config's defaults. */
     private static final int BATTERY = 100_000, RATE = 1_000, GYRO = 8_000;
-    private static final int SUPPLY = 50_000;
+    static final int SUPPLY = 50_000;
 
     /** A conduit on the clamp and the station's battery on that; and a place that touches the clamp and is the station's own. */
-    private static final BlockPos CABLE = CLAMP.above(), SOURCE = CLAMP.above(2), BESIDE = CLAMP.west();
+    static final BlockPos CABLE = CLAMP.above(), SOURCE = CLAMP.above(2), BESIDE = CLAMP.west();
 
     private DockChargeGameTests() {}
 
@@ -198,7 +198,7 @@ public final class DockChargeGameTests {
     }
 
     /** Which of the eight blocks at {@code corner} is a thruster of its own, or the one that has the store of them all. */
-    private static List<BlockPos> controllers(Rig rig, BlockPos corner) {
+    static List<BlockPos> controllers(Rig rig, BlockPos corner) {
         return rig.at(corner, 2).stream().filter(at -> !PropulsionThrusters.isPart(rig.space.getBlockEntity(at))).toList();
     }
 
@@ -359,7 +359,7 @@ public final class DockChargeGameTests {
     }
 
     /** Under the holder at {@code at}, a conduit and a battery with {@link #SUPPLY}. */
-    private static void supply(GameTestHelper helper, ServerLevel level, BlockPos at) {
+    static void supply(GameTestHelper helper, ServerLevel level, BlockPos at) {
         level.setBlockAndUpdate(at.below(), conduit());
         level.setBlockAndUpdate(at.below(2), battery());
         shared(level, at.below(2)).changeStored(SUPPLY);
@@ -377,19 +377,19 @@ public final class DockChargeGameTests {
         same(helper, SUPPLY, crossed + left, "FE in the two batteries and the conduit");
     }
 
-    private static BlockState battery() {
+    static BlockState battery() {
         return ModBlocks.HULL_BATTERY.get().defaultBlockState();
     }
 
-    private static BlockState conduit() {
+    static BlockState conduit() {
         return ModBlocks.WIRED_CONDUIT.get().defaultBlockState();
     }
 
-    private static BlockState gyroscope() {
+    static BlockState gyroscope() {
         return ModBlocks.GYROSCOPE.get().defaultBlockState();
     }
 
-    private static IEnergyStorage port(ServerLevel level, BlockPos at, Direction side) {
+    static IEnergyStorage port(ServerLevel level, BlockPos at, Direction side) {
         IEnergyStorage port = level.getCapability(Capabilities.EnergyStorage.BLOCK, at, side);
         if (port == null) {
             throw new IllegalStateException("no cable goes on " + level.getBlockState(at));
@@ -398,12 +398,12 @@ public final class DockChargeGameTests {
     }
 
     /** What a cable at the clamp's face {@code side} sees. */
-    private static IEnergyStorage port(Rig rig, Direction side) {
+    static IEnergyStorage port(Rig rig, Direction side) {
         return port(rig.space, rig.at(CLAMP), side);
     }
 
     /** The batteries that {@code cells} are now, each once. */
-    private static List<IEnergyStorage> stores(ServerLevel level, List<BlockPos> cells) {
+    static List<IEnergyStorage> stores(ServerLevel level, List<BlockPos> cells) {
         List<IEnergyStorage> found = new ArrayList<>();
         for (BlockPos at : cells) {
             IEnergyStorage store = level.getCapability(Capabilities.EnergyStorage.BLOCK, at, null);
@@ -439,11 +439,11 @@ public final class DockChargeGameTests {
     }
 
     /** What a hologram that shows what a block stores says of the one at {@code from}. */
-    private static List<String> stores(Rig rig, BlockPos from) {
+    static List<String> stores(Rig rig, BlockPos from) {
         return ReadoutKinds.lines(ReadoutKinds.DEVICE.get(), rig.space, rig.at(from), rig.at(from));
     }
 
-    private static int sum(Rig rig, BlockPos... places) {
+    static int sum(Rig rig, BlockPos... places) {
         return Stream.of(places).mapToInt(at -> stored(rig, at)).sum();
     }
 
@@ -451,16 +451,16 @@ public final class DockChargeGameTests {
         return sum(rig, SOURCE, CABLE);
     }
 
-    private static int stored(Rig rig, BlockPos from) {
+    static int stored(Rig rig, BlockPos from) {
         IEnergyStorage store = rig.space.getCapability(Capabilities.EnergyStorage.BLOCK, rig.at(from), null);
         return store == null ? 0 : store.getEnergyStored();
     }
 
-    private static SharedCharge shared(Rig rig, BlockPos from) {
+    static SharedCharge shared(Rig rig, BlockPos from) {
         return shared(rig.space, rig.at(from));
     }
 
-    private static SharedCharge shared(ServerLevel level, BlockPos at) {
+    static SharedCharge shared(ServerLevel level, BlockPos at) {
         if (level.getBlockEntity(at) instanceof SharedCharge found) {
             return found;
         }

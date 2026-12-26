@@ -23,6 +23,8 @@ import com.voidreclaimer.ship.HelmBlockEntity;
 import com.voidreclaimer.ship.Ships;
 import com.voidreclaimer.ship.ThrusterLike;
 import com.voidreclaimer.station.ArtificialMassBlockEntity;
+import com.voidreclaimer.station.DockCharge;
+import com.voidreclaimer.station.DockFill;
 import com.voidreclaimer.station.GravityGeneratorBlockEntity;
 import com.voidreclaimer.station.StationAnchorBlockEntity;
 import com.voidreclaimer.station.StationAssembly;
@@ -423,9 +425,9 @@ public final class ReadoutKinds {
     private static Readouts.Device deviceAt(Level level, BlockPos at, @Nullable Direction side) {
         IEnergyStorage energy = level.getCapability(Capabilities.EnergyStorage.BLOCK, at, side);
         IFluidHandler fluid = level.getCapability(Capabilities.FluidHandler.BLOCK, at, side);
-        boolean tank = fluid != null && fluid.getTanks() > 0;
-        // A way in with no store of its own, a Docking Clamp's to the ship it holds, has nothing to read, as one with no tank.
-        energy = energy != null && energy.getMaxEnergyStored() <= 0 && !energy.canExtract() ? null : energy;
+        boolean tank = fluid != null && fluid.getTanks() > 0 && !DockFill.isDock(fluid);
+        // A way in with no store of its own has nothing to read, as one with no tank. Nor has a Docking Clamp, though turned round it shows its ship's.
+        energy = DockCharge.isDock(energy) || energy != null && energy.getMaxEnergyStored() <= 0 && !energy.canExtract() ? null : energy;
         if (energy == null && !tank) {
             return null;
         }

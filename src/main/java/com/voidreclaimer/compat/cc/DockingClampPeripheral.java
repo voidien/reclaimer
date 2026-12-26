@@ -17,7 +17,7 @@ public final class DockingClampPeripheral implements GenericPeripheral {
     }
 
     /**
-     * Asks for this clamp's events on the calling computer: {@code vr_docked} and {@code vr_undocked}, each with the ship's name
+     * Asks for this clamp's events. The calling computer gets {@code vr_docked} and {@code vr_undocked}, each with the ship's name
      * ({@link CCEventBridge}). False if it was listening already. Not kept over a restart of the computer or the server.
      */
     @LuaFunction
@@ -93,6 +93,18 @@ public final class DockingClampPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final void setFillOn(DockingClampBlockEntity clamp, boolean on) {
         clamp.setFills(on);
+    }
+
+    /** Whether it unloads. A pipe then takes out of the ship's tanks and a cable out of its batteries, and neither puts any in; off at first. */
+    @LuaFunction(mainThread = true)
+    public final boolean isUnloading(DockingClampBlockEntity clamp) {
+        return clamp.unloads();
+    }
+
+    /** Sets {@link #isUnloading}. For this ship and the next, until it is set again; saved. A wrench does the same. */
+    @LuaFunction(mainThread = true)
+    public final void setUnloading(DockingClampBlockEntity clamp, boolean on) {
+        clamp.setUnloads(on);
     }
 
     /** Lets the ship or rock go. Returns the status. */

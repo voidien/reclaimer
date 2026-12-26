@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
@@ -44,13 +45,17 @@ final class RoomWalk {
     /** The room's blocks in the order it came to them, and the faces each stops a body leaving by. */
     private long[] room = new long[256];
     private byte[] stops = new byte[256];
+    /** The block each was come to from, as its place in {@link #room}; the first is its own. */
+    private int[] before = new int[256];
     private int size;
+    /** Where the walk was as it gave up on a room that is not closed, as a place in {@link #room}. */
+    private int gaveUp = -1;
 
     /** Walks from {@code from}, whose block stops a body leaving by {@code leaves}, through at most {@code most} blocks. Once for each {@code RoomWalk}. */
     int run(BlockPos from, int leaves, int most, Look look) {
         BlockPos.MutableBlockPos to = new BlockPos.MutableBlockPos();
         mark(from.getX(), from.getY(), from.getZ());
-        add(from.asLong(), leaves);
+        add(from.asLong(), leaves, 0);
         for (int next = 0; next < size; next++) {
             long at = room[next];
             int shut = stops[next];
@@ -67,14 +72,16 @@ final class RoomWalk {
                 int found = look.into(to.set(x, y, z), way);
                 if (found >= 0) {
                     if (size >= most) {
+                        gaveUp = next;
                         return OPEN;
                     }
                     mark(x, y, z);
-                    add(BlockPos.asLong(x, y, z), found);
+                    add(BlockPos.asLong(x, y, z), found, next);
                 } else if (found == WAY) {
                     mark(x, y, z);
                     doors.add(new BlockPos(x, y, z));
                 } else if (found == OUTSIDE) {
+                    gaveUp = next;
                     return OPEN;
                 } else if (found == NOT_LOADED) {
                     return UNLOADED;
@@ -89,12 +96,51 @@ final class RoomWalk {
         return doors;
     }
 
-    private void add(long at, int leaves) {
+    /** How many blocks of room it came to, the one it started from too: all of them in a closed room. */
+    int size() {
+        return size;
+    }
+
+    /**
+     * Where a walk that found no closed room got out: of the blocks it went through on its way to where it gave up, the one most shut in at the
+     * sides, the farthest along of those. A hole a block wide in a wall is shut in on all four. Null where no block on the way has walls on two
+     * sides: the room is wide open, or only bigger than the walk goes.
+     */
+    @Nullable
+    BlockPos hole(Look look) {
+        BlockPos hole = null;
+        int most = 1;
+        BlockPos.MutableBlockPos to = new BlockPos.MutableBlockPos();
+        for (int at = gaveUp; at > 0; at = before[at]) {
+            BlockPos here = BlockPos.of(room[at]);
+            Direction.Axis along = Direction.fromDelta(here.getX() - BlockPos.getX(room[before[at]]), here.getY() - BlockPos.getY(room[before[at]]),
+                    here.getZ() - BlockPos.getZ(room[before[at]])).getAxis();
+            int walls = 0;
+            for (Direction side : SIDES) {
+                if (side.getAxis() != along && ((stops[at] & 1 << side.ordinal()) != 0 || shuts(look.into(to.setWithOffset(here, side), side)))) {
+                    walls++;
+                }
+            }
+            if (walls > most) {
+                most = walls;
+                hole = here;
+            }
+        }
+        return hole;
+    }
+
+    private static boolean shuts(int found) {
+        return found == WALL || found == WAY;
+    }
+
+    private void add(long at, int leaves, int from) {
         if (size == room.length) {
             room = Arrays.copyOf(room, size * 2);
             stops = Arrays.copyOf(stops, size * 2);
+            before = Arrays.copyOf(before, size * 2);
         }
         room[size] = at;
+        before[size] = from;
         stops[size++] = (byte) leaves;
     }
 

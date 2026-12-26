@@ -208,6 +208,21 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
         }
     }
 
+    /** One way for the whole pad: turned round if any cradle of it is. A client is told of it for the pad's first cell. */
+    @Override
+    public boolean unloads() {
+        return level instanceof ServerLevel ? cells(region()).stream().anyMatch(cell -> cell.docked.fill().isOut()) : first().docked.fill().isOut();
+    }
+
+    @Override
+    public void setUnloads(boolean unloads) {
+        for (HangarCradleBlockEntity cell : cells(region())) {
+            if (cell.docked.fill().setOut(unloads)) {
+                cell.setChanged();
+            }
+        }
+    }
+
     /** A ship parked in a hangar is cargo: its Helms do not fly the carrier. */
     @Override
     public boolean idlesHelms() {
@@ -445,6 +460,10 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
             if (!fills()) {
                 // Joined to a pad that a computer stopped, it is stopped as a whole: a use of any cell then says the same.
                 setFills(false);
+            }
+            if (unloads()) {
+                // The same of one that was turned round.
+                setUnloads(true);
             }
         }
         ServerSubLevel carrier = Ships.shipAt(server, worldPosition);
@@ -713,7 +732,14 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
         return holder == null ? null : holder.docked.fill().said((ServerLevel) level);
     }
 
+    private void outLine(List<Component> lines) {
+        if (unloads()) {
+            MachineGoggles.say(lines, ChatFormatting.AQUA, "dock_fill.out");
+        }
+    }
+
     private void fillingLines(Region pad, List<Component> lines) {
+        outLine(lines);
         DockFill.Reading filling = filling(pad);
         if (filling != null) {
             filling.lines(lines);
@@ -736,6 +762,7 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
             fillingLines(pad, lines);
         } else {
             first.seen.lines(lines);
+            outLine(lines);
             if (first.fillingSeen != null) {
                 first.fillingSeen.lines(lines);
             }
@@ -747,6 +774,7 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.put("goggles", (level instanceof ServerLevel ? goggles(region()) : seen).save());
+        tag.putBoolean(DockedShip.OUT, unloads());
         DockFill.Reading filling = level instanceof ServerLevel ? filling(region()) : fillingSeen;
         if (filling != null) {
             tag.put("filling", filling.save(registries));

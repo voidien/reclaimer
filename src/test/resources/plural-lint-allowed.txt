@@ -15,6 +15,8 @@ commands.void_reclaimer.dust.locate.none_kind measure  # a distance in blocks
 commands.void_reclaimer.dyson.get count  # a debug command's count, not player text
 commands.void_reclaimer.dyson.set count  # a debug command's count, not player text
 commands.void_reclaimer.link.census count  # a debug command's count, not player text
+goggles.void_reclaimer.air_vent.hole limit  # a set limit or capacity
+goggles.void_reclaimer.air_vent.open limit  # a set limit or capacity
 goggles.void_reclaimer.relay.reach measure  # a distance in blocks
 goggles.void_reclaimer.station.not_assembled limit  # a set limit or capacity
 goggles.void_reclaimer.station.replicator measure  # a distance in blocks

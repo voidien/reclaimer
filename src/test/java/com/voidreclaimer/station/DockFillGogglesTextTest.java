@@ -25,23 +25,37 @@ class DockFillGogglesTextTest {
     }
 
     @Test
-    void eachStateHasALineAndOnlyFillingSaysHowFast() throws IOException {
+    void eachStateHasALineEitherWayAndOnlyWhatGoesAcrossSaysHowFast() throws IOException {
         JsonObject lang = JsonParser.parseString(Files.readString(root().resolve("src/generated/resources/assets/void_reclaimer/lang/en_us.json"))).getAsJsonObject();
-        for (State state : State.values()) {
-            assertTrue(lang.has(PREFIX + state.line()), "no line for " + state);
-            assertEquals(state == State.FILLING, lang.get(PREFIX + state.line()).getAsString().contains("%2$s"), "whether the line for " + state + " takes a rate");
-        }
-        assertTrue(lang.has(PREFIX + "dock_fill.aboard"));
-        for (DockCharge.State state : DockCharge.State.values()) {
-            if (state == DockCharge.State.STOPPED) {
-                // The line of the one stop, above, tells of both.
-                assertNull(state.line());
-                assertTrue(lang.get(PREFIX + State.STOPPED.line()).getAsString().contains("charging"));
-                continue;
+        for (boolean out : new boolean[] {false, true}) {
+            for (State state : State.values()) {
+                String line = PREFIX + state.line(out);
+                assertTrue(lang.has(line), "no line for " + state + ", turned round: " + out);
+                assertEquals(state == State.FILLING || state == State.UNLOADING, lang.get(line).getAsString().contains("%2$s"), "whether the line for " + state + " takes a rate");
             }
-            assertTrue(lang.has(PREFIX + state.line()), "no line for " + state);
-            assertEquals(state == DockCharge.State.CHARGING, lang.get(PREFIX + state.line()).getAsString().contains("%s"), "whether the line for " + state + " takes a rate");
+            for (DockCharge.State state : DockCharge.State.values()) {
+                if (state == DockCharge.State.STOPPED) {
+                    // The line of the one stop, above, tells of both.
+                    assertNull(state.line(out));
+                    continue;
+                }
+                String line = PREFIX + state.line(out);
+                assertTrue(lang.has(line), "no line for " + state + ", turned round: " + out);
+                assertEquals(state == DockCharge.State.CHARGING || state == DockCharge.State.UNLOADING, lang.get(line).getAsString().contains("%s"), "whether the line for " + state + " takes a rate");
+            }
         }
-        assertTrue(lang.has(PREFIX + "dock_charge.aboard"));
+        assertTrue(lang.get(PREFIX + State.STOPPED.line(false)).getAsString().contains("charging"));
+        assertTrue(lang.has(PREFIX + "dock_fill.aboard") && lang.has(PREFIX + "dock_charge.aboard") && lang.has(PREFIX + "dock_fill.out"));
+    }
+
+    /** What stands still is told of by the way it is turned: a pipe is to push in one way and to pull the other. */
+    @Test
+    void aHolderTurnedRoundHasLinesOfItsOwn() {
+        assertEquals("dock_fill.idle", State.IDLE.line(false));
+        assertEquals("dock_fill.idle_out", State.IDLE.line(true));
+        assertEquals("dock_fill.stopped_out", State.STOPPED.line(true));
+        assertEquals("dock_charge.idle_out", DockCharge.State.IDLE.line(true));
+        assertEquals("dock_charge.no_battery_out", DockCharge.State.NO_BATTERY.line(true));
+        assertEquals("dock_charge.no_battery", DockCharge.State.NO_BATTERY.line(false));
     }
 }

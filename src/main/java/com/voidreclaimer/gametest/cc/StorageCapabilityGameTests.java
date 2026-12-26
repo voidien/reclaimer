@@ -34,7 +34,8 @@ import net.neoforged.neoforge.items.IItemHandler;
  * (and a cable or a hopper gets the block's items, fluid and energy) only when the block offers the matching capability. This goes
  * through every block of ours that has a block entity, finds what the entity holds (a field of an item, fluid or energy kind, or the
  * entity being a container itself) and requires the capability on all six sides, and CC's built-in functions in its real peripheral for the block. A
- * block that keeps something inside on purpose says so in {@link #KEPT_INSIDE}, with the reason.
+ * block that keeps something inside on purpose says so in {@link #KEPT_INSIDE}, with the reason; one that is reached by a single side on
+ * purpose is in {@link #ONE_SIDE}, and must offer it there and nowhere else.
  */
 @GameTestHolder(VoidReclaimer.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -46,6 +47,10 @@ public final class StorageCapabilityGameTests {
             "BlueprintPrinterBlockEntity.slot", "one schematic, loaded by hand: a hopper or funnel below would pull it out mid-print (a default taken alone, Running page row n1115b-printer-controls)",
             "ShelfBlockEntity.shown", "what a shelf shows is put there and taken by hand only, as on a table (the owner's pick of 2026-12-25: hands only)",
             "TableBlockEntity.lying", "what lies on a table is laid and taken by hand only (a default taken alone, agent board row n1225h-lived-table-hoppers)");
+
+    /** What is reached by one side only, on purpose: {@code "Class.field"} to that side of the block as {@code defaultBlockState()} places it. */
+    private static final Map<String, Direction> ONE_SIDE = Map.of(
+            "AirVentBlockEntity.handler", Direction.DOWN); // its back, where its pipe or tank is; the grille faces the room (it is placed facing up)
 
     private record Kind(String name, BlockCapability<?, Direction> capability, List<Class<?>> types, List<String> ccFunctions) {}
 
@@ -87,17 +92,26 @@ public final class StorageCapabilityGameTests {
                     if (held == null) {
                         continue;
                     }
+                    Direction only = ONE_SIDE.get(held);
                     List<String> blind = new ArrayList<>();
+                    List<String> extra = new ArrayList<>();
                     for (Direction side : Direction.values()) {
-                        if (level.getCapability(kind.capability(), SPOT, side) == null) {
+                        boolean offered = level.getCapability(kind.capability(), SPOT, side) != null;
+                        boolean meant = only == null || side == only;
+                        if (meant && !offered) {
                             blind.add(side.getName());
+                        } else if (!meant && offered) {
+                            extra.add(side.getName());
                         }
+                    }
+                    if (!extra.isEmpty()) {
+                        gaps.add(id.getPath() + " (" + held + ") is reached by its " + only.getName() + " side only, but offers " + kind.name() + " on " + String.join(", ", extra));
                     }
                     if (!blind.isEmpty()) {
                         gaps.add(id.getPath() + " holds " + kind.name() + " (" + held + ") but offers no " + kind.name() + " capability on " + String.join(", ", blind));
                         continue;
                     }
-                    var lookup = CCPeripheralGameTests.Lookup.whole(level, SPOT);
+                    var lookup = CCPeripheralGameTests.Lookup.whole(level, SPOT, only == null ? Direction.UP : only);
                     List<String> missing = new ArrayList<>(kind.ccFunctions());
                     missing.removeAll(lookup.methods);
                     if (lookup.type == null || !missing.isEmpty()) {

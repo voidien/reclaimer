@@ -210,6 +210,18 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     }
 
     @Override
+    public boolean unloads() {
+        return docked.fill().isOut();
+    }
+
+    @Override
+    public void setUnloads(boolean unloads) {
+        if (docked.fill().setOut(unloads)) {
+            setChanged();
+        }
+    }
+
+    @Override
     public void dockedChanged(boolean holds) {
         dockedByPower = false;
         set(holds ? Status.DOCKED : Status.EMPTY);
@@ -652,6 +664,9 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     @Override
     public void addMachineLines(List<net.minecraft.network.chat.Component> lines) {
         goggles().lines(lines);
+        if (unloads()) {
+            com.voidreclaimer.machine.MachineGoggles.say(lines, net.minecraft.ChatFormatting.AQUA, "dock_fill.out");
+        }
         DockFill.Reading filling = level instanceof ServerLevel server ? docked.fill().said(server) : fillingSeen;
         if (filling != null) {
             filling.lines(lines);
@@ -676,6 +691,7 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.put("goggles", goggles().save());
+        tag.putBoolean(DockedShip.OUT, unloads());
         DockFill.Reading filling = level instanceof ServerLevel server ? docked.fill().said(server) : fillingSeen;
         if (filling != null) {
             tag.put("filling", filling.save(registries));

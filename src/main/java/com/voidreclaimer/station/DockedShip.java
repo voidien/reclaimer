@@ -53,6 +53,9 @@ public final class DockedShip {
     /** How often a release looks again for something still moving ({@link #stopMachines}). */
     private static final int STOP_PASSES = 8;
 
+    /** Where a holder's save, and what a client is sent of it, say that it is turned round ({@link DockFill#isOut}). */
+    static final String OUT = "fill_out";
+
     private final BlockEntity owner;
     private final List<BlockPos> docked = new ArrayList<>();
     private String name = "";
@@ -113,7 +116,7 @@ public final class DockedShip {
         owner.setChanged();
     }
 
-    /** What fills its tanks from a pipe at the holder. */
+    /** What fills its tanks from a pipe at the holder, or empties them into it. */
     DockFill fill() {
         return fill;
     }
@@ -480,6 +483,8 @@ public final class DockedShip {
         data = tag.getCompound("docked_data");
         // Not there in a world from before 2026-12-26: not stopped.
         fill.setStopped(tag.getBoolean("fill_stopped"));
+        // Nor this: into the vessel.
+        fill.setOut(tag.getBoolean(OUT));
         fill.forget();
     }
 
@@ -493,6 +498,9 @@ public final class DockedShip {
         tag.put("docked_data", data);
         if (fill.isStopped()) {
             tag.putBoolean("fill_stopped", true);
+        }
+        if (fill.isOut()) {
+            tag.putBoolean(OUT, true);
         }
     }
 }

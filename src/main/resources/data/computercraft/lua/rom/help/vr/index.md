@@ -198,25 +198,29 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - getStatus() -> string: What the clamp last did or found
 - isDocked() -> boolean: Whether a ship is docked
 - isFillOn() -> boolean: Whether a pipe may fill the ship
-- listen() -> boolean: Asks for this clamp's events on the calling computer
+- isUnloading() -> boolean: Whether it unloads
+- listen() -> boolean: Asks for this clamp's events
 - release() -> string: Lets the ship or rock go
 - setFillOn(on: boolean): Sets `isFillOn`
 - setKeepRocks(keep: boolean): Sets `getKeepRocks`, for the next rock
+- setUnloading(on: boolean): Sets `isUnloading`
 - stopListening() -> boolean: Ends `listen`
 - events: vr_docked, vr_rock_kept, vr_rock_let_go, vr_undocked
 
 ## hangar-cradle: Hangar Cradle (void_reclaimer:hangar_cradle)
 - getFilling() -> table or nil: What a pipe fills aboard
-- getPadSize() -> table: The pad's longer and shorter side, in blocks
+- getPadSize() -> table: The pad's sides, in blocks
 - getShipName() -> string: The name of the ship parked
-- getStatus() -> string: What the pad does, or why it takes nothing
+- getStatus() -> string: What the pad does
 - isFillOn() -> boolean: Whether a pipe may fill the ship
 - isOn() -> boolean: Whether the pad is on
-- isParked() -> boolean: Whether a ship is parked on the pad
-- listen() -> boolean: Asks for this pad's events on the calling computer
+- isParked() -> boolean: Whether a ship is parked
+- isUnloading() -> boolean: Whether it unloads
+- listen() -> boolean: Asks for this pad's events
 - release() -> string: Lets the parked ship go
 - setFillOn(on: boolean): Sets `isFillOn`
-- setOn(on: boolean): Switches the pad on or off, as sneak-use does
+- setOn(on: boolean): Sets `isOn`
+- setUnloading(on: boolean): Sets `isUnloading`
 - stopListening() -> boolean: Ends `listen`
 - events: vr_hangar_left, vr_hangar_parked
 
@@ -253,7 +257,7 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 ## intake: Intake (void_reclaimer:intake)
 - getKind() -> values: The dust kind it scoops now, as an id; nil when it scoops none
 - getRate() -> number: Dust a second it puts into its tank
-- getStatus() -> string: What it does, as of its last look, once a second
+- getStatus() -> string: What it does
 - hasTank() -> boolean: Whether a tank that takes dust, or any fluid, is beside it
 
 ## suit-rack: Suit Rack (void_reclaimer:suit_rack)
@@ -338,11 +342,16 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - toggle() -> boolean: Shuts the door if it is open at all, opens it fully if shut; false if...
 
 ## airlock-panel: Airlock Panel (void_reclaimer:airlock_panel)
-- cycle() -> boolean: Shuts the open door and opens the next one, as a hand on the panel...
-- getDoorCount() -> number: How many doors its room has, the nearest to the panel counted first; 0...
-- getOpenDoor() -> number or nil: The door that stands open, counted from 1, or nil
+- cycle() -> boolean: Shuts the open door and opens the next one
+- getDoorCount() -> number: How many doors its room has
+- getOpenDoor() -> number or nil: The door that stands open, or nil
 - getState() -> string: What its lamp shows
-- openDoor(door: number) -> boolean: Opens one door, counted from 1, once the others are shut; false if it...
+- openDoor(door: number) -> boolean: Opens one door once the others are shut
+
+## air-vent: Air Vent (void_reclaimer:air_vent)
+- getAir() -> table: Its room's air
+- getMode() -> string: What it does
+- setMode(mode: string): Sets it
 
 ## hull-redstone-link: Hull Redstone Link (void_reclaimer:hull_link)
 - getFrequency() -> values: The ids of the two items of its frequency, nil for an empty slot; nil,...

@@ -764,6 +764,10 @@ public final class ModBlocks {
     public static final DeferredBlock<com.voidreclaimer.hull.AirlockPanelBlock> AIRLOCK_PANEL = BLOCKS.registerBlock("airlock_panel",
             com.voidreclaimer.hull.AirlockPanelBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.hull.AirlockPanelBlock.LOOK) == com.voidreclaimer.hull.AirlockCycle.Look.OFF ? 0 : 3));
 
+    /** Lets oxygen and carbon dioxide in and out of a closed room (room air). */
+    public static final DeferredBlock<com.voidreclaimer.hull.air.AirVentBlock> AIR_VENT = BLOCKS.registerBlock("air_vent",
+            com.voidreclaimer.hull.air.AirVentBlock::new, seeThrough(2.0f, SoundType.METAL));
+
     /** Create's Redstone Link as a flat plate, on Create's own network. */
     public static final DeferredBlock<com.voidreclaimer.hull.HullLinkBlock> HULL_LINK = BLOCKS.registerBlock("hull_link",
             com.voidreclaimer.hull.HullLinkBlock::new, seeThrough(1.0f, SoundType.METAL).lightLevel(state -> state.getValue(com.voidreclaimer.hull.HullLinkBlock.POWERED) ? 3 : 0));

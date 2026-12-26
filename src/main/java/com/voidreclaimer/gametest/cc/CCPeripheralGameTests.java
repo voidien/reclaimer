@@ -110,7 +110,7 @@ public final class CCPeripheralGameTests {
          * only), so it is reached by reflection; this is test code and fails loudly if CC changes it.
          */
         public static Lookup of(ServerLevel level, BlockPos pos) {
-            return of(level, pos, false);
+            return of(level, pos, false, Direction.UP);
         }
 
         /**
@@ -119,21 +119,26 @@ public final class CCPeripheralGameTests {
          * lists our functions alone.
          */
         public static Lookup whole(ServerLevel level, BlockPos pos) {
-            return of(level, pos, true);
+            return whole(level, pos, Direction.UP);
         }
 
-        private static Lookup of(ServerLevel level, BlockPos pos, boolean whole) {
+        /** The same for a computer or modem on the block's {@code side}, which matters to a block that offers a capability on some sides only. */
+        public static Lookup whole(ServerLevel level, BlockPos pos, Direction side) {
+            return of(level, pos, true, side);
+        }
+
+        private static Lookup of(ServerLevel level, BlockPos pos, boolean whole, Direction side) {
             try {
                 Object peripheral;
                 if (whole) {
                     peripheral = Class.forName("dan200.computercraft.impl.Peripherals")
                             .getMethod("getGenericPeripheral", ServerLevel.class, BlockPos.class, Direction.class, BlockEntity.class)
-                            .invoke(null, level, pos, Direction.UP, level.getBlockEntity(pos));
+                            .invoke(null, level, pos, side, level.getBlockEntity(pos));
                 } else {
                     Class<?> provider = Class.forName("dan200.computercraft.shared.peripheral.generic.GenericPeripheralProvider");
                     Object instance = provider.getConstructor().newInstance();
                     peripheral = provider.getMethod("getPeripheral", ServerLevel.class, BlockPos.class, Direction.class, BlockEntity.class)
-                            .invoke(instance, level, pos, Direction.UP, level.getBlockEntity(pos));
+                            .invoke(instance, level, pos, side, level.getBlockEntity(pos));
                 }
                 if (peripheral == null) {
                     return new Lookup(null, Set.of());
@@ -2822,10 +2827,12 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.DockingClampPeripheral();
             var clamp = place(level, pos, ModBlocks.DOCKING_CLAMP.get(), com.voidreclaimer.station.DockingClampBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Docking Clamp", "isDocked", "getDockedName", "getStatus", "dock", "release", "listen", "stopListening",
-                    "getKeepRocks", "setKeepRocks", "getKeptBlocks", "getFilling", "isFillOn", "setFillOn");
+                    "getKeepRocks", "setKeepRocks", "getKeptBlocks", "getFilling", "isFillOn", "setFillOn", "isUnloading", "setUnloading");
             helper.assertTrue(lua.getFilling(clamp) == null && lua.isFillOn(clamp), "a fresh clamp reads " + lua.getFilling(clamp) + " of filling, or is stopped");
             lua.setFillOn(clamp, false);
             helper.assertTrue(!lua.isFillOn(clamp) && !clamp.fills(), "setFillOn(false) didn't stop it");
+            lua.setUnloading(clamp, true);
+            helper.assertTrue(lua.isUnloading(clamp) && clamp.unloads(), "setUnloading(true) didn't turn it round");
             helper.assertTrue(!lua.isDocked(clamp) && "".equals(lua.getDockedName(clamp)) && "idle".equals(lua.getStatus(clamp)), "a fresh clamp reads wrongly");
             helper.assertTrue(!lua.getKeepRocks(clamp) && lua.getKeptBlocks(clamp) == 0, "a fresh clamp keeps rocks");
             lua.setKeepRocks(clamp, true);
@@ -2849,7 +2856,7 @@ public final class CCPeripheralGameTests {
             }
             var cradle = place(level, pos, ModBlocks.HANGAR_CRADLE.get(), com.voidreclaimer.station.HangarCradleBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Hangar Cradle", "getStatus", "isParked", "getShipName", "getPadSize", "release", "isOn", "setOn", "listen", "stopListening",
-                    "getFilling", "isFillOn", "setFillOn");
+                    "getFilling", "isFillOn", "setFillOn", "isUnloading", "setUnloading");
             helper.assertTrue("not_on_ship".equals(lua.getStatus(cradle)) && !lua.isParked(cradle) && "".equals(lua.getShipName(cradle)) && "empty".equals(lua.release(cradle)),
                     "in the world it reads " + lua.getStatus(cradle));
             helper.assertTrue(lua.getPadSize(cradle).equals(java.util.Map.of("long", 3, "short", 1)), "the pad reads " + lua.getPadSize(cradle));
@@ -2861,6 +2868,9 @@ public final class CCPeripheralGameTests {
             helper.assertTrue(lua.getFilling(cradle) == null && lua.isFillOn(cradle), "a fresh pad reads " + lua.getFilling(cradle) + " of filling, or is stopped");
             lua.setFillOn(cradle, false);
             helper.assertTrue(!lua.isFillOn(other), "setFillOn(false) at one cradle left the pad filling");
+            helper.assertTrue(!lua.isUnloading(cradle), "a fresh pad is turned round");
+            lua.setUnloading(cradle, true);
+            helper.assertTrue(lua.isUnloading(other), "setUnloading(true) at one cradle left the pad as it was");
             level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
             helper.assertTrue(!lua.isOn(other), "a signal at one cradle left the pad on");
             BlockPos.betweenClosed(pos.below(), pos.east(2)).forEach(at -> level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));
@@ -3521,6 +3531,52 @@ public final class CCPeripheralGameTests {
             level.setBlock(pos, air, 3);
             level.setBlock(pos.above(), air, 3);
             helper.succeed();
+        });
+    }
+
+    /** An Air Vent tells a computer its room's air, or where the hole is, and is set by one. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void theAirVentIsAPeripheral(GameTestHelper helper) {
+        BlockPos floor = new BlockPos(1_987_000, 80, 0);
+        TestAreas.inLoadedArea(helper, floor, 5, () -> {
+            ServerLevel level = TestPlayers.deepSpace(helper);
+            var lua = new com.voidreclaimer.compat.cc.AirVentPeripheral();
+            com.voidreclaimer.gametest.ships.AirlockRooms.shell(level, floor, 3, 2, 1);
+            var vent = place(level, floor, ModBlocks.AIR_VENT.get(), com.voidreclaimer.hull.air.AirVentBlockEntity.class);
+            requireMethods(helper, Lookup.of(level, floor), "Air Vent", "getAir", "getMode", "setMode");
+            BlockPos hole = floor.east(3);
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue("closed".equals(lua.getAir(vent).get("room")), "it reads " + lua.getAir(vent)))
+                    .thenExecute(() -> {
+                        vent.handler(null).fill(com.voidreclaimer.hull.air.RoomGas.OXYGEN.stack(250), net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                        helper.assertTrue(lua.getAir(vent).equals(java.util.Map.of("room", "closed", "size", 6, "full", 600, "oxygen", 250L, "carbonDioxide", 0L, "vents", 1)),
+                                "a closed room reads " + lua.getAir(vent));
+                        helper.assertTrue(lua.getMode(vent).equals("fill"), "a new vent is set to " + lua.getMode(vent));
+                        for (String mode : java.util.List.of("drain_oxygen", "drain_carbon_dioxide", "drain", "fill")) {
+                            try {
+                                lua.setMode(vent, mode);
+                            } catch (dan200.computercraft.api.lua.LuaException e) {
+                                helper.fail("setMode refused " + mode + ": " + e.getMessage());
+                            }
+                            helper.assertTrue(lua.getMode(vent).equals(mode), "set to " + mode + " it is " + lua.getMode(vent));
+                        }
+                        String error = "none";
+                        try {
+                            lua.setMode(vent, "blow");
+                        } catch (dan200.computercraft.api.lua.LuaException e) {
+                            error = e.getMessage();
+                        }
+                        helper.assertTrue(error.contains("unknown mode 'blow'"), "an unknown mode's error: " + error);
+                        level.setBlock(hole, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    })
+                    .thenWaitUntil(() -> helper.assertTrue("open".equals(lua.getAir(vent).get("room")), "with a hole it reads " + lua.getAir(vent)))
+                    .thenExecute(() -> {
+                        var air = lua.getAir(vent);
+                        com.voidreclaimer.gametest.ships.AirlockRooms.clear(level, floor);
+                        helper.assertTrue(java.util.Map.of("x", hole.getX(), "y", hole.getY(), "z", hole.getZ()).equals(air.get("hole")) && air.get("oxygen").equals(250L)
+                                && air.get("size").equals(0), "with a hole at " + hole.toShortString() + " it reads " + air);
+                    })
+                    .thenSucceed();
         });
     }
 

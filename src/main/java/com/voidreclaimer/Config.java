@@ -323,6 +323,8 @@ public final class Config {
     public static final ModConfigSpec.IntValue SHIP_LIGHT_FE_BUFFER;
     public static final ModConfigSpec.IntValue ALARM_SECONDS;
     public static final ModConfigSpec.IntValue STRAPPED_TANK_CAPACITY;
+    public static final ModConfigSpec.IntValue ROOM_AIR_PER_BLOCK;
+    public static final ModConfigSpec.IntValue AIR_VENT_RATE;
     public static final ModConfigSpec.IntValue WIRED_PLATE_FE_BUFFER;
     public static final ModConfigSpec.IntValue WIRED_PLATE_FE_PER_STEP;
     public static final ModConfigSpec.IntValue HULL_BATTERY_FE_CAPACITY;
@@ -1300,6 +1302,13 @@ public final class Config {
                 .define("sweepFastShips", true);
         SHIP_CLICK_REWIND_TICKS = BUILDER.comment("How many ticks back a click on a block aboard a moving vessel may have been aimed. The server checks a click's reach against where the vessel is when the click arrives; at speed the vessel has moved on since the player saw it (10 blocks a tick at 200 blocks a second), so a click it refuses is checked again against the vessel's place in each of these last ticks. 0: only where it is now, as vanilla.")
                 .defineInRange("clickRewindTicks", 10, 0, com.voidreclaimer.ship.motion.ShipHistory.KEPT - 1);
+        BUILDER.pop();
+
+        BUILDER.comment("The air in closed rooms, for plants and machines; a body needs none.").push("roomAir");
+        ROOM_AIR_PER_BLOCK = BUILDER.comment("Millibuckets of oxygen and carbon dioxide together that fill one block of a closed room: at 100 a room of 200 blocks takes 20 buckets. A room that holds more than a lower number allows keeps it and takes no more.")
+                .defineInRange("fullPerBlock", 100, 1, 100_000);
+        AIR_VENT_RATE = BUILDER.comment("Millibuckets a tick an Air Vent moves between its room and a tank right behind it. Through a pipe the pump sets the speed.")
+                .defineInRange("ventRate", 20, 1, 100_000);
         BUILDER.pop();
 
         BUILDER.comment("Vessel and station blocks. Placeholder numbers.").push("shipBlocks");
