@@ -14,10 +14,12 @@ import com.voidreclaimer.dust.DustTransfer;
 import com.voidreclaimer.hull.DropsWhole;
 import com.voidreclaimer.machine.HoldsItems;
 import com.voidreclaimer.machine.MachineGoggles;
+import com.voidreclaimer.machine.press.PressMotion;
 import com.voidreclaimer.registry.KeepsUnread;
 import com.voidreclaimer.registry.ModAttachments;
 import com.voidreclaimer.registry.ModBlockEntities;
 import com.voidreclaimer.registry.ModDataComponents;
+import com.voidreclaimer.registry.ModSounds;
 import com.voidreclaimer.registry.SavedStacks;
 import com.voidreclaimer.replicator.DustCost;
 import java.util.List;
@@ -37,6 +39,7 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -98,6 +101,15 @@ public class RecyclerBlockEntity extends BlockEntity implements IHaveGoggleInfor
     /** Whether anything its goggles show may have changed since the clients were told, and what they were told. */
     private boolean untold = true;
     private int told;
+    /** Whether the last tick used an item up: the clients are told on the next one, when it is known whether another begins. */
+    private boolean finished;
+    /** Ticks since it last worked, for its lights. */
+    private int idle;
+    /** The game's time when it last ground aloud. */
+    private long ground = -RecyclerMotion.GRIND_TICKS;
+    /** A client's own: its rollers' speed and how far they have turned, and how far into the item it is drawn, each now and a tick ago. */
+    private float speed, turned, turnedBefore;
+    private int drawn, drawnBefore;
 
     public RecyclerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RECYCLER.get(), pos, state);
@@ -106,15 +118,47 @@ public class RecyclerBlockEntity extends BlockEntity implements IHaveGoggleInfor
     // ---- Work ------------------------------------------------------------------------------------------------------
 
     static void serverTick(Level level, BlockPos pos, BlockState state, RecyclerBlockEntity recycler) {
+        boolean finished = recycler.finished;
+        recycler.finished = false;
         recycler.work((ServerLevel) level);
-        if (recycler.untold && (level.getGameTime() + pos.asLong()) % TELL_TICKS == 0) {
+        recycler.idle = RecyclerWork.working(recycler.status) ? 0 : Math.min(recycler.idle + 1, PressMotion.LIGHT_TICKS);
+        boolean lit = PressMotion.lit(state.getValue(RecyclerBlock.LIT), recycler.idle);
+        if (lit != state.getValue(RecyclerBlock.LIT)) {
+            level.setBlock(pos, state.setValue(RecyclerBlock.LIT, lit), Block.UPDATE_CLIENTS);
+        }
+        if (finished || recycler.untold && (level.getGameTime() + pos.asLong()) % TELL_TICKS == 0) {
             recycler.untold = false;
             int now = MachineGoggles.shown(recycler::addMachineLines);
-            if (now != recycler.told) {
+            if (finished || now != recycler.told) {
                 recycler.told = now;
-                level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
+                BlockState is = recycler.getBlockState();
+                level.sendBlockUpdated(pos, is, is, Block.UPDATE_CLIENTS);
             }
         }
+    }
+
+    /** On a client: counts the work on between two tellings, and turns the rollers while the server says it works. */
+    static void clientTick(Level level, BlockPos pos, BlockState state, RecyclerBlockEntity recycler) {
+        int ticks = Config.RECYCLER_TICKS.get();
+        boolean working = RecyclerWork.working(recycler.status);
+        if (working) {
+            recycler.progress = Math.min(ticks, recycler.progress + 1);
+        }
+        recycler.drawnBefore = recycler.drawn;
+        recycler.drawn = PressMotion.follow(recycler.drawn, recycler.progress, ticks);
+        recycler.speed = RecyclerMotion.speed(recycler.speed, working);
+        recycler.turnedBefore = recycler.turned % 360f;
+        recycler.turned = recycler.turnedBefore + RecyclerMotion.TURN * recycler.speed;
+    }
+
+    /** How far its rollers have turned on a client, in degrees. */
+    public float rollersTurned(float partialTick) {
+        return turnedBefore + (turned - turnedBefore) * partialTick;
+    }
+
+    /** How much of the item still stands between the rollers on a client, 1 to 0. */
+    public float itemStands(float partialTick) {
+        return RecyclerMotion.stands(drawnBefore, drawn, partialTick, Config.RECYCLER_TICKS.get());
     }
 
     private void work(ServerLevel level) {
@@ -133,12 +177,18 @@ public class RecyclerBlockEntity extends BlockEntity implements IHaveGoggleInfor
         }
         if (RecyclerWork.working(now)) {
             stored -= perTick;
+            if (RecyclerMotion.grinds(level.getGameTime(), ground)) {
+                ground = level.getGameTime();
+                level.playSound(null, worldPosition, ModSounds.RECYCLER_GRIND.get(), SoundSource.BLOCKS, 0.5f, 1f);
+            }
             if (++progress >= Config.RECYCLER_TICKS.get()) {
                 progress = 0;
                 dust = DustTransfer.plus(dust, verdict.dust().amounts(), capacity());
                 ItemStack stack = inventory.getStackInSlot(0);
                 inventory.setStackInSlot(0, stack.copyWithCount(stack.getCount() - 1));
                 changed = true; // each item is asked about for itself
+                finished = true;
+                level.playSound(null, worldPosition, ModSounds.RECYCLER_DONE.get(), SoundSource.BLOCKS, 0.5f, 1f);
             }
             touched();
         }

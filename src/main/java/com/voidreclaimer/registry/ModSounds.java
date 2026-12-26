@@ -46,6 +46,10 @@ public final class ModSounds {
     /** The Powered Press's ram hits its pads. */
     public static final Supplier<SoundEvent> POWERED_PRESS_HIT = register("powered_press_hit");
 
+    /** The Recycler's rollers at work, once a second, and the end of an item. */
+    public static final Supplier<SoundEvent> RECYCLER_GRIND = register("recycler_grind");
+    public static final Supplier<SoundEvent> RECYCLER_DONE = register("recycler_done");
+
     private ModSounds() {}
 
     private static Supplier<SoundEvent> register(String name) {

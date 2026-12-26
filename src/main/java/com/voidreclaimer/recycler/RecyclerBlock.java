@@ -17,11 +17,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.fluids.FluidUtil;
@@ -34,9 +38,17 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  */
 public class RecyclerBlock extends BaseEntityBlock {
     public static final MapCodec<RecyclerBlock> CODEC = simpleCodec(RecyclerBlock::new);
+    /** Its lights: on while it works and a second after, as the Powered Press's. A look and no more. */
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
 
     public RecyclerBlock(Properties properties) {
         super(properties);
+        registerDefaultState(stateDefinition.any().setValue(LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(LIT);
     }
 
     @Override
@@ -57,7 +69,7 @@ public class RecyclerBlock extends BaseEntityBlock {
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.RECYCLER.get(), RecyclerBlockEntity::serverTick);
+        return createTickerHelper(type, ModBlockEntities.RECYCLER.get(), level.isClientSide() ? RecyclerBlockEntity::clientTick : RecyclerBlockEntity::serverTick);
     }
 
     /** Broken, what is in its slot drops; its dust and what it could not read go with its item (the loot table reads the block after this). */

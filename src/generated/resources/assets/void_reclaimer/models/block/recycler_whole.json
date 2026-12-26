@@ -1,0 +1,20 @@
+{
+  "parent": "void_reclaimer:block/recycler",
+  "children": {
+    "back_roller": {
+      "parent": "void_reclaimer:block/recycler_back_roller"
+    },
+    "body": {
+      "parent": "void_reclaimer:block/recycler"
+    },
+    "front_roller": {
+      "parent": "void_reclaimer:block/recycler_front_roller"
+    }
+  },
+  "item_render_order": [
+    "body",
+    "front_roller",
+    "back_roller"
+  ],
+  "loader": "neoforge:composite"
+}
