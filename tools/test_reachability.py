@@ -33,6 +33,15 @@ def main():
                         + str(graph.groups({'type': 'neoforge:tag', 'amount': 250, 'tag': 'void_reclaimer:coolant'})))
     if graph.groups({'tag': 'c:ingots'}) != [{'minecraft:iron_ingot'}]:
         problems.append('an item tag ingredient is not read as its items')
+    graph.fluids, graph.recipes = set(), []
+    graph.add('create/recipe/mechanical_crafting/wheel.json', {
+        'type': 'create:mechanical_crafting', 'pattern': [' I ', 'ISI'], 'key': {'I': {'tag': 'c:ingots'}, 'S': {'item': 'create:shaft'}},
+        'result': {'id': 'create:crushing_wheel', 'count': 2}})
+    made = graph.recipes[0]
+    if sorted(map(sorted, made['inputs'])) != [['create:shaft'], ['minecraft:iron_ingot']] or made['outputs'] != ['create:crushing_wheel']:
+        problems.append('a Mechanical Crafter\'s recipe is not read by its pattern and key (n1226t-i-reachability-mechanical): ' + str(made))
+    if ['create:mechanical_crafter'] not in made['stations']:
+        problems.append('a Mechanical Crafter\'s recipe does not ask for a Mechanical Crafter: ' + str(made['stations']))
     page = ('| Nothing | 4 of 4 | 3 of 3 | 438 |\n| A crafting grid | 4 of 4 | 2 of 3 | 438 |\n| Gone | 1 of 4 | 0 of 3 | 9 |\n')
     if reachability.table(page) != {'Nothing': (4, 3, 438), 'A crafting grid': (4, 2, 438), 'Gone': (1, 0, 9)}:
         problems.append('the table is not read: ' + str(reachability.table(page)))

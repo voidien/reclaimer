@@ -214,8 +214,10 @@ class Graph:
         kind = data.get('type', '?')
         short = kind.split(':')[-1]
         inputs, outputs, steps = [], [], []
-        if kind == 'minecraft:crafting_shaped':
-            short = 'crafting'
+        if kind in ('minecraft:crafting_shaped', 'create:mechanical_crafting'):
+            # A Mechanical Crafter's recipe has a pattern and a key as a table's has, and no list of ingredients: read with Create's others
+            # it seemed to need nothing (n1226t-i-reachability-mechanical).
+            short = 'crafting' if kind == 'minecraft:crafting_shaped' else short
             for key in set(''.join(data.get('pattern', []))) - {' '}:
                 inputs += self.groups(data.get('key', {}).get(key))
             outputs = self.outputs(data.get('result'))

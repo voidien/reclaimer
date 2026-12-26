@@ -47,6 +47,10 @@ def main():
     table = pace.parse(made, 'void_reclaimer/recipe/t.json', shaped(V + 'table', 2, ['AAA', 'ABA'], {'A': V + 'plate', 'B': V + 'core'}))
     if sorted((sorted(g)[0], n) for g, n in table['inputs']) != [(V + 'core', 1), (V + 'plate', 5)] or table['outputs'] != {V + 'table': 2}:
         problems.append('a shaped recipe\'s inputs are not counted from its pattern: ' + str(table))
+    wheel = pace.parse(made, 'create/recipe/mechanical_crafting/wheel.json', dict(
+        shaped(V + 'wheel', 2, ['AAA', 'ABA'], {'A': V + 'plate', 'B': V + 'core'}), type='create:mechanical_crafting'))
+    if (sorted(count for _, count in wheel['inputs']), wheel['outputs'], wheel['ops']) != ([1, 5], {V + 'wheel': 2.0}, ['mechanical_crafting']):
+        problems.append('a Mechanical Crafter\'s recipe is not read by its pattern and key (n1226t-i-reachability-mechanical): ' + str(wheel))
     sequence = {'type': 'create:sequenced_assembly', 'ingredient': {'item': V + 'frame'}, 'loops': 3, 'transitional_item': {'id': V + 'part'},
                 'sequence': [{'type': 'create:deploying', 'ingredients': [{'item': V + 'part'}, {'item': V + 'cell'}]},
                              {'type': 'create:filling', 'ingredients': [{'item': V + 'part'}, {'type': 'neoforge:single', 'amount': 250, 'fluid': 'minecraft:water'}]},
