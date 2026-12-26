@@ -8,6 +8,7 @@ The first PR of the owner's Powered Press (rows `n1225w-press-go`, `n1225w-press
 - Not in this PR: the moving ram, light, sound, things shown on the pads; the recipe and its milestone; the Ponder scene.
 - Tests: `PressRulesTest`, `PoweredPressGameTests`, `CCPeripheralGameTests.thePoweredPressIsAPeripheral`, `RemovalPathsGameTests.aPoweredPressKeepsEveryItemOnceThroughEveryRemoval`, a row in `StationGameTests.HOLDERS`.
 - Seen to fail: 20 of 20 faults caught (`tools/fault.py`): 5 in the sums, 13 in the block, its block entity, its registration and its peripheral, 2 in the Aeronautics suite (a slot not dropped, the slots not cleared as Sable lifts it).
+- Its first landing stopped at `EveryItemHasARecipeOrAReasonTest`, which `fastTest` leaves out: the press is on its list with the reason until the recipe PR takes it off.
 - Not tested in a run: a real Create funnel (vanilla hoppers are).
 - Known issue, as on the Greenhouse: a second Dust Bucket that does not fit is poured out beside the press (`docs/known-issues/press-bucket-poured-out.md`).
 - Not seen in a client: the block, its goggles lines and its item. Only the model kit's own still was looked at.
