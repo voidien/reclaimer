@@ -78,7 +78,7 @@ public final class DockFillGameTests {
     private static final int TANK = 8_000, THRUSTER = 4_000;
 
     // Places from the station's Anchor; a clamp's face, and so the seam, is between z 2 and z 3. The second clamp is 4 to the side.
-    private static final BlockPos CLAMP = new BlockPos(0, 0, 2), CLAMP_2 = new BlockPos(4, 0, 2);
+    static final BlockPos CLAMP = new BlockPos(0, 0, 2), CLAMP_2 = new BlockPos(4, 0, 2);
     /** Touches the clamp and is the station's own. */
     private static final BlockPos BESIDE = new BlockPos(-1, 0, 2);
     private static final BlockPos PIPE = new BlockPos(0, 1, 2), PUMP = new BlockPos(0, 2, 2), SOURCE = new BlockPos(0, 3, 2);
@@ -422,8 +422,8 @@ public final class DockFillGameTests {
     }
 
     /**
-     * A tank of 2 by 2 by 2 blocks aboard comes apart as its vessel docks and joins a moment later. A pump that has pushed lava at the clamp all
-     * the while puts none into its empty pieces, which would pour the vessel's water away as they join.
+     * Each block of a tank of 2 by 2 by 2 aboard hands out an empty tank of its own until its first tick after its vessel docked. A pump that has
+     * pushed lava at the clamp all the while puts none into those, and none of the vessel's water is lost.
      */
     @GameTest(template = "empty", timeoutTicks = 900)
     public static void aPumpAlreadyPushingAtTheClampSpoilsNoTankThatIsStillInPieces(GameTestHelper helper) {
@@ -449,8 +449,7 @@ public final class DockFillGameTests {
 
     /**
      * The same of every kind of tank that joins, TFMG's and Create Propulsion's too, with another fluid pushed at each clamp at every tick from
-     * the one it docks in. TFMG's steel tank is not here: it spills some by itself whenever its ship docks or leaves
-     * (known issue tank-spills-as-it-moves).
+     * the one it docks in. What the move itself does to a tank is {@link MovedTankGameTests}'s.
      */
     @GameTest(template = "empty", timeoutTicks = 600)
     @SuppressWarnings("unchecked")
@@ -493,7 +492,6 @@ public final class DockFillGameTests {
     public static void aClampMovedWithItsVesselWaitsForTheTankAgain(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1_954_000, 200, 3_000), second = new BlockPos(0, 0, 5), corner = new BlockPos(0, 0, 8);
         TestAreas.inEntityTickingArea(helper, pos, 8, () -> {
-            // The tank lies in one chunk of the station's plot: over a border Create spills some of it by itself (known issue tank-spills-as-it-moves).
             Rig rig = new Rig(helper, pos, station(1));
             FluidStack lava = new FluidStack(Fluids.LAVA, 1_000);
             GameTestSequence steps = rig.vessels(helper.startSequence(), row(0, 3, 4, Map.of(second, clamp())), row(0, 6, 7, cube(corner, AllBlocks.FLUID_TANK.getDefaultState())))
@@ -568,12 +566,12 @@ public final class DockFillGameTests {
         }
     }
 
-    private static FluidStack fluid(String id) {
+    static FluidStack fluid(String id) {
         return new FluidStack(BuiltInRegistries.FLUID.get(ResourceLocation.parse(id)), 1_000);
     }
 
     /** {@code state} 2 by 2 by 2 from {@code corner}. */
-    private static Map<BlockPos, BlockState> cube(BlockPos corner, BlockState state) {
+    static Map<BlockPos, BlockState> cube(BlockPos corner, BlockState state) {
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         BlockPos.betweenClosed(corner, corner.offset(1, 1, 1)).forEach(at -> blocks.put(at.immutable(), state));
         return blocks;
@@ -589,7 +587,7 @@ public final class DockFillGameTests {
     }
 
     /** One tank of several blocks, as those blocks hand it out: how many tanks they are now, and what is in them. */
-    private record Joined(ServerLevel level, List<BlockPos> cells) {
+    record Joined(ServerLevel level, List<BlockPos> cells) {
         private Set<IFluidHandler> tanks() {
             Set<IFluidHandler> tanks = Collections.newSetFromMap(new IdentityHashMap<>());
             // Each block of a thruster hands out an object of its own; its controller stands for it, as for DockFill.
@@ -602,7 +600,7 @@ public final class DockFillGameTests {
             return tanks().stream().mapToInt(tank -> tank.getTankCapacity(0)).max().orElse(0);
         }
 
-        private int of(FluidStack what) {
+        int of(FluidStack what) {
             return tanks().stream().flatMap(tank -> IntStream.range(0, tank.getTanks()).mapToObj(tank::getFluidInTank)).filter(in -> in.is(what.getFluid())).mapToInt(FluidStack::getAmount).sum();
         }
 
@@ -612,7 +610,7 @@ public final class DockFillGameTests {
 
         /** Puts {@code what} in, and fails unless it is one tank with {@code room}. */
         void fill(GameTestHelper helper, FluidStack what, int room) {
-            helper.assertTrue(cells.size() == 8 && tanks().size() == 1 && room() == room, "before it docks it is no whole tank: " + this);
+            helper.assertTrue(cells.size() >= 8 && tanks().size() == 1 && room() == room, "before it docks it is no whole tank: " + this);
             same(helper, what.getAmount(), tanks().iterator().next().fill(what.copy(), FluidAction.EXECUTE), "mB put aboard");
         }
 
@@ -632,11 +630,11 @@ public final class DockFillGameTests {
         return ModBlocks.STRAPPED_FUEL_TANK.get().defaultBlockState();
     }
 
-    private static BlockState clamp() {
+    static BlockState clamp() {
         return ModBlocks.DOCKING_CLAMP.get().defaultBlockState().setValue(DockingClampBlock.FACING, Direction.SOUTH);
     }
 
-    private static FluidStack water(int amount) {
+    static FluidStack water(int amount) {
         return new FluidStack(Fluids.WATER, amount);
     }
 
@@ -659,7 +657,7 @@ public final class DockFillGameTests {
         same(helper, amount, pipe.fill(offered, FluidAction.EXECUTE), "mB it took " + when);
     }
 
-    private static void same(GameTestHelper helper, int expected, int found, String what) {
+    static void same(GameTestHelper helper, int expected, int found, String what) {
         helper.assertTrue(expected == found, found + " " + what + ", not " + expected);
     }
 
@@ -686,7 +684,7 @@ public final class DockFillGameTests {
     }
 
     /** What stands on the station's deck: one clamp, or more of them 4 apart. */
-    private static Map<BlockPos, BlockState> station(int clamps) {
+    static Map<BlockPos, BlockState> station(int clamps) {
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         IntStream.rangeClosed(1, 4 * (clamps - 1)).forEach(x -> blocks.put(new BlockPos(x, 0, 1), Blocks.STONE.defaultBlockState()));
         IntStream.range(0, clamps).forEach(i -> blocks.put(CLAMP.east(4 * i), clamp()));
@@ -694,7 +692,7 @@ public final class DockFillGameTests {
     }
 
     /** A vessel: a row of stone at {@code x} from {@code from} to {@code to} along z, and {@code more}. */
-    private static Map<BlockPos, BlockState> row(int x, int from, int to, Map<BlockPos, BlockState> more) {
+    static Map<BlockPos, BlockState> row(int x, int from, int to, Map<BlockPos, BlockState> more) {
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         IntStream.rangeClosed(from, to).forEach(z -> blocks.put(new BlockPos(x, 0, z), Blocks.STONE.defaultBlockState()));
         blocks.putAll(more);
@@ -702,7 +700,7 @@ public final class DockFillGameTests {
     }
 
     /** A station with Docking Clamps and the vessels before them, not docked yet. Places are counted from the Anchor. */
-    private static final class Rig {
+    static final class Rig {
         private final GameTestHelper helper;
         final ServerLevel space;
         private final BlockPos pos;
@@ -730,7 +728,7 @@ public final class DockFillGameTests {
 
         /**
          * Builds more vessels, each a while after its blocks were set, and goes on when all their tanks run: a Create tank remembers where it
-         * stood from its first tick on, and only one that does comes apart and joins again in another place, as every tank in a real game.
+         * stood from its first tick on, as every tank in a real game does, and one moved without that would come apart in another place.
          */
         @SafeVarargs
         final GameTestSequence vessels(GameTestSequence steps, Map<BlockPos, BlockState>... each) {
