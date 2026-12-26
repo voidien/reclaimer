@@ -68,6 +68,19 @@ public final class RemovalPathsGameTests {
                         .skip(Path.SALVAGE, NOT_SALVAGEABLE)));
     }
 
+    /** On a pad, made, and held for want of room. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aPoweredPressKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_919_160, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> RemovalPaths.run(helper, pos,
+                Subject.of("powered press", () -> ModBlocks.POWERED_PRESS.get().defaultBlockState(), entity -> {
+                    var slots = ((com.voidreclaimer.machine.HoldsItems) entity).inventory();
+                    slots.setStackInSlot(0, new ItemStack(Items.DIAMOND));
+                    slots.setStackInSlot(5, new ItemStack(Items.EMERALD, 2));
+                    slots.setStackInSlot(12, new ItemStack(Items.QUARTZ, 3));
+                }).skip(Path.SALVAGE, NOT_SALVAGEABLE)));
+    }
+
     /** The Tool Hooks are the same block with fewer places. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aWallShelfKeepsEveryItemOnceThroughEveryRemoval(GameTestHelper helper) {

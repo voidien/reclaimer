@@ -409,6 +409,9 @@ public final class StationGameTests {
             new Holder("cargo crate", com.voidreclaimer.registry.ModBlocks.CARGO_CRATE::get, new BlockPos(1, 1, 3), be -> new net.neoforged.neoforge.items.wrapper.InvWrapper((net.minecraft.world.Container) be)),
             new Holder("matter extractor", com.voidreclaimer.registry.ModBlocks.MATTER_EXTRACTOR::get, new BlockPos(1, 0, 5),
                     be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
+            // Its first slots are its pads, which hold one thing each: the output after them holds a stack.
+            new Holder("powered press", com.voidreclaimer.registry.ModBlocks.POWERED_PRESS::get, new BlockPos(-1, 1, 4),
+                    be -> new net.neoforged.neoforge.items.wrapper.RangedWrapper(((com.voidreclaimer.machine.HoldsItems) be).inventory(), 4, 12)),
             new Holder("heater", com.voidreclaimer.registry.ModBlocks.HEATER::get, new BlockPos(-1, 0, 5),
                     be -> ((com.voidreclaimer.machine.HeaterBlockEntity) be).fuel()));
 

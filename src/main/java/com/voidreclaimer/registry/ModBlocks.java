@@ -951,6 +951,10 @@ public final class ModBlocks {
             BLOCKS.registerBlock("swarm_dish", com.voidreclaimer.dyson.SwarmDishBlock::new,
                     BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.0f, 6.0f).sound(SoundType.METAL).noOcclusion());
 
+    /** The Powered Press: four things pressed at once, by Forge Energy and a little dust (2026-12-25). */
+    public static final DeferredBlock<com.voidreclaimer.machine.press.PoweredPressBlock> POWERED_PRESS =
+            BLOCKS.registerBlock("powered_press", com.voidreclaimer.machine.press.PoweredPressBlock::new, seeThrough(2.0f, SoundType.METAL));
+
     /** The Greenhouse: oxygen from water and sunlight, for the Spires (oxygen, PR 2, 2026-11-19). */
     public static final DeferredBlock<com.voidreclaimer.machine.GreenhouseBlock> GREENHOUSE =
             BLOCKS.registerBlock("greenhouse", com.voidreclaimer.machine.GreenhouseBlock::new,

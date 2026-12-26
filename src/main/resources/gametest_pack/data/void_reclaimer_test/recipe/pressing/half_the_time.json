@@ -1,0 +1,5 @@
+{
+  "type": "create:pressing",
+  "ingredients": [ { "item": "minecraft:bone_block" } ],
+  "results": [ { "id": "minecraft:diamond", "chance": 0.5 } ]
+}
