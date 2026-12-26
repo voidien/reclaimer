@@ -1,19 +1,20 @@
 package com.voidreclaimer.hull;
 
 import com.voidreclaimer.registry.ModBlocks;
-import java.util.ArrayDeque;
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -51,40 +52,68 @@ public final class AirlockRoom {
 
     /** {@link #around(Level, BlockPos)} through at most {@code most} blocks. */
     public static Found around(Level level, BlockPos panel, int most) {
-        Set<BlockPos> room = new HashSet<>();
-        Set<BlockPos> doors = new HashSet<>();
-        Deque<BlockPos> next = new ArrayDeque<>();
-        room.add(panel.immutable());
-        next.add(panel.immutable());
-        while (!next.isEmpty()) {
-            BlockPos at = next.poll();
-            BlockState stands = level.getBlockState(at);
-            VoxelShape here = stands.is(ModBlocks.NEVER_AIRTIGHT) ? Shapes.empty() : stands.getCollisionShape(level, at, CollisionContext.empty());
-            for (Direction way : Direction.values()) {
-                BlockPos to = at.relative(way);
-                if (room.contains(to) || doors.contains(to) || stopsLeaving(here, way)) {
-                    continue;
-                }
-                if (level.isOutsideBuildHeight(to)) {
-                    return OPEN;
-                }
-                if (!level.isLoaded(to)) {
-                    return new Found(false, false, List.of());
-                }
-                BlockState state = level.getBlockState(to);
-                if (isWay(state)) {
-                    doors.add(to);
-                } else if (state.is(ModBlocks.NEVER_AIRTIGHT)
-                        || !state.is(ModBlocks.AIRTIGHT) && !stopsEntering(state.getCollisionShape(level, to, CollisionContext.empty()), way)) {
-                    if (room.size() >= most) {
-                        return OPEN;
-                    }
-                    room.add(to);
-                    next.add(to);
-                }
-            }
+        RoomWalk walk = new RoomWalk();
+        int found = walk.run(panel, start(level, panel), most, new Reader(level));
+        return switch (found) {
+            case RoomWalk.CLOSED -> new Found(true, true, ways(level, panel, walk.doors()));
+            case RoomWalk.UNLOADED -> new Found(false, false, List.of());
+            default -> OPEN;
+        };
+    }
+
+    /**
+     * What the walk reads of a level. Nothing changes during one look, so it keeps what it would be told again at the next block: the chunk it
+     * last read in, which was loaded and stays so, and what the tags say of each state it met.
+     */
+    private static final class Reader implements RoomWalk.Look {
+        private static final int BY_SHAPE = Integer.MIN_VALUE;
+
+        private final Level level;
+        private LevelChunk chunk;
+        private int chunkX;
+        private int chunkZ;
+        private final Reference2IntOpenHashMap<BlockState> kinds = new Reference2IntOpenHashMap<>();
+        private BlockState met;
+        private int kind;
+
+        Reader(Level level) {
+            this.level = level;
         }
-        return new Found(true, true, ways(level, panel, doors));
+
+        @Override
+        public int into(BlockPos.MutableBlockPos to, Direction moving) {
+            if (level.isOutsideBuildHeight(to)) {
+                return RoomWalk.OUTSIDE;
+            }
+            int x = SectionPos.blockToSectionCoord(to.getX());
+            int z = SectionPos.blockToSectionCoord(to.getZ());
+            if (chunk == null || x != chunkX || z != chunkZ) {
+                if (!level.isLoaded(to)) {
+                    return RoomWalk.NOT_LOADED;
+                }
+                chunk = level.getChunk(x, z);
+                chunkX = x;
+                chunkZ = z;
+            }
+            BlockState state = chunk.getBlockState(to);
+            if (state != met) {
+                met = state;
+                kind = kinds.computeIfAbsent(state, Reader::kind);
+            }
+            if (kind != BY_SHAPE) {
+                return kind;
+            }
+            VoxelShape shape = state.getCollisionShape(level, to, CollisionContext.empty());
+            return shape == Shapes.block() || stopsEntering(shape, moving) ? RoomWalk.WALL : leaves(shape);
+        }
+
+        /** What the look comes to for every block of this state, wherever it is, or {@link #BY_SHAPE}. */
+        private static int kind(BlockState state) {
+            if (isWay(state)) {
+                return RoomWalk.WAY;
+            }
+            return state.is(ModBlocks.NEVER_AIRTIGHT) ? 0 : state.is(ModBlocks.AIRTIGHT) ? RoomWalk.WALL : BY_SHAPE;
+        }
     }
 
     /** Whether it is a way out: a door of ours, but for one a pack says never closes a room. */
@@ -118,7 +147,24 @@ public final class AirlockRoom {
         return spans(shape, way) && touches(shape, way);
     }
 
-    private static List<List<BlockPos>> ways(Level level, BlockPos panel, Set<BlockPos> doors) {
+    /** The faces the panel's own block stops a body leaving by: none if a pack says it never closes a room. */
+    private static int start(Level level, BlockPos panel) {
+        BlockState stands = level.getBlockState(panel);
+        return stands.is(ModBlocks.NEVER_AIRTIGHT) ? 0 : leaves(stands.getCollisionShape(level, panel, CollisionContext.empty()));
+    }
+
+    /** The faces a block of this shape stops a body leaving by, a bit for each {@link Direction}. */
+    static int leaves(VoxelShape shape) {
+        int stops = 0;
+        if (!shape.isEmpty()) {
+            for (Direction way : Direction.values()) {
+                stops |= stopsLeaving(shape, way) ? 1 << way.ordinal() : 0;
+            }
+        }
+        return stops;
+    }
+
+    private static List<List<BlockPos>> ways(Level level, BlockPos panel, List<BlockPos> doors) {
         List<List<BlockPos>> ways = new ArrayList<>();
         Set<BlockPos> seen = new HashSet<>();
         List<BlockPos> nearest = new ArrayList<>(doors);

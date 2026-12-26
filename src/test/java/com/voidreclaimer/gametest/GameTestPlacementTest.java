@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class GameTestPlacementTest {
     /** The harness classes the root of {@code gametest/} keeps. A new harness class joins this list in the PR that adds it. */
     static final Set<String> HARNESS = Set.of("ChestRead", "GameTestFilter", "GameTestHolders", "GameTestMemoryTests", "GameTestPack",
-            "GameTestShuffle", "GameTestWatchdog", "HeldDecks", "KeptHandlerChecks", "LeftAtGate", "LeftBehind", "LeftPlayers", "MenuFuzz",
+            "GameTestShuffle", "GameTestWatchdog", "HeldDecks", "HeldKeys", "KeptHandlerChecks", "LeftAtGate", "LeftBehind", "LeftPlayers", "MenuFuzz",
             "RestartTests", "Rigs", "ShipWatch", "ShowcaseChecks", "StepThrows", "PlotTicks", "TestAreas", "TestBodies", "TestTickets", "TestEventListeners", "TestGrids",
             "TestCommands", "TestPlayers", "TickReporter", "VesselReloads", "WaitSpots", "WarmRuns", "Wedges");
 

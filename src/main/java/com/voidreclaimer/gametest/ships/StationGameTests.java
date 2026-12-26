@@ -413,6 +413,7 @@ public final class StationGameTests {
             // Its first slots are its pads, which hold one thing each: the output after them holds a stack.
             new Holder("powered press", com.voidreclaimer.registry.ModBlocks.POWERED_PRESS::get, new BlockPos(-1, 1, 4),
                     be -> new net.neoforged.neoforge.items.wrapper.RangedWrapper(((com.voidreclaimer.machine.HoldsItems) be).inventory(), 4, 12)),
+            new Holder("recycler", com.voidreclaimer.registry.ModBlocks.RECYCLER::get, new BlockPos(-1, 1, 5), be -> ((com.voidreclaimer.machine.HoldsItems) be).inventory()),
             new Holder("heater", com.voidreclaimer.registry.ModBlocks.HEATER::get, new BlockPos(-1, 0, 5),
                     be -> ((com.voidreclaimer.machine.HeaterBlockEntity) be).fuel()));
 

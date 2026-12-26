@@ -79,7 +79,7 @@ public final class HullCameraPeripheral implements GenericPeripheral {
         return MethodResult.of(CameraTurn.forLua(camera.turnYaw()), CameraTurn.forLua(camera.turnPitch()));
     }
 
-    /** Sets its zoom, kept between 1 (its whole view) and 4; returns the zoom it took. */
+    /** Sets its zoom, kept between 1 (its whole view) and 4. Returns the zoom it took. */
     @LuaFunction(mainThread = true)
     public final double setZoom(HullCameraBlockEntity camera, double zoom) {
         return CameraTurn.forLua((float) camera.setZoom(zoom));

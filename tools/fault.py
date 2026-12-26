@@ -67,14 +67,14 @@ messages differ only near their end can be told apart (n1201d-fault-full-line); 
 order. It changes only what is printed, not a verdict. In a chain without it, a caught fault whose cut lines are the same as an earlier
 caught fault's prints both faults' lines whole under them, so no rerun with `--full` is needed (n1201g-fault-full-on-differ).
 
-`--group` as a first argument (beside `--no-baseline` and `--full`, not `--warm`) puts several "main" or several "aero" faults into one
-server run, since most of a run is the server's start: at most GROUP_FAULTS faults that each name their tests one by one (no class, no "*"),
-no test twice, and no source file twice: two faults in one file can break each other's tests, so that one counts as caught for the wrong
-reason (n1223d-idea-fault-group). A fault counts as caught only when a test IT names failed,
-and that line is printed under its number. Those whose tests passed share the next run, as what hid one was often a fault that run did
-catch; when a run catches none, or did not compile or crashed, each runs alone at once as in a chain. Two faults in at once can still
-break each other's tests, so READ each line: it has to be what its own fault would cause, and one that is not is run alone by hand.
-The baseline is then one run of all the tests. What it can't put together runs one by one, as without the flag.
+`--group` as a first argument (beside `--no-baseline` and `--full`, not `--warm`) puts several "main" or several "aero" faults into shared
+server runs, since most of a run is the server's start, and still says which fault made each test fail (the owner's Build it on q-c2z2w).
+A group is at most GROUP_FAULTS faults that each name their tests one by one (no class, no "*"), no test twice. It is run a few times, each
+time with ALL its tests and another part of its faults in, so that for any two faults some run has the one in and the other out: ten faults
+take five runs, seven or more five, five or six four; fewer than five would save nothing and run one by one. A fault counts as caught only
+when a test it names failed with it in, and passed in every run it was out of: no other fault can have done that. What was not caught, what
+another fault breaks too, and what a run that did not compile or crashed left open runs alone, as in a chain.
+The baseline is one run of all the tests.
 
 `--check` as the first argument runs nothing and takes no lock: it reads the rest as a run would (`--check --file FAULTS.txt` for a
 faults file) and says whether every fault can go in, each old text there once and each target known (exit 2 if not), and in a file
@@ -91,6 +91,7 @@ and a light unit fault NOT caught says that fastTest's excluded classes did not 
 """
 import filecmp
 import fnmatch
+import itertools
 import json
 import os
 import re
@@ -116,8 +117,8 @@ TIMEOUT_SECONDS = 500
 CHAIN_LOGS = ROOT / "build"
 # How much of each failure line is shown; `--full` shows them whole (n1201d-fault-full-line).
 LINE = 200
-# `--group`: how many faults, and how many tests, share one server run. tools/gametest.sh prints the first twelve lines that say what failed.
-GROUP_FAULTS = 8
+# `--group`: how many faults, and how many tests, make a group. tools/gametest.sh prints the first twelve lines that say what failed.
+GROUP_FAULTS = 10
 GROUP_TESTS = 10
 FULL = False
 # In a chain, the cut lines each caught fault printed, with its number and the lines whole; and the number of the fault running now
@@ -243,27 +244,48 @@ def tests_of(target):
     return names if names and all(re.fullmatch(r"[a-z]\w*", name) for name in names) else None
 
 
+def fit(edits):
+    """Whether these faults can be in at once: no two touch the same text."""
+    texts = {}
+    for path, old, new in edits:
+        path = path.resolve()
+        text = texts[path] if path in texts else path.read_text() if path.is_file() else ""
+        if text.count(old) != 1:
+            return False
+        texts[path] = text.replace(old, new, 1)
+    return True
+
+
 def groups(faults):
-    """The faults, by their place in the list, as lists that can share a run: `--group`. One that can share with none is a list alone."""
+    """The faults, by their place in the list, as lists that share their runs: `--group`. One that can share with none is a list alone."""
     made = []
     for number, (target, edits) in enumerate(faults):
         tests = tests_of(target)
-        files = {path.resolve() for path, _, _ in edits}
         for group in made:
             if tests is None or group["suite"] != target[0] or len(group["faults"]) >= GROUP_FAULTS:
                 continue
             if set(tests) & group["tests"] or len(tests) + len(group["tests"]) > GROUP_TESTS:
                 continue
-            if files & group["files"]:
+            if not fit(group["edits"] + edits):
                 continue
             break
         else:
-            group = {"suite": target[0] if tests else None, "faults": [], "tests": set(), "files": set()}
+            group = {"suite": target[0] if tests else None, "faults": [], "tests": set(), "edits": []}
             made.append(group)
         group["faults"].append(number)
         group["tests"] |= set(tests or [])
-        group["files"] |= files
+        group["edits"] = group["edits"] + edits
     return [group["faults"] for group in made]
+
+
+def shares(numbers):
+    """The runs of a group: which of its faults are in for each. Every fault is in as many runs as every other and no two are in the same
+    ones, so of any two each has a run with it in and the other out. None when that takes as many runs as one by one."""
+    for runs in range(1, len(numbers)):
+        places = list(itertools.combinations(range(runs), runs // 2))
+        if len(places) >= len(numbers):
+            return [[number for number, place in zip(numbers, places) if run in place] for run in range(runs)]
+    return None
 
 
 def by_test(names, failures):
@@ -286,44 +308,78 @@ def unseen(names):
     return f"NOT SEEN TO FAIL, so not shown to need its code: {', '.join(names)}"
 
 
-def grouped(numbers, faults, faulted=None):
-    """One server run with several faults in. Returns the places of the faults it caught: those a test they name failed for."""
-    suite = faults[numbers[0]][0][0]
+def share_run(inside, numbers, faults, faulted=None):
+    """One server run of a group's tests with the faults `inside` in. Returns each fault's failure lines and the names of its tests that
+    passed, by its place; None when the run did not compile or did not get to its end, for then it says nothing of a test it is silent on."""
     names = [name for number in numbers for name in tests_of(faults[number][0])]
-    changes = plan([edit for number in numbers for edit in faults[number][1]])
-    output, _ = (faulted or run_faulted)(command([suite, ",".join(names)]), changes)
-    failures, _, compiled, _ = read(output)
+    changes = plan([edit for number in inside for edit in faults[number][1]])
+    output, _ = (faulted or run_faulted)(command([faults[numbers[0]][0][0], ",".join(names)]), changes)
+    failures, passed, compiled, _ = read(output)
+    if not compiled or not (passed or re.search(r"\d+ required tests? failed", output)):
+        print("  this run did not compile or did not end: it proves nothing", flush=True)
+        return None
+    return {number: by_test(tests_of(faults[number][0]), failures) for number in numbers}
+
+
+def own(number, runs, said):
+    """What the runs of a group (`runs`: the faults in for each, `said`: what `share_run` made of it) say of one fault: the lines of the
+    tests that failed with it in and passed in every run without it, the names of its other tests, and the faults that were in when one of
+    its tests failed without it. No lines when some other fault was never in without it, in a run that got to its end."""
+    lines, broken, by, cleared = {}, set(), set(), set()
+    for inside, answer in zip(runs, said):
+        if answer is None:
+            continue
+        failed, passed = answer[number]
+        if number in inside:
+            lines.update((line.split(" failed at ")[0], line) for line in failed)
+        else:
+            cleared |= set(inside)
+            broken |= {line.split(" failed at ")[0] for line in failed}
+            by |= set(inside) if failed else set()
+    others = {other for inside in runs for other in inside} - {number}
+    mine = {test: line for test, line in lines.items() if test not in broken} if others <= cleared else {}
+    return mine, broken, sorted(by)
+
+
+def grouped(numbers, runs, faults, faulted=None):
+    """Runs a group and returns the places of the faults it caught, each by a test only that fault can have failed."""
+    said = []
+    for at, inside in enumerate(runs, 1):
+        print(f"-- run {at} of {len(runs)}: faults {', '.join(str(number + 1) for number in inside)} in", flush=True)
+        said.append(share_run(inside, numbers, faults, faulted))
     caught = []
-    for number in numbers if compiled else []:
-        lines, passed = by_test(tests_of(faults[number][0]), failures)
-        if lines:
-            caught.append(number)
-            print(f"fault {number + 1} caught, if this line is its own:", flush=True)
-            for line in lines:
-                print("  " + cut(line), flush=True)
-            if passed:
-                print("  " + unseen(passed), flush=True)
+    for number in numbers:
+        lines, broken, by = own(number, runs, said)
+        if broken:
+            print(f"fault {number + 1}: {', '.join(sorted(broken))} failed without it too, with {', '.join(str(other + 1) for other in by)} in",
+                  flush=True)
+        if not lines:
+            continue
+        caught.append(number)
+        print(f"fault {number + 1} caught, by what passed with each of the others in and it out:", flush=True)
+        for line in lines.values():
+            print("  " + cut(line), flush=True)
+        rest = by_test(tests_of(faults[number][0]), list(lines.values()))[1]
+        if rest:
+            print("  " + unseen(rest), flush=True)
     return caught
 
 
 def run_groups(faults, run_group=None, run_alone=None):
-    """`--group`: every fault's exit status, in the list's order. Those a run did not catch share the next one, as what hid them was often a
-    fault it did catch; when a run catches none, each runs alone."""
+    """`--group`: every fault's exit status, in the list's order. What its group did not catch runs alone."""
     codes = [None] * len(faults)
     made = groups(faults)
     for at, numbers in enumerate(made, 1):
-        left, again = numbers, ""
-        while len(left) > 1:
-            print(f"== group {at} of {len(made)}{again}: faults {', '.join(str(number + 1) for number in left)} in one run", flush=True)
-            caught = (run_group or grouped)(left, faults)
-            for number in caught:
+        runs, caught = shares(numbers), []
+        if runs:
+            print(f"== group {at} of {len(made)}: faults {', '.join(str(number + 1) for number in numbers)} in {len(runs)} runs", flush=True)
+            caught = (run_group or grouped)(numbers, runs, faults)
+        for number in numbers:
+            if number in caught:
                 codes[number] = 0
-            left, again = [number for number in left if number not in caught], ", those not caught"
-            if not caught:
-                break
-        for number in left:
+                continue
             target, edits = faults[number]
-            print(f"== fault {number + 1} of {len(faults)}{', not caught in its group, alone' if len(numbers) > 1 else ''}: {' '.join(target)}, "
+            print(f"== fault {number + 1} of {len(faults)}{', not caught in its group, alone' if runs else ''}: {' '.join(target)}, "
                   f"{', '.join(sorted({path.name for path, _, _ in edits}))}", flush=True)
             codes[number] = (run_alone or chained)(number + 1, target, edits)
     return codes

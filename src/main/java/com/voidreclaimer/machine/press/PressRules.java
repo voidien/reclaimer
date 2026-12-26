@@ -20,7 +20,7 @@ public final class PressRules {
             SWITCHED_OFF = "switched_off", DISABLED = "disabled";
 
     /** Dust is counted in floats: this much short of a whole one is a whole one. */
-    private static final float EPSILON = 1.0E-4f;
+    static final float EPSILON = 1.0E-4f;
 
     private PressRules() {}
 
@@ -34,6 +34,15 @@ public final class PressRules {
         }
         long whole = (long) Math.floor(Math.max(0f, dust) + EPSILON);
         return (int) Math.min(Integer.MAX_VALUE, Math.max(0, paid) + whole * perDust);
+    }
+
+    /**
+     * How much to draw from the tanks touching it, which hold {@code there} between them: as far as its own tank has room, and only up to a
+     * whole dust, as a part of one presses nothing. 0 when what is there makes no whole one more.
+     */
+    public static float toDraw(float dust, float there) {
+        double whole = Math.floor(Math.min(DUST_CAPACITY, (double) dust + there) + EPSILON);
+        return whole <= Math.floor(dust + EPSILON) ? 0f : Math.min(there, (float) (whole - dust));
     }
 
     /** Whole dust to take for {@code pressed} things, {@code paid} of them covered already. */

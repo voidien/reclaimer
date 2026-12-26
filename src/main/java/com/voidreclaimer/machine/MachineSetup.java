@@ -110,7 +110,11 @@ public final class MachineSetup {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, press, (entity, side) -> entity.items());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, press, (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, press, (entity, side) -> entity.fluids());
-        // No DustSources.BLOCK: a drone told by hand would take the press for a Dust Tank to bring dust to, never a place to fetch sheets from.
+        var recycler = com.voidreclaimer.registry.ModBlockEntities.RECYCLER.get();
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, recycler, (entity, side) -> entity.items());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, recycler, (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, recycler, (entity, side) -> entity.fluids());
+        // No DustSources.BLOCK for either: a drone told by hand would take it for a Dust Tank to bring dust to, never a place to fetch from or bring items to.
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SPINNER.get(),
                 (entity, side) -> entity.items());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.CLOUD_SIPHON.get(),

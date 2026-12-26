@@ -13,6 +13,7 @@
     "void_reclaimer:heater",
     "void_reclaimer:steam_turbine",
     "void_reclaimer:powered_press",
+    "void_reclaimer:recycler",
     {
       "id": "create:item_vault",
       "required": false

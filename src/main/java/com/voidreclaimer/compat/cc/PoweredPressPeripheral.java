@@ -62,7 +62,7 @@ public final class PoweredPressPeripheral implements GenericPeripheral {
         return press.enabled();
     }
 
-    /** Switches it on or off; it stays so until switched again, and a stroke waits where it is. */
+    /** Switches it on or off. It stays so until switched again, and a stroke waits where it is. */
     @LuaFunction(mainThread = true)
     public final void setEnabled(PoweredPressBlockEntity press, boolean enabled) {
         press.setEnabled(enabled);

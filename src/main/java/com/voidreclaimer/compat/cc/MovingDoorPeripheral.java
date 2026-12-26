@@ -74,7 +74,7 @@ public abstract class MovingDoorPeripheral extends SpawnTravelPeripherals.AtBloc
         return door.speed(level, pos);
     }
 
-    /** Sets the door's speed, from 0.25 to 4 times the usual; it is kept with the door. Returns the speed it was set to. */
+    /** Sets the door's speed, from 0.25 to 4 times the usual. It is kept with the door. Returns the speed it was set to. */
     @LuaFunction(mainThread = true)
     public final double setSpeed(double speed) {
         door.setSpeed(level, pos, speed);

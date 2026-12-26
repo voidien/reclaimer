@@ -103,6 +103,7 @@ public final class ModCreativeTabs {
                 output.accept(ModItems.SWARM_DISH.get());
                 output.accept(ModItems.GREENHOUSE.get());
                 output.accept(ModItems.POWERED_PRESS.get());
+                output.accept(ModItems.RECYCLER.get());
                 output.accept(ModItems.MECHANICAL_DRILL.get());
                 output.accept(ModItems.MATTER_HARVESTER.get());
                 output.accept(ModItems.ASTEROID_SILICATE.get());

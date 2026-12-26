@@ -213,6 +213,8 @@ public final class Config {
     public static final ModConfigSpec.DoubleValue SALVAGE_REFUND;
     public static final ModConfigSpec.IntValue SALVAGE_TURTLE_FUEL;
     public static final ModConfigSpec.DoubleValue RECYCLER_SHARE;
+    public static final ModConfigSpec.IntValue RECYCLER_ENERGY;
+    public static final ModConfigSpec.IntValue RECYCLER_TICKS;
     public static final ModConfigSpec.DoubleValue NANITE_ENERGY;
     public static final ModConfigSpec.DoubleValue PRINT_REACH;
     public static final ModConfigSpec.IntValue PRINT_CELLS;
@@ -1068,10 +1070,13 @@ public final class Config {
         NANITE_ENERGY = BUILDER.comment("Energy per block built by the Nanite Swarm.").defineInRange("naniteEnergy", 1.0, 0.0, 1000.0);
         BUILDER.pop();
 
-        // The owner's answer of 2026-12-25 (n1226c-recycler-*): three quarters.
+        // The owner's answer of 2026-12-25 (n1226c-recycler-*): three quarters, 60 FE a tick, 2 seconds an item.
         BUILDER.comment("The Recycler: built items back into dust.").push("recycler");
+        toggle("recycler", "The Recycler works.");
         RECYCLER_SHARE = BUILDER.comment("Share of what an item is worth in dust, by its cheapest recipe, that the Recycler gives back. Above 0.75, check that no recipe makes an item for less dust than recycling it gives.")
                 .defineInRange("share", 0.75, 0.0, 1.0);
+        RECYCLER_ENERGY = BUILDER.comment("Forge Energy a Recycler takes each tick it works. It holds enough for 40 items.").defineInRange("energyPerTick", 60, 0, 1_000_000);
+        RECYCLER_TICKS = BUILDER.comment("Ticks a Recycler takes for one item (40 = 2 s).").defineInRange("ticks", 40, 1, 72_000);
         BUILDER.pop();
 
         BUILDER.comment("Tether Anchor: leash and recall.").push("tether");

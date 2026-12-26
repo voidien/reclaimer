@@ -27,7 +27,7 @@ public final class GravityGeneratorPeripheral implements GenericPeripheral {
     }
 
     /**
-     * Switches it on or off (saved) and returns the switch's state, as the other setters return what they set. Off goes dark at once and
+     * Switches it on or off (saved). Returns the switch's state, as the other setters return what they set. Off goes dark at once and
      * takes its field down; on runs from its next tick with power and no signal.
      */
     @LuaFunction(mainThread = true)
@@ -66,7 +66,7 @@ public final class GravityGeneratorPeripheral implements GenericPeripheral {
         return generator.radius();
     }
 
-    /** Sets the radius, kept to 1 up to {@code getMaxRadius()}; returns what it was set to. */
+    /** Sets the radius, kept to 1 up to {@code getMaxRadius()}. Returns what it was set to. */
     @LuaFunction(mainThread = true)
     public final int setRadius(GravityGeneratorBlockEntity generator, int radius) {
         return generator.setRadius(radius);
@@ -94,7 +94,7 @@ public final class GravityGeneratorPeripheral implements GenericPeripheral {
         return java.util.Map.of("width", generator.width(), "height", generator.height(), "depth", generator.depth());
     }
 
-    /** Sets the box's sides, each kept to 1 up to {@code getMaxRadius()}; returns what they were set to. */
+    /** Sets the box's sides, each kept to 1 up to {@code getMaxRadius()}. Returns what they were set to. */
     @LuaFunction(mainThread = true)
     public final java.util.Map<String, Integer> setBox(GravityGeneratorBlockEntity generator, int width, int height, int depth) {
         generator.setBox(width, height, depth);

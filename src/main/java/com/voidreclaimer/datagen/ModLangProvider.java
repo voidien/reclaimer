@@ -1758,6 +1758,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.swarm_dish.dark", "Swarm Dish: it cannot see the sun, so it takes nothing; holding %s of %s FE");
         add(ModItems.GREENHOUSE.get(), "Greenhouse");
         add(ModItems.POWERED_PRESS.get(), "Powered Press");
+        add(ModItems.RECYCLER.get(), "Recycler");
         add("message.void_reclaimer.greenhouse.state", "Greenhouse: making %s mB of oxygen a second; water %s mB, oxygen %s mB, of %s mB each");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             add(material.item().get(), material.name());
@@ -2853,13 +2854,26 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.press.empty", "Idle: nothing on its pads that it can press");
         add("goggles.void_reclaimer.press.full", "Stopped: its output is full, take items out");
         add("goggles.void_reclaimer.press.no_power", "Waiting: it needs more Forge Energy");
-        add("goggles.void_reclaimer.press.no_dust", "Waiting: it needs Metallic dust");
+        add("goggles.void_reclaimer.press.no_dust", "Waiting for Metallic dust: a pipe or a Dust Tank touching it");
         add("goggles.void_reclaimer.press.redstone", "Held off by redstone");
         add("goggles.void_reclaimer.press.switched_off", "Switched off by a computer");
         add("goggles.void_reclaimer.press.disabled", "Switched off in the settings");
         add("goggles.void_reclaimer.press.items", "On its pads: %s of %s, made: %s");
         add("goggles.void_reclaimer.press.dust", "Metallic dust: %s / %s");
         add("message.void_reclaimer.press.dust", "Gave it %s Metallic dust");
+        add("goggles.void_reclaimer.recycler.recycling", "Recycling: %s%%");
+        add("goggles.void_reclaimer.recycler.taking_issued", "Taking an issued part, which gives no dust: %s%%");
+        add("goggles.void_reclaimer.recycler.empty", "Idle: nothing in it");
+        add("goggles.void_reclaimer.recycler.full", "Waiting: no room for all of the item's dust, take some out");
+        add("goggles.void_reclaimer.recycler.no_power", "Waiting: it needs more Forge Energy");
+        add("goggles.void_reclaimer.recycler.redstone", "Held off by redstone");
+        add("goggles.void_reclaimer.recycler.switched_off", "Switched off by a computer");
+        add("goggles.void_reclaimer.recycler.disabled", "Switched off in the settings");
+        add("goggles.void_reclaimer.recycler.holds_something", "Not taken: something is still in it");
+        add("goggles.void_reclaimer.recycler.no_worth", "Not taken: it gives no dust");
+        add("goggles.void_reclaimer.recycler.kept_out", "Not taken: the Recycler never takes this item");
+        add("goggles.void_reclaimer.recycler.refused", "Not taken: an addon refused it");
+        add("goggles.void_reclaimer.recycler.too_much", "Not taken: it gives more dust than the tank holds");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
         add("goggles.void_reclaimer.density", "Cloud density: %s%%");
@@ -4047,7 +4061,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.dust_tank", "Holds dust outside your body. Right-click with an empty hand to store your dust; sneak with both hands empty to take it back. Broken, it spills its dust where it stood, for you to gather again.");
         add("replicator.void_reclaimer.description.heater", "Heats a Basin above it with no Blaze: heated on Carbon Flakes, superheated on Forge Energy. Fuel by hand, funnel or hopper; an empty hand takes the waiting fuel back.");
         add("replicator.void_reclaimer.description.blueprint_printer", "Prints a schematic or blueprint block by block from the storage beside it, on Forge Energy. Use a schematic on it to load it. It takes a deployed schematic, a saved blueprint or any Create schematic; sneak with an empty hand to take it back.");
-        add("replicator.void_reclaimer.description.powered_press", "Presses four things at once with Forge Energy and a little Metallic dust: all a Mechanical Press does on a belt or a Depot, nothing done in a Basin.");
+        add("replicator.void_reclaimer.description.powered_press", "Presses four things at once, all a Mechanical Press does but in a Basin. Needs Forge Energy, and Metallic dust from a pipe or a Dust Tank touching it.");
         add("replicator.void_reclaimer.description.charging_pad", "Charges Helper Drones nearby, and a body standing on it, on Forge Energy, for a base the sun can't reach. Far cheaper than a Station Core, with a much shorter reach.");
         add("replicator.void_reclaimer.description.artificial_mass", "A block gravity can get hold of. While it has Forge Energy, gravity fields pull on it, and so on the vessel that carries it; a vessel without one is never pulled. A computer sets its mass from 0 to 1, and more mass uses more power; a redstone signal switches it off. Built round two Dense Cores.");
         add("replicator.void_reclaimer.description.gravity_generator", "Gravity again, in a sphere around it: toward itself in Point mode, or onto the face it stands on in Plane mode (a Plane field can be a box). Right-click it to set its mode, shape, size and strength. Runs on Forge Energy, more for a bigger field; a redstone signal switches it off. Built round a Dense Core, the heavy block at the middle of a big asteroid.");
@@ -4248,6 +4262,7 @@ public final class ModLangProvider extends LanguageProvider {
             blockLine(id);
         }
         blockLine("holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout.");
+        blockLine("recycler", "Turns built items back into part of the dust they are worth, on Forge Energy. A part issued with a new body is used up too, and gives nothing.");
         blockLine("airship_propeller", "A propeller that out-pushes an Andesite one. It needs air and a turning shaft, so it does nothing in space.");
         blockLine("artificial_mass", "Gravity fields pull on it, and so on the vessel carrying it. A computer sets its mass from 0 to 1; more mass uses more power.");
         blockLine("asteroid_tug", "Build it into a vessel face forward and fly into a rock. Powered or sneak-used, it grabs the rock and holds it; again lets it go.");
