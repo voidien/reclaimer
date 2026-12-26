@@ -90,7 +90,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | Materials | 36 | 0 | 0 | 0 | 0 | 0 | 36 |
 | Unfinished (Sequenced Assembly) | 8 | 0 | 0 | 0 | 0 | 0 | 8 |
 | Fluid buckets | 8 | 0 | 1 | 0 | 0 | 0 | 7 |
-| Blocks | 515 | 0 | 0 | 2 | 0 | 0 | 513 |
+| Blocks | 517 | 0 | 0 | 2 | 0 | 0 | 515 |
 | HUD & GUI | 18 | 0 | 2 | 4 | 0 | 5 | 7 |
 | Holo-displays | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | Sky | 1 | 0 | 1 | 0 | 0 | 0 | 0 |
@@ -292,7 +292,7 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | bio_nutrient_slurry_bucket | `item/bio_nutrient_slurry_bucket.png` | 16x16 | no | made in code | vanilla-style iron bucket filled with thick green bio-nutrient slurry | Keep the vanilla bucket shape; only the contents change. Fluid tint in code: #6FA83A. |
 | dust_bucket | `item/dust_bucket.png` | 16x16 | no | missing (future) | vanilla-style iron bucket heaped with fine powder, the powder in light grey so code can tint it | Keep the vanilla bucket shape. Two layers: the bucket, and the powder alone in light grey. Tint in code: the dust kind's colour. Now NeoForge's bucket model. |
 
-### Blocks (515)
+### Blocks (517)
 
 | Asset | File | Size | Tile | Status | Subject (prompt suffix) | Notes |
 |---|---|---|---|---|---|---|
@@ -745,6 +745,8 @@ Art drop 1 came from your private art repo (`cosmicvoiddweller/void-reclaimer-ar
 | plant_tray_tomatoes_particle | `block/plant_tray_tomatoes_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of plant_tray_tomatoes | Change the spec in tools/art/models/specs/block, not the picture. |
 | porthole | `block/porthole.png` | 64x64 | no | made in code (model kit) | a round window through a hull block, a brass rim each side | Change the spec in tools/art/models/specs/block, not the picture. |
 | porthole_particle | `block/porthole_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of porthole | Change the spec in tools/art/models/specs/block, not the picture. |
+| powered_press | `block/powered_press.png` | 64x64 | no | made in code (model kit) | the Powered Press: a grey hull panel foot and head, dark posts, four pads of cyan light, a little brass | Change the spec in tools/art/models/specs/block, not the picture. |
+| powered_press_particle | `block/powered_press_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of powered_press | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver | `block/quantum_receiver.png` | 64x64 | no | made in code (model kit) | painted by the model kit with its model | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver_particle | `block/quantum_receiver_particle.png` | 16x16 | no | made in code (model kit) | the metal of the break dust of quantum_receiver | Change the spec in tools/art/models/specs/block, not the picture. |
 | quantum_receiver_upright | `block/quantum_receiver_upright.png` | 64x64 | no | made in code (model kit) | the grand dish aimed straight up: a generator drum with copper windings round the upright shaft, four brass posts, a wide shallow dish with a brass rim, and a feed mast in its middle with one cyan focus, stayed by four struts | Change the spec in tools/art/models/specs/block, not the picture. Part dish turns about y through 0,18,0; part focus moves with it (its light may follow the power) |

@@ -295,6 +295,9 @@ public final class Config {
     public static final ModConfigSpec.IntValue STEAM_TURBINE_RPM;
     public static final ModConfigSpec.IntValue SOLAR_PANEL_FE_PER_TICK;
     public static final ModConfigSpec.IntValue SOLAR_PANEL_BUFFER;
+    public static final ModConfigSpec.IntValue PRESS_ENERGY;
+    public static final ModConfigSpec.IntValue PRESS_TICKS;
+    public static final ModConfigSpec.IntValue PRESS_ITEMS_PER_DUST;
     public static final ModConfigSpec.IntValue GREENHOUSE_OXYGEN;
     public static final ModConfigSpec.IntValue GREENHOUSE_WATER;
     public static final ModConfigSpec.IntValue GREENHOUSE_TANK;
@@ -1185,6 +1188,13 @@ public final class Config {
         SOLAR_PANEL_FE_PER_TICK = BUILDER.comment("Forge Energy a Solar Panel makes each tick in full sun (deep space's sun is full); dimmer light makes less in proportion.")
                 .defineInRange("solarPanelFePerTick", 10, 0, 1_000_000);
         SOLAR_PANEL_BUFFER = BUILDER.comment("Forge Energy one Solar Panel holds before it has somewhere to push it.").defineInRange("solarPanelBuffer", 4000, 1, 100_000_000);
+        BUILDER.pop();
+
+        BUILDER.comment("The Powered Press: Create's pressing recipes, four things at once, by Forge Energy and a little dust.").push("press");
+        toggle("poweredPress", "The Powered Press works.");
+        PRESS_ENERGY = BUILDER.comment("Forge Energy a Powered Press takes each tick it works. It holds enough for 40 strokes.").defineInRange("energyPerTick", 120, 0, 1_000_000);
+        PRESS_TICKS = BUILDER.comment("Ticks one stroke of a Powered Press takes, however many of its four pads are full.").defineInRange("ticks", 40, 1, 72_000);
+        PRESS_ITEMS_PER_DUST = BUILDER.comment("Things a Powered Press presses for one Metallic dust; with 0 it needs no dust.").defineInRange("itemsPerDust", 4, 0, 100_000);
         BUILDER.pop();
 
         BUILDER.comment("The Greenhouse: oxygen for the Spires from water and sunlight, with nothing else to run it (the Oxygen Calls page, 2026-11-19).")

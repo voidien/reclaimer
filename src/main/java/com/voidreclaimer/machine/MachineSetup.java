@@ -106,6 +106,11 @@ public final class MachineSetup {
                 (entity, side) -> entity.fluids());
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.GREENHOUSE.get(),
                 (entity, side) -> entity.fluids());
+        var press = com.voidreclaimer.registry.ModBlockEntities.POWERED_PRESS.get();
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, press, (entity, side) -> entity.items());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, press, (entity, side) -> entity.energy());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, press, (entity, side) -> entity.fluids());
+        // No DustSources.BLOCK: a drone told by hand would take the press for a Dust Tank to bring dust to, never a place to fetch sheets from.
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.SPINNER.get(),
                 (entity, side) -> entity.items());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.CLOUD_SIPHON.get(),

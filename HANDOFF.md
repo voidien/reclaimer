@@ -5,22 +5,21 @@ The current state of Void Reclaimer, and nothing else (the owner, 2026-11-28): w
 Last updated 2026-12-25.
 
 ## Where things stand (2026-12-03): read this first
-**Next.** The build order is built through its last step (`docs/design/plans.md`, "Build order"; what was built, step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
+**Next.** The build order is built (`docs/design/plans.md`, "Build order"; step by step: `PROGRESS.md`, "HANDOFF.md's finished history").
 **Next is the UI redo (the owner, 2026-12-02):** the whole UI, aligned with Space Engineers; the answers, the plan and its open rows: `docs/design/ui.md`, "Redo (2026-12)". Built in that plan's order through the Body tab (2026-12-03). The Control Panel's 64 PRs (the plan: `~/Projects/reclaimer-audit/control-panel-plan-1203/cp-plan-final.json`), the Dyson plan and vanilla kit 3 are all built (2026-12-10); older approved ideas: `docs/approved-ideas.md`. Still under way: the known-issues sweep of `docs/known-issues.md` (asked 2026-11-22; worst for a player first, one branch per issue; most of what is left is accepted, waits on the owner or is the T14's: CC: Tweaked, Machines and materials and Earth; the design questions among them are Running-page rows).
 
 **The Next list:**
 - **The multiplayer play test (the owner, 2026-12-12/13):** what to check is `docs/PLAYTEST.md` §9d, what to send §10. Every game records (`-Dvoid_reclaimer.record=true`); each player's `/vrclient record bundle` and the server's `debug record bundle` zips: the `playtest-triage` skill. Its pack, from 2623187c1 (12-25, with the owner's patched Sable and CC): `~/Projects/reclaimer-audit/solo-1225/pack/` (`void-reclaimer-0.1.0-2623187.zip`; `server/`). Every player needs this pack (protocol 32; rebuilt by `solo-1225/pack.sh`).
 - **The server (the owner, 12-24):** a fresh world for two players on this PC. The server folder is `~/void-reclaimer-server` (`tools/pack/server_home.py`, hourly backups; a newer pack: `update`). The owner accepts the EULA, starts it and switches on WireGuard (`docs/PLAYTEST.md`, section 9g); an agent never does. It holds the pack of 2623187c1 since 12-25; the long run was on 89f810d6c (`docs/progress/wrap-1223f.md`).
 - **Parked (the owner, 12-15):** `orbit-log` (w87; a Later). Wait for a go: the camera benchmark, the scene export (rows `n1215m-cam-*`, `-exp-*`, answered).
-- **Decorative pieces (the owner, 12-25):** every kept family and usable piece is in main; rows on the agent board (https://claude.ai/artifact/JKSp2Bk3U2s8ZYhFhC7WbB). Being built: the Powered Press (`press-plan.md` in `~/Projects/reclaimer-audit/solo-1225/`), a working Bunk, Parts Shelf and Galley Counter.
-- **Room air and greenhouses (12-25): approved:** `solo-1225/room-air-plan.md`; PR 1 under way.
+- **Decor and machines (the owner, 12-25):** every kept family and usable piece is in main, with the Parts Shelf, the Galley Counter and the Powered Press's first step (Creative only). Next, in order, all approved, plans in `~/Projects/reclaimer-audit/solo-1225/`: `press-plan.md` (its look, then its recipe), `recycler-plan.md`, `room-air-plan.md`, `light-heat-plan.md`, `dock-fill-plan.md`. Open branches: `HANDOFF-NEXT.md` there. Agent board: https://claude.ai/artifact/JKSp2Bk3U2s8ZYhFhC7WbB.
 - Levelling a held body with a block waits on the owner's own flight (held bodies 6.2 is built).
 - `docs/approved-ideas.md`, "Build it", holds i089 (a frame-rate look on the owner's own machine), i036 (art for the globes) and the T14's CC items. i021 and the turn-chain fuzz stay there with the owner's answers to build nothing for now (11-16, 11-20); i144 and i112 are built as far as they fit.
 - Perf asks (12-01, 12-02), left: `n1202b-perf-body-host-render` (Later; `docs/history/handoff-built-2026-12-12.md`).
 - **Hulls (the owner, 12-22):** shapes, covers, carving and a new First Ship are in main. **The look is settled: andesite and brass, all art drawn by code, no Retro Diffusion** (`docs/design/art.md`).
 - **New models (12-22):** made with the model kit (`tools/art/models`), "all the good ones in"; the owner ticks any to take out or change: https://claude.ai/artifact/PmRz9nULfmnyZFqjwAK5j1.
 - **Exploration (12-19):** `docs/design/world-and-dust.md`, "Exploration: discoveries", built through item 11 (12-20); item 12 (signals, ruins) waits on the owner reading the drafts (`n1219d-q-discovery-log-text`).
-- **Logistics (the owner, 12-21: more automation, an endgame with no hand-grinding):** dust is a Create fluid (one fluid, its kind a component); drones ferry fluid; Station Cores keep their drones' chunks loaded (miners too); our fluids pour into the world (blocks, touch effects, gases shimmer, dust pools keep their kind). Its rows were answered 12-22 (any field flows, a Dust Bucket).
+- **Logistics (the owner, 12-21: an endgame with no hand-grinding):** dust is a Create fluid (one fluid, its kind a component); drones ferry fluid; Station Cores keep their drones' chunks loaded (miners too); our fluids pour into the world (blocks, touch effects, gases shimmer, dust pools keep their kind). Its rows were answered 12-22 (any field flows, a Dust Bucket).
 - **The CC `assist` program** is built (through 27e2e597e) but untried on the real API: that needs the owner's own key.
 - **The full CI runs on the GitHub mirror** (the owner, 2026-12-09), not on the T14 or the Omen. The T14's last work before then: `docs/history/handoff-built-2026-12-03.md`.
 
@@ -28,11 +27,11 @@ Last updated 2026-12-25.
 
 **The owner's pages:** every default taken alone gets a row on the Running Decisions page, https://claude.ai/artifact/EY2yTJvHqEq237x8wKzPzs (open rows grouped by topic). Older ones: `docs/history.md`.
 
-**Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs (again on 12-20 and 12-21: `~/Projects/reclaimer-audit/playthrough-1220/log.md`), with machines set by command in places and some items given. What was played and what was given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the playtest entries it names; what was never played: `docs/known-issues.md`.
+**Playable?** Yes: a survival run in a client went from the Mech to the Starship (2026-11-22), on to the first Dyson launch and a belt line (2026-11-23), and through to Earth and a restored sector, in ten legs (again on 12-20 and 12-21: `~/Projects/reclaimer-audit/playthrough-1220/log.md`), some machines set by command, some items given. Played and given, leg by leg: `PROGRESS.md`, "HANDOFF.md's finished history", and the entries it names; never played: `docs/known-issues.md`.
 
 **The wikis** (the CC wiki, Reclaimer's Handbook) are rebuilt at a stretch's end: `docs/wiki/README.md`, "Publish".
 
-**Full CI** last ran green on 2623187c1 (2026-12-25, on GitHub Actions, 1232 s: batch order seed 639834236; run 51860786986). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on b5d5ff2a2 (2026-12-25, on GitHub Actions, 1333 s: batch order seed 3050700586; run 51867435634). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
 
 What is built in an area: its design doc; older states: `docs/history.md`, `git show 17ac0bc0:HANDOFF.md`.
 

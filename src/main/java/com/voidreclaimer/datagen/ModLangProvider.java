@@ -778,7 +778,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");
         add("replicator.void_reclaimer.description.cargo_relay", "A satellite for one Cargo Railgun and its Catcher in another world. Use it on both, then launch it from a Launch Complex.");
         add("replicator.void_reclaimer.description.sensor_card", "Links a Cargo Railgun to its Catcher: use it on the Catcher, carry it over and use it on the railgun.");
-        add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
+        add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Railgun Crate");
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
         add("message.void_reclaimer.railgun.relay_lost", "A Cargo Relay failed with your crate on its way. It is adrift in deep space near %s %s %s.");
         add("message.void_reclaimer.railgun.relay_failing", "The Cargo Relay from the railgun at %s %s %s to the Catcher at %s %s %s fails in about %s minutes.");
@@ -1750,6 +1750,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("message.void_reclaimer.swarm_dish.state_one", "Swarm Dish: taking %1$s FE a tick, holding %3$s of %4$s FE");
         add("message.void_reclaimer.swarm_dish.dark", "Swarm Dish: it cannot see the sun, so it takes nothing; holding %s of %s FE");
         add(ModItems.GREENHOUSE.get(), "Greenhouse");
+        add(ModItems.POWERED_PRESS.get(), "Powered Press");
         add("message.void_reclaimer.greenhouse.state", "Greenhouse: making %s mB of oxygen a second; water %s mB, oxygen %s mB, of %s mB each");
         for (var material : com.voidreclaimer.registry.ModMaterials.ALL) {
             add(material.item().get(), material.name());
@@ -2841,6 +2842,17 @@ public final class ModLangProvider extends LanguageProvider {
         add("goggles.void_reclaimer.electrolyzer.hydrogen_full", "Stopped: its hydrogen is full, pipe some out");
         add("goggles.void_reclaimer.spinner.no_graphite", "Idle: it needs High-Purity Graphite");
         add("goggles.void_reclaimer.spinner.full", "Stopped: its output is full, take the thread out");
+        add("goggles.void_reclaimer.press.pressing", "Pressing: %s%%");
+        add("goggles.void_reclaimer.press.empty", "Idle: nothing on its pads that it can press");
+        add("goggles.void_reclaimer.press.full", "Stopped: its output is full, take items out");
+        add("goggles.void_reclaimer.press.no_power", "Waiting: it needs more Forge Energy");
+        add("goggles.void_reclaimer.press.no_dust", "Waiting: it needs Metallic dust");
+        add("goggles.void_reclaimer.press.redstone", "Held off by redstone");
+        add("goggles.void_reclaimer.press.switched_off", "Switched off by a computer");
+        add("goggles.void_reclaimer.press.disabled", "Switched off in the settings");
+        add("goggles.void_reclaimer.press.items", "On its pads: %s of %s, made: %s");
+        add("goggles.void_reclaimer.press.dust", "Metallic dust: %s / %s");
+        add("message.void_reclaimer.press.dust", "Gave it %s Metallic dust");
         add("goggles.void_reclaimer.tank", "%s: %s / %s mB");
         add("goggles.void_reclaimer.items", "%s x%s");
         add("goggles.void_reclaimer.density", "Cloud density: %s%%");
@@ -4001,11 +4013,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.cargo_crate", "Eight strapped crates for a hold. Each holds as much as a chest.");
         add("replicator.void_reclaimer.description.dock_strut", "Six lengths of strut, to reach from a dock to a parked vessel. A look only: it holds no vessel.");
         add("replicator.void_reclaimer.description.tool_rack", "Four boards of tools for a workshop's wall. A look only: the tools stay on it.");
-        add("replicator.void_reclaimer.description.parts_shelf", "Four shelves of bins and spare parts. A look only: they hold no items.");
+        add("replicator.void_reclaimer.description.parts_shelf", "Four shelves of bins and spare parts for any face. Each holds one row of items.");
         add("replicator.void_reclaimer.description.cable_reel", "Four reels of copper cable for a yard. A look only.");
         add("replicator.void_reclaimer.description.bunk", "Four halves of a bunk for a crew's room, two to a bed. A look only: nobody sleeps in it.");
         add("replicator.void_reclaimer.description.crew_locker", "Four lockers for a crew's room. Each holds two rows of items.");
-        add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. A look only: they cook nothing.");
+        add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. Each has a crafting grid.");
         add("replicator.void_reclaimer.description.wall_shelf", "Four wall shelves. Put up to six stacks of items on one for all to see. Side by side they are one long shelf.");
         add("replicator.void_reclaimer.description.tool_hooks", "Four boards of hooks for a wall. Hang up to four tools or stacks of other items on one for all to see.");
         add("replicator.void_reclaimer.description.table", "Four tables. Lay an item on one for all to see. Side by side they are one long table.");
@@ -4226,6 +4238,7 @@ public final class ModLangProvider extends LanguageProvider {
                 "probe_launcher", "pylon_stone", "railgun_catcher", "relay", "shield_pylon", "spinner", "uplink_seat")) {
             blockLine(id);
         }
+        blockLine("powered_press", "Presses four things at once with Forge Energy and a little Metallic dust: all a Mechanical Press does on a belt or a Depot, nothing done in a Basin.");
         blockLine("holo_projector", "Shows up to eight lines of text in the air above itself. Write to it from a computer or a Display Link, or sneak-use it with an empty hand to pick a readout.");
         blockLine("airship_propeller", "A propeller that out-pushes an Andesite one. It needs air and a turning shaft, so it does nothing in space.");
         blockLine("artificial_mass", "Gravity fields pull on it, and so on the vessel carrying it. A computer sets its mass from 0 to 1; more mass uses more power.");
@@ -4247,11 +4260,11 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("cargo_crate", "Holds as much as a chest. Right-click to open it.");
         blockLine("dock_strut", "Click its end with another to make it longer. The last piece carries the pad.");
         blockLine("tool_rack", "Goes on any face. Create's wrench turns it a quarter.");
-        blockLine("parts_shelf", "A look only: it holds no items. Goes on any face.");
+        blockLine("parts_shelf", "Holds one row of items. Right-click to open it. Goes on any face.");
         blockLine("cable_reel", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("bunk", "A look only. Set two side by side for a bed: the pillow is on the left.");
         blockLine("crew_locker", "Holds two rows of items. Right-click to open it. Set one on another for a tall one.");
-        blockLine("galley_counter", "A look only: it cooks nothing. Side by side they are one worktop.");
+        blockLine("galley_counter", "Right-click to craft on it. What is left on the grid comes back to you. Side by side they are one worktop.");
         blockLine("wall_shelf", "Use an item on one of its six places to put the stack there for all to see; an empty hand takes it back.");
         blockLine("tool_hooks", "Use a tool or a stack of any item on one of its four hooks to hang it there for all to see; an empty hand takes it back.");
         blockLine("table", "Use an item on its top to lay one there for all to see; an empty hand takes it back. Side by side they are one long table.");

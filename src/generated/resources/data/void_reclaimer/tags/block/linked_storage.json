@@ -5,6 +5,7 @@
     "void_reclaimer:relic_locker",
     "void_reclaimer:crew_locker",
     "void_reclaimer:medicine_cabinet",
+    "void_reclaimer:parts_shelf",
     "void_reclaimer:cargo_crate",
     {
       "id": "#c:chests",

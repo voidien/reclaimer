@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A piece of a room or a hold that stores items: a right-click opens it, a hopper, a pipe and a computer reach it, and broken it drops what
- * it holds. The three that do are a Crew Locker, a Medicine Cabinet and a Cargo Crate; what they hold is in {@link StowageBlockEntity}.
+ * it holds. They are a Crew Locker, a Medicine Cabinet, a Parts Shelf and a Cargo Crate; what they hold is in {@link StowageBlockEntity}.
  */
 public interface Stowage extends EntityBlock {
     /** How many rows of nine slots it has, 1 to 6: the game's own chest screens. */

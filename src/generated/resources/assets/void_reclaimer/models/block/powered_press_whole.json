@@ -1,0 +1,16 @@
+{
+  "parent": "void_reclaimer:block/powered_press",
+  "children": {
+    "body": {
+      "parent": "void_reclaimer:block/powered_press"
+    },
+    "ram": {
+      "parent": "void_reclaimer:block/powered_press_ram"
+    }
+  },
+  "item_render_order": [
+    "body",
+    "ram"
+  ],
+  "loader": "neoforge:composite"
+}

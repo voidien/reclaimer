@@ -381,6 +381,11 @@ Decisions dated 2026-11-16 to 2026-11-25 (53) moved word for word to `docs/histo
 - (n1225h-windows-dome-ribs) **What are a dome's ribs made of?** The grey steel of every other window / brass, as the sketch on the page had them. Taken: steel, so a dome matches the windows beside it.
 - (n1225h-windows-dome-body) **You stop up to half a block short of a dome's glass,** since what stops a body is made of half blocks. **The owner, 2026-12-25: make it fit closer, optimized so that it costs no performance.** A body now bumps into quarter blocks. Each shape is made once and shared by every dome, and a block keeps its own at hand; ships keep the half blocks in the state, which Sable bakes. Measured outside the game (2026-12-25, `Shapes.collide` on three axes beside the glass): a move of a body 0.6, 1.8 and 3.6 blocks across takes 1 to 4 microseconds more, once a tick; a dome's shape takes 5 to 14 ms more to make, once a game for each width.
 - (n1225h-windows-dome-adrift) **A dome aboard a ship is wider than what it stands on. What then?** Refuse it and say why / let it go up, and it drifts off / a ring of glass under it that joins it to the ship. Taken: refuse it.
+- (n1225x-press-broken) **Where does the dust in a broken Powered Press go?** It stays with its item, and the power is lost (taken) / it spills, as a broken Dust Tank's does / it is lost too.
+- (n1225x-press-hand) **Is this order right for an empty hand on a Powered Press?** It takes what is made, then gives Metallic dust from the body when the press has none or nothing lies on it, then takes what lies on the pads (taken) / it never gives dust; a Dust Bucket or a pipe does.
+- (n1225x-press-shares-dust) **May a Fabricator beside a Powered Press draw on its dust?** No, it is the press's own (taken) / yes, as from a Dust Tank.
+- (n1225x-press-start) **When does a stroke start?** As soon as one pad has something, and what is put on during the stroke is pressed too (taken) / only when all four are full, or after a short wait.
+- (n1225x-press-tank) **Is a tank of 16 dust (64 things) and power for 40 strokes enough?** Yes (taken) / a bigger tank, which goes longer without a pipe.
 
 ## Archived entries
 Entries older than two weeks leave this file at each fold, word for word, for `docs/history/progress-*.md` (`tools/progress_fold.py`); grep there for an older entry.
@@ -11108,6 +11113,73 @@ A client check had to aim the camera at a block to read its goggles lines, and m
 - Seen to fail: 3 of 3 faults caught (`tools/fault.py`): vessels searched without their pose, a world place not looked up aboard, and the nearest not first.
 - Client look: 2026-12-25, a vessel with an Intake on a Dust Tank flown at 8 blocks a second through a Metallic cloud; the command printed "Scooping Metallic dust: 0.4 a second", then 0.2 and 0.1 as the vessel slowed, and "Fly mouth first to scoop this cloud" before and after. So the Intake does scoop in a real client.
 - Left: a piston pole's length, which the overlay works out by itself with no block entity, is not printed. `/vrclient pins add` was not run again in a client.
+
+## 2026-12-25: a Repair Bay's copy follows the doors aboard (`bay-copy-follows`)
+- A ship held clean with a piston door pulled in, and held damaged with it pushed out, had the door's old places marked as ghosts, and the repair built the door a second time (known issue `bay-copy-contraption-cells`, fixed and removed). The bay's copy names places, and nothing told it that a door had moved.
+- Now, when a Create contraption sets its blocks down (`MovingParts.hasSetDown`), `BayCopies.setDown` moves the copied blocks it had taken up to the cells they landed in, turned as they landed, their block data with them (`BayCopy.followed`, the pure part). A block lost on the way moves too, so it is marked beside the rest of the door. A piston's head leaves the copy as it goes into the piston and joins it as it comes out, and the piston's own entry reads pulled in or extended to match.
+- It counts only from a cell of the copied vessel to another cell of the same one. Nothing is written when no copied block moved. The saved format is the same, a gone mod's block stays as saved, and ghosts already standing are left as they are.
+- A door's block that is lost while the door is away comes home with the door, so the hold marks it in the doorway and not where it was lost. The bay remembers, until the server stops or the next clean hold, which copied blocks each contraption set down; one of those that is missing when the same contraption lands again goes where it would have landed. Only when its cell is empty and no ghost stands in it. A hole in the hull beside the door belongs to no contraption and stays where it is. What a piston pushed comes home only if it was at a sticky head, or glued to that block; the rest would have been left out there, and stays.
+- Tests: `BayCopyTest`, eight new; `BayCopyGameTests.aDoorPushedOutSinceTheCopyIsNotBuiltTwice`, `aDoorPulledInSinceTheCopyIsNotBuiltTwice` and `aDoorsBlockLostOnTheWayIsMarkedWhereTheDoorIs`, which also hold every place of the copy against the block that stands there; `aDoorsBlockLostWhileItIsOpenComesHomeWithTheDoor` (with a hull hole beside the doorway), `aBlockThePistonWouldHaveLeftOutStaysOutInTheCopy` and `aBlockGluedToTheDoorComesHomeInTheCopy`.
+- Not tested: a contraption that leaves the vessel (the same-vessel check), and a real gantry or bearing door (a turned state is only in the unit test).
+- Seen to fail: 10 faults in `BayCopy.followed` by `BayCopyTest` and 7 in `BayCopies` and `MovingParts` by the GameTests (`tools/fault.py`): the hook gone, a lost block left behind, the missing block left behind, a hull hole dragged along, a block beyond the head brought home unglued, the glue not read, and the head landing on the lost block's cell.
+- Known issues: the cases the copy does not follow, a rope pulley's rope among them, are in `docs/known-issues/bay-copy-follows.md`.
+- Not seen in a client: nothing new is drawn; the ghosts a hold marks are read in the tests.
+
+## 2026-12-25: Debug: a command sets down one filled drifting Railgun Crate (`crate-debug`)
+The owner's "Build it" of 2026-12-25 on the board (`q-e2vzy`).
+- `/void_reclaimer debug crates make [item] [stacks] [pos]`, beside `debug crates`: the crate's name and look can be checked without firing a railgun. It is made by the call a crate knocked off course is made by (`railgun/CargoCrate.make`), and needs the permission every debug command needs.
+- Defaults taken: one stack of iron ingots; 4 blocks ahead; it drifts at 0.4 blocks a second the way you look (a knocked one goes about 1), slow enough to look at; it belongs to whoever ran the command.
+- Test: `CargoCrateGameTests.theDebugCommandMakesAFilledCrate`.
+- Seen to fail: 5 of 5 faults caught (`tools/fault.py`), each for its own reason: one stack for two, no permission asked, no drift, the wrong place, the old name.
+- Not seen in a client: the crate the command makes.
+
+## 2026-12-25: The railgun's drifting crate is called a Railgun Crate (`crate-name`)
+The owner's "Build it" of 2026-12-25 on the board (`q-5a97y`): two things were called Cargo Crate. The name is the owner's too (`n1225y-crate-name`).
+- The crate a Cargo Railgun leaves drifting is now named "Railgun Crate". The storage block stays "Cargo Crate". Only the text changed: ids, saves, tags and commands are as they were.
+- Tests: `fastTest`; the generated lang file made again by `runData`.
+- Not seen in a client: the name shows only where the game names an entity.
+
+## 2026-12-25: JEI shows the Galley Counter as a place to craft (`galley-jei`)
+The owner's "Build it" of 2026-12-25 on the board (`q-nd2cj`).
+- A crafting recipe in JEI shows the Galley Counter beside the crafting table and the Fabricator, and looking up the counter's uses opens the crafting recipes.
+- JEI's "+" (move the items onto the grid) should work on the counter with nothing built. JEI finds its handler by the exact class and type of the client's menu, and the client is told the counter's is a crafting table's, so it has a plain `CraftingMenu`. On the server JEI works on the open menu's slots by number and asks nothing of its class, so `hull/GalleyMenu` being a subclass does not matter. Read in JEI 19.70.0.464, not tried in a game.
+- Test: `CraftingPlacesTest` (reads the plugin's source; JEI is not there in a unit test).
+- Not seen in a client: the counter in JEI's crafting category, and "+" on its grid.
+
+## 2026-12-25: a landing that only changes a debug command skips the look check (`look-guard-debug`)
+The owner's "Build it" of 2026-12-25 (`q-dexb5`). The look check takes about 16 minutes and the whole machine; the goggles command waited for it and could change no look.
+- `tools/look_guard.py due` leaves out a class under `client/debug/` that nothing outside that folder reaches, by name, through other debug classes too, and `ClientResetEvents` when every line changed there is a comment or registers a debug class. 37 of the 49 debug classes are reached by something and still get the check. So does a debug class that is taken away.
+- Tests: `tools/test_ship.sh`; 4 of 4 faults caught (nothing left out, a class reached through another debug class, one line of two in `ClientResetEvents`, a class taken away).
+- Not seen in a client: nothing a player sees changed.
+- Closes: q-dexb5
+
+## 2026-12-25: the Powered Press works (`powered-press`)
+The first PR of the owner's Powered Press (rows `n1225w-press-go`, `n1225w-press-look`, `n1225w-press-name`, `n1225w-press-power`, `n1225w-press-dust` and `n1225w-press-price`, answered today). It works in full, and is in creative mode only: its price, `n1225w-press-price`, comes with the recipe's PR.
+- **Powered Press** (`powered_press`, `machine/press`): four things pressed in one stroke of 40 ticks by Create's own pressing recipes, an assembly line's press step among them. 120 FE a tick while it works, 1 Metallic dust for 4 things (config section `press`: `poweredPress`, `energyPerTick`, `ticks`, `itemsPerDust`). How it works: `docs/design/machines-and-materials.md`.
+- Hoppers, funnels and pipes go through its item, energy and fluid capabilities (a belt or a Mechanical Arm needs a funnel on the press: an arm has no point for a plain inventory), and a Helper Drone told by hand fetches from it; a redstone signal stops it; goggles and Jade say what it does or waits for.
+- Peripheral `powered_press`: `getStatus`, `getProgress`, `getEnergy`, `getEnergyCapacity`, `getDust`, `getDustCapacity`, `isEnabled`, `setEnabled` (`docs/CC_PERIPHERALS.md`).
+- Aboard a vessel and on a contraption it keeps what it holds (`HoldsItems`, `DropsWhole`). The Lifter carries it and Create's wrench picks it up.
+- Its model is the grey, open one the owner picked, made in the model kit (`tools/art/models/specs/block/powered_press.js`), the ram up and still.
+- Not in this PR: the moving ram, light, sound, things shown on the pads; the recipe and its milestone; the Ponder scene.
+- Tests: `PressRulesTest`, `PoweredPressGameTests`, `CCPeripheralGameTests.thePoweredPressIsAPeripheral`, `RemovalPathsGameTests.aPoweredPressKeepsEveryItemOnceThroughEveryRemoval`, a row in `StationGameTests.HOLDERS`.
+- Seen to fail: 20 of 20 faults caught (`tools/fault.py`): 5 in the sums, 13 in the block, its block entity, its registration and its peripheral, 2 in the Aeronautics suite (a slot not dropped, the slots not cleared as Sable lifts it).
+- Its first landing stopped at `EveryItemHasARecipeOrAReasonTest`, which `fastTest` leaves out: the press is on its list with the reason until the recipe PR takes it off.
+- Not tested in a run: a real Create funnel (vanilla hoppers are).
+- Known issue, as on the Greenhouse: a second Dust Bucket that does not fit is poured out beside the press (`docs/known-issues/press-bucket-poured-out.md`).
+- Not seen in a client: the block, its goggles lines and its item. Only the model kit's own still was looked at.
+
+## 2026-12-25: a Parts Shelf holds items and a Galley Counter has a crafting grid (`shelf-and-galley`)
+The owner's Build it of 2026-12-25 on both.
+- **Parts Shelf:** each block holds one row of nine stacks behind its look, and is storage in everything the Medicine Cabinet is: the chest screen, hoppers and pipes, a comparator, CC's inventory functions, a Fabricator, a Create contraption, a vessel or a station and back. Shelves side by side still look like one long shelf, each with its own row. One set down while it was a look works as it stands.
+- **Galley Counter:** a right-click opens the game's own crafting grid, also aboard a vessel under way. It keeps nothing: what is left on the grid comes back when it closes, when the player leaves its reach and when it is broken. To a player who logs out it comes back too, where a crafting table drops it on the floor (`hull/GalleyMenu`).
+- Create's wrench turns a Parts Shelf and does not open it. It turned a Galley Counter before and still does.
+- The handbook said a Cargo Crate holds one row; it says three now.
+- No far screen for either: a computer reads the shelf, and the counter has nothing to read. The counter has no block entity, so no peripheral.
+- Tests: `StowageGameTests` (the shelf joins its two tests, and `aPartsShelfFromWhenItWasALookHoldsItems`), `GalleyGameTests`, `RemovalPathsGameTests.aPartsShelfKeepsEveryItemOnceThroughEveryRemoval`, a holder in `StationGameTests`, both in `HullDetailGameTests.aWrenchTurnsAPieceThatAnswersAClick`.
+- Seen to fail: 9 of 9 faults caught (`tools/fault.py`), each for its own reason: no hopper, no Fabricator, not on a contraption, nothing dropped, two rows, the vanilla crafting table check, no check at all, nothing given back at log-out, nothing given back at closing.
+- Client look: the shelf's screen, two shelves side by side, the counter's grid and a recipe on it, both aboard a vessel (the grid stays open at 0.5 blocks a second), and the tooltips and Replicator lines at GUI scale 2 (`shelf-*.png`). Not seen: items coming back at log-out (a GameTest covers it).
+- Old wording: none.
+- Closes: n1225x-idea-parts-shelf, n1225x-idea-galley
 
 ## Phases
 Original plan, with where each stands (the revised plan for what is left is in `CLAUDE.md`, "Revised phase plan"):
