@@ -1,6 +1,8 @@
 package com.voidreclaimer.station;
 
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.content.fluids.tank.BoilerData;
+import com.voidreclaimer.body.MayBuild;
 import com.voidreclaimer.dust.DustFluidHandler;
 import com.voidreclaimer.machine.MachineGoggles;
 import com.voidreclaimer.machine.SharedTank;
@@ -26,8 +28,12 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
@@ -35,7 +41,10 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  * Fills the tanks of a held vessel from a pipe at whatever holds it: a Docking Clamp, a Docking Collar or a Hangar Cradle, each a
  * {@link DockHolder}. What a pipe pushes in goes at once into the vessel's own tanks, wherever they stand aboard, and only those: blocks of
  * {@code #void_reclaimer:dock_fills} that this holder holds, never the station's, nor those of a ship docked to the vessel in turn. It keeps
- * no fluid, so what no tank has room for stays in the pipe, and nothing can be drawn out.
+ * no fluid, so what no tank has room for stays in the pipe.
+ *
+ * <p>Turned round ({@link #isOut}, by a wrench or a computer) it is the other way: a pipe draws out of those tanks, the nearest first, and puts
+ * nothing in. What it says came out is what left them. It is never both at once.
  *
  * <p>Dust goes into the Dust Tanks before any other. Of the rest, the tanks that already hold some of the fluid are filled first, then the
  * empty ones; of any of these, the nearest to the holder first. Where they stand is looked up at most once in {@link #LOOK_TICKS}, not at every push; what each has room for is asked every time.
@@ -62,22 +71,28 @@ public final class DockFill {
 
     /** What the pipe side of a holder does. */
     public enum State {
-        STOPPED, IDLE, FILLING, FULL, NO_TANK;
+        STOPPED, IDLE, FILLING, FULL, NO_TANK,
+        /** Only turned round: fluid goes out, or there is none to. */
+        UNLOADING, EMPTY;
 
-        /** Its goggles line, after {@code goggles.void_reclaimer.}: what fluid and how much of it a second go in where it names them. */
-        String line() {
-            return "dock_fill." + name().toLowerCase(Locale.ROOT);
+        /**
+         * Its goggles line, after {@code goggles.void_reclaimer.}: what fluid and how much of it a second go across where it names them. The two
+         * states of either way have a line of their own turned round ({@code out}).
+         */
+        String line(boolean out) {
+            return "dock_fill." + name().toLowerCase(Locale.ROOT) + (out && (this == STOPPED || this == IDLE) ? "_out" : "");
         }
     }
 
     /**
      * What goes across, for the goggles and computers: the last fluid pushed in while this vessel is held (empty for none yet), the millibuckets
      * of it that went across in a second, and how much of it the vessel has in how much room, over the tanks that hold it or would take it; and
-     * the same of power.
+     * the same of power. {@code out} is whether it goes out of the vessel.
      */
-    public record Reading(State state, FluidStack fluid, int rate, long stored, long capacity, DockCharge.Reading power) {
+    public record Reading(boolean out, State state, FluidStack fluid, int rate, long stored, long capacity, DockCharge.Reading power) {
         CompoundTag save(HolderLookup.Provider registries) {
             CompoundTag tag = new CompoundTag();
+            tag.putBoolean("out", out);
             tag.putString("state", state.name());
             tag.put("fluid", fluid.saveOptional(registries));
             tag.putInt("rate", rate);
@@ -94,21 +109,21 @@ public final class DockFill {
             } catch (IllegalArgumentException unknown) {
                 state = State.IDLE;
             }
-            return new Reading(state, FluidStack.parseOptional(registries, tag.getCompound("fluid")), tag.getInt("rate"), tag.getLong("stored"), tag.getLong("capacity"),
+            return new Reading(tag.getBoolean("out"), state, FluidStack.parseOptional(registries, tag.getCompound("fluid")), tag.getInt("rate"), tag.getLong("stored"), tag.getLong("capacity"),
                     DockCharge.Reading.read(tag.getCompound("power")));
         }
 
         void lines(List<Component> lines) {
             ChatFormatting style = switch (state) {
                 case STOPPED, NO_TANK -> ChatFormatting.GOLD;
-                case IDLE -> ChatFormatting.GRAY;
-                case FILLING, FULL -> ChatFormatting.AQUA;
+                case IDLE, EMPTY -> ChatFormatting.GRAY;
+                case FILLING, FULL, UNLOADING -> ChatFormatting.AQUA;
             };
-            MachineGoggles.say(lines, style, state.line(), fluid.getHoverName(), rate);
+            MachineGoggles.say(lines, style, state.line(out), fluid.getHoverName(), rate);
             if (!fluid.isEmpty() && capacity > 0) {
                 MachineGoggles.say(lines, ChatFormatting.GRAY, "dock_fill.aboard", fluid.getHoverName(), stored, capacity);
             }
-            power.lines(lines);
+            power.lines(lines, out);
         }
     }
 
@@ -121,6 +136,8 @@ public final class DockFill {
     private final DockCharge charge;
     /** Stopped by a computer. Saved with the holder; one saved before there was a stop is not stopped. */
     private boolean stopped;
+    /** Turned round: out of the vessel, not into it. Saved with the holder; one saved before it could be turned is not. */
+    private boolean out;
 
     /** The vessel's blocks, to look one up in, and where its tanks and batteries are, as of {@link #lookedAt}; null until asked for again. */
     @Nullable
@@ -159,10 +176,7 @@ public final class DockFill {
         settled = false;
         runningSince = -1;
         if (!docked.isDocked()) {
-            fluid = FluidStack.EMPTY;
-            movedAt = refusedAt = Long.MIN_VALUE / 2;
-            rate.clear();
-            charge.clear();
+            quiet();
         }
     }
 
@@ -176,6 +190,52 @@ public final class DockFill {
         stopped = stop;
         said = null;
         return changes;
+    }
+
+    /** Whether it goes out of the vessel and not into it. */
+    boolean isOut() {
+        return out;
+    }
+
+    /** Turns it, for this vessel and the next; whether it changed. What went across the other way is not told of any more. */
+    boolean setOut(boolean to) {
+        boolean changes = out != to;
+        out = to;
+        if (changes) {
+            quiet();
+        }
+        return changes;
+    }
+
+    /** Nothing went across yet. */
+    private void quiet() {
+        said = null;
+        fluid = FluidStack.EMPTY;
+        movedAt = refusedAt = Long.MIN_VALUE / 2;
+        rate.clear();
+        charge.clear();
+    }
+
+    /** What a wrench does at a holder: turns it round and tells {@code player}. False for another item, and for a player who may not build there. */
+    static boolean wrenched(ItemStack stack, DockHolder holder, Level level, BlockPos pos, Player player) {
+        if (!stack.is(Tags.Items.TOOLS_WRENCH) || !MayBuild.at(player, level, pos)) {
+            return false;
+        }
+        if (!level.isClientSide()) {
+            boolean unloads = !holder.unloads();
+            holder.setUnloads(unloads);
+            IWrenchable.playRotateSound(level, pos);
+            player.displayClientMessage(Component.translatable("message.void_reclaimer.dock." + (unloads ? "unloads" : "loads")).withStyle(ChatFormatting.AQUA), true);
+        }
+        return true;
+    }
+
+    /**
+     * Whether {@code fluids} are a holder's: no tank, whichever way it is turned and though it shows the vessel's. An Intake fills the tank beside
+     * it and a Helper Drone takes nothing there.
+     */
+    public static boolean isDock(@Nullable IFluidHandler fluids) {
+        return fluids instanceof Pipe;
     }
 
     /** Puts {@code resource} into the vessel's tanks: how much of it they took, or would take. */
@@ -198,8 +258,74 @@ public final class DockFill {
         return moved;
     }
 
-    /** Whether anything goes in now: not stopped, a vessel held that stays so, and its blocks whole. */
+    /** Takes up to {@code resource} out of the vessel's tanks: what of it left them, or would. */
+    FluidStack drain(ServerLevel level, FluidStack resource, IFluidHandler.FluidAction action) {
+        if (resource.isEmpty() || !gives(level)) {
+            return FluidStack.EMPTY;
+        }
+        int left = resource.getAmount();
+        for (IFluidHandler tank : handlers(level)) {
+            if (left <= 0) {
+                break;
+            }
+            left -= tank.drain(resource.copyWithAmount(left), action).getAmount();
+        }
+        int moved = resource.getAmount() - left;
+        if (moved <= 0) {
+            return FluidStack.EMPTY;
+        }
+        note(level.getGameTime(), resource, moved, action);
+        return resource.copyWithAmount(moved);
+    }
+
+    /**
+     * What a pipe may draw out now: each fluid once, however many tanks hold it, with all they give of it, the nearest tank's first. Create's pipes
+     * look through these for the one a filter lets by.
+     */
+    List<FluidStack> offers(ServerLevel level) {
+        return gives(level) ? aboard(level) : List.of();
+    }
+
+    private List<FluidStack> aboard(ServerLevel level) {
+        List<FluidStack> found = new ArrayList<>();
+        for (IFluidHandler tank : handlers(level)) {
+            List<FluidStack> asked = new ArrayList<>();
+            for (int i = 0; i < tank.getTanks(); i++) {
+                FluidStack in = tank.getFluidInTank(i);
+                // One with the same fluid in two places gives both at the first asking.
+                if (in.isEmpty() || find(asked, in) != null) {
+                    continue;
+                }
+                asked.add(in);
+                int gives = tank.drain(in.copyWithAmount(Integer.MAX_VALUE), IFluidHandler.FluidAction.SIMULATE).getAmount();
+                FluidStack same = find(found, in);
+                if (same != null) {
+                    same.setAmount((int) Math.min(Integer.MAX_VALUE, (long) same.getAmount() + gives));
+                } else if (gives > 0) {
+                    found.add(in.copyWithAmount(gives));
+                }
+            }
+        }
+        return found;
+    }
+
+    @Nullable
+    private static FluidStack find(List<FluidStack> among, FluidStack what) {
+        return among.stream().filter(each -> FluidStack.isSameFluidSameComponents(each, what)).findFirst().orElse(null);
+    }
+
+    /** Whether anything goes in now. */
     boolean takes(ServerLevel level) {
+        return !out && open(level);
+    }
+
+    /** Whether anything comes out now. */
+    boolean gives(ServerLevel level) {
+        return out && open(level);
+    }
+
+    /** Whether anything goes across, either way: not stopped, a vessel held that stays so, and its blocks whole. */
+    private boolean open(ServerLevel level) {
         return !stopped && docked.isHeldNow(level) && settled(level);
     }
 
@@ -256,9 +382,10 @@ public final class DockFill {
             }
         }
         State state = stopped ? State.STOPPED
+                : out ? now - movedAt < SAID_TICKS ? State.UNLOADING : aboard(level).isEmpty() ? State.EMPTY : State.IDLE
                 : now - refusedAt < SAID_TICKS && refusedAt > movedAt ? capacity > 0 ? State.FULL : State.NO_TANK
                 : now - movedAt < SAID_TICKS ? State.FILLING : State.IDLE;
-        return new Reading(state, fluid, state == State.FILLING ? (int) Math.min(Integer.MAX_VALUE, rate.perSecond(now)) : 0, stored, capacity, charge.reading(level));
+        return new Reading(out, state, fluid, state == State.FILLING || state == State.UNLOADING ? (int) Math.min(Integer.MAX_VALUE, rate.perSecond(now)) : 0, stored, capacity, charge.reading(level));
     }
 
     /** {@link #reading}, worked out at most once a second: for the goggles, which are asked far more often. */
@@ -383,7 +510,10 @@ public final class DockFill {
                 .sorted(Comparator.<BlockPos>comparingDouble(at -> at.distSqr(holder)).thenComparing(Comparator.naturalOrder())).toList();
     }
 
-    /** What a pipe sees of a holder: a way in with no tank of its own. */
+    /**
+     * What a pipe sees of a holder: a way in with no tank of its own or, turned round, a way out that shows the fluids it gives
+     * ({@link DockFill#offers}) as a tank each. What asks for a tank to use must ask {@link DockFill#isDock} too.
+     */
     static final class Pipe implements IFluidHandler {
         private final BlockEntity at;
         private final Supplier<DockedShip> held;
@@ -394,40 +524,56 @@ public final class DockFill {
             this.held = held;
         }
 
+        /** What it holds, on the server; null for nothing. */
+        @Nullable
+        private DockedShip vessel() {
+            return at.getLevel() instanceof ServerLevel && !at.isRemoved() ? held.get() : null;
+        }
+
+        private List<FluidStack> offers() {
+            DockedShip vessel = vessel();
+            return vessel == null ? List.of() : vessel.fill().offers((ServerLevel) at.getLevel());
+        }
+
         @Override
         public int getTanks() {
-            return 0;
+            return offers().size();
         }
 
         @Override
         public FluidStack getFluidInTank(int tank) {
-            return FluidStack.EMPTY;
+            List<FluidStack> offers = offers();
+            return tank >= 0 && tank < offers.size() ? offers.get(tank) : FluidStack.EMPTY;
         }
 
+        /** As much as is in it: it takes nothing. */
         @Override
         public int getTankCapacity(int tank) {
-            return 0;
+            return getFluidInTank(tank).getAmount();
         }
 
         @Override
         public boolean isFluidValid(int tank, FluidStack stack) {
-            return true;
+            DockedShip vessel = vessel();
+            return vessel == null || !vessel.fill().isOut();
         }
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            DockedShip vessel = at.getLevel() instanceof ServerLevel && !at.isRemoved() ? held.get() : null;
+            DockedShip vessel = vessel();
             return vessel == null ? 0 : vessel.fill().fill((ServerLevel) at.getLevel(), resource, action);
         }
 
         @Override
         public FluidStack drain(FluidStack resource, FluidAction action) {
-            return FluidStack.EMPTY;
+            DockedShip vessel = vessel();
+            return vessel == null ? FluidStack.EMPTY : vessel.fill().drain((ServerLevel) at.getLevel(), resource, action);
         }
 
         @Override
         public FluidStack drain(int maxDrain, FluidAction action) {
-            return FluidStack.EMPTY;
+            FluidStack first = getFluidInTank(0);
+            return maxDrain <= 0 || first.isEmpty() ? FluidStack.EMPTY : drain(first.copyWithAmount(maxDrain), action);
         }
     }
 }

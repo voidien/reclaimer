@@ -12,8 +12,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.EntityBlock;
@@ -102,6 +105,13 @@ public class DockingCollarBlock extends TubeBlock implements EntityBlock, IProxy
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         DockingClampBlock.letGoAsItGoes(state, level, pos, newState, movedByPiston);
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** A wrench turns round which way fluid and power go between the vessel it holds and its pipes and cables; sneaking, it does nothing here. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return at(level, pos) instanceof DockHolder holder && DockFill.wrenched(held, holder, level, pos, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide())
+                : super.useItemOn(held, state, level, pos, player, hand, hit);
     }
 
     @Override

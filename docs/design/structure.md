@@ -58,6 +58,7 @@ src/main/java/com/voidreclaimer/
 ├── launch/                       the Launch Complex: the pad (LaunchPad, pure), the Launch Controller, the launch animation
 ├── fabricator/                   the Fabricator: crafting recipes from the body's items and energy, a timed queue, its output
 ├── hull/                         ship and station blocks: HullGrade (the plating grades and their numbers)
+│   └── air/                      room air: the Air Vent, its share of the room's gas (AirShares, pure), the two gases (RoomGas)
 ├── shipcam/                      ship cameras: the Hull Camera, its id (CameraIds) and range (CameraRules); later the Video Screen and Feed Card
 ├── station/                      Phase 8: multiblock validation & controllers
 ├── helper/                       Phase 8: helper drone entity, steering, task logic

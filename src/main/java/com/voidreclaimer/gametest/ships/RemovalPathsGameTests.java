@@ -203,6 +203,126 @@ public final class RemovalPathsGameTests {
         });
     }
 
+    /** A room lifted aboard a station, and set down again, has the air it had, once each time: its two vents hand nothing on as they are lifted. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aRoomKeepsItsAirAboardAStationAndBack(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_987_000, 200, 3_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            var level = com.voidreclaimer.gametest.TestPlayers.deepSpace(helper);
+            String name = "Air deck";
+            var said = StationRigs.anchorStation(level.getServer(), level, pos, name, StationRigs.DECK, (space, deck) -> {
+                BlockPos room = deck.offset(0, 2, 0);
+                AirlockRooms.shell(space, room, 2, 1, 1);
+                for (int i = 0; i < 2; i++) {
+                    AirVentGameTests.vent(space, room.east(i), net.minecraft.core.Direction.UP);
+                    var saved = space.getBlockEntity(room.east(i)).saveWithoutMetadata(space.registryAccess());
+                    saved.putInt("held_oxygen", 30 + i);
+                    saved.putInt("held_carbon_dioxide", 7);
+                    space.getBlockEntity(room.east(i)).loadWithComponents(saved, space.registryAccess());
+                }
+            });
+            helper.assertTrue(said == com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED, "assembly said " + said);
+            helper.startSequence()
+                    .thenWaitUntil(() -> {
+                        var aboard = StationGameTests.heartOf(level, name, com.voidreclaimer.hull.air.AirVentBlockEntity.class);
+                        helper.assertTrue(aboard != null && aboard.air().closed(), "aboard, its vent says " + (aboard == null ? "nothing: it isn't there" : AirVentGameTests.says(aboard)));
+                        helper.assertTrue(AirVentGameTests.says(aboard).equals("closed 2: 61 + 14, 2"), "aboard, its vent says " + AirVentGameTests.says(aboard));
+                    })
+                    .thenExecute(() -> {
+                        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-10, -10, -10), pos.offset(10, 10, 10))) {
+                            helper.assertTrue(!(level.getBlockEntity(at) instanceof com.voidreclaimer.hull.air.AirVentBlockEntity), "a vent stayed behind at " + at.toShortString());
+                        }
+                        var down = com.voidreclaimer.station.StationAssembly.disassemble(StationRigs.anchorOf(level, name));
+                        helper.assertTrue(down == com.voidreclaimer.station.StationAssembly.Result.DISASSEMBLED, "setting it down said " + down);
+                    })
+                    .thenIdle(5)
+                    .thenExecute(() -> {
+                        java.util.List<String> said2 = new java.util.ArrayList<>();
+                        for (BlockPos at : BlockPos.betweenClosed(pos.offset(-10, -10, -10), pos.offset(10, 10, 10))) {
+                            if (level.getBlockEntity(at) instanceof com.voidreclaimer.hull.air.AirVentBlockEntity vent) {
+                                said2.add(AirVentGameTests.says(vent));
+                            }
+                        }
+                        AeronauticsGameTests.clearArea(level.getServer(), level, pos);
+                        helper.assertTrue(said2.equals(java.util.List.of("closed 2: 61 + 14, 2", "closed 2: 61 + 14, 2")), "set down, its vents say " + said2);
+                    })
+                    .thenSucceed();
+        });
+    }
+
+    /** A closed room aboard a vessel keeps its air as the vessel docks and as it is let go: all of it, once, each vent its own share. */
+    @GameTest(template = "empty", timeoutTicks = 900)
+    public static void aRoomKeepsItsAirAsItsVesselDocksAndLeaves(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_987_000, 200, 9_000), one = new BlockPos(0, 1, 6), two = one.south();
+        TestAreas.inEntityTickingArea(helper, pos, 8, () -> {
+            java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> vessel = new java.util.LinkedHashMap<>(DockFillGameTests.row(0, 3, 4, java.util.Map.of()));
+            var hull = com.voidreclaimer.registry.ModBlocks.HULL.get(com.voidreclaimer.hull.HullGrade.STANDARD.name()).block().get().defaultBlockState();
+            BlockPos.betweenClosedStream(one.offset(-1, -1, -1), two.offset(1, 1, 1)).map(BlockPos::immutable).filter(at -> !at.equals(one) && !at.equals(two)).forEach(at -> vessel.put(at, hull));
+            var vent = com.voidreclaimer.registry.ModBlocks.AIR_VENT.get().defaultBlockState().setValue(com.voidreclaimer.hull.air.AirVentBlock.FACING, net.minecraft.core.Direction.UP);
+            vessel.put(one, vent);
+            vessel.put(two, vent);
+            var rig = new DockFillGameTests.Rig(helper, pos, DockFillGameTests.station(1), vessel);
+            helper.startSequence()
+                    .thenWaitUntil(() -> assertAir(helper, rig, rig.blocks(0, vent.getBlock()), "assembled", "closed 2: 0 + 0, 2", 0, 0))
+                    .thenExecute(() -> {
+                        java.util.List<BlockPos> vents = rig.blocks(0, vent.getBlock());
+                        int in = AirVentGameTests.fill(airVent(rig, vents.get(0)), com.voidreclaimer.hull.air.RoomGas.OXYGEN, 61)
+                                + AirVentGameTests.fill(airVent(rig, vents.get(1)), com.voidreclaimer.hull.air.RoomGas.OXYGEN, 40);
+                        helper.assertTrue(in == 101, in + " mB went in, not 101");
+                    })
+                    .thenWaitUntil(() -> assertAir(helper, rig, rig.blocks(0, vent.getBlock()), "filled", "closed 2: 101 + 0, 2", 40, 61))
+                    .thenExecute(() -> rig.dock(DockFillGameTests.CLAMP))
+                    // Longer than a vent's own look, so that each has worked its room out anew where it now is.
+                    .thenIdle(120)
+                    .thenWaitUntil(() -> assertAir(helper, rig, java.util.List.of(rig.at(one), rig.at(two)), "docked", "closed 2: 101 + 0, 2", 40, 61))
+                    .thenExecute(() -> rig.release(DockFillGameTests.CLAMP))
+                    .thenIdle(120)
+                    .thenWaitUntil(() -> assertAir(helper, rig, rig.blocks(0, vent.getBlock()), "let go", "closed 2: 101 + 0, 2", 40, 61))
+                    .thenExecute(rig::remove)
+                    .thenSucceed();
+        });
+    }
+
+    private static com.voidreclaimer.hull.air.AirVentBlockEntity airVent(DockFillGameTests.Rig rig, BlockPos at) {
+        return rig.space.getBlockEntity(at) instanceof com.voidreclaimer.hull.air.AirVentBlockEntity vent ? vent : null;
+    }
+
+    /** Each of a room's vents says {@code wanted}, and they hold {@code shares} of its oxygen, the smallest first. */
+    private static void assertAir(GameTestHelper helper, DockFillGameTests.Rig rig, java.util.List<BlockPos> at, String when, String wanted, int... shares) {
+        var vents = at.stream().map(pos -> airVent(rig, pos)).toList();
+        String says = vents.stream().map(vent -> vent == null ? "no vent" : AirVentGameTests.says(vent)).toList().toString();
+        helper.assertTrue(vents.size() == 2 && vents.stream().allMatch(vent -> vent != null && AirVentGameTests.says(vent).equals(wanted)), when + ", its vents say " + says);
+        int[] held = vents.stream().mapToInt(vent -> vent.held(com.voidreclaimer.hull.air.RoomGas.OXYGEN)).sorted().toArray();
+        helper.assertTrue(java.util.Arrays.equals(held, shares), when + ", its vents hold " + java.util.Arrays.toString(held));
+    }
+
+    /** A vent lifted aboard a station takes its air along and hands none to a vent it leaves behind, which would have it twice. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aVentLiftedAboardLeavesNoAirBehind(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_987_000, 200, 6_000);
+        TestAreas.inLoadedArea(helper, pos, 3, () -> {
+            var level = com.voidreclaimer.gametest.TestPlayers.deepSpace(helper);
+            String name = "Lone vent deck";
+            BlockPos left = pos.offset(3, 3, 0);
+            var said = StationRigs.anchorStation(level.getServer(), level, pos, name, StationRigs.DECK, (space, deck) -> {
+                space.setBlock(left.below(), Blocks.STONE.defaultBlockState(), 3);
+                AirVentGameTests.vent(space, left, net.minecraft.core.Direction.UP);
+                var vent = AirVentGameTests.vent(space, deck.above(), net.minecraft.core.Direction.UP);
+                var saved = vent.saveWithoutMetadata(space.registryAccess());
+                saved.putInt("held_oxygen", 30);
+                vent.loadWithComponents(saved, space.registryAccess());
+            });
+            var behind = level.getBlockEntity(left) instanceof com.voidreclaimer.hull.air.AirVentBlockEntity vent ? vent : null;
+            var aboard = StationGameTests.heartOf(level, name, com.voidreclaimer.hull.air.AirVentBlockEntity.class);
+            String held = (aboard == null ? "none" : aboard.held(com.voidreclaimer.hull.air.RoomGas.OXYGEN)) + " aboard, "
+                    + (behind == null ? "none" : behind.held(com.voidreclaimer.hull.air.RoomGas.OXYGEN)) + " left behind";
+            StationRigs.remove(level.getServer(), level, pos, name);
+            AeronauticsGameTests.clearArea(level.getServer(), level, pos);
+            helper.assertTrue(said == com.voidreclaimer.station.StationAssembly.Result.ASSEMBLED && held.equals("30 aboard, 0 left behind"), "assembly said " + said + ", with " + held);
+            helper.succeed();
+        });
+    }
+
     /** Aboard a station and set down again, a carved block has every piece it had, and still shines. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aCarvedBlockKeepsItsPiecesAboardAStation(GameTestHelper helper) {

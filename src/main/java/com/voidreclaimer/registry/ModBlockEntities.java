@@ -108,6 +108,9 @@ public final class ModBlockEntities {
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.HangarDoorBlockEntity::new, ModBlocks.HANGAR_DOOR.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.AirlockPanelBlockEntity>> AIRLOCK_PANEL = BLOCK_ENTITIES.register("airlock_panel",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.AirlockPanelBlockEntity::new, ModBlocks.AIRLOCK_PANEL.get()).build(null));
+    /** An Air Vent and its share of its room's air. */
+    public static final Supplier<BlockEntityType<com.voidreclaimer.hull.air.AirVentBlockEntity>> AIR_VENT = BLOCK_ENTITIES.register("air_vent",
+            () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.air.AirVentBlockEntity::new, ModBlocks.AIR_VENT.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.AlarmPanelBlockEntity>> ALARM_PANEL = BLOCK_ENTITIES.register("alarm_panel",
             () -> BlockEntityType.Builder.of(com.voidreclaimer.hull.AlarmPanelBlockEntity::new, ModBlocks.ALARM_PANEL.get()).build(null));
     public static final Supplier<BlockEntityType<com.voidreclaimer.hull.HullLinkBlockEntity>> HULL_LINK = BLOCK_ENTITIES.register("hull_link",

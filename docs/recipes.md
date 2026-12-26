@@ -2,7 +2,7 @@
 
 Written by `tools/progression.py` from the generated data: run it after changing a recipe, and never edit this by hand. `docs/progression.md` is the hand-kept half.
 
-267 rows, with the 16 envelope colours as one and shells at the default price. 176 open in survival today.
+268 rows, with the 16 envelope colours as one and shells at the default price. 177 open in survival today.
 
 ## Replicator
 
@@ -139,6 +139,7 @@ Gather two kinds of dust
 
 | Recipe | Makes | Tab | Dust | Time | Also takes | Or dust alone | Tier | Body |
 |---|---|---|---|---|---|---|---|---|
+| `air_vent` | Air Vent | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
 | `airlock_panel` | Airlock Panel | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |
 | `alarm_light` | Alarm Light x4 | blocks | 1 / 3 / 0 / 1 | 20 s | 1 #void_reclaimer:components/plate | 3 / 3 / 0 / 1 |  |  |
 | `alarm_panel` | Alarm Panel | blocks | 2 / 2 / 0 / 0 | 20 s | 1 #void_reclaimer:components/plate | 4 / 2 / 0 / 0 |  |  |

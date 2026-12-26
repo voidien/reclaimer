@@ -11,8 +11,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -241,6 +244,13 @@ public class HangarCradleBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
         return level.isClientSide() ? null : createTickerHelper(type, ModBlockEntities.HANGAR_CRADLE.get(), HangarCradleBlockEntity::serverTick);
+    }
+
+    /** A wrench turns round which way fluid and power go between the vessel it holds and its pipes and cables; sneaking, it does nothing here. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack held, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return level.getBlockEntity(pos) instanceof DockHolder holder && DockFill.wrenched(held, holder, level, pos, player) ? ItemInteractionResult.sidedSuccess(level.isClientSide())
+                : super.useItemOn(held, state, level, pos, player, hand, hit);
     }
 
     /** With both hands empty: lets the parked ship go, or says what the pad does. Sneaking switches the pad off and on. */

@@ -1,8 +1,10 @@
 package com.voidreclaimer.helper;
 
+import com.voidreclaimer.station.DockFill;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 /** What a ferry can move at a block: items, fluid (a Dust Tank's dust is one), both or neither. */
 record Goods(boolean items, boolean fluid) {
@@ -14,10 +16,11 @@ record Goods(boolean items, boolean fluid) {
                 level.getCapability(Capabilities.FluidHandler.BLOCK, pos, null) != null);
     }
 
-    /** What a ferry can take from the block at {@code pos}: as {@link #at}, less the fluid of one that only lets it through, a Docking Clamp's to its ship. */
+    /** What a ferry can take from the block at {@code pos}: as {@link #at}, less the fluid of one that only lets it through, a Docking Clamp's to its ship, whichever way it is turned. */
     static Goods from(Level level, BlockPos pos) {
         Goods goods = at(level, pos);
-        return goods.fluid && level.getCapability(Capabilities.FluidHandler.BLOCK, pos, null).getTanks() == 0 ? new Goods(goods.items, false) : goods;
+        IFluidHandler fluids = goods.fluid ? level.getCapability(Capabilities.FluidHandler.BLOCK, pos, null) : null;
+        return fluids != null && (fluids.getTanks() == 0 || DockFill.isDock(fluids)) ? new Goods(goods.items, false) : goods;
     }
 
     boolean none() {

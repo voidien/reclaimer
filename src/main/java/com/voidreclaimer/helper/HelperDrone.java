@@ -18,6 +18,7 @@ import com.voidreclaimer.registry.ModDataComponents;
 import com.voidreclaimer.registry.ModEntities;
 import com.voidreclaimer.registry.ModItems;
 import com.voidreclaimer.ship.Ships;
+import com.voidreclaimer.station.DockFill;
 import java.util.List;
 import com.voidreclaimer.station.Stations;
 import dev.ryanhcode.sable.companion.SableCompanion;
@@ -1410,7 +1411,8 @@ public class HelperDrone extends Entity implements GeoEntity, com.voidreclaimer.
             return;
         }
         IFluidHandler from = fluidsAt(server, pos);
-        if (from == null) {
+        // A Docking Clamp turned round shows its ship's tanks: they are for its pipes, not for a drone (Goods.from).
+        if (from == null || DockFill.isDock(from)) {
             return;
         }
         Optional<BlockPos> destination = links.destination();

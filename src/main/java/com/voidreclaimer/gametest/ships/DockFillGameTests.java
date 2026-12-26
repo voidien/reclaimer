@@ -75,13 +75,13 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class DockFillGameTests {
     /** What one block of a Strapped Fuel Tank and one Chemical Thruster hold, by the config's defaults. */
-    private static final int TANK = 8_000, THRUSTER = 4_000;
+    static final int TANK = 8_000, THRUSTER = 4_000;
 
     // Places from the station's Anchor; a clamp's face, and so the seam, is between z 2 and z 3. The second clamp is 4 to the side.
     static final BlockPos CLAMP = new BlockPos(0, 0, 2), CLAMP_2 = new BlockPos(4, 0, 2);
     /** Touches the clamp and is the station's own. */
-    private static final BlockPos BESIDE = new BlockPos(-1, 0, 2);
-    private static final BlockPos PIPE = new BlockPos(0, 1, 2), PUMP = new BlockPos(0, 2, 2), SOURCE = new BlockPos(0, 3, 2);
+    static final BlockPos BESIDE = new BlockPos(-1, 0, 2);
+    static final BlockPos PIPE = new BlockPos(0, 1, 2), PUMP = new BlockPos(0, 2, 2), SOURCE = new BlockPos(0, 3, 2);
     private static final BlockPos COG = new BlockPos(1, 2, 2), MOTOR = new BlockPos(1, 1, 2);
 
     private DockFillGameTests() {}
@@ -579,7 +579,7 @@ public final class DockFillGameTests {
     }
 
     /** {@code station} with a tank over its clamp, and a pump and a pipe down into it; {@link Rig#running} sets it going. */
-    private static Map<BlockPos, BlockState> pump(Map<BlockPos, BlockState> station) {
+    static Map<BlockPos, BlockState> pump(Map<BlockPos, BlockState> station) {
         station.put(SOURCE, tank());
         station.put(PUMP, AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(PumpBlock.FACING, Direction.DOWN));
         station.put(PIPE, AllBlocks.GLASS_FLUID_PIPE.getDefaultState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
@@ -627,7 +627,7 @@ public final class DockFillGameTests {
         }
     }
 
-    private static BlockState tank() {
+    static BlockState tank() {
         return ModBlocks.STRAPPED_FUEL_TANK.get().defaultBlockState();
     }
 
@@ -639,7 +639,7 @@ public final class DockFillGameTests {
         return new FluidStack(Fluids.WATER, amount);
     }
 
-    private static IFluidHandler pipe(ServerLevel level, BlockPos at) {
+    static IFluidHandler pipe(ServerLevel level, BlockPos at) {
         IFluidHandler pipe = level.getCapability(Capabilities.FluidHandler.BLOCK, at, Direction.UP);
         if (pipe == null) {
             throw new IllegalStateException("no pipe goes on " + level.getBlockState(at));
@@ -648,12 +648,12 @@ public final class DockFillGameTests {
     }
 
     /** For a {@code thenWaitUntil}: fails until the vessel's tanks have settled after it was docked, and one of them has room for water. */
-    private static void assertFills(GameTestHelper helper, IFluidHandler pipe) {
+    static void assertFills(GameTestHelper helper, IFluidHandler pipe) {
         helper.assertTrue(pipe.fill(water(1), FluidAction.SIMULATE) == 1, "it takes no water yet");
     }
 
     /** Asked first and then done, {@code amount} each time. */
-    private static void takes(GameTestHelper helper, IFluidHandler pipe, FluidStack offered, int amount, String when) {
+    static void takes(GameTestHelper helper, IFluidHandler pipe, FluidStack offered, int amount, String when) {
         same(helper, amount, pipe.fill(offered, FluidAction.SIMULATE), "mB it says it takes " + when);
         same(helper, amount, pipe.fill(offered, FluidAction.EXECUTE), "mB it took " + when);
     }

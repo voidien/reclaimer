@@ -712,7 +712,13 @@ public final class ModBlockStateProvider extends BlockStateProvider {
                     .rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
         }, com.voidreclaimer.hull.ShipLightBlock.COLOR, com.voidreclaimer.hull.ShipLightBlock.POWERED);
         simpleBlockItem(ModBlocks.ALARM_LIGHT.get(), alarmOn);
-        // Its panel: one model for quiet and one for sounding, upright and across.
+        // An Air Vent: one square model, laid on any face, whatever it is set to do.
+        getVariantBuilder(ModBlocks.AIR_VENT.get()).forAllStatesExcept(state -> {
+            var facing = state.getValue(com.voidreclaimer.hull.air.AirVentBlock.FACING);
+            return ConfiguredModel.builder().modelFile(models().getExistingFile(modLoc("block/air_vent"))).rotationX(tippedX(facing)).rotationY(tippedY(facing)).build();
+        }, com.voidreclaimer.hull.air.AirVentBlock.MODE);
+        simpleBlockItem(ModBlocks.AIR_VENT.get(), models().getExistingFile(modLoc("block/air_vent")));
+        // The Alarm Light's panel: one model for quiet and one for sounding, upright and across.
         getVariantBuilder(ModBlocks.ALARM_PANEL.get()).forAllStates(state -> {
             var facing = state.getValue(com.voidreclaimer.hull.FacePieceBlock.FACING);
             String model = "block/alarm_panel" + (state.getValue(com.voidreclaimer.hull.AlarmPanelBlock.SOUNDING) ? "_on" : "")

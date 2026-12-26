@@ -433,6 +433,7 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> BLAST_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.BLAST_DOOR);
     public static final DeferredItem<BlockItem> HANGAR_DOOR = ITEMS.registerSimpleBlockItem(ModBlocks.HANGAR_DOOR);
     public static final DeferredItem<BlockItem> AIRLOCK_PANEL = ITEMS.registerSimpleBlockItem(ModBlocks.AIRLOCK_PANEL);
+    public static final DeferredItem<BlockItem> AIR_VENT = ITEMS.registerSimpleBlockItem(ModBlocks.AIR_VENT);
     public static final DeferredItem<BlockItem> HULL_LINK = ITEMS.registerSimpleBlockItem(ModBlocks.HULL_LINK);
     public static final DeferredItem<BlockItem> SLIDING_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.SLIDING_HATCH);
     public static final DeferredItem<BlockItem> IRIS_HATCH = ITEMS.registerSimpleBlockItem(ModBlocks.IRIS_HATCH);

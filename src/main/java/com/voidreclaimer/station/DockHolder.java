@@ -30,21 +30,27 @@ public interface DockHolder {
         return level.getBlockEntity(pos) instanceof DockHolder holder ? holder.cells() : List.of(pos);
     }
 
-    /** What a pipe at it fills: the tanks of the vessel it holds ({@link DockFill}). It never gives any. */
+    /** What a pipe at it fills: the tanks of the vessel it holds ({@link DockFill}). Turned round ({@link #unloads}) it empties them. */
     net.neoforged.neoforge.fluids.capability.IFluidHandler fluids();
 
-    /** What a cable at its face {@code side}, or at none, charges: the batteries of the vessel it holds ({@link DockCharge}). It never gives any. */
+    /** What a cable at its face {@code side}, or at none, charges: the batteries of the vessel it holds ({@link DockCharge}). Turned round it empties them. */
     net.neoforged.neoforge.energy.IEnergyStorage energy(@Nullable net.minecraft.core.Direction side);
 
-    /** What goes across into the vessel it holds, and how full that is; null when it holds none. Server only. */
+    /** What goes across into the vessel it holds, or out of it, and how full that is; null when it holds none. Server only. */
     @Nullable
     DockFill.Reading filling();
 
-    /** Whether a pipe may fill and a cable charge the vessel it holds; a computer can stop it. */
+    /** Whether a pipe may fill and a cable charge the vessel it holds, or empty it when turned round; a computer can stop it. */
     boolean fills();
 
     /** Allows or stops {@link #fills}: for this vessel and the next, until it is set again. */
     void setFills(boolean fills);
+
+    /** Whether it is turned round: a pipe and a cable take out of the vessel it holds, and put nothing in. Known to a client too. */
+    boolean unloads();
+
+    /** Turns it so, or back: for this vessel and the next, until it is turned again. */
+    void setUnloads(boolean unloads);
 
     /** Whether it is a hangar pad, which computers hear by events of its own. */
     default boolean isHangar() {

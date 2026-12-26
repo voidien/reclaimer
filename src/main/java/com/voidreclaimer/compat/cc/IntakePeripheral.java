@@ -13,7 +13,7 @@ public final class IntakePeripheral implements GenericPeripheral {
         return VoidReclaimer.id("intake").toString();
     }
 
-    /** What it does, as of its last look, once a second: {@code "scooping"}, {@code "still"}, {@code "no_cloud"}, {@code "no_tank"}, {@code "full"} or {@code "covered"}. */
+    /** What it does. As of its last look, once a second: {@code "scooping"}, {@code "still"}, {@code "no_cloud"}, {@code "no_tank"}, {@code "full"} or {@code "covered"}. */
     @LuaFunction(mainThread = true)
     public final String getStatus(IntakeBlockEntity intake) {
         return intake.status();

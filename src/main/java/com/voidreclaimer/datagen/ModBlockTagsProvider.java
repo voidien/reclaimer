@@ -101,7 +101,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_AXE).add(ModBlocks.CARGO_CRATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.CARGO_CRATE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.VESSEL_SENSOR.get());
-        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.PRESSURE_DOOR.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.HANGAR_DOOR.get(), ModBlocks.AIRLOCK_PANEL.get(), ModBlocks.ALARM_PANEL.get(), ModBlocks.ALARM_LIGHT.get(), ModBlocks.HULL_LINK.get());
+        tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.HULL_DOOR.get(), ModBlocks.HULL_HATCH.get(), ModBlocks.SLIDING_HATCH.get(), ModBlocks.IRIS_HATCH.get(), ModBlocks.PRESSURE_DOOR.get(), ModBlocks.BLAST_DOOR.get(), ModBlocks.HANGAR_DOOR.get(), ModBlocks.AIRLOCK_PANEL.get(), ModBlocks.AIR_VENT.get(), ModBlocks.ALARM_PANEL.get(), ModBlocks.ALARM_LIGHT.get(), ModBlocks.HULL_LINK.get());
         tag(net.minecraft.tags.BlockTags.DOORS).add(ModBlocks.HULL_DOOR.get(), ModBlocks.PRESSURE_DOOR.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.DATA_MONOLITH.get(), ModBlocks.MONOLITH_STONE.get(), ModBlocks.SHIELD_PYLON.get(), ModBlocks.PYLON_STONE.get());
         tag(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE).add(ModBlocks.AIRSHIP_PROPELLER.get(), ModBlocks.BIO_ENGINE.get());
@@ -273,7 +273,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlockEntities.DATA_MONOLITH, ModBlockEntities.SHIELD_PYLON, ModBlockEntities.SPIRE, ModBlockEntities.ELECTROLYZER,
                 ModBlockEntities.CLOUD_SIPHON, ModBlockEntities.CHEMICAL_THRUSTER, ModBlockEntities.BIO_ENGINE, ModBlockEntities.ION_THRUSTER,
                 ModBlockEntities.RCS_THRUSTER, ModBlockEntities.GYROSCOPE, ModBlockEntities.RELAY, ModBlockEntities.GRAVITY_GENERATOR,
-                ModBlockEntities.ARTIFICIAL_MASS, ModBlockEntities.SHIP_LIGHT, ModBlockEntities.WIRED_PLATE, ModBlockEntities.HULL_BATTERY, ModBlockEntities.STRAPPED_FUEL_TANK, ModBlockEntities.CARGO_RAILGUN,
+                ModBlockEntities.ARTIFICIAL_MASS, ModBlockEntities.SHIP_LIGHT, ModBlockEntities.WIRED_PLATE, ModBlockEntities.HULL_BATTERY, ModBlockEntities.STRAPPED_FUEL_TANK, ModBlockEntities.AIR_VENT, ModBlockEntities.CARGO_RAILGUN,
                 ModBlockEntities.RAILGUN_CATCHER, ModBlockEntities.CHARGING_PAD, ModBlockEntities.HEATER, ModBlockEntities.SOLAR_PANEL, ModBlockEntities.SOLAR_WING, ModBlockEntities.SWARM_DISH,
                 ModBlockEntities.FABRICATOR, ModBlockEntities.BLUEPRINT_PRINTER, ModBlockEntities.GREENHOUSE, ModBlockEntities.POWERED_PRESS, ModBlockEntities.RECYCLER, ModBlockEntities.JUMP_DRIVE,
                 ModBlockEntities.MATTER_EXTRACTOR, ModBlockEntities.REPAIR_BAY);

@@ -950,6 +950,11 @@ public final class ModRecipeProvider extends RecipeProvider {
         net.minecraft.data.recipes.ShapedRecipeBuilder.shaped(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.AIRLOCK_PANEL.get(), 1)
                 .define('#', standard.block().get()).define('R', net.minecraft.world.item.Items.REDSTONE).define('B', brassSheet).pattern("BR").pattern(" #")
                 .unlockedBy("has_brass_sheet", has(brassSheet)).save(output, VoidReclaimer.id("hull/airlock_panel"));
+        // An Air Vent: the airlock panel's price (a placeholder), or a grille set on a fluid pipe.
+        replicator(output, "air_vent", ModItems.AIR_VENT.get(), 1, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
+        net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.AIR_VENT.get(), 1)
+                .requires(ModItems.HULL_GRILLE.get()).requires(com.simibubi.create.AllBlocks.FLUID_PIPE.get())
+                .unlockedBy("has_fluid_pipe", has(com.simibubi.create.AllBlocks.FLUID_PIPE.get())).save(output, VoidReclaimer.id("hull/air_vent"));
         // A Hull Redstone Link: the airlock panel's price (a placeholder), or Create's own link set in a plate.
         replicator(output, "hull_link", ModItems.HULL_LINK.get(), 1, DustCost.of(4, 2, 0, 0), Take.none().plates(1), 20, ReplicatorCategories.BLOCKS, Milestones.DIVERSIFIED);
         net.minecraft.data.recipes.ShapelessRecipeBuilder.shapeless(net.minecraft.data.recipes.RecipeCategory.REDSTONE, ModItems.HULL_LINK.get(), 1)

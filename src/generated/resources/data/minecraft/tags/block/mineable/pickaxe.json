@@ -215,6 +215,7 @@
     "void_reclaimer:blast_door",
     "void_reclaimer:hangar_door",
     "void_reclaimer:airlock_panel",
+    "void_reclaimer:air_vent",
     "void_reclaimer:alarm_panel",
     "void_reclaimer:alarm_light",
     "void_reclaimer:hull_link",

@@ -75,6 +75,7 @@ public final class ConfigNames {
             Map.entry("ship", "Helm"),
             Map.entry("ships", "Vessel physics"),
             Map.entry("shipBlocks", "Vessel blocks"),
+            Map.entry("roomAir", "Room air"),
             Map.entry("shipBlockRecipes", "Vessel block recipes"),
             Map.entry("shipFrameRange", "Vessel frame range"),
             Map.entry("dampenerPickRange", "Dampener frame key range"),

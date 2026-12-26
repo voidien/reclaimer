@@ -216,6 +216,7 @@ jobs:
           - aWokenShellOutlivesACrash
           - aHopOutlivesACrash
           - aMagClampHoldsOverARestart
+          - aRoomsAirOutlivesARestart
           - aTrackerGivesNoMoreStressAfterARestart
           - aShellsQueuedItemsOutliveACrash
           - aShellLostWithAnUnreadableHome

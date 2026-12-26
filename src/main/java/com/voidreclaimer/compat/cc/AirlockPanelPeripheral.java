@@ -13,13 +13,13 @@ public final class AirlockPanelPeripheral implements GenericPeripheral {
         return VoidReclaimer.id("airlock_panel").toString();
     }
 
-    /** How many doors its room has, the nearest to the panel counted first; 0 if the room is no airlock. */
+    /** How many doors its room has. The nearest to the panel is counted first; 0 if the room is no airlock. */
     @LuaFunction(mainThread = true)
     public final int getDoorCount(AirlockPanelBlockEntity panel) {
         return panel.ways();
     }
 
-    /** The door that stands open, counted from 1, or nil. */
+    /** The door that stands open, or nil. Counted from 1. */
     @Nullable
     @LuaFunction(mainThread = true)
     public final Integer getOpenDoor(AirlockPanelBlockEntity panel) {
@@ -33,13 +33,13 @@ public final class AirlockPanelPeripheral implements GenericPeripheral {
         return panel.look().getSerializedName();
     }
 
-    /** Shuts the open door and opens the next one, as a hand on the panel does; false if it can't. */
+    /** Shuts the open door and opens the next one. As a hand on the panel does; false if it can't. */
     @LuaFunction(mainThread = true)
     public final boolean cycle(AirlockPanelBlockEntity panel) {
         return panel.next();
     }
 
-    /** Opens one door, counted from 1, once the others are shut; false if it can't, or if that door is open already. */
+    /** Opens one door once the others are shut. Doors are counted from 1; false if it can't, or if that door is open already. */
     @LuaFunction(mainThread = true)
     public final boolean openDoor(AirlockPanelBlockEntity panel, int door) {
         return panel.open(door - 1);
