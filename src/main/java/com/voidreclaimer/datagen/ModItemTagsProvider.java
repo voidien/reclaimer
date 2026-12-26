@@ -92,6 +92,9 @@ public final class ModItemTagsProvider extends ItemTagsProvider {
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("tfmg", "coal_coke"));
         // Empty: written so the tag is there for a pack to add to. The progression may fill it later.
         tag(ModTags.NOT_FABRICATED);
+        // What would pay: a Micro Alloy Sheet (2 dust) presses into a steam vent the Replicator prices at 80 (RecyclerLoopGameTests). The rest
+        // is a pack's to add.
+        tag(ModTags.NEVER_RECYCLED).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("aeronautics", "steam_vent"));
         tag(ModTags.SLURRY_FEED).add(net.minecraft.world.item.Items.WHEAT, net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO,
                 net.minecraft.world.item.Items.BEETROOT, net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.APPLE);
         tag(ModTags.SIGNAL_MAPPER_MODULES).add(ModItems.SIGNAL_MAPPER.get());

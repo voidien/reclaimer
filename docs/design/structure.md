@@ -30,6 +30,7 @@ src/main/java/com/voidreclaimer/
 │   └── shower/                   rock showers: the plan (ShowerPlan) and the type
 ├── replicator/                   Phase 4: recipe type, DustCost, milestones, queue logic, ReplicatorData
 ├── salvage/                      Phase 4: Salvage Tool and dust refunds
+├── recycler/                     the Recycler: what it gives for an item (RecycleRules, pure), what counts as holding something, the search for recipe loops that pay
 ├── nanite/                       Phase 4: Nanite Swarm (build in empty space)
 ├── tether/                       Phase 4: Tether Anchor leash and recall
 ├── core/                         Phase 4: Backup Cores, respawn choice, death marker
