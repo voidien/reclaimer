@@ -437,11 +437,11 @@ def check(args):
 
 def fast_excluded(root=ROOT):
     """The test classes fastTest leaves out, each a full name where its source is found under src/test/java, else its simple name:
-    the `'**/NAME.class'` entries of fastTest's block in build.gradle."""
+    the `'**/NAME.class'` entries of `slowUnitTests` in build.gradle, the one list fastTest excludes and slowUnitTest runs."""
     gradle = root / "build.gradle"
     if not gradle.is_file():
         return []
-    block = gradle.read_text().split("tasks.register('fastTest'", 1)[-1].split("\n}\n", 1)[0]
+    block = gradle.read_text().partition("def slowUnitTests = [")[2].partition("\n]")[0]
     found = []
     for name in re.findall(r"\*\*/(\w+)\.class", block):
         sources = sorted((root / "src" / "test" / "java").rglob(f"{name}.java"))
