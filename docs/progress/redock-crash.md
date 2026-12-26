@@ -14,3 +14,7 @@ Found on the way and not fixed: a station of 3 blocks stood 6.4 blocks off after
 Not tested: a real computer running the two calls (the test calls the same functions the computer does), a Docking Collar and a Hangar Cradle by themselves (they use the same `DockedShip`), a Physics Assembler.
 
 Not seen in a client: nothing new to see; an emptied ship goes at the head of the same tick as before.
+
+## Ideas for the owner
+- (n1226x-i-fault-named-crash) **Let `tools/fault.py` take a named crash as a caught fault.** Today it says a crashed server proves nothing, which is right when the crash is an accident. For a fix whose fault is the crash itself, a fault could name the message it expects. The four tests of `RedockGameTests` had to be seen to fail with scripts written by hand. (2026-12-26)
+- (n1226t-i-reachability-mechanical) **Let `tools/reachability.py` read mechanical crafting patterns.** In the trial of Create: Split the Atom it called the turbine stage reachable when it was not, because it does not read what a Mechanical Crafter's pattern takes. (2026-12-26)
