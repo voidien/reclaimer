@@ -778,7 +778,7 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.railgun_catcher", "The far end of a Cargo Railgun. It needs power to catch, and holds what it catches for funnels and pipes.");
         add("replicator.void_reclaimer.description.cargo_relay", "A satellite for one Cargo Railgun and its Catcher in another world. Use it on both, then launch it from a Launch Complex.");
         add("replicator.void_reclaimer.description.sensor_card", "Links a Cargo Railgun to its Catcher: use it on the Catcher, carry it over and use it on the railgun.");
-        add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Cargo Crate");
+        add(com.voidreclaimer.registry.ModEntities.CARGO_CRATE.get(), "Railgun Crate");
         add("message.void_reclaimer.railgun.knocked", "A storm knocked your crate off course. It is adrift near %s %s %s.");
         add("message.void_reclaimer.railgun.relay_lost", "A Cargo Relay failed with your crate on its way. It is adrift in deep space near %s %s %s.");
         add("message.void_reclaimer.railgun.relay_failing", "The Cargo Relay from the railgun at %s %s %s to the Catcher at %s %s %s fails in about %s minutes.");

@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.junit.jupiter.api.Test;
 
-/** A take from a Cargo Crate reads "You took 1 stack", not "1 stacks". */
+/** A take from a Railgun Crate reads "You took 1 stack", not "1 stacks". */
 class CargoCrateTextTest {
     private static TranslatableContents taken(int taken, int left) {
         return (TranslatableContents) CargoCrateText.taken(taken, left).getContents();

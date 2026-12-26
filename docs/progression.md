@@ -137,7 +137,7 @@ From Omen, 2026-11-02. None blocks anything on `main`.
 | Question | What's built now | Choice |
 |---|---|---|
 | **Railgun range.** The answer was "just under a Helper Drone's range at every tier", but a drone has no range rule | `railgun.rangeShare`, 0.9 of a Relay's range at the same Dyson tier: about 1,840 blocks at no tier, 3,690 at tier 1, 18,400 at tier 2, 254,000 at tier 3 and 18 million at tier 4 | Is this what the owner meant? It's one config number |
-| **Crate crash.** A crate nothing catches: no Catcher, no power or no room | It comes down whole as a Cargo Crate, so the only cost is fetching it | Should a crash destroy part of it? |
+| **Crate crash.** A crate nothing catches: no Catcher, no power or no room | It comes down whole as a Railgun Crate, so the only cost is fetching it | Should a crash destroy part of it? |
 | **Fired Relay.** It lands with about 100 seconds in its buffer, and `probe.loadSeconds` holds its chunk for 60 | It unloads still lit, stays a live node, and goes dark about 40 seconds after something next loads that chunk, so flying past your own Relay can kill it | Leave it, or hold the chunk for the full 100 seconds so it goes dark before unloading. The second is one config number |
 | **Blind fire.** "Turning the block with Create rotation" was read as a launcher on a Swivel Bearing | It fires the way it faces in the world, at full range. On the ground it has only its four placed directions, and it has no barrel of its own. Not yet seen on a real Swivel Bearing in a client | Does this match what the owner meant? |
 
