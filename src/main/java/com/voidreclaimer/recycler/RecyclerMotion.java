@@ -1,16 +1,14 @@
 package com.voidreclaimer.recycler;
 
 /**
- * How the Recycler looks and sounds as it works, with no game in it: how its rollers gather speed and stop, how much of the item between them still
- * stands there, and when it is heard. Nothing here changes what it gives.
+ * How the Recycler looks as it works, with no game in it: how its rollers gather speed and stop, and how much of the item between them still
+ * stands there. Nothing here changes what it gives.
  */
 public final class RecyclerMotion {
     /** Degrees the rollers turn in a tick at full speed: a whole turn in two seconds. */
     public static final float TURN = 9f;
     /** The share of its full speed a roller gains, or loses, in a tick. */
     public static final float GAIN = 0.1f;
-    /** Ticks between two sounds of grinding: about what one lasts. */
-    public static final int GRIND_TICKS = 20;
 
     private RecyclerMotion() {}
 
@@ -26,10 +24,5 @@ public final class RecyclerMotion {
     public static float stands(int before, int now, float partialTick, int ticks) {
         float from = Math.min(before, now);
         return Math.clamp(1f - (from + (now - from) * partialTick) / Math.max(1, ticks), 0f, 1f);
-    }
-
-    /** Whether a Recycler at work grinds aloud at {@code time}, having last done so at {@code last}: short of power it stops and goes, and is still heard no oftener. */
-    public static boolean grinds(long time, long last) {
-        return time - last >= GRIND_TICKS;
     }
 }

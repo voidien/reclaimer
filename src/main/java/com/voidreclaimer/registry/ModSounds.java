@@ -46,7 +46,7 @@ public final class ModSounds {
     /** The Powered Press's ram hits its pads. */
     public static final Supplier<SoundEvent> POWERED_PRESS_HIT = register("powered_press_hit");
 
-    /** The Recycler's rollers at work, once a second, and the end of an item. */
+    /** The Recycler's end of an item, both at once: its rollers' last grind, and what falls into the tray. It is silent while it works. */
     public static final Supplier<SoundEvent> RECYCLER_GRIND = register("recycler_grind");
     public static final Supplier<SoundEvent> RECYCLER_DONE = register("recycler_done");
 
