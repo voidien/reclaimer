@@ -195,7 +195,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         });
         // What a Create contraption uses on the way as it does a barrel (the owner's answer of 2026-12-25): its drills fill it, its deployers take from it.
         tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "simple_mounted_storage")))
-                .add(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.CARGO_CRATE.get());
+                .add(ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.PARTS_SHELF.get(), ModBlocks.CARGO_CRATE.get());
         // Create's wrench picks these up whole.
         tag(net.minecraft.tags.BlockTags.create(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "wrench_pickup")))
                 .add(ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.ELECTROLYZER.get(), ModBlocks.SPINNER.get(), ModBlocks.CLOUD_SIPHON.get(),
@@ -277,7 +277,7 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
                 ModBlocks.TERRAFORMING_SPIRE.get(), ModBlocks.BACKUP_CORE.get());
         // What a Fabricator counts as storage, and nothing it never does (a pack fills the second).
         tag(com.voidreclaimer.registry.ModTags.LINKED_STORAGE).add(ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(), ModBlocks.RELIC_LOCKER.get(),
-                        ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.CARGO_CRATE.get())
+                        ModBlocks.CREW_LOCKER.get(), ModBlocks.MEDICINE_CABINET.get(), ModBlocks.PARTS_SHELF.get(), ModBlocks.CARGO_CRATE.get())
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "chests"))
                 .addOptionalTag(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "barrels"))
                 // Vanilla's own tag: NeoForge has no c:shulker_boxes for blocks, only for items, so that one alone named no box at all.

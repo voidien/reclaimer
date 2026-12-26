@@ -4001,11 +4001,11 @@ public final class ModLangProvider extends LanguageProvider {
         add("replicator.void_reclaimer.description.cargo_crate", "Eight strapped crates for a hold. Each holds as much as a chest.");
         add("replicator.void_reclaimer.description.dock_strut", "Six lengths of strut, to reach from a dock to a parked vessel. A look only: it holds no vessel.");
         add("replicator.void_reclaimer.description.tool_rack", "Four boards of tools for a workshop's wall. A look only: the tools stay on it.");
-        add("replicator.void_reclaimer.description.parts_shelf", "Four shelves of bins and spare parts. A look only: they hold no items.");
+        add("replicator.void_reclaimer.description.parts_shelf", "Four shelves of bins and spare parts for any face. Each holds one row of items.");
         add("replicator.void_reclaimer.description.cable_reel", "Four reels of copper cable for a yard. A look only.");
         add("replicator.void_reclaimer.description.bunk", "Four halves of a bunk for a crew's room, two to a bed. A look only: nobody sleeps in it.");
         add("replicator.void_reclaimer.description.crew_locker", "Four lockers for a crew's room. Each holds two rows of items.");
-        add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. A look only: they cook nothing.");
+        add("replicator.void_reclaimer.description.galley_counter", "Four counters with a hob and a sink. Each has a crafting grid.");
         add("replicator.void_reclaimer.description.wall_shelf", "Four wall shelves. Put up to six stacks of items on one for all to see. Side by side they are one long shelf.");
         add("replicator.void_reclaimer.description.tool_hooks", "Four boards of hooks for a wall. Hang up to four tools or stacks of other items on one for all to see.");
         add("replicator.void_reclaimer.description.table", "Four tables. Lay an item on one for all to see. Side by side they are one long table.");
@@ -4247,11 +4247,11 @@ public final class ModLangProvider extends LanguageProvider {
         blockLine("cargo_crate", "Holds as much as a chest. Right-click to open it.");
         blockLine("dock_strut", "Click its end with another to make it longer. The last piece carries the pad.");
         blockLine("tool_rack", "Goes on any face. Create's wrench turns it a quarter.");
-        blockLine("parts_shelf", "A look only: it holds no items. Goes on any face.");
+        blockLine("parts_shelf", "Holds one row of items. Right-click to open it. Goes on any face.");
         blockLine("cable_reel", "Goes on any face. Create's wrench turns it a quarter.");
         blockLine("bunk", "A look only. Set two side by side for a bed: the pillow is on the left.");
         blockLine("crew_locker", "Holds two rows of items. Right-click to open it. Set one on another for a tall one.");
-        blockLine("galley_counter", "A look only: it cooks nothing. Side by side they are one worktop.");
+        blockLine("galley_counter", "Right-click to craft on it. What is left on the grid comes back to you. Side by side they are one worktop.");
         blockLine("wall_shelf", "Use an item on one of its six places to put the stack there for all to see; an empty hand takes it back.");
         blockLine("tool_hooks", "Use a tool or a stack of any item on one of its four hooks to hang it there for all to see; an empty hand takes it back.");
         blockLine("table", "Use an item on its top to lay one there for all to see; an empty hand takes it back. Side by side they are one long table.");

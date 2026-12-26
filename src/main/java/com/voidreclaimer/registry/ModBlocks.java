@@ -607,9 +607,9 @@ public final class ModBlocks {
     /** Tools on a board, for any face. */
     public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> TOOL_RACK = BLOCKS.registerBlock("tool_rack",
             of -> new com.voidreclaimer.hull.FacePieceBlock(3, of), seeThrough(1.0f, SoundType.METAL));
-    /** Two shelves of parts, which run on into the next one's: they hold no items. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FacePieceBlock> PARTS_SHELF = BLOCKS.registerBlock("parts_shelf",
-            of -> new com.voidreclaimer.hull.FacePieceBlock(8, of), seeThrough(1.0f, SoundType.METAL));
+    /** Two shelves of parts, which run on into the next one's, and one row of items to a block. */
+    public static final DeferredBlock<com.voidreclaimer.hull.PartsShelfBlock> PARTS_SHELF = BLOCKS.registerBlock("parts_shelf",
+            com.voidreclaimer.hull.PartsShelfBlock::new, seeThrough(1.0f, SoundType.METAL));
     /** Two bare boards on a wall, three things to a board: what is put on them is there for all to see. */
     public static final DeferredBlock<com.voidreclaimer.hull.ShelfBlock> WALL_SHELF = BLOCKS.registerBlock("wall_shelf",
             of -> new com.voidreclaimer.hull.ShelfBlock(com.voidreclaimer.hull.ShelfBlock.Layout.SHELF, of), seeThrough(1.0f, SoundType.METAL));
@@ -628,9 +628,9 @@ public final class ModBlocks {
     /** A locker with two rows of items; one on another is a tall one. */
     public static final DeferredBlock<com.voidreclaimer.hull.CrewLockerBlock> CREW_LOCKER = BLOCKS.registerBlock("crew_locker",
             com.voidreclaimer.hull.CrewLockerBlock::new, seeThrough(1.0f, SoundType.METAL));
-    /** A worktop with a hob and a sink that cook and pour nothing. */
-    public static final DeferredBlock<com.voidreclaimer.hull.FloorPieceBlock> GALLEY_COUNTER = BLOCKS.registerBlock("galley_counter",
-            of -> new com.voidreclaimer.hull.FloorPieceBlock(15, 12, of), seeThrough(1.0f, SoundType.METAL));
+    /** A worktop with a hob and a sink, and the game's own crafting grid. */
+    public static final DeferredBlock<com.voidreclaimer.hull.GalleyCounterBlock> GALLEY_COUNTER = BLOCKS.registerBlock("galley_counter",
+            com.voidreclaimer.hull.GalleyCounterBlock::new, seeThrough(1.0f, SoundType.METAL));
     /** A table that joins the next one, and shows an item laid on it. */
     public static final DeferredBlock<com.voidreclaimer.hull.TableBlock> TABLE = BLOCKS.registerBlock("table",
             com.voidreclaimer.hull.TableBlock::new, seeThrough(1.0f, SoundType.METAL));
