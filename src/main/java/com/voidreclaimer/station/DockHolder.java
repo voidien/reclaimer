@@ -30,6 +30,19 @@ public interface DockHolder {
         return level.getBlockEntity(pos) instanceof DockHolder holder ? holder.cells() : List.of(pos);
     }
 
+    /** What a pipe at it fills: the tanks of the vessel it holds ({@link DockFill}). It never gives any. */
+    net.neoforged.neoforge.fluids.capability.IFluidHandler fluids();
+
+    /** What goes across into the vessel it holds, and how full that is; null when it holds none. Server only. */
+    @Nullable
+    DockFill.Reading filling();
+
+    /** Whether a pipe may fill the vessel it holds; a computer can stop it. */
+    boolean fills();
+
+    /** Allows or stops {@link #fills}: for this vessel and the next, until it is set again. */
+    void setFills(boolean fills);
+
     /** Whether it is a hangar pad, which computers hear by events of its own. */
     default boolean isHangar() {
         return false;

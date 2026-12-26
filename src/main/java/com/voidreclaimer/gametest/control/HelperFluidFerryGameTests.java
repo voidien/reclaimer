@@ -6,6 +6,7 @@ import com.voidreclaimer.api.dust.DustSources;
 import com.voidreclaimer.dust.DustKinds;
 import com.voidreclaimer.gametest.TestAreas;
 import com.voidreclaimer.gametest.TestPlayers;
+import com.voidreclaimer.helper.DroneJobs;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperDroneItem;
 import com.voidreclaimer.helper.HelperLinks;
@@ -192,6 +193,45 @@ public final class HelperFluidFerryGameTests {
                         helper.assertTrue(left < 0.01f, "the first Dust Tank kept " + left);
                     })
                     .thenSucceed();
+        });
+    }
+
+    /** A Docking Clamp gives no fluid out: it is refused as where a ferry takes it, by hand at any click and by a computer, and is where one brings it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDockingClampIsWhereAFerryBringsFluidAndNeverWhereItTakesIt(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1_958_000, Y, 0);
+        TestAreas.inEntityTickingArea(helper, pos, 4, () -> {
+            ServerPlayer player = TestPlayers.survivalInDeepSpace(helper, pos.getX() + 0.5, pos.getY(), pos.getZ() + 3.5);
+            ServerLevel level = player.serverLevel();
+            BlockPos clamp = pos, tank = pos.south(2);
+            try {
+                removeDrones(level, pos);
+                fresh(level, clamp, ModBlocks.DOCKING_CLAMP.get().defaultBlockState());
+                fresh(level, tank, com.simibubi.create.AllBlocks.FLUID_TANK.getDefaultState());
+                player.setShiftKeyDown(true);
+                ItemStack item = new ItemStack(ModItems.HELPER_DRONE.get());
+                player.setItemInHand(InteractionHand.MAIN_HAND, item);
+                HelperLinks links = sneakUse(level, player, item, clamp);
+                helper.assertTrue(links == null || links.source().isEmpty(), "a clamp was taken as a source: " + links);
+                sneakUse(level, player, item, tank);
+                links = sneakUse(level, player, item, clamp);
+                helper.assertTrue(links.source().equals(Optional.of(tank)) && links.destination().equals(Optional.of(clamp)), "a clamp as the destination: " + links);
+                // A use with both set starts the next ferry, from there.
+                links = sneakUse(level, player, item, clamp);
+                helper.assertTrue(links.source().equals(Optional.of(tank)), "a clamp was taken as the next ferry's source: " + links);
+                HelperDrone drone = HelperDrone.spawn(level, Vec3.atCenterOf(pos.east(3)), HelperLinks.EMPTY, null);
+                Optional<String> no = DroneJobs.ferry(level, drone, clamp, tank);
+                helper.assertTrue(no.isPresent() && no.get().contains("at the source"), "a computer's ferry from a clamp: " + no);
+                no = DroneJobs.ferry(level, drone, tank, clamp);
+                helper.assertTrue(no.isEmpty(), "a computer's ferry to a clamp: " + no);
+            } finally {
+                player.setShiftKeyDown(false);
+                removeDrones(level, pos);
+                level.setBlock(clamp, Blocks.AIR.defaultBlockState(), 3);
+                level.setBlock(tank, Blocks.AIR.defaultBlockState(), 3);
+                TestPlayers.remove(player);
+            }
+            helper.succeed();
         });
     }
 

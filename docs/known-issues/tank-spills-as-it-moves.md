@@ -1,0 +1,6 @@
+area: Ships and stations (Sable, Aeronautics, the ship layer)
+status: open
+checked: 2026-12-26
+reachable: yes
+
+**A tank of several blocks can lose part of its fluid as its vessel docks or leaves, with no pipe near it.** Seen in GameTests on 2026-12-26, with 40,000 mB in a tank of 2 by 2 by 2 and nothing pushed at the clamp: TFMG's steel tank kept 16,000 every time it docked and every time it left, and Create's kept 16,000 when it landed over a chunk border of the station's plot (in one chunk it kept all). TFMG's aluminum and cast iron tanks and Create Propulsion's platinum tank and vessel kept all in one chunk, docking and leaving; over a border they were not tried, nor was a ship made by an Anchor or a Helm, or one that crosses the portal. Why, from reading Create's and TFMG's code: a moved tank comes apart at its first tick and joins at its second (a steel one in the same tick), so a block that runs before all the others have come apart joins with only some of them, and Create pours away what the small tank has no room for. A likely fix, its own PR: take the fluid of such tanks out before the blocks move and put it back once they are whole, with a save in between kept safe. (`tank-spills-as-it-moves`, 2026-12-26)

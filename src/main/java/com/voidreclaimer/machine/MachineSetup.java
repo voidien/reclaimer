@@ -62,6 +62,10 @@ public final class MachineSetup {
                 (entity, side) -> new com.voidreclaimer.dust.DustFluidHandler(entity.dustSource(), com.voidreclaimer.dust.DustTankBlockEntity.capacity(), true));
         event.registerItem(Capabilities.FluidHandler.ITEM, (stack, context) -> new com.voidreclaimer.dust.DustBucketItem.Container(stack),
                 com.voidreclaimer.registry.ModItems.DUST_BUCKET.get());
+        // In only, and at once into the held vessel's own tanks (station/DockFill). A collar takes a pipe at its box, the one block Create looks at.
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DOCKING_CLAMP.get(), (entity, side) -> entity.fluids());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.DOCKING_COLLAR.get(), (entity, side) -> entity.fluids());
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, com.voidreclaimer.registry.ModBlockEntities.HANGAR_CRADLE.get(), (entity, side) -> entity.fluids());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.STATION_ANCHOR.get(),
                 (entity, side) -> entity.energy());
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, com.voidreclaimer.registry.ModBlockEntities.VESSEL_SENSOR.get(),

@@ -190,28 +190,34 @@ A line a function; `help vr/<page>` for the page. Events: `help vr/events`. CC's
 - events: vr_mag_let_go, vr_mag_locked
 
 ## docking-clamp: Docking Clamp (void_reclaimer:docking_clamp, void_reclaimer:docking_collar)
-- dock() -> string: Docks the ship touching the clamp's face, or keeps a rock there a ship...
+- dock() -> string: Docks the ship or keeps the rock at its face
 - getDockedName() -> string: The docked ship's name, or an empty string
-- getKeepRocks() -> boolean: Whether the clamp keeps a loose rock at its face a ship, held by a...
-- getKeptBlocks() -> number: How many blocks the rock the clamp keeps a ship has; 0 when it keeps...
+- getFilling() -> table or nil: What a pipe fills aboard
+- getKeepRocks() -> boolean: Whether it keeps loose rocks
+- getKeptBlocks() -> number: The kept rock's blocks
 - getStatus() -> string: What the clamp last did or found
 - isDocked() -> boolean: Whether a ship is docked
+- isFillOn() -> boolean: Whether a pipe may fill the ship
 - listen() -> boolean: Asks for this clamp's events on the calling computer
-- release() -> string: Lets the docked ship, or the kept rock, go; returns the status
+- release() -> string: Lets the ship or rock go
+- setFillOn(on: boolean): Sets `isFillOn`
 - setKeepRocks(keep: boolean): Sets `getKeepRocks`, for the next rock
-- stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
+- stopListening() -> boolean: Ends `listen`
 - events: vr_docked, vr_rock_kept, vr_rock_let_go, vr_undocked
 
 ## hangar-cradle: Hangar Cradle (void_reclaimer:hangar_cradle)
+- getFilling() -> table or nil: What a pipe fills aboard
 - getPadSize() -> table: The pad's longer and shorter side, in blocks
-- getShipName() -> string: The name of the ship parked, or on its way in; an empty string for none...
+- getShipName() -> string: The name of the ship parked
 - getStatus() -> string: What the pad does, or why it takes nothing
+- isFillOn() -> boolean: Whether a pipe may fill the ship
 - isOn() -> boolean: Whether the pad is on
 - isParked() -> boolean: Whether a ship is parked on the pad
 - listen() -> boolean: Asks for this pad's events on the calling computer
-- release() -> string: Lets the parked ship go; returns leaving, or empty with none parked, or...
+- release() -> string: Lets the parked ship go
+- setFillOn(on: boolean): Sets `isFillOn`
 - setOn(on: boolean): Switches the pad on or off, as sneak-use does
-- stopListening() -> boolean: Ends `listen` for the calling computer; false if it was not listening
+- stopListening() -> boolean: Ends `listen`
 - events: vr_hangar_left, vr_hangar_parked
 
 ## repair-bay: Repair Bay (void_reclaimer:repair_bay)

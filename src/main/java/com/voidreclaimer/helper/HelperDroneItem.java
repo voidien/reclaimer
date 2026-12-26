@@ -167,8 +167,7 @@ public class HelperDroneItem extends Item {
                 } else if (ferryFromTank(level, links, pos)) {
                     links = new HelperLinks(links.destination(), java.util.Optional.of(pos.immutable()));
                     key = "message.void_reclaimer.helper.destination_set";
-                } else if (!stale && (links.source().isPresent() || links.mining()) && links.destination().isEmpty()
-                        && !links.source().equals(java.util.Optional.of(pos))) {
+                } else if (!stale && fitsDestination(links, pos)) {
                     links = links.withDestination(pos);
                     key = "message.void_reclaimer.helper.destination_set";
                 } else {
@@ -201,10 +200,15 @@ public class HelperDroneItem extends Item {
                 && Goods.at(level, pos).fluid();
     }
 
+    /** Whether a sneak-use on {@code pos} sets where {@code links}' ferry or miner brings what it takes; else it starts a new ferry, there. */
+    private static boolean fitsDestination(HelperLinks links, BlockPos pos) {
+        return (links.source().isPresent() || links.mining()) && links.destination().isEmpty() && !links.source().equals(java.util.Optional.of(pos));
+    }
+
     /** Why the block at {@code pos} cannot be linked after {@code links}, as a message's key, or null when it can. */
     @javax.annotation.Nullable
     private static String refusal(Level level, HelperLinks links, BlockPos pos) {
-        Goods here = Goods.at(level, pos);
+        Goods here = ferryFromTank(level, links, pos) || fitsDestination(links, pos) ? Goods.at(level, pos) : Goods.from(level, pos);
         if (here.none()) {
             return "message.void_reclaimer.helper.not_a_container";
         }
@@ -215,7 +219,7 @@ public class HelperDroneItem extends Item {
             return "message.void_reclaimer.helper.miner_needs_inventory";
         }
         BlockPos source = links.source().orElse(null);
-        return source != null && level.isLoaded(source) && !Goods.at(level, source).shares(here) ? "message.void_reclaimer.helper.nothing_shared" : null;
+        return source != null && level.isLoaded(source) && !Goods.from(level, source).shares(here) ? "message.void_reclaimer.helper.nothing_shared" : null;
     }
 
     @Override

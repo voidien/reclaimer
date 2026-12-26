@@ -8,6 +8,7 @@ import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.Locale;
 import java.util.Map;
+import javax.annotation.Nullable;
 
 /** Lua functions of the Hangar Cradle (CC: Tweaked generic peripheral): any cradle of a pad answers for the whole pad. */
 public final class HangarCradlePeripheral implements GenericPeripheral {
@@ -25,7 +26,7 @@ public final class HangarCradlePeripheral implements GenericPeripheral {
         return ListeningComputers.listen(block, computer);
     }
 
-    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    /** Ends {@link #listen}. For the calling computer; false if it was not listening. */
     @LuaFunction
     public final boolean stopListening(HangarCradleBlockEntity block, IComputerAccess computer) {
         return ListeningComputers.stop(block, computer);
@@ -46,7 +47,7 @@ public final class HangarCradlePeripheral implements GenericPeripheral {
         return cradle.isParked();
     }
 
-    /** The name of the ship parked, or on its way in; an empty string for none and for one never named. */
+    /** The name of the ship parked. Or on its way in; an empty string for none and for one never named. */
     @LuaFunction(mainThread = true)
     public final String getShipName(HangarCradleBlockEntity cradle) {
         return cradle.shipName();
@@ -59,10 +60,29 @@ public final class HangarCradlePeripheral implements GenericPeripheral {
         return Map.of("long", pad.longSide(), "short", pad.shortSide());
     }
 
-    /** Lets the parked ship go; returns leaving, or empty with none parked, or failed. */
+    /** Lets the parked ship go. Returns leaving, or empty with none parked, or failed. */
     @LuaFunction(mainThread = true)
     public final String release(HangarCradleBlockEntity cradle) {
         return cradle.release().name().toLowerCase(Locale.ROOT);
+    }
+
+    /** What a pipe fills aboard. As {@link DockFillLua#reading}, or nil with no ship parked; any cradle of the pad takes the pipe. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getFilling(HangarCradleBlockEntity cradle) {
+        return DockFillLua.reading(cradle);
+    }
+
+    /** Whether a pipe may fill the ship. The parked ship's tanks, that is; on at first. */
+    @LuaFunction(mainThread = true)
+    public final boolean isFillOn(HangarCradleBlockEntity cradle) {
+        return cradle.fills();
+    }
+
+    /** Sets {@link #isFillOn}. For the whole pad, this ship and the next, until it is set again; saved. */
+    @LuaFunction(mainThread = true)
+    public final void setFillOn(HangarCradleBlockEntity cradle, boolean on) {
+        cradle.setFills(on);
     }
 
     /** Whether the pad is on: not switched off by hand or by a computer, and with no redstone signal. */

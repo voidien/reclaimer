@@ -6,6 +6,8 @@ import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.Locale;
+import java.util.Map;
+import javax.annotation.Nullable;
 
 /** Lua functions of the Docking Clamp (CC: Tweaked generic peripheral): what sneak-use and redstone do. */
 public final class DockingClampPeripheral implements GenericPeripheral {
@@ -23,7 +25,7 @@ public final class DockingClampPeripheral implements GenericPeripheral {
         return ListeningComputers.listen(block, computer);
     }
 
-    /** Ends {@link #listen} for the calling computer; false if it was not listening. */
+    /** Ends {@link #listen}. For the calling computer; false if it was not listening. */
     @LuaFunction
     public final boolean stopListening(DockingClampBlockEntity block, IComputerAccess computer) {
         return ListeningComputers.stop(block, computer);
@@ -50,13 +52,13 @@ public final class DockingClampPeripheral implements GenericPeripheral {
         return clamp.status().name().toLowerCase(Locale.ROOT);
     }
 
-    /** Docks the ship touching the clamp's face, or keeps a rock there a ship ({@link #getKeepRocks}); returns the status. */
+    /** Docks the ship or keeps the rock at its face. A rock only with {@link #getKeepRocks}; returns the status. */
     @LuaFunction(mainThread = true)
     public final String dock(DockingClampBlockEntity clamp) {
         return clamp.dock().name().toLowerCase(Locale.ROOT);
     }
 
-    /** Whether the clamp keeps a loose rock at its face a ship, held by a joint at any angle, rather than docking it as blocks. */
+    /** Whether it keeps loose rocks. One at its face stays a ship, held by a joint at any angle, rather than docked as blocks. */
     @LuaFunction(mainThread = true)
     public final boolean getKeepRocks(DockingClampBlockEntity clamp) {
         return clamp.keepsRocks();
@@ -68,13 +70,32 @@ public final class DockingClampPeripheral implements GenericPeripheral {
         clamp.setKeepRocks(keep);
     }
 
-    /** How many blocks the rock the clamp keeps a ship has; 0 when it keeps none. */
+    /** The kept rock's blocks. How many it has; 0 when the clamp keeps none. */
     @LuaFunction(mainThread = true)
     public final int getKeptBlocks(DockingClampBlockEntity clamp) {
         return clamp.keptBlocks();
     }
 
-    /** Lets the docked ship, or the kept rock, go; returns the status. */
+    /** What a pipe fills aboard. As {@link DockFillLua#reading}, or nil with no ship docked. */
+    @Nullable
+    @LuaFunction(mainThread = true)
+    public final Map<String, Object> getFilling(DockingClampBlockEntity clamp) {
+        return DockFillLua.reading(clamp);
+    }
+
+    /** Whether a pipe may fill the ship. The docked ship's tanks, that is; on at first. */
+    @LuaFunction(mainThread = true)
+    public final boolean isFillOn(DockingClampBlockEntity clamp) {
+        return clamp.fills();
+    }
+
+    /** Sets {@link #isFillOn}. For this ship and the next, until it is set again; saved. */
+    @LuaFunction(mainThread = true)
+    public final void setFillOn(DockingClampBlockEntity clamp, boolean on) {
+        clamp.setFills(on);
+    }
+
+    /** Lets the ship or rock go. Returns the status. */
     @LuaFunction(mainThread = true)
     public final String release(DockingClampBlockEntity clamp) {
         return clamp.release().name().toLowerCase(Locale.ROOT);

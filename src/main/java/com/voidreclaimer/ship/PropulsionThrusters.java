@@ -161,6 +161,11 @@ public final class PropulsionThrusters {
         return out;
     }
 
+    /** Whether {@code entity} is a part of a Propulsion multiblock that is not its controller: it hands on what it is asked. */
+    public static boolean isPart(@javax.annotation.Nullable BlockEntity entity) {
+        return entity instanceof AbstractThrusterBlockEntity thruster && !thruster.isController();
+    }
+
     /** Whether {@code entity} is a Propulsion thruster that pushes: a single one, or a multiblock's controller (its other parts do not). */
     static boolean pushes(BlockEntity entity) {
         return entity instanceof AbstractThrusterBlockEntity thruster && thruster.isController();
