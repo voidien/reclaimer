@@ -164,7 +164,8 @@ public class IntakeBlockEntity extends BlockEntity implements IHaveGoggleInforma
             return new Tank(dust, null);
         }
         IFluidHandler fluid = level.getCapability(Capabilities.FluidHandler.BLOCK, at, side.getOpposite());
-        return fluid == null ? null : new Tank(null, fluid);
+        // A way in with no tank of its own, a Docking Clamp's to the ship it holds, is no tank to fill: the one beside it is.
+        return fluid == null || fluid.getTanks() == 0 ? null : new Tank(null, fluid);
     }
 
     /** Puts {@code dust} of {@code found} into {@code tank}: how much of it went in, what is too little for a whole millibucket counted as in. */

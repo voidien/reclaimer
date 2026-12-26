@@ -1,0 +1,38 @@
+package com.voidreclaimer.compat.cc;
+
+import com.voidreclaimer.dust.DustFluid;
+import com.voidreclaimer.station.DockFill;
+import com.voidreclaimer.station.DockHolder;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.core.registries.BuiltInRegistries;
+
+/** What goes across from a pipe at a Docking Clamp, Docking Collar or Hangar Cradle into the vessel it holds, as a Lua table. */
+final class DockFillLua {
+    private DockFillLua() {}
+
+    /**
+     * {state, name, dust, rate, amount, capacity}, or null when nothing is held: state is stopped, idle, filling, full or no_tank; name is the
+     * last fluid pushed in while this vessel is held, with its kind in dust for dust, and both are left out before there was one; rate is in
+     * millibuckets a second; amount and capacity are what the vessel has of it and the room of the tanks that hold it or would take it.
+     */
+    @Nullable
+    static Map<String, Object> reading(DockHolder holder) {
+        DockFill.Reading reading = holder.filling();
+        if (reading == null) {
+            return null;
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("state", reading.state().name().toLowerCase(Locale.ROOT));
+        if (!reading.fluid().isEmpty()) {
+            out.put("name", BuiltInRegistries.FLUID.getKey(reading.fluid().getFluid()).toString());
+            DustFluid.kindOf(reading.fluid()).ifPresent(kind -> out.put("dust", kind.toString()));
+        }
+        out.put("rate", reading.rate());
+        out.put("amount", reading.stored());
+        out.put("capacity", reading.capacity());
+        return out;
+    }
+}

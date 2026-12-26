@@ -1,0 +1,44 @@
+{
+  "values": [
+    "void_reclaimer:strapped_fuel_tank",
+    "void_reclaimer:dust_tank",
+    "void_reclaimer:chemical_thruster",
+    "void_reclaimer:bio_engine",
+    {
+      "id": "create:fluid_tank",
+      "required": false
+    },
+    {
+      "id": "tfmg:steel_fluid_tank",
+      "required": false
+    },
+    {
+      "id": "tfmg:aluminum_fluid_tank",
+      "required": false
+    },
+    {
+      "id": "tfmg:cast_iron_fluid_tank",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:platinum_fluid_tank",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:platinum_fluid_vessel",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:vector_thruster",
+      "required": false
+    },
+    {
+      "id": "createpropulsion:liquid_vector_thruster",
+      "required": false
+    }
+  ]
+}

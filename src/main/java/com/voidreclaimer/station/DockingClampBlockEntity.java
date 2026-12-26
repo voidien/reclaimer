@@ -52,6 +52,7 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
 
     /** The vessel it took in as blocks, and the taking and letting go of it, which the Hangar Cradle shares. */
     private final DockedShip docked = new DockedShip(this);
+    private final net.neoforged.neoforge.fluids.capability.IFluidHandler pipe = new DockFill.Pipe(this, () -> docked);
     private boolean dockedByPower;
     /**
      * Let go by hand or by a computer while powered (the owner's answer of 2026-12-13, "stays released"): the power does not take that ship
@@ -85,6 +86,8 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     /** What the goggles said when the client was last told (server), and what it was told (client). */
     private int shown;
     private Goggles seen = Goggles.NONE;
+    @Nullable
+    private DockFill.Reading fillingSeen;
 
     /**
      * What the goggles say of a clamp: the vessel it holds, how many blocks and how it lets go; or, holding none, why. The client only hears
@@ -175,6 +178,29 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     @Override
     public DockedShip dockedShip() {
         return docked;
+    }
+
+    @Override
+    public net.neoforged.neoforge.fluids.capability.IFluidHandler fluids() {
+        return pipe;
+    }
+
+    @Nullable
+    @Override
+    public DockFill.Reading filling() {
+        return level instanceof ServerLevel server ? docked.fill().reading(server) : fillingSeen;
+    }
+
+    @Override
+    public boolean fills() {
+        return !docked.fill().isStopped();
+    }
+
+    @Override
+    public void setFills(boolean fills) {
+        if (docked.fill().setStopped(!fills)) {
+            setChanged();
+        }
     }
 
     @Override
@@ -616,10 +642,14 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
         return com.voidreclaimer.machine.MachineGoggles.goggles(tooltip, false, getBlockState().getBlock().getName(), this);
     }
 
-    /** What it holds and how it lets go, or why it holds nothing: on the server as it is, on a client as it was told. */
+    /** What it holds, how it lets go and what a pipe fills aboard, or why it holds nothing: on the server as it is, on a client as it was told. */
     @Override
     public void addMachineLines(List<net.minecraft.network.chat.Component> lines) {
         goggles().lines(lines);
+        DockFill.Reading filling = level instanceof ServerLevel server ? docked.fill().said(server) : fillingSeen;
+        if (filling != null) {
+            filling.lines(lines);
+        }
     }
 
     /** Whether its goggles tell of something it holds. */
@@ -640,6 +670,10 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.put("goggles", goggles().save());
+        DockFill.Reading filling = level instanceof ServerLevel server ? docked.fill().said(server) : fillingSeen;
+        if (filling != null) {
+            tag.put("filling", filling.save(registries));
+        }
         return tag;
     }
 
@@ -661,6 +695,7 @@ public class DockingClampBlockEntity extends BlockEntity implements DockHolder, 
         keptLevel = keptRock == null ? null : RockJoints.loadLevel(tag, "kept_level");
         if (tag.contains("goggles")) {
             seen = Goggles.read(tag.getCompound("goggles"));
+            fillingSeen = tag.contains("filling") ? DockFill.Reading.read(tag.getCompound("filling"), registries) : null;
         }
     }
 

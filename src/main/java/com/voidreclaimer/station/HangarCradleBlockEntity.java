@@ -59,6 +59,14 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
     private static final int HELM_TICKS = 40;
 
     private final DockedShip docked = new DockedShip(this);
+    /** The way in for a pipe at any cradle of the pad this is the first cell of ({@link #fluids}). */
+    private final net.neoforged.neoforge.fluids.capability.IFluidHandler pipe = new DockFill.Pipe(this, this::parked);
+    /** The cell {@link #parked} found holding a ship, or null, and when it looked. */
+    @Nullable
+    private HangarCradleBlockEntity parkedBy;
+    private long parkedLook = Long.MIN_VALUE / 2;
+    /** The pad's cells when its pipes were last told of it, on its first cell. */
+    private int padShape;
     /** Switched off by hand or by a computer: true on every cell of a pad, and one is enough. */
     private boolean off;
     /** The ship this cell let go, until it has left the pad, and since when it was not found. */
@@ -79,6 +87,8 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
     private List<BlockPos> helms = List.of();
     private int shown;
     private Goggles seen = Goggles.NONE;
+    @Nullable
+    private DockFill.Reading fillingSeen;
 
     /** What the goggles say of a pad; a client hears it of the pad's first cell only. */
     record Goggles(Status status, int held, String name, boolean off, boolean powered, int longSide, int shortSide) {
@@ -141,6 +151,54 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
         pushTicks = -1;
         helms = List.of();
         status = holds ? Status.PARKED : Status.EMPTY;
+        if (holds && !fills()) {
+            // A cradle laid since the pad was told to stop has not heard of it.
+            docked.fill().setStopped(true);
+        }
+    }
+
+    /**
+     * One and the same for the whole pad, its first cell's: Create adds up what the ends of a pipe take by the object, and two cradles with one
+     * each would be counted as two vessels.
+     */
+    @Override
+    public net.neoforged.neoforge.fluids.capability.IFluidHandler fluids() {
+        return first().pipe;
+    }
+
+    /** What the pad holds, for each push of a pipe: with nothing parked it looks over the pad once in {@link #LOOK_TICKS}. */
+    @Nullable
+    private DockedShip parked() {
+        if (parkedBy == null || parkedBy.isRemoved() || !parkedBy.docked.isDocked()) {
+            long now = level == null ? 0 : level.getGameTime();
+            if (now >= parkedLook && now - parkedLook < LOOK_TICKS) {
+                return null;
+            }
+            parkedLook = now;
+            parkedBy = holder();
+        }
+        return parkedBy == null ? null : parkedBy.docked;
+    }
+
+    @Nullable
+    @Override
+    public DockFill.Reading filling() {
+        HangarCradleBlockEntity holder = level instanceof ServerLevel ? holder() : null;
+        return holder == null ? null : holder.docked.fill().reading((ServerLevel) level);
+    }
+
+    @Override
+    public boolean fills() {
+        return cells(region()).stream().noneMatch(cell -> cell.docked.fill().isStopped());
+    }
+
+    @Override
+    public void setFills(boolean fills) {
+        for (HangarCradleBlockEntity cell : cells(region())) {
+            if (cell.docked.fill().setStopped(!fills)) {
+                cell.setChanged();
+            }
+        }
     }
 
     /** A ship parked in a hangar is cargo: its Helms do not fly the carrier. */
@@ -363,12 +421,24 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
     private void look() {
         if (!(level instanceof ServerLevel server) || !mayBeFirst()) {
             stopDrawing();
+            padShape = 0;
             return;
         }
         Region pad = region();
         if (!pad.first().equals(worldPosition)) {
             stopDrawing();
+            // Once it is first again the pad is new to it, though it may be the very cells it was.
+            padShape = 0;
             return;
+        }
+        if (padShape != pad.cells().hashCode()) {
+            padShape = pad.cells().hashCode();
+            // A pipe keeps the way in it found: it may be that of a cell that was the first until now.
+            pad.cells().forEach(server::invalidateCapabilities);
+            if (!fills()) {
+                // Joined to a pad that a computer stopped, it is stopped as a whole: a use of any cell then says the same.
+                setFills(false);
+            }
         }
         ServerSubLevel carrier = Ships.shipAt(server, worldPosition);
         Status now = state(server, pad, carrier);
@@ -613,7 +683,7 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
                 level.setBlock(at, state.setValue(HangarCradleBlock.LIGHT, light), Block.UPDATE_ALL);
             }
         }
-        int says = goggles(pad).hashCode();
+        int says = 31 * goggles(pad).hashCode() + MachineGoggles.shown(lines -> fillingLines(pad, lines));
         if (says != shown) {
             shown = says;
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -629,6 +699,20 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
                 level != null && pad.cells().stream().anyMatch(level::hasNeighborSignal), pad.longSide(), pad.shortSide());
     }
 
+    /** What goes across into the parked ship, as the goggles last worked it out; null with none parked. */
+    @Nullable
+    private DockFill.Reading filling(Region pad) {
+        HangarCradleBlockEntity holder = level instanceof ServerLevel ? cells(pad).stream().filter(cell -> cell.docked.isDocked()).findFirst().orElse(null) : null;
+        return holder == null ? null : holder.docked.fill().said((ServerLevel) level);
+    }
+
+    private void fillingLines(Region pad, List<Component> lines) {
+        DockFill.Reading filling = filling(pad);
+        if (filling != null) {
+            filling.lines(lines);
+        }
+    }
+
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         com.voidreclaimer.compat.create.GoggleNames.add(tooltip, this);
@@ -639,7 +723,16 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
     @Override
     public void addMachineLines(List<Component> lines) {
         HangarCradleBlockEntity first = first();
-        (level instanceof ServerLevel ? first.goggles(region()) : first.seen).lines(lines);
+        if (level instanceof ServerLevel) {
+            Region pad = region();
+            first.goggles(pad).lines(lines);
+            fillingLines(pad, lines);
+        } else {
+            first.seen.lines(lines);
+            if (first.fillingSeen != null) {
+                first.fillingSeen.lines(lines);
+            }
+        }
     }
 
     /** The client gets what the goggles show, not the parked blocks or the ship's data. */
@@ -647,6 +740,10 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.put("goggles", (level instanceof ServerLevel ? goggles(region()) : seen).save());
+        DockFill.Reading filling = level instanceof ServerLevel ? filling(region()) : fillingSeen;
+        if (filling != null) {
+            tag.put("filling", filling.save(registries));
+        }
         return tag;
     }
 
@@ -663,6 +760,7 @@ public class HangarCradleBlockEntity extends BlockEntity implements DockHolder, 
         letGo = tag.hasUUID("let_go") ? tag.getUUID("let_go") : null;
         if (tag.contains("goggles")) {
             seen = Goggles.read(tag.getCompound("goggles"));
+            fillingSeen = tag.contains("filling") ? DockFill.Reading.read(tag.getCompound("filling"), registries) : null;
         }
     }
 

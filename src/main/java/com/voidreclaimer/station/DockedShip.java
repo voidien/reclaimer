@@ -57,6 +57,7 @@ public final class DockedShip {
     private final List<BlockPos> docked = new ArrayList<>();
     private String name = "";
     private CompoundTag data = new CompoundTag();
+    private final DockFill fill = new DockFill(this);
 
     /** That of {@code owner}, a {@link DockHolder}. */
     <T extends BlockEntity & DockHolder> DockedShip(T owner) {
@@ -109,6 +110,22 @@ public final class DockedShip {
     /** It was given another name while docked ({@code ship.HelmBlockEntity#renameVessel}): the one it leaves with. */
     public void rename(String to) {
         name = to;
+        owner.setChanged();
+    }
+
+    /** What fills its tanks from a pipe at the holder. */
+    DockFill fill() {
+        return fill;
+    }
+
+    /** Whether it is held and stays so: its holder is there, and not itself part of a ship that is just leaving. */
+    boolean isHeldNow(ServerLevel level) {
+        return isDocked() && !owner.isRemoved() && !isLeaving(level, owner.getBlockPos());
+    }
+
+    /** {@link #docked} is another list than it was. */
+    private void changed() {
+        fill.forget();
         owner.setChanged();
     }
 
@@ -166,7 +183,7 @@ public final class DockedShip {
         FormerShips.docked(station, owner.getBlockPos(), vessel, data, laid);
         docked.clear();
         docked.addAll(landing);
-        owner.setChanged();
+        changed();
         holder().dockedChanged(true);
         // Last, with the holder as it will stay: a listener reads one that holds the ship.
         NeoForge.EVENT_BUS.post(new ShipDockedEvent(server, owner.getBlockPos(), station.getUniqueId(), vessel, name, blocks, landing, holder().isHangar()));
@@ -210,7 +227,7 @@ public final class DockedShip {
         for (BlockPos pos : now) {
             if (server.getBlockEntity(pos) instanceof DockHolder holder && holder.dockedShip().isDocked()) {
                 holder.dockedShip().docked.replaceAll(cell -> chained.contains(cell) ? laid.block(cell) : cell);
-                holder.dockedShip().owner.setChanged();
+                holder.dockedShip().changed();
             }
         }
     }
@@ -273,7 +290,7 @@ public final class DockedShip {
                     FormerShips.lost(station, owner.getBlockPos());
                 }
             }
-            owner.setChanged();
+            changed();
         }
     }
 
@@ -286,7 +303,7 @@ public final class DockedShip {
         stopMachines(server, owner.getBlockPos(), docked);
         List<BlockPos> held = List.copyOf(docked);
         docked.clear();
-        owner.setChanged();
+        changed();
         return release(server, owner.getBlockPos(), held, name, data, holder().isHangar());
     }
 
@@ -311,6 +328,7 @@ public final class DockedShip {
         BlockPos at = owner.getBlockPos();
         boolean hangar = holder().isHangar();
         docked.clear();
+        fill.forget();
         var game = server.getServer();
         LEAVING.computeIfAbsent(server, any -> new ArrayList<>()).add(held);
         game.tell(new net.minecraft.server.TickTask(game.getTickCount() + 1, () -> {
@@ -363,7 +381,7 @@ public final class DockedShip {
     public static void setDown(ServerLevel level, Set<BlockPos> from, Map<BlockPos, BlockPos> moved) {
         for (DockedShip each : loaded(level)) {
             if (each.isDocked() && follow(each.docked, from, moved)) {
-                each.owner.setChanged();
+                each.changed();
             }
         }
         LEAVING.getOrDefault(level, List.of()).forEach(held -> follow(held, from, moved));
@@ -460,6 +478,9 @@ public final class DockedShip {
         }
         name = tag.getString("docked_name");
         data = tag.getCompound("docked_data");
+        // Not there in a world from before 2026-12-26: not stopped.
+        fill.setStopped(tag.getBoolean("fill_stopped"));
+        fill.forget();
     }
 
     void save(CompoundTag tag) {
@@ -470,5 +491,8 @@ public final class DockedShip {
         tag.put("docked", new LongArrayTag(packed));
         tag.putString("docked_name", name);
         tag.put("docked_data", data);
+        if (fill.isStopped()) {
+            tag.putBoolean("fill_stopped", true);
+        }
     }
 }

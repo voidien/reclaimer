@@ -30,7 +30,8 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
  *
  * <p>A {@link Clearable}: a Sable vessel copies a block, empties it and only then takes it away, so nothing is handed on as it is lifted.
  */
-public class StrappedTankBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, Clearable {
+public class StrappedTankBlockEntity extends BlockEntity implements IHaveGoggleInformation, MachineGoggles.Readout, Clearable,
+        com.voidreclaimer.machine.SharedTank {
     /** Its own key: a chunk's save writes "id", "x", "y", "z" and "components" over a block entity's data. */
     private static final String HELD = "held_fluid";
     /** Ticks from a change to when clients and comparators hear of it: fluid that flows changes a tank every tick. */
@@ -56,6 +57,11 @@ public class StrappedTankBlockEntity extends BlockEntity implements IHaveGoggleI
     /** The tank this piece is part of, for anything that fills or empties one, whichever side it asks. */
     public IFluidHandler handler() {
         return handler;
+    }
+
+    @Override
+    public List<BlockPos> tankBlocks() {
+        return row().pieces().stream().map(BlockEntity::getBlockPos).toList();
     }
 
     /** What this piece itself holds. */

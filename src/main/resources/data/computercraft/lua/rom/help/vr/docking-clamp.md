@@ -8,6 +8,8 @@ What sneak-use and redstone do. A Docking Collar has the same functions and even
 - `dock()`: docks the ship touching the clamp's face, or keeps a rock there a ship when `getKeepRocks()`; returns the status
 - `release()`: lets the docked ship, or the kept rock, go; returns the status. On a powered clamp it stays let go: the power takes no ship again until it goes off and on, or nothing touches the face
 - `getKeepRocks()`, `setKeepRocks(keep)`: whether a loose rock at the face (one a tug towed or let go, or a piece that broke off) is kept a ship, held fast as it lies at any angle, rather than docked as blocks; a vessel docks as blocks either way. Off at first, saved; a use with an empty hand changes it too. A change is for the next rock
+- `getFilling()`: what a pipe at the clamp fills aboard the docked ship, as a table, or `nil` with none docked: `state` (`stopped` by a computer, `idle`, `filling`, `full`, or `no_tank` when no tank aboard takes the fluid), `name` (the last fluid pushed in since this ship docked, left out before there was one) and for dust `dust` (its kind), `rate` (millibuckets a second going across), `amount` and `capacity` (millibuckets of that fluid aboard, and the room of the tanks that hold it or would take it)
+- `isFillOn()`, `setFillOn(on)`: whether a pipe may fill the docked ship's tanks. On at first; off, it takes no fluid, from this ship to the next, until it is set on again. Saved
 - `getKeptBlocks()`: how many blocks the rock kept a ship has, or 0. A kept rock is not docked: `isDocked()` is false and no `vr_docked` is told
 - `listen()`, `stopListening()`: starts and ends this computer's events from the clamp (see "Events" at the top)
 

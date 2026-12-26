@@ -67,8 +67,9 @@ public final class DroneJobs {
      * fluid, a Dust Tank's dust with it.
      */
     public static Optional<String> ferry(ServerLevel level, HelperDrone drone, BlockPos source, BlockPos destination) {
-        Optional<String> no = busy(drone).or(() -> holdsNothing(level, source, "source")).or(() -> holdsNothing(level, destination, "destination"))
-                .or(() -> Goods.at(level, source).shares(Goods.at(level, destination)) ? Optional.empty()
+        Optional<String> no = busy(drone).or(() -> holdsNothing(Goods.from(level, source), source, "source"))
+                .or(() -> holdsNothing(Goods.at(level, destination), destination, "destination"))
+                .or(() -> Goods.from(level, source).shares(Goods.at(level, destination)) ? Optional.empty()
                         : Optional.of("nothing can move from " + source.toShortString() + " to " + destination.toShortString() + ": one holds items, the other fluid or dust"));
         if (no.isEmpty()) {
             drone.assign(new HelperLinks(Optional.of(source.immutable()), Optional.of(destination.immutable())));
@@ -150,8 +151,8 @@ public final class DroneJobs {
         return loaded ? Optional.of("the drone is carrying something: let it deliver first, or clear its job") : Optional.empty();
     }
 
-    private static Optional<String> holdsNothing(ServerLevel level, BlockPos pos, String what) {
-        return Goods.at(level, pos).none()
+    private static Optional<String> holdsNothing(Goods goods, BlockPos pos, String what) {
+        return goods.none()
                 ? Optional.of("no inventory or tank at the " + what + " " + pos.toShortString() + " (or its chunk is not loaded)") : Optional.empty();
     }
 

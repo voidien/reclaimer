@@ -2822,7 +2822,10 @@ public final class CCPeripheralGameTests {
             var lua = new com.voidreclaimer.compat.cc.DockingClampPeripheral();
             var clamp = place(level, pos, ModBlocks.DOCKING_CLAMP.get(), com.voidreclaimer.station.DockingClampBlockEntity.class);
             requireMethods(helper, Lookup.of(level, pos), "Docking Clamp", "isDocked", "getDockedName", "getStatus", "dock", "release", "listen", "stopListening",
-                    "getKeepRocks", "setKeepRocks", "getKeptBlocks");
+                    "getKeepRocks", "setKeepRocks", "getKeptBlocks", "getFilling", "isFillOn", "setFillOn");
+            helper.assertTrue(lua.getFilling(clamp) == null && lua.isFillOn(clamp), "a fresh clamp reads " + lua.getFilling(clamp) + " of filling, or is stopped");
+            lua.setFillOn(clamp, false);
+            helper.assertTrue(!lua.isFillOn(clamp) && !clamp.fills(), "setFillOn(false) didn't stop it");
             helper.assertTrue(!lua.isDocked(clamp) && "".equals(lua.getDockedName(clamp)) && "idle".equals(lua.getStatus(clamp)), "a fresh clamp reads wrongly");
             helper.assertTrue(!lua.getKeepRocks(clamp) && lua.getKeptBlocks(clamp) == 0, "a fresh clamp keeps rocks");
             lua.setKeepRocks(clamp, true);
@@ -2845,7 +2848,8 @@ public final class CCPeripheralGameTests {
                 level.setBlock(pos.east(x), ModBlocks.HANGAR_CRADLE.get().defaultBlockState(), 3);
             }
             var cradle = place(level, pos, ModBlocks.HANGAR_CRADLE.get(), com.voidreclaimer.station.HangarCradleBlockEntity.class);
-            requireMethods(helper, Lookup.of(level, pos), "Hangar Cradle", "getStatus", "isParked", "getShipName", "getPadSize", "release", "isOn", "setOn", "listen", "stopListening");
+            requireMethods(helper, Lookup.of(level, pos), "Hangar Cradle", "getStatus", "isParked", "getShipName", "getPadSize", "release", "isOn", "setOn", "listen", "stopListening",
+                    "getFilling", "isFillOn", "setFillOn");
             helper.assertTrue("not_on_ship".equals(lua.getStatus(cradle)) && !lua.isParked(cradle) && "".equals(lua.getShipName(cradle)) && "empty".equals(lua.release(cradle)),
                     "in the world it reads " + lua.getStatus(cradle));
             helper.assertTrue(lua.getPadSize(cradle).equals(java.util.Map.of("long", 3, "short", 1)), "the pad reads " + lua.getPadSize(cradle));
@@ -2854,6 +2858,9 @@ public final class CCPeripheralGameTests {
             var other = (com.voidreclaimer.station.HangarCradleBlockEntity) level.getBlockEntity(pos.east(2));
             helper.assertTrue(!lua.isOn(other), "setOn(false) at one cradle left the pad on");
             lua.setOn(other, true);
+            helper.assertTrue(lua.getFilling(cradle) == null && lua.isFillOn(cradle), "a fresh pad reads " + lua.getFilling(cradle) + " of filling, or is stopped");
+            lua.setFillOn(cradle, false);
+            helper.assertTrue(!lua.isFillOn(other), "setFillOn(false) at one cradle left the pad filling");
             level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
             helper.assertTrue(!lua.isOn(other), "a signal at one cradle left the pad on");
             BlockPos.betweenClosed(pos.below(), pos.east(2)).forEach(at -> level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3));

@@ -59,6 +59,7 @@ public final class IntakeGameTests {
     /**
      * A turned ship flies north of its own through a cloud with four Intakes, each on a tank: the one on a Dust Tank and the one on a fluid tank
      * put in the cloud's kind, as much as the way, the density and the config say; one that looks back and one on a full tank put in nothing.
+     * A fifth lies on a Docking Clamp, which is a way in and no tank, and fills the Dust Tank beside it.
      */
     @GameTest(template = "empty", timeoutTicks = 400, batch = "intake")
     public static void anIntakeFlownMouthFirstFillsItsTank(GameTestHelper helper) {
@@ -72,6 +73,9 @@ public final class IntakeGameTests {
                     space.setBlock(tank, (x == 1 ? ModBlocks.STRAPPED_FUEL_TANK : ModBlocks.DUST_TANK).get().defaultBlockState(), 3);
                     space.setBlock(tank.above(), intake(x == -3 ? Direction.SOUTH : Direction.NORTH), 3);
                 }
+                space.setBlock(above.offset(-2, 0, 2), ModBlocks.DOCKING_CLAMP.get().defaultBlockState(), 3);
+                space.setBlock(above.offset(-1, 1, 2), ModBlocks.DUST_TANK.get().defaultBlockState(), 3);
+                space.setBlock(above.offset(-2, 1, 2), intake(Direction.NORTH), 3);
             });
             DustField field = DustField.of(level);
             DustTankBlockEntity back = find(helper, level, deck, DustTankBlockEntity.class, -3, 0), dust = find(helper, level, deck, DustTankBlockEntity.class, -1, 0),
@@ -91,6 +95,8 @@ public final class IntakeGameTests {
                     double most = sum[FLOWN] * 1.05, least = sum[FLOWN - 41] * 0.8;
                     float put = dust.held().get(cloud.kind());
                     helper.assertTrue(least > 0.05 && put >= least && put <= most, "the Dust Tank got " + put + ", not " + least + " to " + most);
+                    float beside = ((DustTankBlockEntity) level.getBlockEntity(BlockPos.containing(deck.local(-1, 1.5, 2)))).held().get(cloud.kind());
+                    helper.assertTrue(beside > put / 2, "the Dust Tank beside a clamp got " + beside + ", where one under an Intake got " + put);
                     helper.assertTrue(dust.held().total() == put, "another kind went in: " + dust.held());
                     var held = fluid.row();
                     float poured = DustFluid.dust(held.total());

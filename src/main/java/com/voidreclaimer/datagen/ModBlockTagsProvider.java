@@ -159,6 +159,13 @@ public final class ModBlockTagsProvider extends BlockTagsProvider {
         // and its Fluid Tank only a creative player's.
         tag(com.voidreclaimer.registry.ModTags.FILLED_BY_CLICK).add(com.voidreclaimer.registry.ModBlocks.DUST_TANK.get(), ModBlocks.STRAPPED_FUEL_TANK.get()).addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "spout"))
                 .addOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "fluid_tank"));
+        // What a pipe at a clamp, collar or cradle fills aboard the vessel it holds (station/DockFill): tanks and engines, not machines, nor
+        // blocks that pour or burn off what they get.
+        var dockFills = tag(com.voidreclaimer.registry.ModTags.DOCK_FILLS).add(ModBlocks.STRAPPED_FUEL_TANK.get(), ModBlocks.DUST_TANK.get(), ModBlocks.CHEMICAL_THRUSTER.get(), ModBlocks.BIO_ENGINE.get());
+        for (String tank : java.util.List.of("create:fluid_tank", "tfmg:steel_fluid_tank", "tfmg:aluminum_fluid_tank", "tfmg:cast_iron_fluid_tank", "createpropulsion:platinum_fluid_tank",
+                "createpropulsion:platinum_fluid_vessel", "createpropulsion:thruster", "createpropulsion:vector_thruster", "createpropulsion:liquid_vector_thruster")) {
+            dockFills.addOptional(net.minecraft.resources.ResourceLocation.parse(tank));
+        }
         // Our machines with screens, which open from afar over the network; a pack can add its own (far machine screens).
         tag(ModBlocks.FAR_SCREENS).add(ModBlocks.FABRICATOR.get(), ModBlocks.STATION_CORE.get(), ModBlocks.STATION_ANCHOR.get(),
                 ModBlocks.PROBE_LAUNCHER.get(), ModBlocks.GRAVITY_GENERATOR.get(), ModBlocks.ARTIFICIAL_MASS.get(), ModBlocks.DATA_MONOLITH.get());
