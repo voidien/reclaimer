@@ -85,6 +85,8 @@ public final class ModTags {
     public static final TagKey<net.minecraft.world.level.block.Block> HULL_PLATING = net.minecraft.tags.BlockTags.create(VoidReclaimer.id("hull_plating"));
     /** Items the Fabricator never makes: a recipe whose result is in it is neither listed nor run. Empty here; for packs and the progression. */
     public static final TagKey<Item> NOT_FABRICATED = ItemTags.create(VoidReclaimer.id("not_fabricated"));
+    /** Items the Recycler never takes ({@code recycler/RecycleRules}): one in it stays in the slot, an issued part too. Holds what a loop of recipes would pay on. */
+    public static final TagKey<Item> NEVER_RECYCLED = ItemTags.create(VoidReclaimer.id("never_recycled"));
     /**
      * Blocks a Fabricator counts as storage (the owner's answer of 2026-11-14: storage, not machines): chests, barrels, shulker boxes, Create's
      * vaults and toolboxes, and our own Station Core, Station Anchor and Relic Locker. The item handler of a touching block in it counts, and
