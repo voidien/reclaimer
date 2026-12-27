@@ -1,0 +1,26 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:silicate": 4.0
+  },
+  "energy": 2.0,
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "minecraft:redstone"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "c:wires/copper"
+      }
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "light_bulb_addon_create_crafts_and__addions:led"
+  },
+  "ticks": 40
+}

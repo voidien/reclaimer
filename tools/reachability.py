@@ -30,6 +30,7 @@ CACHED = ['net.neoforged/neoforge/*/*/neoforge-*-universal.jar', 'maven.modrinth
 LOADED = {'minecraft', 'create', 'createaddition', 'tfmg', 'createpropulsion', 'aeronautics', 'simulated', 'offroad', 'computercraft', 'neoforge', 'void_reclaimer',
           'light_bulb_addon_create_crafts_and__addions', 'advanced_computer_technic', 'sable', 'jei', 'geckolib'}
 OURS = 'void_reclaimer:'
+ELECTRIC = 'light_bulb_addon_create_crafts_and__addions:'
 # What a survival player can take from deep space: rock, the Dense Core at the middle of a big rock, ore with a Mining Laser, and wreck lockers. Replicator recipes are added by milestone,
 # and what asteroid rock drops (stones, ice and snow, ore drops) is read from its loot tables (asteroid_drops).
 SOURCES = {OURS + name for name in ('asteroid_silicate', 'asteroid_ice', 'asteroid_carbon', 'asteroid_metallic', 'rich_asteroid_silicate', 'rich_asteroid_ice', 'rich_asteroid_carbon',
@@ -60,6 +61,8 @@ ROCK = {'minecraft:stone', 'minecraft:cobblestone', 'minecraft:andesite', 'minec
         'minecraft:ice', 'minecraft:packed_ice', 'minecraft:snowball', 'minecraft:powder_snow_bucket'}
 STARSHIP = [OURS + name for name in ('coolant_frame_plate', 'carbon_composite_plate', 'high_efficiency_solar_cell', 'micro_alloy_sheet')]
 LATER = [OURS + name for name in ('dyson_shell_truss_module', 'atmospheric_catalyst_core', 'quantum_receiver')]
+# What makes and joins computers (the owner, 2026-12-26: Advanced Electricity's are the main ones), each to be made from today's game.
+COMPUTERS = [ELECTRIC + name for name in ('computer', 'laptop', 'server', 'server_rack', 'router', 'pc_monitor', 'network_monitor', 'security_camera', 'wall_cable', 'usb_stick')]
 # (what is added to today's game, extra items, extra abilities)
 SCENARIOS = [('Nothing', set(), set()), ('A crafting grid', set(), {'@GRID'}), ('19 Create machines from the Replicator', MACHINES, set()),
              ('Those machines and heat', MACHINES, HEAT), ('Table, wood, andesite, kelp and heat', RAW, HEAT),
@@ -277,6 +280,15 @@ class Graph:
                 (['fluid:' + OURS + 'liquid_silicon', 'create:depot', OURS + 'wafer_mould'], [OURS + 'quartz_wafer'], 'filling'),
                 (['minecraft:bucket', 'fluid:minecraft:water'], ['minecraft:water_bucket'], 'filling')):
             self.recipes.append(self.recipe(kind, [{i} for i in inputs], outputs))
+        # Advanced Electricity's Circuit Workbench, whose boards, hardware and finished computers come from its code: each asks for all six
+        # parts here, more than any one takes, and hardware for the advanced board too, which only its higher tiers need.
+        parts = [{ELECTRIC + p} for p in ('circuit_workbench', 'resistor', 'capacitor', 'transistor', 'chip', 'relay', 'led')]
+        for board in ('basic', 'control', 'processor'):
+            self.recipes.append(self.recipe('item_application', parts + [{ELECTRIC + 'circuit_board_blank'}], [ELECTRIC + 'circuit_board_' + board]))
+        for hardware in ('cpu', 'ram', 'gpu', 'disk'):
+            self.recipes.append(self.recipe('item_application', parts + [{ELECTRIC + 'circuit_board_blank'}, {ELECTRIC + 'circuit_board_advanced'}], [ELECTRIC + hardware]))
+        for case, device in (('pc_case', 'computer'), ('server_case', 'server'), ('laptop_case', 'laptop')):
+            self.recipes.append(self.recipe('item_application', [{ELECTRIC + p} for p in ('circuit_workbench', case, 'cpu', 'ram', 'disk')], [ELECTRIC + device]))
         # A placed log stripped with any axe: a right-click, which no recipe file holds.
         axes = {'minecraft:' + tier + '_axe' for tier in ('wooden', 'stone', 'iron', 'golden', 'diamond', 'netherite')}
         for wood in ('oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak', 'mangrove', 'cherry'):
@@ -356,6 +368,12 @@ def table(text):
     return {m.group(1): tuple(int(m.group(i)) for i in (2, 3, 4)) for m in map(ROW.match, text.split('\n')) if m}
 
 
+def computers(have):
+    """The page's last line: how many of COMPUTERS can be made with nothing added, and which can't."""
+    lacking = [name.split(':')[1] for name in COMPUTERS if name not in have]
+    return f"Computers and what joins them, with nothing added: {len(COMPUTERS) - len(lacking)} of {len(COMPUTERS)}" + (f" (not {', '.join(lacking)})." if lacking else '.')
+
+
 def drops(old, new):
     """A line for each count that is lower in NEW than in OLD, in a scenario both pages have (a new or renamed one has nothing to fall from)."""
     before, after = table(old), table(new)
@@ -398,6 +416,7 @@ def main():
     for name, items, abilities in SCENARIOS:
         have = graph.solve(items, abilities)
         lines.append(f"| {name} | {sum(i in have for i in STARSHIP)} of {len(STARSHIP)} | {sum(i in have for i in LATER)} of {len(LATER)} | {sum(1 for i in have if i.startswith('create:'))} |")
+    lines += ['', computers(graph.solve(set(), set()))]
     with open(os.path.join(ROOT, 'docs/reachability.md'), 'w') as file:
         file.write('\n'.join(lines) + '\n')
     print('\n'.join(lines[6:]))

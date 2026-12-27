@@ -16,3 +16,5 @@ Written by `tools/reachability.py` from every recipe in vanilla, Create and the 
 | Owner's plan, with kelp from the Fabricator too | 4 of 4 | 3 of 3 | 457 |
 | Owner's plan, if the Fabricator has only its own list of 19 machines | 4 of 4 | 3 of 3 | 457 |
 | Owner's plan and the sunlight block's rotation | 4 of 4 | 3 of 3 | 457 |
+
+Computers and what joins them, with nothing added: 10 of 10.
