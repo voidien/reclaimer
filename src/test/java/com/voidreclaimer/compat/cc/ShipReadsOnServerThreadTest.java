@@ -10,7 +10,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -77,18 +76,16 @@ class ShipReadsOnServerThreadTest {
     void everyLuaFunctionThatReadsAVesselRunsOnTheServersThread() throws IOException {
         Set<String> offThread = new TreeSet<>();
         int reads = 0;
-        try (Stream<Path> files = Files.walk(root().resolve("src/main/java/com/voidreclaimer/compat/cc"))) {
-            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-                String source = Files.readString(file);
-                Matcher function = FUNCTION.matcher(source);
-                while (function.find()) {
-                    if (!READS_A_VESSEL.matcher(ownThreadPart(source, function.end())).find()) {
-                        continue;
-                    }
-                    reads++;
-                    if (!function.group(1).contains("mainThread = true")) {
-                        offThread.add(file.getFileName().toString().replace(".java", "") + "." + function.group(2));
-                    }
+        for (Path file : LuaFunctionSources.all(root())) {
+            String source = Files.readString(file);
+            Matcher function = FUNCTION.matcher(source);
+            while (function.find()) {
+                if (!READS_A_VESSEL.matcher(ownThreadPart(source, function.end())).find()) {
+                    continue;
+                }
+                reads++;
+                if (!function.group(1).contains("mainThread = true")) {
+                    offThread.add(file.getFileName().toString().replace(".java", "") + "." + function.group(2));
                 }
             }
         }

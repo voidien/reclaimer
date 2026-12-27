@@ -121,7 +121,7 @@ if every_tool || touches '^tools/(gametest_spot|test_gametest_spot)\.py'; then
     side gametest-spot python3 tools/test_gametest_spot.py
 fi
 # The CC wiki reads the peripherals, the events, the ROM's Lua and the page, so a change to any of them runs its tests (and the guide's check).
-if every_tool || touches '^tools/(cc_wiki|test_cc_wiki|wiki_look)|^docs/cc/|^docs/CC_PERIPHERALS\.md|^src/main/java/com/voidreclaimer/compat/cc/|^src/main/resources/data/computercraft/|^docs/wiki/hidden\.txt|^src/generated/resources/assets/void_reclaimer/lang/en_us\.json'; then
+if every_tool || touches '^tools/(cc_wiki|test_cc_wiki|wiki_look)|^docs/cc/|^docs/CC_PERIPHERALS\.md|^src/main/java/com/voidreclaimer/compat/(cc|functions)/|^src/main/resources/data/computercraft/|^docs/wiki/hidden\.txt|^src/generated/resources/assets/void_reclaimer/lang/en_us\.json'; then
     side cc-wiki python3 tools/test_cc_wiki.py
 fi
 # Reclaimer's Handbook reads the lang, the recipes, the order of play, its intros and the models, so a change to any of them runs its tests (and --check).

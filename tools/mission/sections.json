@@ -518,6 +518,7 @@
    "about": "CC: Tweaked is how scripts read and run the mod's blocks, through peripherals.",
    "paths": [
     "@compat/cc/",
+    "@compat/functions/",
     "docs/CC_PERIPHERALS.md",
     "src/main/resources/data/void_reclaimer/computercraft/",
     "src/main/resources/data/void_reclaimer/found_scripts/"

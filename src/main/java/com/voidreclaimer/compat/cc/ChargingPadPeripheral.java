@@ -1,14 +1,15 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.compat.functions.ChargingPadFunctions;
 import com.voidreclaimer.helper.ChargingPadBlockEntity;
 import com.voidreclaimer.helper.DroneJobs;
 import com.voidreclaimer.helper.HelperDrone;
 import com.voidreclaimer.helper.HelperLinks;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
-import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
+import dan200.computercraft.api.peripheral.IComputerAccess;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,60 +19,11 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 
-/**
- * Lua functions of the Charging Pad (CC: Tweaked generic peripheral): what the pad holds, and the drones in its reach: a list of them, a job for each
- * (a ferry, a miner, a collector, a repairer round this pad, or a watch from this pad, as a player sets it with sneak-use on the drone's item)
- * and a way to take the job away ({@link DroneJobs}).
- */
-public final class ChargingPadPeripheral implements GenericPeripheral {
+/** The Charging Pad on a CC: Tweaked computer: {@link ChargingPadFunctions}, and the functions that need CC itself. */
+public final class ChargingPadPeripheral extends ChargingPadFunctions implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("charging_pad").toString();
-    }
-
-    /** How many drones it charged at its last look, about a second ago. */
-    @LuaFunction(mainThread = true)
-    public final int getDronesCharging(ChargingPadBlockEntity pad) {
-        return pad.dronesCharging();
-    }
-
-    /** How many bodies standing on it it charged at its last look, about a second ago: players' and parked ones. */
-    @LuaFunction(mainThread = true)
-    public final int getBodiesCharging(ChargingPadBlockEntity pad) {
-        return pad.bodiesCharging();
-    }
-
-    /** How far it reaches, in blocks. */
-    @LuaFunction(mainThread = true)
-    public final double getRange(ChargingPadBlockEntity pad) {
-        return pad.range();
-    }
-
-    /** Forge Energy in the buffer. */
-    @LuaFunction(mainThread = true)
-    public final int getEnergy(ChargingPadBlockEntity pad) {
-        return pad.storedEnergy();
-    }
-
-    /** The size of the buffer. */
-    @LuaFunction(mainThread = true)
-    public final int getEnergyCapacity(ChargingPadBlockEntity pad) {
-        return pad.energyCapacity();
-    }
-
-    /** Forge Energy it uses each tick for each drone it charges. */
-    @LuaFunction(mainThread = true)
-    public final int getEnergyUse(ChargingPadBlockEntity pad) {
-        return pad.energyPerTick();
-    }
-
-    /**
-     * The redstone strength the pad gives now, 0 to 15: what a watch drone at it sees (5 forming, 10 warning, 15 here or rocks on course;
-     * the watch drone, PR 3, 2026-11-19), 0 without one.
-     */
-    @LuaFunction(mainThread = true)
-    public final int getWatchSignal(ChargingPadBlockEntity pad) {
-        return pad.watchSignal();
     }
 
     /**
