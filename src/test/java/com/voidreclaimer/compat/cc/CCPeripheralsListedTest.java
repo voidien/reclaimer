@@ -10,7 +10,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -19,7 +18,7 @@ import org.junit.jupiter.api.Test;
  * the debug commands.
  */
 class CCPeripheralsListedTest {
-    private static final Pattern FUNCTION = Pattern.compile("@LuaFunction[^\\n]*\\n\\s*public[^(]*\\s(\\w+)\\s*\\(");
+    private static final Pattern FUNCTION = Pattern.compile("@LuaFunction[^\\n]*\\n(?:\\s*@\\w+\\s*\\n)*\\s*public[^(]*\\s(\\w+)\\s*\\(");
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
@@ -35,15 +34,13 @@ class CCPeripheralsListedTest {
         String page = Files.readString(root.resolve("docs/CC_PERIPHERALS.md"));
         Set<String> missing = new TreeSet<>();
         int found = 0;
-        try (Stream<Path> files = Files.walk(root.resolve("src/main/java/com/voidreclaimer/compat/cc"))) {
-            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-                Matcher function = FUNCTION.matcher(Files.readString(file));
-                while (function.find()) {
-                    found++;
-                    String name = function.group(1);
-                    if (!Pattern.compile("\\b" + name + "\\(").matcher(page).find()) {
-                        missing.add(file.getFileName().toString().replace(".java", "") + "." + name);
-                    }
+        for (Path file : LuaFunctionSources.all(root)) {
+            Matcher function = FUNCTION.matcher(Files.readString(file));
+            while (function.find()) {
+                found++;
+                String name = function.group(1);
+                if (!Pattern.compile("\\b" + name + "\\(").matcher(page).find()) {
+                    missing.add(file.getFileName().toString().replace(".java", "") + "." + name);
                 }
             }
         }

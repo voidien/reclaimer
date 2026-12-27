@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.compat.functions.LuaValues;
 import com.voidreclaimer.ship.ChemicalThrusterBlockEntity;
 import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
 import com.voidreclaimer.ship.ThrusterMath;

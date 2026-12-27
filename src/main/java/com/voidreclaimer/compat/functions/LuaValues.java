@@ -1,4 +1,4 @@
-package com.voidreclaimer.compat.cc;
+package com.voidreclaimer.compat.functions;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -10,12 +10,12 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 
-/** Turns our state into the plain tables CC hands to Lua (maps, lists, numbers and strings). */
-final class LuaValues {
+/** Turns our state into the plain tables a computer mod hands to its scripts (maps, lists, numbers and strings). */
+public final class LuaValues {
     private LuaValues() {}
 
     /** Slot number (1-based, as Lua counts) to {name, count}; empty slots are left out. */
-    static Map<Integer, Map<String, Object>> items(IItemHandler handler) {
+    public static Map<Integer, Map<String, Object>> items(IItemHandler handler) {
         Map<Integer, Map<String, Object>> slots = new LinkedHashMap<>();
         for (int slot = 0; slot < handler.getSlots(); slot++) {
             ItemStack stack = handler.getStackInSlot(slot);
@@ -26,7 +26,7 @@ final class LuaValues {
         return slots;
     }
 
-    static Map<String, Object> item(ItemStack stack) {
+    public static Map<String, Object> item(ItemStack stack) {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("name", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         item.put("count", stack.getCount());
@@ -34,7 +34,7 @@ final class LuaValues {
     }
 
     /** One {name, amount, capacity} per tank, in order; an empty tank has name "minecraft:empty". */
-    static List<Map<String, Object>> tanks(FluidTank... tanks) {
+    public static List<Map<String, Object>> tanks(FluidTank... tanks) {
         List<Map<String, Object>> list = new ArrayList<>();
         for (FluidTank tank : tanks) {
             FluidStack fluid = tank.getFluid();

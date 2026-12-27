@@ -25,7 +25,7 @@ def method(peripheral_type, name):
 class ReadsTheCode(unittest.TestCase):
     def test_every_lua_function_is_found(self):
         count = 0
-        for path in wiki.java_files(wiki.CC):
+        for path in list(wiki.java_files(wiki.CC)) + list(wiki.java_files(wiki.FUNCTIONS)):
             count += len(re.findall(r'@LuaFunction\b', wiki.blank(wiki.slurp(path))))
         self.assertEqual(count, len(M['methods']), 'a @LuaFunction the parser missed, or one it found twice')
         self.assertGreater(count, 400)
@@ -52,6 +52,14 @@ class ReadsTheCode(unittest.TestCase):
         self.assertIsNotNone(method('void_reclaimer:ore_prospector', 'scan'), 'two nested classes named Peripheral keep their own types')
         self.assertIsNotNone(method('void_reclaimer:cortex', 'getBody'))
         self.assertIsNotNone(method('modem', 'open'), "the Relay's additional modem type")
+
+    def test_a_shared_function_is_its_peripherals(self):
+        heat = method('void_reclaimer:heater', 'getHeat')
+        self.assertIn('/compat/functions/', heat['file'], 'written where any computer mod may call it')
+        self.assertEqual((heat['target'], heat['args']), ('HeaterBlockEntity', []))
+        shared = [x for x in M['methods'] if '/compat/functions/' in x['file']]
+        self.assertGreaterEqual(len(shared), 130)
+        self.assertEqual([x['name'] for x in shared if not x['types']], [], 'shared functions with no block to call them on')
 
     def test_events(self):
         names = {e['name'] for e in M['events']}

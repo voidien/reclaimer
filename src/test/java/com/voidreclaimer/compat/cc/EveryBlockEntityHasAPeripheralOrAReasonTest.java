@@ -74,16 +74,14 @@ class EveryBlockEntityHasAPeripheralOrAReasonTest {
 
         // The classes the Lua functions of a registered generic source take first: what CC hands them is a block entity of that class.
         Set<String> served = new HashSet<>();
-        try (Stream<Path> files = Files.walk(root.resolve(JAVA + "com/voidreclaimer/compat/cc"))) {
-            for (Path file : files.filter(f -> f.toString().endsWith(".java")).toList()) {
-                String name = file.getFileName().toString().replace(".java", "");
-                if (registeredSources.stream().noneMatch(source -> source.equals(name) || source.startsWith(name + "."))) {
-                    continue;
-                }
-                Matcher parameter = FIRST_PARAMETER.matcher(Files.readString(file));
-                while (parameter.find()) {
-                    served.add(simple(parameter.group(1)));
-                }
+        for (Path file : LuaFunctionSources.all(root)) {
+            String name = LuaFunctionSources.peripheral(file);
+            if (registeredSources.stream().noneMatch(source -> source.equals(name) || source.startsWith(name + "."))) {
+                continue;
+            }
+            Matcher parameter = FIRST_PARAMETER.matcher(Files.readString(file));
+            while (parameter.find()) {
+                served.add(simple(parameter.group(1)));
             }
         }
 

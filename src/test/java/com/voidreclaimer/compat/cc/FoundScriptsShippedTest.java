@@ -38,7 +38,7 @@ class FoundScriptsShippedTest {
     }
 
     private static String read(String file) throws IOException {
-        return Files.readString(ROOT.resolve(file));
+        return LuaFunctionSources.read(ROOT, file);
     }
 
     private static Set<String> all(Pattern pattern, String text) {
@@ -591,7 +591,7 @@ class FoundScriptsShippedTest {
     void furnacesReadsOnlyTheItemKeyTheSiphonsItemsHave() throws IOException {
         String program = read(SCRIPTS + "void_reclaimer/ship/2/furnaces.lua");
         assertEquals(Set.of("count"), all(Pattern.compile("\\bitem\\.(\\w+)"), program), "the pattern still finds the program's item keys");
-        assertTrue(read(CC + "LuaValues.java").contains("item.put(\"count\""), "an item in getItems has a count");
+        assertTrue(read(LuaFunctionSources.FUNCTIONS + "/LuaValues.java").contains("item.put(\"count\""), "an item in getItems has a count");
     }
 
     @Test

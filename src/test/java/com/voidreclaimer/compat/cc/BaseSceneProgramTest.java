@@ -40,7 +40,7 @@ class BaseSceneProgramTest {
 
     private static void callsOnly(String variable, String peripheral, int least) throws IOException {
         Set<String> called = all(Pattern.compile("\\b" + variable + "\\.(\\w+)\\("), BaseSceneComputer.PATROL + BaseSceneComputer.DOCKMASTER + BaseSceneComputer.DOOR + BaseSceneComputer.RELEASE);
-        Set<String> offered = all(OFFERED, Files.readString(root().resolve("src/main/java/com/voidreclaimer/compat/cc/" + peripheral + ".java")));
+        Set<String> offered = all(OFFERED, LuaFunctionSources.read(root(), LuaFunctionSources.CC + "/" + peripheral + ".java"));
         assertTrue(called.size() >= least, "the pattern still finds the program's calls on " + variable + ": " + called);
         Set<String> missing = new TreeSet<>(called);
         missing.removeAll(offered);

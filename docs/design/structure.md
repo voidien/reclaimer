@@ -93,7 +93,8 @@ src/main/java/com/voidreclaimer/
 │   ├── identity/                 vessels' numbers, names and logs (ships-and-stations.md, "Ship identity"): VesselRegister (pure), ShipRegistry (the server's, saved with the overworld), VesselNames
 │   └── motion/                   the ship layer on Sable's public API: each ship's exact motion (ShipHistory), and the fixes built on it
 ├── compat/jei/                   @JeiPlugin + categories (only loaded when JEI present)
-├── compat/cc/                    CC: Tweaked generic peripherals (only loaded when CC present)
+├── compat/cc/                    CC: Tweaked generic peripherals (only loaded when CC present); most inherit their functions from compat/functions
+├── compat/functions/             the functions a script can call on our blocks, for any computer mod (names nothing of CC but @LuaFunction)
 ├── compat/create/                Create hooks that are not machines: the Holo Projector as a Display Link target
 ├── compat/createaddition/        Create Crafts & Additions hooks that are not machines: its wires as a Control Panel grid join
 ├── compat/act/                   the `holo` module for CogScript (docs/ADVANCED_COMPUTER_TECHNIC_PATCH.md)
