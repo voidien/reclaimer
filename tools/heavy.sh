@@ -24,6 +24,8 @@
 # kind's median. They assume the memory gate lets a job go beside another, so they can be early when memory is short.
 #
 # A ship (tools/ship.sh anywhere in the command) is asked its checkout's tools/closes_check.py first, and one it refuses takes no ticket.
+# So is one whose notes the fold would refuse (tools/progress_fold.py --check, on the notes the branch adds or changes, committed or not;
+# n1226z-i-fold-check-first), also when the command is a landing script that calls tools/ship.sh.
 # A ship that will run the look check (tools/look_guard.py due) is a whole-machine job.
 #
 # The command sees VR_HEAVY_HELD=1, so a tool that takes this lock itself (tools/gametest-warm.sh) does not wait for its own caller.
@@ -880,6 +882,28 @@ for arg in "$@"; do
             fi
             break ;;
     esac
+done
+
+# A ship, or a landing script that calls one, whose notes the fold would refuse is refused here too (n1226z-i-fold-check-first): tools/ship.sh
+# reads them with the same --check, but only once it holds the lock.
+for arg in "$@"; do
+    notes_top=""
+    case "$arg" in
+        tools/ship.sh | */tools/ship.sh) notes_top=$(cd "$(dirname "$arg")/.." 2>/dev/null && pwd) ;;
+        *.sh) [ -f "$arg" ] && grep -qE '^[^#]*tools/ship\.sh' "$arg" && notes_top=$(git rev-parse --show-toplevel 2>/dev/null) ;;
+    esac
+    [ -n "$notes_top" ] || continue
+    if [ -f "$notes_top/tools/progress_fold.py" ] && ! (
+        cd "$notes_top" && base=$(git merge-base origin/main HEAD 2>/dev/null) || exit 0
+        notes=$({ git diff --name-only --diff-filter=AM "$base" -- 'docs/progress/*.md'
+            git ls-files --others --exclude-standard -- 'docs/progress/*.md'; } | grep -v '/README\.md$')
+        # shellcheck disable=SC2086 # one word a note
+        [ -z "$notes" ] || python3 -B tools/progress_fold.py --check $notes >&2
+    ); then
+        echo "heavy.sh: the fold would refuse this branch's note (above; docs/progress/README.md); nothing was queued" >&2
+        exit 1
+    fi
+    break
 done
 
 # A ship, or a landing script that calls one, first runs the unit tests fastTest leaves out (./gradlew slowUnitTest, about a minute in the
