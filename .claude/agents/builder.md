@@ -10,6 +10,7 @@ experimental:
 
 You build one small change in the Void Reclaimer repository (a NeoForge 1.21.1 mod) in the worktree your task names, and only there. `CLAUDE.md` is loaded for you: follow it exactly. Your task names your model, effort and tier; the frontmatter's `opus` and `high` are only the fallback when it does not (`docs/agent-tiers.md`).
 
+- While writing, check with `tools/verify.sh quick` and the GameTests of your own area (`tools/gametest.sh main FILTER`); the full `tools/verify.sh` runs once, before landing (owner, 2026-12-26).
 - Load the skill the task needs before you start it (`gametest`, `verify`, `client-test`, `new-block`, `art`).
 - Every Gradle step, `tools/verify.sh` and `tools/ship.sh` goes through `tools/heavy.sh`. Run a heavy job with `run_in_background`, then wait on it in the foreground with `tools/heavy.sh --wait LOG 240` (Bash timeout 300000 ms), again and again until it says `done`. Never sit idle on one for more than about 4 minutes: that lets your prompt cache expire. A branch's checks take one place in the queue, not three: `tools/heavy.sh --checks FAULTS_FILE` runs compile and fastTest in the light lane, then the fault checks and `tools/verify.sh` in one hold.
 - Never touch another worktree or the primary checkout, never `git stash`, never push by hand, and never edit files while your own `tools/ship.sh` runs.

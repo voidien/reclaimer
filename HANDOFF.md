@@ -32,7 +32,7 @@ Last updated 2026-12-26.
 
 **The wikis** (the CC wiki, Reclaimer's Handbook) are rebuilt at a stretch's end: `docs/wiki/README.md`, "Publish".
 
-**Full CI** last ran green on fb66dde8b (2026-12-26, on GitHub Actions, 1228 s: batch order seed 4217822696; run 52016126187). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
+**Full CI** last ran green on 75e903460 (2026-12-26, on GitHub Actions, 1712 s: batch order seed 1978204998; run 52029401833). When it runs, who runs it: `docs/testing.md`, "CI". Merges since, read from git: `python3 tools/ci_due.py --status`.
 
 What is built in an area: its design doc; older states: `docs/history.md`, `git show 17ac0bc0:HANDOFF.md`.
 

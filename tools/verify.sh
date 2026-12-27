@@ -5,6 +5,8 @@
 #   tools/verify.sh          what this branch needs
 #   tools/verify.sh all      everything, whatever changed
 #   tools/verify.sh tools    every tool test and no build, datagen or GameTests: for a fix of a tool; it never counts as a pass
+#   tools/verify.sh quick    what this branch needs but the GameTests: while a change is being written, beside the GameTests of its own
+#                            area (tools/gametest.sh main FILTER); it never counts as a pass
 set -u
 cd "$(dirname "$0")/.."
 # Two runs in one checkout overwrite each other's logs and builds.
@@ -48,7 +50,7 @@ touches() { grep -qE "$1" <<< "$changed"; }
 # datagen check and the GameTests, which nothing runs beside, and at the end. A test counts by the pass it writes down, so one that
 # fails, or is killed and says nothing, fails the run.
 mode=${1:-}
-case "$mode" in '' | all | tools) ;; *) echo "usage: tools/verify.sh [all|tools]" >&2; exit 2 ;; esac
+case "$mode" in '' | all | tools | quick) ;; *) echo "usage: tools/verify.sh [all|tools|quick]" >&2; exit 2 ;; esac
 jobs_at_once=${VERIFY_JOBS:-4}
 passed=build/verify-passed.txt
 sides=0
@@ -84,7 +86,7 @@ if [ "$mode" = all ] || { [ "$mode" != tools ] && [ -n "$code" ]; }; then
     run build ./gradlew build
 fi
 # A docs-only branch skips the build, but the unit tests read these: the instructions, the skills, and the lists tests hold the code to.
-if [ -z "$mode" ] && [ -z "$code" ] && touches "$(cat tools/rule-files.txt)"; then
+if { [ -z "$mode" ] || [ "$mode" = quick ]; } && [ -z "$code" ] && touches "$(cat tools/rule-files.txt)"; then
     run rules ./gradlew fastTest
 fi
 run recipes python3 tools/progression.py --check
@@ -194,21 +196,6 @@ if [ "$mode" = all ] || { [ "$mode" != tools ] && { [ -n "$server" ] || touches 
     python3 tools/datagen_cache.py >/dev/null
     run data timeout 300 ./gradlew runData
     if ! git diff --quiet -- src/generated; then echo "FAIL  runData changed src/generated: commit it"; failed=1; fi
-fi
-if [ "$mode" = all ] || { [ "$mode" != tools ] && [ -n "$server" ]; }; then
-    if [ "$(tools/test-slots.sh)" -gt 1 ]; then
-        run main tools/gametest.sh main &
-        main=$!
-        run aero tools/gametest.sh aero &
-        aero=$!
-        wait "$main" || failed=1
-        wait "$aero" || failed=1
-    else
-        run main tools/gametest.sh main
-        run aero tools/gametest.sh aero
-    fi
-else
-    echo "skip  GameTests: nothing here reaches the server (tools/ci-local.sh runs them on main after the merge)"
 fi
 if every_tool || touches '^(tools/art/|docs/art/|src/main/resources/assets/void_reclaimer/(geo|models|animations|textures)/)'; then
     side art bash -c 'python3 tools/art/test_rd_generate.py && python3 tools/art/pictures/make_pictures.py --check && python3 tools/art/test_rig_check.py && python3 tools/art/test_anim_slice.py && python3 tools/art/test_inspect_drop.py && python3 tools/art/test_art_page.py && python3 tools/art/plates/make_plates.py --check && python3 tools/art/markings/make_markings.py --check && python3 tools/art/faces/make_faces.py --check && python3 tools/art/faces/make_icons.py --check && node tools/art/models/test_models.js'
@@ -362,9 +349,29 @@ if every_tool || touches '^tools/(mission/|test_mission)'; then
     side mission-summaries python3 tools/test_mission_summaries.py
 fi
 settle
+# The GameTests last, and only when every check above passed (the owner, 2026-12-26): in the week before, 27 of 218 runs with the suites
+# failed on a quick check alone, about 6 hours of runs that could not count whatever the suites said.
+if [ "$mode" = tools ] || [ "$mode" = quick ]; then
+    :
+elif [ "$mode" != all ] && [ -z "$server" ]; then
+    echo "skip  GameTests: nothing here reaches the server (tools/ci-local.sh runs them on main after the merge)"
+elif [ "$failed" != 0 ]; then
+    echo "skip  GameTests: a check above failed, fix that first"
+elif [ "$(tools/test-slots.sh)" -gt 1 ]; then
+    run main tools/gametest.sh main &
+    main=$!
+    run aero tools/gametest.sh aero &
+    aero=$!
+    wait "$main" || failed=1
+    wait "$aero" || failed=1
+else
+    run main tools/gametest.sh main
+    run aero tools/gametest.sh aero
+fi
+# The end of the GameTests' part (tools/test_verify_order.py runs it).
 echo "done in $((SECONDS - start))s"
-if [ "$mode" = tools ]; then
-    echo "the tool tests only: tools/land.sh still asks for a whole run"
+if [ "$mode" = tools ] || [ "$mode" = quick ]; then
+    echo "$([ "$mode" = tools ] && echo "the tool tests only" || echo "no GameTests"): tools/land.sh still asks for a whole run"
     exit $failed
 fi
 # One line for the whole run too: a red cycle on a branch is then a "fail" line followed by an "ok" line (tools/run_log.py read).

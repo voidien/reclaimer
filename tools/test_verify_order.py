@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests the order of tools/verify.sh's checks: the datagen check (runData against src/generated) comes before the GameTest suites, so a stale
-generated file fails a ship in minutes, not after the build and both suites (t1126b-datagen-first, 2026-11-26). A reader of the script, not a
-run of it, but for the part that runs the tool tests side by side: verify.sh itself needs a checkout, Gradle and the heavy lock."""
+generated file fails a ship in minutes, not after the build and both suites (t1126b-datagen-first, 2026-11-26), and so does every other
+check: the suites run last, and not at all once a check has failed (the owner, 2026-12-26). A reader of the script, not a
+run of it, but for the part that runs the tool tests side by side and the GameTests' part: verify.sh itself needs a checkout, Gradle and the heavy lock."""
 import os
 import re
 import subprocess
@@ -54,6 +55,35 @@ def pool_problems():
         yield 'a check that runs alone failed and was lost'
 
 
+def suites(mode, server, failed, slots, broken=''):
+    """The suites the GameTests' part of verify.sh starts, sorted, and the value of failed after it."""
+    part = SCRIPT[position(r'^# The GameTests last'):position(r"^# The end of the GameTests' part")].replace('tools/test-slots.sh', 'echo %d' % slots)
+    script = ('set -u\nmode=%s server=%s failed=%d\nrun() { echo "ran $1"; [ "$1" != "%s" ] || { failed=1; return 1; }; }\n%s\necho "failed $failed"\n'
+              % (mode or "''", server or "''", failed, broken, part))
+    said = subprocess.run(['bash', '-c', script], capture_output=True, text=True, timeout=60).stdout.splitlines()
+    return sorted(line[4:] for line in said if line.startswith('ran ')), said[-1] if said else 'nothing'
+
+
+def suite_problems():
+    """The GameTests run when everything before them passed, never after a failure, and a suite that fails still fails the run."""
+    both = ['aero', 'main']
+    for slots in (1, 4):
+        for name, args, expected in [
+            ('a branch that reaches the server', ('', 'x', 0, slots), (both, 'failed 0')),
+            ('a whole run', ('all', '', 0, slots), (both, 'failed 0')),
+            ('a branch with a failed check', ('', 'x', 1, slots), ([], 'failed 1')),
+            ('a whole run with a failed check', ('all', 'x', 1, slots), ([], 'failed 1')),
+            ('a branch that does not reach the server', ('', '', 0, slots), ([], 'failed 0')),
+            ('quick', ('quick', 'x', 0, slots), ([], 'failed 0')),
+            ('tools', ('tools', 'x', 0, slots), ([], 'failed 0')),
+            ('a main suite that fails', ('', 'x', 0, slots, 'main'), (both, 'failed 1')),
+            ('an Aeronautics suite that fails', ('', 'x', 0, slots, 'aero'), (both, 'failed 1')),
+        ]:
+            got = suites(*args)
+            if got != expected:
+                yield 'the GameTests, %s, %d at a time: %r, not %r' % (name, slots, got, expected)
+
+
 def main():
     build = position(r'^\s*run build \./gradlew build')
     data = position(r'^\s*run data timeout \d+ \./gradlew runData')
@@ -67,16 +97,22 @@ def main():
         problems.append('the datagen check and its diff of src/generated must come before the main GameTest suite')
     if not check < aero_suite:
         problems.append('the datagen check and its diff of src/generated must come before the Aeronautics GameTest suite')
-    only_tools = position(r'^if \[ "\$mode" = tools \]; then\n.*\n    exit \$failed')
+    # Every check stands before the last settle, which reads their results, and the suites after it.
+    last_settle = SCRIPT.rindex('\nsettle\n')
+    late = re.findall(r'^ *(?:side|alone|run) (?!main |aero )\S+', SCRIPT[last_settle:], re.M)
+    if late or not last_settle < min(main_suite, aero_suite):
+        problems.append('the GameTests must come after every other check has ended: %s' % (', '.join(late) or 'no settle before them'))
+    only_tools = position(r'^if \[ "\$mode" = tools \] \|\| \[ "\$mode" = quick \]; then\n    echo.*\n    exit \$failed')
     if not only_tools < position(r'>> "\$\(git rev-parse --git-common-dir\)/void-reclaimer-verified"'):
-        problems.append('a run of the tool tests alone must end before the commit is marked as checked')
+        problems.append('a run of the tool tests alone or without the GameTests must end before the commit is marked as checked')
     position(r'^    alone mods-tests ')
     problems.extend(pool_problems())
+    problems.extend(suite_problems())
     for problem in problems:
         print('FAIL: ' + problem)
     if problems:
         sys.exit(1)
-    print('ok verify.sh runs the datagen check before the GameTests, and loses no tool test that fails')
+    print('ok verify.sh runs the GameTests last and only after passing checks, and loses no tool test that fails')
 
 
 if __name__ == '__main__':
