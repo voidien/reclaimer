@@ -20,7 +20,8 @@ import org.junit.jupiter.api.Test;
 class SharedFunctionsTest {
     private static final Pattern NAMES_CC = Pattern.compile("dan200\\.(?!computercraft\\.api\\.lua\\.LuaFunction;)[\\w.]+|com\\.voidreclaimer\\.compat\\.cc\\.\\w+");
     private static final Pattern PUBLIC = Pattern.compile("(?m)(@LuaFunction[^\\n]*\\n(?:\\s*@\\w+\\s*\\n)*)?^    public (?!static |class |record )([^(=]*?)(\\w+)\\(([^)]*)\\)");
-    private static final Pattern FIRST = Pattern.compile("(?:final )?\\w*(?:BlockEntity|Entity)\\b.*", Pattern.DOTALL);
+    /** A block entity of ours, or an interface only block entities have. */
+    private static final Pattern FIRST = Pattern.compile("(?:final )?(?:[\\w.]*(?:BlockEntity|Entity)|NamedBlock|RailgunEnd)\\b.*", Pattern.DOTALL);
 
     private static Path root() {
         Path path = Path.of("").toAbsolutePath();
