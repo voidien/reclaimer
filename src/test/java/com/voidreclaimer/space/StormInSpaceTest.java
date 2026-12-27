@@ -11,8 +11,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The two mixins that keep the addon's storm out of deep space ({@link StormInSpace}) hook the addon's own question "does this level have
- * weather", and are not required: if an update of the addon moved that question they would quietly do nothing and the wind would push
- * flying bodies again (replay finding 69). This reads the addon's classes as the build has them and fails when the hook is gone.
+ * weather", and are not required: if an update of the addon moved that question they would quietly do nothing and the gusts would blow in
+ * deep space again (replay finding 69, when the storm still pushed bodies too). This reads the addon's classes as the build has them and fails when the hook is gone.
  */
 class StormInSpaceTest {
     private static final String ADDON = "de/nightstudio/light_bulb_addon_create_crafts_and__addions/";
@@ -34,17 +34,10 @@ class StormInSpaceTest {
     }
 
     @Test
-    void theAddonsStormStillPushesInOneMethod() throws IOException {
+    void theAddonsStormMovesNobody() throws IOException {
         String tick = classText(ADDON + "client/StormClient.class");
-        assertTrue(tick.contains("push") && tick.contains("(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/phys/Vec3;)V"),
-                "StormClient.push(LocalPlayer, Vec3) is gone: mixin/StormInSpaceMixin hooks nothing and a storm slides a body on foot on ruined Earth");
-    }
-
-    @Test
-    void onRuinedEarthAStormPushesOnlyABodyOnItsThrusters() {
-        assertFalse(StormInSpace.pushes(com.voidreclaimer.earth.RuinedEarth.DIMENSION, false), "a storm slides a body on foot on ruined Earth");
-        assertTrue(StormInSpace.pushes(com.voidreclaimer.earth.RuinedEarth.DIMENSION, true), "a flying body on ruined Earth feels no storm");
-        assertTrue(StormInSpace.pushes(net.minecraft.world.level.Level.OVERWORLD, false), "the addon's storm was changed outside our worlds");
+        assertFalse(tick.contains("setDeltaMovement") || tick.contains("addDeltaMovement") || tick.contains("(Lnet/minecraft/client/player/LocalPlayer;Lnet/minecraft/world/phys/Vec3;)V"),
+                "the addon's storm pushes players again, as it did before 1.1.1: on ruined Earth it must not slide a body on foot (docs/design/earth.md, \"Weather\")");
     }
 
     @Test
