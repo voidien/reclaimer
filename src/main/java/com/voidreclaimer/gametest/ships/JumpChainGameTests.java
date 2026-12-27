@@ -75,6 +75,8 @@ public final class JumpChainGameTests {
     private static final BlockPos STUCK_TO = new BlockPos(1_734_000, 230, 0);
     private static final BlockPos STUCK_FAST = new BlockPos(1_735_000, 230, 0);
     private static final double FAST = 60.0;
+    /** The spool of the fast pair's jump: a rope draws its decks together at up to 0.6 blocks a tick, and by the end of {@link #SPOOL} they could be too near to judge. */
+    private static final int SPOOL_FAST = 8;
     /** Middle to middle, how far apart two five-wide decks are surely not touching. */
     private static final double CLEAR = 6.0;
     private static final BlockPos SPEEDY = new BlockPos(1_700_000, 230, 0);
@@ -573,8 +575,9 @@ public final class JumpChainGameTests {
     /**
      * A rope starts at rest where it lands while its vessels keep their speed, so a fast pair is the hard case: jumped at
      * {@link #FAST} blocks a second across the rope, the two stay joined, go on moving to each other as they did and keep nearly all their
-     * speed. The rope is drawing the two together already, since the push that sets them going finds it at rest too; in some runs the
-     * decks, five blocks wide, meet within the ticks watched, so their motion is judged only while they are {@link #CLEAR} apart.
+     * speed. The rope is drawing the two together already, since the push that sets them going finds it at rest too, and not at one pace
+     * in every run: so the jump spools for {@link #SPOOL_FAST} ticks only, while the decks, five blocks wide, are still far from meeting,
+     * and their motion is judged only while they are {@link #CLEAR} apart.
      */
     @GameTest(template = "empty", timeoutTicks = 700, batch = BATCH)
     public static void aRopeHoldsThroughAFastVesselsJump(GameTestHelper helper) {
@@ -594,7 +597,10 @@ public final class JumpChainGameTests {
                 UUID id = ship.getUniqueId();
                 JumpGoGameTests.charge(space, JumpGoGameTests.driveOn(space, deck), Config.JUMP_BUFFER.get());
                 hulls.forEach(hull -> RigidBodyHandle.of(hull).addLinearAndAngularVelocity(new Vector3d(0, 0, FAST), new Vector3d()));
+                // Read once, as the jump starts: the batch's other tests keep theirs.
+                Config.JUMP_SPOOL_TICKS.set(SPOOL_FAST);
                 JumpRefusal refused = Jumps.start(space, ship, space.dimension(), middle(ship).add(0, 0, WAY - 20), "Far", null);
+                Config.JUMP_SPOOL_TICKS.set(SPOOL);
                 helper.assertTrue(refused == null, "the jump did not spool: " + refused);
                 StringBuilder seen = new StringBuilder();
                 Runnable look = () -> seen.append(String.format(Locale.ROOT, "[%.2f %.2f z %.0f speeds %.2f %.2f] ", middle(other).x - middle(ship).x,
