@@ -75,8 +75,8 @@
    "mod": "light_bulb_addon_create_crafts_and__addions",
    "name": "Create: Advanced Electricity / Technology Addon",
    "projectID": 1743391,
-   "fileID": 9362753,
-   "fileName": "create_advanced_electricity-neoforge-1.21.1_1.0.0.jar",
+   "fileID": 10082156,
+   "fileName": "create_advanced_electricity-neoforge-1.21.1_1.1.1.jar",
    "side": "both",
    "group": "required",
    "url": "https://www.curseforge.com/minecraft/mc-mods/create-advanced-electricity-addon"
@@ -85,8 +85,8 @@
    "mod": "advanced_computer_technic",
    "name": "Create: Advanced Computer Technic",
    "projectID": 1759784,
-   "fileID": 9362807,
-   "fileName": "create_advanced_technology-neoforge-1.21.1_1.0.2.jar",
+   "fileID": 10082182,
+   "fileName": "create_advanced_technology-neoforge-1.21.1_1.0.5.jar",
    "side": "both",
    "group": "required",
    "url": "https://www.curseforge.com/minecraft/mc-mods/create-advanced-computer-technic"
