@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""cc_wiki.py: the CC: Tweaked wiki, read from the code. It reads every @LuaFunction in compat/cc, the events CCEventBridge queues,
+"""cc_wiki.py: the CC: Tweaked wiki, read from the code. It reads every @LuaFunction in compat/functions and compat/cc, the events CCEventBridge queues,
 the bundled Lua in CC's ROM and docs/CC_PERIPHERALS.md, and gives:
 
   python3 tools/cc_wiki.py --index        every function by peripheral type, with its Lua arguments and returns, and each block's events
@@ -25,6 +25,7 @@ import wiki_look  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA = 'src/main/java'
 CC = JAVA + '/com/voidreclaimer/compat/cc'
+FUNCTIONS = JAVA + '/com/voidreclaimer/compat/functions'  # what any computer mod may call; CC's peripherals inherit it
 LUA = 'src/main/resources/data/computercraft/lua/rom'
 UPGRADES = 'src/main/resources/data/void_reclaimer/computercraft'
 PAGE = 'docs/CC_PERIPHERALS.md'
@@ -155,7 +156,7 @@ FUNCTION = re.compile(r'@LuaFunction(\([^)]*\))?\s*(?:@\w+\s*)*public\s+((?:(?:f
 
 
 def parse_java():
-    """Every class of the whole source tree as name -> (parents, file), and every @LuaFunction of compat/cc."""
+    """Every class of the whole source tree as name -> (parents, file), and every @LuaFunction of compat/functions and compat/cc."""
     tree, funcs = {}, []
     for path in java_files(JAVA):
         text = slurp(path)
@@ -163,7 +164,7 @@ def parse_java():
         spans = classes(text)
         for name, start, end, header in spans:
             tree.setdefault(name, (parents(header), rel, text[start:end], start))
-        if not rel.startswith(CC + '/'):
+        if not rel.startswith((CC + '/', FUNCTIONS + '/')):
             continue
         for m in FUNCTION.finditer(text):
             owner = min((s for s in spans if s[1] < m.start() < s[2]), key=lambda s: s[2] - s[1])
@@ -256,6 +257,10 @@ def model():
 
     methods, type_blocks = [], defaultdict(set)
     for f in funcs:
+        if f['file'].startswith(FUNCTIONS + '/'):  # called through the registered peripheral that inherits it
+            heirs = sorted(descendants(tree, f['cls']) & sources)
+            if heirs:
+                f = dict(f, cls=heirs[0], parents=['GenericPeripheral'])
         generic = 'GenericPeripheral' in f['parents'] and f['cls'] in sources
         params = f['params']
         target = None

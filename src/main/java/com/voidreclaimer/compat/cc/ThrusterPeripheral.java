@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.compat.functions.ThrusterFunctions;
 import com.voidreclaimer.ship.ChemicalThrusterBlockEntity;
 import com.voidreclaimer.ship.ElectricThrusterBlockEntity;
 import com.voidreclaimer.ship.ThrusterMath;
@@ -8,51 +9,12 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
 import dan200.computercraft.api.peripheral.IComputerAccess;
-import java.util.List;
-import java.util.Map;
 
-/**
- * Lua functions of the ship thrusters (CC: Tweaked generic peripheral). A computer sets a Chemical, Ion or RCS Thruster's or a Bio
- * Engine's power with Create Propulsion's names ({@code setPower}, {@code setPowerNormalized}, {@code getPower}, the owner's answer
- * {@code n1214e-q-thr-names}), and holds it from redstone and a Helm until it calls {@code release()} or goes (turned off, broken or
- * unloaded: {@code ship/ComputerHold}). The power is the same throttle redstone gives, through the same firing, fuel and energy. A
- * computer also orders a Reaction Wheel Gyroscope's turn ({@code setTurn}) and scales an Airship Propeller's push ({@code setPower}), each
- * held from a Helm the same way (the owner's answers {@code n1214e-q-thr-which}).
- */
-public final class ThrusterPeripheral implements GenericPeripheral {
+/** The ship thrusters on a CC: Tweaked computer: {@link ThrusterFunctions}, and the functions that need CC itself. */
+public final class ThrusterPeripheral extends ThrusterFunctions implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("thrusters").toString();
-    }
-
-    // ---- Ion and RCS Thrusters --------------------------------------------------------------------------------------
-
-    /** The throttle it runs at, 0 to 1: a computer's, else a Helm's, else redstone's. */
-    @LuaFunction(mainThread = true)
-    public final double getThrottle(ElectricThrusterBlockEntity thruster) {
-        return thruster.throttle();
-    }
-
-    /** The force it pushes with right now. */
-    @LuaFunction(mainThread = true)
-    public final double getForce(ElectricThrusterBlockEntity thruster) {
-        return thruster.force();
-    }
-
-    @LuaFunction(mainThread = true)
-    public final boolean isFiring(ElectricThrusterBlockEntity thruster) {
-        return thruster.force() > 0.0;
-    }
-
-    /** Forge Energy in the buffer. */
-    @LuaFunction(mainThread = true)
-    public final int getEnergy(ElectricThrusterBlockEntity thruster) {
-        return thruster.storedEnergy();
-    }
-
-    @LuaFunction(mainThread = true)
-    public final int getEnergyCapacity(ElectricThrusterBlockEntity thruster) {
-        return thruster.energy().getMaxEnergyStored();
     }
 
     /** Sets its power, a whole 0 to 15 as redstone's, and holds it from redstone and a Helm until {@code release()}. */
@@ -67,35 +29,10 @@ public final class ThrusterPeripheral implements GenericPeripheral {
         thruster.setComputerThrottle(new AttachedComputer(computer), share(power));
     }
 
-    /** The power it runs at now, 0 to 15: a computer's, else a Helm's, else redstone's. */
-    @LuaFunction(mainThread = true)
-    public final double getPower(ElectricThrusterBlockEntity thruster) {
-        return thruster.throttle() * ThrusterMath.MAX_SIGNAL;
-    }
-
     /** Gives it back to redstone, if this computer holds it; whether it did. */
     @LuaFunction(mainThread = true)
     public final boolean release(ElectricThrusterBlockEntity thruster, IComputerAccess computer) {
         return thruster.releaseComputer(new AttachedComputer(computer));
-    }
-
-    // ---- Reaction Wheel Gyroscope ------------------------------------------------------------------------------------
-
-    /** How fast it is changing the ship's spin right now, degrees per second squared. */
-    @LuaFunction(mainThread = true)
-    public final double getTurn(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope) {
-        return gyroscope.turnNow();
-    }
-
-    /** Forge Energy in the buffer. */
-    @LuaFunction(mainThread = true)
-    public final int getEnergy(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope) {
-        return gyroscope.storedEnergy();
-    }
-
-    @LuaFunction(mainThread = true)
-    public final int getEnergyCapacity(com.voidreclaimer.ship.GyroscopeBlockEntity gyroscope) {
-        return gyroscope.energy().getMaxEnergyStored();
     }
 
     /**
@@ -114,26 +51,6 @@ public final class ThrusterPeripheral implements GenericPeripheral {
         return gyroscope.releaseComputer(new AttachedComputer(computer));
     }
 
-    // ---- Airship Propeller -------------------------------------------------------------------------------------------
-
-    /** Whether it is turning fast enough to push. */
-    @LuaFunction(mainThread = true)
-    public final boolean isActive(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
-        return propeller.isActive();
-    }
-
-    /** How hard it pushes at this speed in thin air's terms, by the share a computer allows: what the pressure takes off it is Sable's. */
-    @LuaFunction(mainThread = true)
-    public final double getThrust(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
-        return propeller.getThrust();
-    }
-
-    /** How fast it moves air at this speed. */
-    @LuaFunction(mainThread = true)
-    public final double getAirflow(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
-        return propeller.getAirflow();
-    }
-
     /** Scales its push, a whole 0 (none) to 15 (full), held until {@code release()}; with no computer it pushes fully. */
     @LuaFunction(mainThread = true)
     public final void setPower(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller, IComputerAccess computer, long power) throws LuaException {
@@ -147,46 +64,10 @@ public final class ThrusterPeripheral implements GenericPeripheral {
         propeller.setComputerShare(new AttachedComputer(computer), share(power));
     }
 
-    /** The share of its push it gives now, 0 to 15: a computer's, else 15. */
-    @LuaFunction(mainThread = true)
-    public final double getPower(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller) {
-        return propeller.share() * ThrusterMath.MAX_SIGNAL;
-    }
-
     /** Lets it push fully again, if this computer holds it; whether it did. */
     @LuaFunction(mainThread = true)
     public final boolean release(com.voidreclaimer.ship.AirshipPropellerBlockEntity propeller, IComputerAccess computer) {
         return propeller.releaseComputer(new AttachedComputer(computer));
-    }
-
-    // ---- Chemical Thruster ------------------------------------------------------------------------------------------
-
-    /** The throttle it runs at, 0 to 1: a computer's, else a Helm's, else redstone's. */
-    @LuaFunction(mainThread = true)
-    public final double getThrottle(ChemicalThrusterBlockEntity thruster) {
-        return thruster.throttle();
-    }
-
-    /** The force it pushes with right now. */
-    @LuaFunction(mainThread = true)
-    public final double getForce(ChemicalThrusterBlockEntity thruster) {
-        return thruster.force();
-    }
-
-    @LuaFunction(mainThread = true)
-    public final boolean isFiring(ChemicalThrusterBlockEntity thruster) {
-        return thruster.force() > 0.0;
-    }
-
-    @LuaFunction(mainThread = true)
-    public final double getSpeed(ChemicalThrusterBlockEntity thruster) {
-        return thruster.getSpeed();
-    }
-
-    /** The fuel tank: one {name, amount, capacity} in mB. */
-    @LuaFunction(mainThread = true)
-    public final List<Map<String, Object>> getTanks(ChemicalThrusterBlockEntity thruster) {
-        return LuaValues.tanks(thruster.tank());
     }
 
     /** Sets its power, a whole 0 to 15 as redstone's, and holds it from redstone and a Helm until {@code release()}. */
@@ -199,12 +80,6 @@ public final class ThrusterPeripheral implements GenericPeripheral {
     @LuaFunction(mainThread = true)
     public final void setPowerNormalized(ChemicalThrusterBlockEntity thruster, IComputerAccess computer, double power) throws LuaException {
         thruster.setComputerThrottle(new AttachedComputer(computer), share(power));
-    }
-
-    /** The power it runs at now, 0 to 15: a computer's, else a Helm's, else redstone's. */
-    @LuaFunction(mainThread = true)
-    public final double getPower(ChemicalThrusterBlockEntity thruster) {
-        return thruster.throttle() * ThrusterMath.MAX_SIGNAL;
     }
 
     /** Gives it back to redstone, if this computer holds it; whether it did. */

@@ -32,7 +32,7 @@ class ShippedProgramsTest {
     }
 
     private static String read(String file) throws IOException {
-        return Files.readString(ROOT.resolve(file));
+        return LuaFunctionSources.read(ROOT, file);
     }
 
     private static Set<String> all(Pattern pattern, String text) {

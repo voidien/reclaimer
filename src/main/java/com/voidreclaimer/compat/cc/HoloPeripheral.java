@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.compat.functions.HoloFunctions;
 import com.voidreclaimer.display.HoloDisplay;
 import com.voidreclaimer.display.HoloProjectorBlockEntity;
 import com.voidreclaimer.display.HoloText;
@@ -10,37 +11,18 @@ import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
 import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.GenericPeripheral;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import javax.annotation.Nullable;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
 
-/**
- * Lua functions of the Holo Projector (CC: Tweaked generic peripheral). Lines count from 1, as Lua does. Writing text
- * switches the projector to text and {@code setSource} to a readout: the last writer wins.
- */
-public final class HoloPeripheral implements GenericPeripheral {
+/** The Holo Projector on a CC: Tweaked computer: {@link HoloFunctions}, and the functions that need CC itself. */
+public final class HoloPeripheral extends HoloFunctions implements GenericPeripheral {
     /** The longest subject {@code setMode} hands an addon's mode, in characters: it is saved with the block and sent to every client. */
     public static final int MAX_SUBJECT = 256;
 
     @Override
     public String id() {
         return VoidReclaimer.id("holo_projector").toString();
-    }
-
-    /** Every line, as a list of strings. */
-    @LuaFunction(mainThread = true)
-    public final List<String> getLines(HoloProjectorBlockEntity holo) {
-        return holo.display().texts();
-    }
-
-    /** Line {@code n} (from 1); {@code ""} past the last one. */
-    @LuaFunction(mainThread = true)
-    public final String getLine(HoloProjectorBlockEntity holo, int n) {
-        return holo.display().text(n - 1);
     }
 
     /** {@code setLine(n, text[, color])}: writes one line; {@code true}, or {@code false} and why. Text is cut at the line length. */
@@ -52,41 +34,16 @@ public final class HoloPeripheral implements GenericPeripheral {
         return holo.setLine(n - 1, text, color) ? MethodResult.of(true) : MethodResult.of(false, "no_such_line");
     }
 
-    /** {@code setLines({ "a", "b" })}: replaces all the text; long entries wrap on to the next lines. */
-    @LuaFunction(mainThread = true)
-    public final void setLines(HoloProjectorBlockEntity holo, Map<?, ?> lines) {
-        List<String> texts = new ArrayList<>();
-        for (int i = 1; lines.containsKey((double) i); i++) {
-            texts.add(String.valueOf(lines.get((double) i)));
-        }
-        holo.setLines(texts);
-    }
-
-    @LuaFunction(mainThread = true)
-    public final void clear(HoloProjectorBlockEntity holo) {
-        holo.clearLines();
-    }
-
     /** The colour of lines that have none of their own: 0xRRGGBB, {@code "#RRGGBB"} or a dye name. */
     @LuaFunction(mainThread = true)
     public final void setColor(HoloProjectorBlockEntity holo, IArguments args) throws LuaException {
         holo.setColor(color(args.get(0)));
     }
 
-    @LuaFunction(mainThread = true)
-    public final double getScale(HoloProjectorBlockEntity holo) {
-        return holo.display().scale();
-    }
-
     /** Size of the picture, 0.25 to 4 (held to that range). Not a number ({@code 0/0}) is refused, as the Helm refuses it. */
     @LuaFunction(mainThread = true)
     public final void setScale(HoloProjectorBlockEntity holo, double scale) throws LuaException {
         holo.setScale((float) number(scale));
-    }
-
-    @LuaFunction(mainThread = true)
-    public final double getHeight(HoloProjectorBlockEntity holo) {
-        return holo.display().height();
     }
 
     /** Blocks above the projector, 0 to 4 (held to that range). Not a number ({@code 0/0}) is refused, as the Helm refuses it. */
@@ -104,27 +61,6 @@ public final class HoloPeripheral implements GenericPeripheral {
             throw new LuaException("bad argument #1 (number expected, got nan)");
         }
         return value;
-    }
-
-    /** Whether the picture turns to face the viewer. */
-    @LuaFunction(mainThread = true)
-    public final void setBillboard(HoloProjectorBlockEntity holo, boolean billboard) {
-        holo.setBillboard(billboard);
-    }
-
-    /**
-     * What the projector shows now: {@code "text"}, {@code "readout"}, {@code "model"}, {@code "body"}, {@code "globe"},
-     * {@code "ship"} or {@code "map"}, or an addon's mode by its whole id ({@code "addon:gauge"}).
-     */
-    @LuaFunction(mainThread = true)
-    public final String getMode(HoloProjectorBlockEntity holo) {
-        return holo.display().modeName();
-    }
-
-    /** Every mode this projector can show, by the names {@code getMode} gives (ours bare, an addon's by its whole id), sorted. */
-    @LuaFunction(mainThread = true)
-    public final List<String> getModes(HoloProjectorBlockEntity holo) {
-        return ModRegistries.HOLO_MODES.keySet().stream().map(id -> id.getNamespace().equals(VoidReclaimer.MOD_ID) ? id.getPath() : id.toString()).sorted().toList();
     }
 
     /**
@@ -167,68 +103,10 @@ public final class HoloPeripheral implements GenericPeripheral {
         return MethodResult.of(true);
     }
 
-    /** Shows a GeckoLib model, turning slowly: {@code "entity/mining_probe"} (a bare id means ours). {@code false} for a malformed id. */
-    @LuaFunction(mainThread = true)
-    public final boolean setModel(HoloProjectorBlockEntity holo, String model) {
-        ResourceLocation id = ResourceLocation.tryParse(model.indexOf(':') >= 0 ? model : VoidReclaimer.MOD_ID + ":" + model);
-        if (id == null) {
-            return false;
-        }
-        holo.setModel(id);
-        return true;
-    }
-
-    /** Shows each viewer their own body. */
-    @LuaFunction(mainThread = true)
-    public final void setBody(HoloProjectorBlockEntity holo) {
-        holo.setBody();
-    }
-
     /** Shows a globe with its live progress: {@code "dyson"} or {@code "earth"}. {@code true}, or {@code false} and why. */
     @LuaFunction(mainThread = true)
     public final MethodResult setGlobe(HoloProjectorBlockEntity holo, String globe) {
         return holo.setGlobe(globe) ? MethodResult.of(true) : MethodResult.of(false, "unknown_globe");
-    }
-
-    /** Shows a miniature of the ship the projector stands on, or else the nearest ship. */
-    @LuaFunction(mainThread = true)
-    public final void setShip(HoloProjectorBlockEntity holo) {
-        holo.setShip();
-    }
-
-    /** Shows a top-down map of the blocks around the projector, with dust, players and ships. */
-    @LuaFunction(mainThread = true)
-    public final void setMap(HoloProjectorBlockEntity holo) {
-        holo.setMap();
-    }
-
-    /** Shows a map of this dimension's relays and what the lit ones reach, zoomed out to show them all. */
-    @LuaFunction(mainThread = true)
-    public final void setNetworkMap(HoloProjectorBlockEntity holo) {
-        holo.setNetworkMap();
-    }
-
-    /**
-     * Shows a map of what a Vessel Sensor sees: its reach and the vessels in it, those holding others at their Docking Clamps in green. It
-     * reads the sensor {@code pin} points at, or else the nearest, and each picture takes one scan's energy from it; unpowered, the reach goes
-     * dark and no vessel is drawn. It needs no computer to keep going.
-     */
-    @LuaFunction(mainThread = true)
-    public final void setContactMap(HoloProjectorBlockEntity holo) {
-        holo.setContactMap();
-    }
-
-    /** The model shown, or nil when it is showing something else. */
-    @Nullable
-    @LuaFunction(mainThread = true)
-    public final String getModel(HoloProjectorBlockEntity holo) {
-        return holo.display().shows(HoloDisplay.Mode.MODEL) ? holo.display().subject() : null;
-    }
-
-    /** The chosen readout kind's id. */
-    @LuaFunction(mainThread = true)
-    public final String getSource(HoloProjectorBlockEntity holo) {
-        return holo.display().source().toString();
     }
 
     /** Shows a readout from now on; see {@code getSources()}. {@code true}, or {@code false} and why. */
@@ -253,23 +131,11 @@ public final class HoloPeripheral implements GenericPeripheral {
         return holo.pinTo(new Vec3i(x, y, z)) ? MethodResult.of(true) : MethodResult.of(false, "out_of_reach");
     }
 
-    /** Back to the nearest block of the kind. */
-    @LuaFunction(mainThread = true)
-    public final void unpin(HoloProjectorBlockEntity holo) {
-        holo.unpin();
-    }
-
     /** {@code x, y, z}: the offset the readout is pinned to, or nil for none. */
     @LuaFunction(mainThread = true)
     public final MethodResult getPin(HoloProjectorBlockEntity holo) {
         Vec3i pin = holo.pin();
         return pin == null ? MethodResult.of() : MethodResult.of(pin.getX(), pin.getY(), pin.getZ());
-    }
-
-    /** Every readout kind's id, sorted. */
-    @LuaFunction(mainThread = true)
-    public final List<String> getSources(HoloProjectorBlockEntity holo) {
-        return ModRegistries.HOLO_READOUTS.keySet().stream().map(ResourceLocation::toString).sorted().toList();
     }
 
     /** {@code lines, chars}: how much text fits. */
