@@ -7,7 +7,7 @@ the notes a branch adds or changes, so a heading the fold would refuse stops the
 
 An idea may end with "(section: ID)", the Mission Control section it belongs to (an id or alias of tools/mission/sections.json, read from
 origin/main, the file on disk the fallback; n1204q-da-fold-idea-section-1). --check refuses an unknown one only in a note the branch
-adds (git diff --diff-filter=A origin/main...HEAD -- docs/progress/); in any other note, and at the fold, it only warns, so the
+adds (committed or not, since it left origin/main); in any other note, and at the fold, it only warns, so the
 session-end fold never stops on an old note. --prune-ideas moves an idea word for word, so the tag goes with it to the approved list.
 --check also refuses, in a note the branch adds, an idea with no short id (n1201c-idea-needs-id): "- (n1210x-slug) ..." or the id
 bare or in backticks first, as idea_id() reads it; one with none can leave "Ideas for the owner" only by hand. In any other note it
@@ -1379,12 +1379,14 @@ def unknown_sections(text, known):
 
 
 def branch_added(root):
-    """The notes this branch adds under docs/progress/, as resolved paths, or None when git cannot say (no origin/main, no git)."""
+    """The notes this branch adds under docs/progress/, committed or not (tools/heavy.sh asks before a ship commits), as resolved paths,
+    or None when git cannot say (no origin/main, no git)."""
+    def git(*args):
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=30, check=True).stdout.strip()
     try:
-        out = subprocess.run(["git", "-C", str(root), "diff", "--name-only", "--diff-filter=A", "origin/main...HEAD", "--",
-                              "docs/progress/"], capture_output=True, text=True, timeout=30, check=True).stdout
-        top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=30,
-                             check=True).stdout.strip()
+        out = git("diff", "--name-only", "--diff-filter=A", git("merge-base", "origin/main", "HEAD"), "--", "docs/progress/")
+        out += "\n" + git("ls-files", "--others", "--exclude-standard", "--full-name", "--", "docs/progress/")
+        top = git("rev-parse", "--show-toplevel")
     except (OSError, subprocess.SubprocessError):
         return None
     return {(pathlib.Path(top) / name).resolve() for name in out.split()}
@@ -1400,7 +1402,7 @@ def check(paths, root=None):
     """Reads each note in paths as the fold will (sections()), and touches nothing: 1 naming each note it would refuse, 2 for
     no note or one that isn't there, else 0. A note whose known issues docs/known-issues.md seems not to have is said
     (unread()), and not refused. An idea ending with a "(section: ID)" that is no section is refused in a note this branch adds
-    (branch_added(): the notes git diff --diff-filter=A origin/main...HEAD names) and only said in any other; so is an idea with no
+    (branch_added(): the notes new since it left origin/main, committed or not) and only said in any other; so is an idea with no
     short id (ideas_without_id(), n1201c-idea-needs-id), and a pending bullet naming no row (pending_without_id(),
     n1210n-idea-pending-bullet-ids)."""
     if not paths:
