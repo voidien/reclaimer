@@ -1518,6 +1518,91 @@ final class MachineScenes {
     }
 
     /**
+     * Structure {@code ponder/dock_fill.nbt}: a Docking Clamp with a tank and a pump behind it and a battery beside it, and a small vessel at its
+     * face with a tank and a battery of its own. Its lines are what {@code DockFillGameTests}, {@code DockChargeGameTests} and
+     * {@code DockUnloadGameTests} show. Ponder pumps nothing, so the scene moves the fluid from tank to tank itself.
+     */
+    static void dockFill(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("dock_fill", "Filling and Emptying a Docked Vessel");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(5);
+
+        BlockPos clamp = util.grid().at(2, 1, 2);
+        BlockPos pump = util.grid().at(1, 1, 2);
+        BlockPos stationTank = util.grid().at(0, 1, 2);
+        BlockPos stationBattery = util.grid().at(2, 1, 0);
+        BlockPos vesselTank = util.grid().at(3, 2, 2);
+        Selection drive = util.select().fromTo(0, 2, 2, 1, 2, 2);
+        pour(scene, null, stationTank, 8000);
+        scene.world().showSection(util.select().position(clamp), Direction.DOWN);
+        scene.idle(5);
+        ElementLink<WorldSectionElement> vessel = scene.world().showIndependentSection(util.select().fromTo(3, 1, 2, 4, 2, 3), Direction.DOWN);
+        scene.world().moveSection(vessel, new Vec3(1.5, 0, 0), 0);
+        scene.idle(20);
+        scene.world().moveSection(vessel, new Vec3(-1.5, 0, 0), 30);
+        scene.idle(35);
+        scene.overlay().showText(90).text("A Docking Clamp, a Docking Collar and a Hangar Cradle each fill and charge the vessel they hold")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(clamp));
+        scene.idle(100);
+
+        scene.world().showSection(util.select().position(stationTank).add(util.select().position(pump)), Direction.EAST);
+        scene.idle(5);
+        scene.world().showSection(drive, Direction.DOWN);
+        scene.idle(10);
+        turnPumps(scene, util.select().position(pump), drive);
+        scene.overlay().showText(100).text("What a pump pushes into the clamp goes into the vessel's own tanks, wherever they stand aboard")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().blockSurface(vesselTank, Direction.WEST));
+        for (int i = 0; i < 8; i++) {
+            pour(scene, stationTank, vesselTank, 1000);
+            scene.idle(10);
+        }
+        scene.idle(30);
+
+        scene.world().showSection(util.select().fromTo(stationBattery, util.grid().at(2, 1, 1)), Direction.SOUTH);
+        scene.idle(15);
+        scene.overlay().showText(90).text("Power from a cable goes in the same way, into the vessel's batteries first")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(util.grid().at(2, 1, 1)));
+        scene.idle(100);
+
+        scene.overlay().showControls(util.vector().topOf(clamp), net.createmod.catnip.math.Pointing.DOWN, 50).rightClick()
+                .withItem(new net.minecraft.world.item.ItemStack(com.simibubi.create.AllItems.WRENCH.get()));
+        scene.idle(10);
+        scene.overlay().showText(90).text("Use a wrench on it to turn it round: now it gives out what the vessel's tanks and batteries hold")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(clamp));
+        scene.idle(100);
+
+        scene.world().modifyBlock(pump, state -> state.setValue(com.simibubi.create.content.fluids.pump.PumpBlock.FACING, Direction.WEST), false);
+        scene.overlay().showText(100).text("Turn the pump round too, and it draws the vessel's tanks empty. The wrench again turns the clamp back")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(pump));
+        for (int i = 0; i < 8; i++) {
+            pour(scene, vesselTank, stationTank, 1000);
+            scene.idle(10);
+        }
+        scene.idle(30);
+
+        scene.overlay().showControls(util.vector().topOf(clamp), net.createmod.catnip.math.Pointing.DOWN, 60)
+                .withItem(new net.minecraft.world.item.ItemStack(com.simibubi.create.AllItems.GOGGLES.get()));
+        scene.idle(10);
+        scene.overlay().showText(90).text("Engineer's Goggles show what crosses and how fast, and how much of it the vessel has")
+                .attachKeyFrame().placeNearTarget().pointAt(util.vector().topOf(clamp));
+        scene.idle(100);
+        scene.markAsFinished();
+    }
+
+    /** Moves {@code amount} mB of propellant from one Fluid Tank to another, or into {@code to} from nowhere. */
+    private static void pour(CreateSceneBuilder scene, @org.jetbrains.annotations.Nullable BlockPos from, BlockPos to, int amount) {
+        var tank = com.simibubi.create.content.fluids.tank.FluidTankBlockEntity.class;
+        var execute = net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE;
+        if (from != null) {
+            scene.world().modifyBlockEntity(from, tank, entity -> entity.getTankInventory().drain(amount, execute));
+        }
+        scene.world().modifyBlockEntity(to, tank, entity -> entity.getTankInventory().fill(
+                new net.neoforged.neoforge.fluids.FluidStack(com.voidreclaimer.registry.ModFluids.NEBULITE_PROPELLANT.source().get(), amount), execute));
+    }
+
+    /**
      * Structure {@code ponder/hangar_cradle.nbt}: a pad of nine Hangar Cradles, a comparator west of it pointing away to a Hull Lamp, a lever
      * north of it and a small ship over it. Its lines are "Hangar bays" in {@code docs/design/ships-and-stations.md}.
      */
