@@ -51,7 +51,12 @@ def main():
         problems.append('a count that fell is not named, or one that rose or a renamed row is (n1217q-idea-reach-count-verify): ' + str(fell))
     if reachability.drops(page, page):
         problems.append('the same page reads as a drop')
+    if reachability.computers(set(reachability.COMPUTERS[1:])) != 'Computers and what joins them, with nothing added: 9 of 10 (not computer).':
+        problems.append('a computer that can\'t be made is not named: ' + reachability.computers(set(reachability.COMPUTERS[1:])))
     lines = open(os.path.join(ROOT, 'docs/reachability.md')).read().split('\n')
+    if reachability.computers(set(reachability.COMPUTERS)) not in lines:
+        problems.append('docs/reachability.md does not say that every computer can be made (the owner, 2026-12-26): '
+                        + str([line for line in lines if line.startswith('Computers')]))
     if len(lines) < 3 or lines[2] != reachability.HEADER:
         problems.append('docs/reachability.md\'s third line is not the tool\'s header: run python3 tools/reachability.py')
     for problem in problems:

@@ -1,0 +1,21 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:carbon": 3.0,
+    "void_reclaimer:silicate": 6.0
+  },
+  "energy": 4.0,
+  "inputs": [
+    {
+      "count": 3,
+      "ingredient": {
+        "tag": "c:plates/copper"
+      }
+    }
+  ],
+  "result": {
+    "count": 3,
+    "id": "light_bulb_addon_create_crafts_and__addions:circuit_board_blank"
+  },
+  "ticks": 60
+}
