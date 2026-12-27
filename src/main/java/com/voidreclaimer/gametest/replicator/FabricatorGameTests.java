@@ -831,6 +831,49 @@ public class FabricatorGameTests {
         });
     }
 
+    /** Create's Wand of Symmetry without its ender pearl and obsidian (n1226z-i-unmakeable-create): the rest of its own recipe, and dust. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theFabricatorMakesTheWandOfSymmetry(GameTestHelper helper) {
+        makesFromItsPartsAndDust(helper, new BlockPos(2_011_000, 80, 0), "wand_of_symmetry", com.simibubi.create.AllItems.WAND_OF_SYMMETRY.get(),
+                List.of(new ItemStack(com.simibubi.create.AllItems.PRECISION_MECHANISM.get()), new ItemStack(com.simibubi.create.AllItems.BRASS_INGOT.get()),
+                        new ItemStack(Items.GLASS, 3)), 0, 8, 4, 4);
+    }
+
+    /** Simulated's Plunger Launcher without its two slimeballs (n1226z-i-unmakeable-create): the rest of its own recipe, and Super Glue's dust for two. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void theFabricatorMakesThePlungerLauncher(GameTestHelper helper) {
+        makesFromItsPartsAndDust(helper, new BlockPos(2_012_000, 80, 0), "plunger_launcher", simulated("plunger_launcher"),
+                List.of(new ItemStack(com.simibubi.create.AllItems.PRECISION_MECHANISM.get()), new ItemStack(com.simibubi.create.AllItems.ANDESITE_ALLOY.get()),
+                        new ItemStack(com.simibubi.create.AllBlocks.FLUID_PIPE.get()), new ItemStack(simulated("rope_coupling")),
+                        new ItemStack(Items.COPPER_INGOT, 2)), 0, 0, 4, 8);
+    }
+
+    private static net.minecraft.world.item.Item simulated(String path) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("simulated", path)).orElseThrow();
+    }
+
+    /** {@code fabricator/name} is open from the start, wants every one of {@code parts} and the whole of the dust, takes them all and gives one {@code made}. */
+    private static void makesFromItsPartsAndDust(GameTestHelper helper, BlockPos pos, String name, net.minecraft.world.item.Item made, List<ItemStack> parts,
+            float metallic, float silicate, float ice, float carbon) {
+        withFabricator(helper, pos, parts, (level, fabricator, player) -> {
+            ResourceLocation id = VoidReclaimer.id("fabricator/" + name);
+            var holder = Fabricator.fabricating(level, id);
+            helper.assertTrue(holder != null && holder.value().milestone().isEmpty(), "no open Fabricator recipe " + id);
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(metallic, silicate, ice, carbon - 1));
+            Result poor = queue(helper, player, fabricator, id);
+            helper.assertTrue(poor != Result.QUEUED && parts.stream().allMatch(part -> carried(player, part.getItem()) == part.getCount()),
+                    name + " with a unit of Carbon short: " + poor);
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(metallic, silicate, ice, carbon));
+            Result result = queue(helper, player, fabricator, id);
+            helper.assertTrue(result == Result.QUEUED && parts.stream().allMatch(part -> carried(player, part.getItem()) == 0),
+                    name + ": " + result + ", parts left " + parts.stream().map(part -> carried(player, part.getItem()) + " " + part.getItem()).toList());
+            helper.assertTrue(player.getData(ModAttachments.DUST).total() < 0.01f, name + ", dust left: " + player.getData(ModAttachments.DUST));
+            helper.startSequence()
+                    .thenWaitUntil(() -> helper.assertTrue(inOutput(fabricator, made) == 1, name + " out: " + inOutput(fabricator, made)))
+                    .thenExecute(() -> done(helper, level, pos, player));
+        });
+    }
+
     /**
      * Create's filters can be made in deep space (the owner's answers of 2026-12-21): two White Wool from 8 Silicate dust and nothing
      * else, open from the start, and then, with that wool and the nuggets in a chest touching the Fabricator, Create's own recipes for

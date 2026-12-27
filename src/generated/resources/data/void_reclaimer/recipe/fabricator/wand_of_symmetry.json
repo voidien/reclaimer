@@ -1,0 +1,33 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:carbon": 4.0,
+    "void_reclaimer:ice": 4.0,
+    "void_reclaimer:silicate": 8.0
+  },
+  "energy": 4.0,
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "create:precision_mechanism"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "tag": "c:ingots/brass"
+      }
+    },
+    {
+      "count": 3,
+      "ingredient": {
+        "tag": "c:glass_blocks"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "create:wand_of_symmetry"
+  }
+}
