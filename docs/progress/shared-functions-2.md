@@ -6,6 +6,6 @@ Step 3 of the computers and servers plan, second part: the peripherals that need
 
 Tests: `SharedFunctionsTest` (part 1) covers the new classes; `CCPeripheralGameTests` and the other CC GameTests call them as before.
 
-SEEN2
+Seen to fail: part 1's four faults, planted with these classes in place.
 
 Not seen in a client: nothing a player sees changed.

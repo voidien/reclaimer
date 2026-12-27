@@ -7,6 +7,6 @@ Step 3 of the computers and servers plan (the owner's go, `n1226s-computers-go`)
 
 Tests: `SharedFunctionsTest`; `test_cc_wiki.py` (a shared function is its peripheral's); the CC GameTests as they were.
 
-SEEN
+Seen to fail (`tools/fault.py`): a shared function that is not final, and one that throws CC's `LuaException` (`SharedFunctionsTest`); a new `@Nullable` function nobody wrote on the page (`CCPeripheralsListedTest`); `cc_wiki.py` leaving out inherited functions (`test_cc_wiki.py`).
 
 Not seen in a client: nothing a player sees changed.
