@@ -94,7 +94,7 @@ class Check(unittest.TestCase):
     def test_a_pinned_file_that_moved(self):
         self.lock = copy.deepcopy(self.lock)
         next(e for e in self.lock['files'] if e['mod'] == 'advanced_computer_technic')['fileID'] = 1
-        self.assertIn('advanced_computer_technic: locked file 1, mods.json pins 9362807', self.wrong())
+        self.assertIn('advanced_computer_technic: locked file 1, mods.json pins 10082182', self.wrong())
 
     def test_a_lock_entry_mods_json_no_longer_lists(self):
         self.mods = [m for m in self.mods if m['mod'] != 'jade']

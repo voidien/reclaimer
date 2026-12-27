@@ -832,6 +832,35 @@ public class FabricatorGameTests {
     }
 
     /**
+     * The three parts of Advanced Electricity's computers that space can't give (the owner's answer of 2026-12-26, n1226s-computers-parts),
+     * open from the start: three blank boards, two capacitors and four LEDs from a little metal and exactly 10 Silicate and 5 Carbon.
+     */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void theFabricatorMakesTheComputerPartsSpaceLacks(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(2_005_000, 80, 0);
+        var sheet = com.simibubi.create.AllItems.COPPER_SHEET.get();
+        var wire = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("createaddition", "copper_wire"));
+        withFabricator(helper, pos, List.of(new ItemStack(sheet, 3), new ItemStack(Items.IRON_NUGGET), new ItemStack(Items.REDSTONE), new ItemStack(wire, 2)), (level, fabricator, player) -> {
+            player.setData(ModAttachments.DUST, com.voidreclaimer.dust.DustData.of(0, 10, 0, 5));
+            var made = java.util.Map.of("circuit_board_blank", 3, "capacitor", 2, "led", 4);
+            made.keySet().forEach(name -> {
+                var holder = Fabricator.fabricating(level, VoidReclaimer.id("fabricator/" + name));
+                helper.assertTrue(holder != null && holder.value().milestone().isEmpty(), "no open Fabricator recipe for " + name);
+                Result result = queue(helper, player, fabricator, VoidReclaimer.id("fabricator/" + name));
+                helper.assertTrue(result == Result.QUEUED, name + ": " + result);
+            });
+            helper.assertTrue(carried(player, sheet) + carried(player, wire) + carried(player, Items.IRON_NUGGET) + carried(player, Items.REDSTONE) == 0, "metal left over");
+            helper.assertTrue(player.getData(ModAttachments.DUST).total() < 0.01f, "dust left: " + player.getData(ModAttachments.DUST));
+            helper.startSequence()
+                    .thenWaitUntil(() -> made.forEach((name, count) -> {
+                        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("light_bulb_addon_create_crafts_and__addions", name));
+                        helper.assertTrue(inOutput(fabricator, item) == count, name + " out: " + inOutput(fabricator, item));
+                    }))
+                    .thenExecute(() -> done(helper, level, pos, player));
+        });
+    }
+
+    /**
      * Create's filters can be made in deep space (the owner's answers of 2026-12-21): two White Wool from 8 Silicate dust and nothing
      * else, open from the start, and then, with that wool and the nuggets in a chest touching the Fabricator, Create's own recipes for
      * the Filter, the Attribute Filter and the Package Filter run on it unchanged.

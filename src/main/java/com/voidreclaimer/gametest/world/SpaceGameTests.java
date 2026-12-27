@@ -288,8 +288,8 @@ public final class SpaceGameTests {
     }
 
     /**
-     * The storm of Create: Advanced Electricity pushes no player in deep space ({@link com.voidreclaimer.space.StormInSpace}, replay
-     * finding 69): the addon itself counts deep space as a level with weather, which is why its wind reached flying bodies there.
+     * The storm of Create: Advanced Electricity blows nowhere in deep space ({@link com.voidreclaimer.space.StormInSpace}, replay
+     * finding 69): the addon itself counts deep space as a level with weather, which is why its wind once reached flying bodies there.
      */
     @GameTest(template = "empty")
     public static void theAddonsStormBlowsNowhereInDeepSpace(GameTestHelper helper) {

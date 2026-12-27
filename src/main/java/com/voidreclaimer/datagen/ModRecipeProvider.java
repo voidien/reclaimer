@@ -252,6 +252,7 @@ public final class ModRecipeProvider extends RecipeProvider {
                                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", "plates/iron"))), 1),
                         new net.neoforged.neoforge.common.crafting.SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(net.neoforged.neoforge.common.Tags.Items.NUGGETS_IRON), 1)),
                 DustCost.of(0, 0, 4, 8), 2f, 40);
+        computerParts(output);
         // Blueprints (the owner's answers of 2026-11-15): a ship is saved with Create's Empty Schematic, made of paper and light blue dye,
         // neither of which space has. From Carbon and Silicate dust, open from the start. Placeholder price (a default taken alone:
         // Running page row n1115b-empty-schematic).
@@ -1043,6 +1044,31 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 8),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModItems.DENSE_CORE.get(), 1)),
                 DustCost.of(60, 60, 60, 60), 200f, 1200, Milestones.DYSON_TIER_3);
+    }
+
+    /**
+     * The three parts of Create: Advanced Electricity's computers that space can't give (the owner's answer of 2026-12-26,
+     * n1226s-computers-parts): each takes the addon's own metal and as many come out as from its recipe, with dust for what is missing: glass
+     * fibre and resin for the board's green dye, a carbon film for the capacitor's paper, silicate for the LED's glowstone. Open from the
+     * start; the copper wire asks for a Rolling Mill. Placeholder prices. The addon's own recipes are unchanged.
+     */
+    private static void computerParts(RecipeOutput output) {
+        SizedIngredient wire = common("wires/copper", 1);
+        fabricating(output, "circuit_board_blank", computerPart("circuit_board_blank", 3), List.of(common("plates/copper", 3)), DustCost.of(0, 6, 0, 3), 4f, 60);
+        fabricating(output, "capacitor", computerPart("capacitor", 2), List.of(common("nuggets/iron", 1), wire), DustCost.of(0, 0, 0, 2), 2f, 40);
+        fabricating(output, "led", computerPart("led", 4),
+                List.of(SizedIngredient.of(net.minecraft.world.item.Items.REDSTONE, 1), wire), DustCost.of(0, 4, 0, 0), 2f, 40);
+    }
+
+    private static SizedIngredient common(String tag, int count) {
+        return new SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(net.minecraft.tags.ItemTags.create(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("c", tag))), count);
+    }
+
+    private static ItemStack computerPart(String id, int count) {
+        net.minecraft.resources.ResourceLocation key = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("light_bulb_addon_create_crafts_and__addions", id);
+        return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(key)
+                .orElseThrow(() -> new IllegalStateException("Advanced Electricity item missing in datagen: " + key)), count);
     }
 
     /** One of the Fabricator's own recipes, {@code void_reclaimer:fabricator/<name>}, open from the start. */
