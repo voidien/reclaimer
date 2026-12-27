@@ -1,0 +1,44 @@
+{
+  "type": "void_reclaimer:fabricating",
+  "cost": {
+    "void_reclaimer:carbon": 8.0,
+    "void_reclaimer:ice": 4.0
+  },
+  "energy": 4.0,
+  "inputs": [
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "create:precision_mechanism"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "create:andesite_alloy"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "create:fluid_pipe"
+      }
+    },
+    {
+      "count": 1,
+      "ingredient": {
+        "item": "simulated:rope_coupling"
+      }
+    },
+    {
+      "count": 2,
+      "ingredient": {
+        "tag": "c:ingots/copper"
+      }
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "simulated:plunger_launcher"
+  }
+}

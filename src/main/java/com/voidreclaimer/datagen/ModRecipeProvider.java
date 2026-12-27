@@ -253,6 +253,17 @@ public final class ModRecipeProvider extends RecipeProvider {
                         new net.neoforged.neoforge.common.crafting.SizedIngredient(net.minecraft.world.item.crafting.Ingredient.of(net.neoforged.neoforge.common.Tags.Items.NUGGETS_IRON), 1)),
                 DustCost.of(0, 0, 4, 8), 2f, 40);
         computerParts(output);
+        // Create's Wand of Symmetry and Simulated's Plunger Launcher (the owner's yes on n1226z-i-unmakeable-create): their own recipes take an
+        // ender pearl and obsidian, and two slimeballs, which nothing in the game gives. Here dust stands for those and the rest is as
+        // theirs; two slimeballs are what they are in Super Glue. Open from the start. Placeholder prices.
+        var precision = net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.PRECISION_MECHANISM.get(), 1);
+        fabricating(output, "wand_of_symmetry", new ItemStack(com.simibubi.create.AllItems.WAND_OF_SYMMETRY.get()),
+                List.of(precision, common("ingots/brass", 1), common("glass_blocks", 3)), DustCost.of(0, 8, 4, 4), 4f, 100);
+        fabricating(output, "plunger_launcher", new ItemStack(simulated("plunger_launcher")),
+                List.of(precision, net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllItems.ANDESITE_ALLOY.get(), 1),
+                        net.neoforged.neoforge.common.crafting.SizedIngredient.of(com.simibubi.create.AllBlocks.FLUID_PIPE.get(), 1),
+                        SizedIngredient.of(simulated("rope_coupling"), 1), common("ingots/copper", 2)),
+                DustCost.of(0, 0, 4, 8), 4f, 100);
         // Blueprints (the owner's answers of 2026-11-15): a ship is saved with Create's Empty Schematic, made of paper and light blue dye,
         // neither of which space has. From Carbon and Silicate dust, open from the start. Placeholder price (a default taken alone:
         // Running page row n1115b-empty-schematic).
@@ -1044,6 +1055,12 @@ public final class ModRecipeProvider extends RecipeProvider {
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModMaterials.VOID_ALLOY.get(), 8),
                         net.neoforged.neoforge.common.crafting.SizedIngredient.of(ModItems.DENSE_CORE.get(), 1)),
                 DustCost.of(60, 60, 60, 60), 200f, 1200, Milestones.DYSON_TIER_3);
+    }
+
+    /** An item of Simulated's (required, with Create Aeronautics), which has no class of ours to name it by. */
+    private static net.minecraft.world.item.Item simulated(String path) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("simulated", path)).orElseThrow();
     }
 
     /**
