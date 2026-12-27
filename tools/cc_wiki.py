@@ -19,6 +19,9 @@ import subprocess
 import sys
 from collections import defaultdict
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import wiki_look  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JAVA = 'src/main/java'
 CC = JAVA + '/com/voidreclaimer/compat/cc'
@@ -507,7 +510,8 @@ def markdown(text, prefix):
             j = i + 1
             while j < len(lines) and not lines[j].startswith('```'):
                 j += 1
-            out.append('<pre><code>' + html.escape('\n'.join(lines[i + 1:j])) + '</code></pre>')
+            code = '\n'.join(lines[i + 1:j])
+            out.append('<pre><code>' + (wiki_look.lua(code) if line.strip() == '```lua' else html.escape(code)) + '</code></pre>')
             i = j + 1
             continue
         h = re.match(r'(#{1,4}) (.*)', line)
@@ -552,46 +556,25 @@ def markdown(text, prefix):
     return '\n'.join(out)
 
 
-STYLE = """
-body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#1d1d1f;background:#fafafa;-webkit-text-size-adjust:100%}
-[hidden]{display:none!important}
-nav{position:fixed;top:0;left:0;bottom:0;width:260px;overflow:auto;background:#20232a;color:#ddd;padding:12px;box-sizing:border-box}
-nav a{color:#cfd8ff;text-decoration:none;display:block;padding:1px 0}nav a.sub{padding-left:12px;font-size:13px;color:#aab}
-nav input{width:100%;box-sizing:border-box;padding:6px;margin-bottom:10px;border-radius:4px;border:0}
-#menu{display:none}.bar{display:flex;flex-wrap:wrap;gap:0 8px;align-items:center}.bar b{flex:1 0 100%;margin-bottom:6px}
-main{margin-left:260px;padding:16px 32px;max-width:1100px}
-code{background:#eef;padding:0 3px;border-radius:3px;font-size:13px;overflow-wrap:anywhere}
-pre{background:#1e1e2e;color:#e6e6f0;padding:10px;overflow:auto;border-radius:4px}
-pre code{background:none;color:inherit;overflow-wrap:normal}.scroll{overflow-x:auto}table{border-collapse:collapse;margin:8px 0;width:100%}
-td,th{border:1px solid #ccd;padding:3px 6px;vertical-align:top;text-align:left;font-size:14px}th{background:#e8e8f4}
-h2{border-bottom:2px solid #446;padding-top:16px}.muted{color:#667}
-@media(max-width:800px){
-html{scroll-padding-top:64px}body{font-size:16px}
-nav{position:sticky;bottom:auto;width:auto;z-index:2;padding:8px 12px;overflow:visible}
-.bar{flex-wrap:nowrap}.bar b{display:none}nav input{flex:1;width:auto;min-width:0;margin:0;padding:10px;font-size:16px}
-#menu{display:block;flex:none;min-height:44px;padding:0 14px;border:0;border-radius:4px;background:#3a4060;color:#fff;font:inherit}
-#links{display:none;max-height:70vh;overflow:auto;margin-top:6px}nav.open #links{display:block}
-nav a{padding:10px 0}nav a.sub{padding:8px 0 8px 14px;font-size:14px}
-main{margin-left:0;padding:8px 16px 32px}h1{font-size:26px;line-height:1.15}
-.stack tr.h{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid #ccd}
-.stack td{display:flow-root;border:0;padding:2px 0 2px 6.5em}
-.stack td::before{content:attr(data-l);float:left;width:6em;margin-left:-6.5em;color:#667;font-size:13px}.stack td:empty{display:none}
-}
-"""
-SCRIPT = """
-var q=document.getElementById('q'),nav=document.querySelector('nav'),menu=document.getElementById('menu');
-q.addEventListener('input',function(){var t=q.value.trim().toLowerCase();
-document.querySelectorAll('.s').forEach(function(e){e.hidden=t!==''&&e.textContent.toLowerCase().indexOf(t)<0;});
-document.querySelectorAll('nav a.sub').forEach(function(a){var s=document.getElementById(a.getAttribute('href').slice(1));
-a.hidden=!!(s&&s.hidden);});});
-menu.addEventListener('click',function(){var o=nav.classList.toggle('open');menu.setAttribute('aria-expanded',o);});
-document.getElementById('links').addEventListener('click',function(e){if(e.target.closest('a')){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');}});
-document.querySelectorAll('table.stack').forEach(function(t){var h=t.rows[0].cells;
-for(var r=1;r<t.rows.length;r++)for(var i=0;i<t.rows[r].cells.length;i++)if(h[i])t.rows[r].cells[i].dataset.l=h[i].textContent;});
-"""
 SEARCH = ('A searchable reference for the CC: Tweaked computers in the Void Reclaimer mod: every peripheral with its Lua methods and '
-          'events, the bundled programs, coverage, and a guide to coding ships. A dark contents menu beside plain documentation '
-          'with tables and code samples, like a mod\'s API docs.')
+          'events, the bundled programs, coverage, and a guide to coding ships. Dark, in the look of the mod\'s own screens, with a '
+          'contents menu, tables and coloured code samples, like a mod\'s API docs.')
+# The script on the page's first screen: every function in it is one the reference lists (tools/test_cc_wiki.py).
+FIRST_SCRIPT = '''local helm = peripheral.find("void_reclaimer:helm")
+local at = helm.getPosition()
+
+helm.setInput(1, 0, 0, 0, 0, 0)  -- full ahead
+sleep(3)
+helm.clearInput()                -- let go
+
+print(helm.getVesselName() or "no name")
+print(at.x, at.y, at.z)'''
+CC_STYLE = """
+.term{position:relative;order:2;flex:0 1 480px;margin-left:auto;padding:12px;background:#c9a24a;border:3px solid;border-color:#ecd07f #8d6a26 #8d6a26 #ecd07f;box-shadow:0 14px 0 -4px #0008}
+.term pre{margin:0;border:0;box-shadow:none;min-height:220px}.hero .says{flex:1 1 320px}.hero{gap:32px}
+[id^=prog-]{margin:12px 0;padding:14px 18px;border:1px solid var(--andesite);box-shadow:0 0 0 1px var(--outline);background:STUDS,var(--panel)}[id^=prog-] h3{margin-top:0}
+@media(max-width:1080px){.hero{flex-direction:column;align-items:stretch}.term{margin:0;flex:none}.hero .says{flex:none}}
+""".replace('STUDS', wiki_look.studs())
 
 
 def wrap_tables(body):
@@ -599,6 +582,19 @@ def wrap_tables(body):
     body = body.replace('<table><tr><th>', '<table class="stack"><tr class="h"><th>')
     body = re.sub(r'<table( class="stack")?>', lambda t: f'<div class="scroll"><table{t.group(1) or ""}>', body)
     return body.replace('</table>', '</table></div>')
+
+
+def for_players(intro):
+    """docs/CC_PERIPHERALS.md's opening without what it says to whoever edits it: how its pages are built, and the guide's file (the page holds the guide)."""
+    kept = []
+    for para in intro.strip().split('\n\n'):
+        if 'tools/cc_wiki.py' in para:
+            if 'ships-guide.md' in para:
+                kept.append('**Coding a ship?** Start with [the guide below](#guide): finding the Helm and the ship\'s blocks, flying by autopilot '
+                            'and waiting for its end, docking, sensors, jumps, stations and complete programs.')
+            continue
+        kept.append(para)
+    return '\n\n'.join(kept)
 
 
 def html_page(m):
@@ -611,10 +607,10 @@ def html_page(m):
     def part(pid, title, body, subs=()):
         nav.append(f'<a href="#{pid}">{html.escape(title)}</a>')
         nav.extend(f'<a class="sub" href="#{sid}">{html.escape(st)}</a>' for sid, st in subs)
-        parts.append(f'<h2 id="{pid}">{html.escape(title)}</h2>\n{body}')
+        parts.append((pid, html.escape(title), wrap_tables(body)))
 
     c = counts(m)
-    start = markdown(re.sub(r'^# .*\n', '', intro), 'start-') + '<p>' + ', '.join(f'{v} {k}' for k, v in c.items()) + '.</p>'
+    start = markdown(for_players(re.sub(r'^# .*\n', '', intro)), 'start-') + '<p>' + ', '.join(f'{v} {k}' for k, v in c.items()) + '.</p>'
     start += ('<p>Find a block with <code>peripheral.find("void_reclaimer:helm")</code> (the type is the block\'s id), or wrap the side '
               'it is on. Run <code>vr</code> on any computer for the bundled programs, and <code>help dock</code> for one of them.</p>')
     part('start', 'Getting started', start)
@@ -652,14 +648,10 @@ def html_page(m):
         f'<tr class="s"><td><code>{t}</code></td><td>{inline(r)}</td></tr>' for t, _c, _b, r in cov['missing']) + '</table><h3>Upgrades</h3><table>' + ''.join(
         f'<tr class="s"><td>{k}</td><td><code>{n}</code></td><td><code>{t}</code></td><td><code>{i}</code></td></tr>' for k, n, t, i in cov['upgrades']) + '</table>'
     part('coverage', 'Coverage', cov_html)
-    return ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>Void Reclaimer: CC: Tweaked wiki</title>'
-            f'<meta name="claude:search" content="{html.escape(SEARCH)}">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<style>{STYLE}</style></head><body><nav><div class="bar"><b>Void Reclaimer CC wiki</b>'
-            '<input id="q" placeholder="Search" type="search" aria-label="Search">'
-            '<button id="menu" type="button" aria-expanded="false" aria-controls="links">Contents</button></div><div id="links">'
-            + '\n'.join(nav) + '</div></nav><main><h1>Void Reclaimer: CC: Tweaked wiki</h1>' + wrap_tables('\n'.join(parts)) +
-            f'</main><script>{SCRIPT}</script></body></html>\n')
+    first = wiki_look.hero(wiki_look.wordmark(('VOID RECLAIMER', 'CC WIKI'), 'Void Reclaimer: CC: Tweaked wiki'),
+                           "Fly ships, run machines and watch the sky from a computer. Every function and event of the mod's blocks, with the "
+                           'programs that come with it.', f'<div class="term"><pre><code>{wiki_look.lua(FIRST_SCRIPT)}</code></pre></div>')
+    return wiki_look.page('Void Reclaimer: CC: Tweaked wiki', 'Void Reclaimer CC wiki', SEARCH, CC_STYLE, nav, first, parts)
 
 
 def kept_out(path):

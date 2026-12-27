@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cc_wiki  # noqa: E402
 import progression as prog  # noqa: E402
+import wiki_look  # noqa: E402
 
 ROOT = prog.ROOT
 DATA = prog.DATA
@@ -397,7 +398,7 @@ def milestone_link(m, milestone):
 
 
 def price(row):
-    dust = ', '.join(f'{n} {kind.title()}' for n, kind in zip(row['price'] or [], prog.DUST) if n)
+    dust = ' '.join(f'<span class="du {kind}">{n} {kind.title()}</span>' for n, kind in zip(row['price'] or [], prog.DUST) if n)
     return (dust + ' dust' if dust else '') + (f', {row["sec"]} s' if row['sec'] else '')
 
 
@@ -415,20 +416,29 @@ def source(m, row):
     return '; '.join(parts)
 
 
+def small(m, item_id, half=True):
+    """The entry's picture for beside a name, at half size or whole; nothing for one with no picture."""
+    e = m['entries'].get(item_id)
+    x, y = m['cells'].get(e['pic'], (None, None)) if e and e['pic'] else (None, None)
+    if x is None:
+        return ''
+    return f'<i class="pic m" style="background-position:-{x // 2}px -{y // 2}px"></i>' if half else f'<i class="pic" style="background-position:-{x}px -{y}px"></i>'
+
+
 def entry_html(m, e):
     x, y = m['cells'].get(e['pic'], (None, None)) if e['pic'] else (None, None)
     pic = f'<i class="pic" style="background-position:-{x}px -{y}px"></i>' if x is not None else '<span class="nopic"></span>'
-    out = [f'<section class="s e" id="e-{e["id"]}"><h3>{pic}{html.escape(e["name"])} <span class="muted">{e["kind"]}</span></h3>']
+    out = [f'<section class="s e" id="e-{e["id"]}"><h3>{pic}<span>{html.escape(e["name"])} <span class="muted">{e["kind"]}</span></span></h3>']
     if e['hidden']:
         return out[0] + '</section>'
     if e['desc']:
         out.append(f'<p>{html.escape(e["desc"])}</p>')
     got = [source(m, r) for r in e['made']] + e['other']
-    out.append('<p><b>How to get it:</b> ' + ('</p><p class="ind">'.join(got) if got else 'no recipe makes it.') + '</p>')
+    out.append('<div class="k"><b>How to get it</b> <p>' + ('</p><p>'.join(got) if got else 'No recipe makes it.') + '</p></div>')
     if e['ms']:
-        out.append('<p><b>Opens at:</b> ' + ', '.join(milestone_link(m, ms) for ms in e['ms']) + '</p>')
+        out.append('<div class="k"><b>Opens at</b> <p>' + ', '.join(milestone_link(m, ms) for ms in e['ms']) + '</p></div>')
     if e['used']:
-        out.append('<p><b>Used in:</b> ' + ', '.join(link(i, m['ids'], m['lang']) for i in e['used']) + '</p>')
+        out.append('<div class="k"><b>Used in</b> <p>' + ', '.join(link(i, m['ids'], m['lang']) for i in e['used']) + '</p></div>')
     return ''.join(out) + '</section>'
 
 
@@ -456,25 +466,60 @@ def progression_html(m):
             break
         hint_key = f'milestone.{NS}.{ms}.hint'
         hint = '' if is_hidden(hint_key, m['hidden']) else m['lang'].get(hint_key, '')
-        names = ', '.join(f'<a href="#e-{e["id"]}">{html.escape(e["name"])}</a>' for e in sorted(opens[ms], key=lambda e: e['name']))
+        names = ' '.join(f'<a class="chip" href="#e-{e["id"]}">{small(m, e["id"])}{html.escape(e["name"])}</a>'
+                         for e in sorted(opens[ms], key=lambda e: e['name']))
         out.append(f'<section class="s" id="ms-{ms}"><h3>{step}. {html.escape(milestone_title(m["lang"], ms))}'
                    f'{"" if ms in prog.REACHABLE else " <span class=muted>(not yet in survival)</span>"}</h3>'
-                   + (f'<p>{html.escape(hint)}</p>' if hint else '') + (f'<p><b>Opens:</b> {names}</p>' if names else '') + '</section>')
-    return ''.join(out)
+                   + (f'<p>{html.escape(hint)}</p>' if hint else '') + (f'<div class="chips"><b>Opens</b> {names}</div>' if names else '') + '</section>')
+    return '<div class="chain">' + ''.join(out) + '</div>'
 
 
-STYLE = cc_wiki.STYLE + """
-.e h3 .pic,.e h3 .nopic{width:32px;height:32px;image-rendering:pixelated;vertical-align:middle;margin-right:8px;display:inline-block}
-.e h3 .pic{background-repeat:no-repeat}
-.e p{margin:4px 0}.e p.ind{margin-left:1.5em}.az{columns:3 220px}.az li{break-inside:avoid}
-"""
+# The picture beside each section's name, and what floats on the first screen: (id, left %, top %, size, tilt in degrees).
+SECTION_PICS = {'start': 'cortex', 'progression': 'schematic', 'body': 'mech_torso', 'replicator': 'nanite_swarm', 'machines': 'motor',
+                'ships': 'helm', 'hud': 'hud_link', 'computers': 'circuit', 'mods': 'zero_g_precision_frame', 'index': 'signal_mapper'}
+ADRIFT = [('drone_hull', 56, 16, 3, -8), ('mechanical_drill', 47, 70, 2, 24), ('ion_drive', 90, 12, 2, 12), ('data_core', 74, 6, 1.5, -14),
+          ('helper_drone', 93, 60, 2.5, 6), ('raw_ice_shards', 60, 84, 1.5, 30), ('solar_core_mk1', 82, 86, 2, -10), ('dust_sensor', 44, 12, 1.5, 10)]
+STYLE = """
+.pic,.nopic{flex:none;display:inline-block;width:32px;height:32px;image-rendering:pixelated;background-repeat:no-repeat}
+.pic.m{width:16px;height:16px}
+.adrift .pic{position:absolute;scale:var(--k);rotate:var(--r);animation:drift 9s ease-in-out infinite alternate}.adrift .pic:nth-child(even){animation-duration:13s;animation-direction:alternate-reverse}
+@keyframes drift{from{translate:0 -7px}to{translate:5px 8px}}
+h2 .pic{scale:1.25;margin-right:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;margin-top:20px;align-items:start}
+.e{padding:14px 16px;border:1px solid var(--andesite);box-shadow:0 0 0 1px var(--outline);background:STUDS,var(--panel)}
+.e:target,.chain .s:target{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan)}
+.e h3{display:flex;align-items:center;gap:14px;margin:0;font-size:18px}.e h3 .muted{font-size:14px;font-weight:400}
+.e h3 .pic,.e h3 .nopic{margin:5px;background-color:var(--inset);box-shadow:0 0 0 4px var(--inset),0 0 0 5px var(--outline),1px 1px 0 5px var(--andesite)}
+.e p{margin:10px 0 0;font-size:15px}
+.k{margin-top:10px;padding:8px 10px;background:var(--inset)}.k>b,.chips>b{display:block;color:var(--dim);font-size:13px;font-weight:600}.k p{margin:2px 0 0}.k p+p{margin-top:6px;padding-top:6px;border-top:1px solid #44414f}
+.du{white-space:nowrap;margin-right:4px}.du::before{content:"";display:inline-block;width:9px;height:9px;margin-right:5px;border:1px solid #0008;background:var(--du)}DUST
+.chain{margin-top:24px;border-left:4px solid var(--andesite);margin-left:10px}
+.chain .s{position:relative;margin:0 0 14px 24px;padding:14px 18px;border:1px solid var(--andesite);box-shadow:0 0 0 1px var(--outline);background:STUDS,var(--panel)}
+.chain .s::before{content:"";position:absolute;left:-36px;top:16px;width:18px;height:18px;background:var(--brass);border:3px solid var(--outline)}
+.chain h3{margin:0}.chain p{margin:6px 0 0}
+.chips{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}.chips>b{flex:1 0 100%}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:4px 9px;background:var(--row);border:1px solid #44414f;color:var(--text);text-decoration:none;font-size:14px}.chip:hover{background:var(--row-selected);border-color:var(--cyan)}
+.az{columns:4 200px;list-style:none;padding:0;max-width:none!important}.az li{break-inside:avoid;padding:3px 0}
+@media(max-width:800px){.chip{padding:9px 11px}.az li{padding:8px 0}.adrift .pic:nth-child(-n+2),.adrift .pic:last-child{display:none}.adrift .pic{margin-top:60px}}
+""".replace('STUDS', wiki_look.studs()).replace('DUST', ''.join(f'.{kind}{{--du:{colour}}}' for kind, colour in wiki_look.DUST.items()))
 SEARCH = ("Reclaimer's Handbook: a searchable players' wiki for the Void Reclaimer Minecraft mod: every block and item with its picture, "
           'how to get it, the milestone that opens it and what it is used in, section by section in the order of play. '
-          "A dark contents menu beside plain documentation, like a mod's wiki.")
+          "Dark, in the look of the mod's own screens, with item cards, a chain of milestones and a contents menu, like a mod's wiki.")
 
 
 def sheet_style(m):
-    return f'.e h3 .pic{{background-image:url({m["sheet"]})}}' if m.get('sheet') else ''
+    width = CELL * min(len(m['cells']), SHEET_COLUMNS)
+    return f'.pic{{background-image:url({m["sheet"]})}}.pic.m{{background-size:{width // 2}px auto}}' if m.get('sheet') else ''
+
+
+def adrift(m):
+    """The game's own item pictures, floating on the first screen."""
+    out = []
+    for item_id, left, top, size, tilt in ADRIFT:
+        x, y = m['cells'].get((m['entries'].get(item_id) or {}).get('pic'), (None, None))
+        if x is not None:
+            out.append(f'<i class="pic" style="background-position:-{x}px -{y}px;left:{left}%;top:{top}%;--k:{size};--r:{tilt}deg"></i>')
+    return f'<div class="adrift" aria-hidden="true">{"".join(out)}</div>'
 
 
 def html_page(m, wiki=None):
@@ -484,6 +529,8 @@ def html_page(m, wiki=None):
         by_section[e['section']].append(e)
     for sid, title, intro_file in SECTIONS:
         body = intro(intro_file, wiki)
+        if sid == 'mods':
+            body = body.replace('<section class="s e"', '<div class="grid"><section class="s e"', 1) + '</div>'
         if sid == 'progression':
             body += progression_html(m)
         elif sid == 'computers':
@@ -491,17 +538,14 @@ def html_page(m, wiki=None):
         elif sid == 'index':
             body += '<ul class="az">' + ''.join(f'<li class="s"><a href="#e-{e["id"]}">{html.escape(e["name"])}</a></li>'
                                                 for e in sorted(m['entries'].values(), key=lambda e: e['name'].lower())) + '</ul>'
-        body += ''.join(entry_html(m, e) for e in by_section.get(sid, []))
-        nav.append(f'<a href="#{sid}">{html.escape(title)}</a>')
-        parts.append(f'<h2 id="{sid}">{html.escape(title)}</h2>\n{body}')
-    return ('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">' f'<title>{html.escape(TITLE, quote=False)}</title>'
-            f'<meta name="claude:search" content="{html.escape(SEARCH)}">'
-            '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<style>{STYLE}{sheet_style(m)}</style></head><body><nav><div class="bar"><b>{html.escape(TITLE, quote=False)}</b>'
-            '<input id="q" placeholder="Search" type="search" aria-label="Search">'
-            '<button id="menu" type="button" aria-expanded="false" aria-controls="links">Contents</button></div><div id="links">'
-            + '\n'.join(nav) + f'</div></nav><main><h1>{html.escape(TITLE, quote=False)}</h1>' + cc_wiki.wrap_tables('\n'.join(parts)) +
-            f'</main><script>{cc_wiki.SCRIPT}</script></body></html>\n')
+        cards = ''.join(entry_html(m, e) for e in by_section.get(sid, []))
+        body += f'<div class="grid">{cards}</div>' if cards else ''
+        pic = SECTION_PICS[sid]
+        nav.append(f'<a href="#{sid}">{small(m, pic)}{html.escape(title)}</a>')
+        parts.append((sid, small(m, pic, half=False) + html.escape(title), cc_wiki.wrap_tables(body)))
+    first = wiki_look.hero(wiki_look.wordmark(("RECLAIMER'S", 'HANDBOOK'), TITLE),
+                           'Every block and item in Void Reclaimer: how to get it, what opens it and what it is for.', wiki_look.asteroid() + adrift(m))
+    return wiki_look.page(TITLE, TITLE, SEARCH, STYLE + sheet_style(m), nav, first, parts)
 
 
 def check(m, wiki=None):

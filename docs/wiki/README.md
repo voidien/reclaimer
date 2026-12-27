@@ -43,6 +43,9 @@ One line per lang key prefix or id left out, each with why. About 274 keys are s
 4. `mod-wiki-spoilers`: `hidden.txt` filled, and the check that no hidden text leaks (a test seeds a story key and expects the refusal).
 5. Publish the page; add it to the stretch-end rebuild in `HANDOFF.md`.
 
+## Look (wiki-look, 2026-12-26)
+Both pages wear the game's own screens, from `tools/wiki_look.py`: Kit's colours (`docs/design/ui.md`, "Style guide"), thin panels with brass studs, item wells, dust colours for dust alone, and drawings made in code, so a page stays one file. `tools/test_wiki_look.py` holds the colours to `Kit.java` and the dust kinds' data. Always dark, as the game is.
+
 ## Publish (mod-wiki-publish, 2026-12-15)
 - `python3 tools/mod_wiki.py --check`, then `python3 tools/mod_wiki.py --html OUT` (outside the repo, or under `build/`) writes the page: one self-contained file, every picture in one sprite sheet inlined once, so it holds a single data URI and can be looked over before it is shared outside the owner's organization (the play testers).
 - Reclaimer's Handbook: https://claude.ai/artifact/DpGg8ZWx4ytengyTSwuLEp (artifact `67c747ed-32cf-4f88-83d2-ee3cd5a3fe6d`). The CC wiki beside it: `python3 tools/cc_wiki.py --html OUT`, https://claude.ai/artifact/Kh4UXunmr61ANo7dHSibZS.
