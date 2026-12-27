@@ -44,6 +44,12 @@ It prints the failures, and exits:
     2  it was used wrongly, or the old text isn't there
     3  it proved nothing: the code didn't compile, no test ran, or the test was red before any fault
 
+When the fault is a server crash (the code under test keeps the server from ending), name the crash after the test: `"main aTest crash:
+Sub-level assembly attempted"` (also "aero" and "restart"; n1226x-i-fault-named-crash). The fault is then caught, too, when the server
+ended in a crash whose exception, a cause of it or their stack frames hold that text, in this run's build/gametest-SUITE.log. A crash
+nobody named, or another one than was named, still proves nothing. Name the message, not a word any crash holds. Such a fault runs alone
+under `--group`, and never `--warm`: the crash would take the warm server with it.
+
 Before the first fault, each distinct test is run once with no fault in (the baseline): a test that is red to begin with "catches" every
 fault, so a red baseline stops the run, prints what failed and exits 3, and no fault goes in. The run is one more run of each test
 (the owner's idea t1122b-fault-baseline); `--no-baseline` as the first argument skips it, for a caller that has just run the test
@@ -236,6 +242,23 @@ def wants_groups(args):
     return "--group" in args[:next((i for i, arg in enumerate(args) if arg not in FLAGS), len(args))]
 
 
+class Target(list):
+    """What a fault runs, as its words, and in `crash` the text of the server crash it is meant to bring, or None."""
+    crash = None
+
+
+def target_of(text):
+    """A fault's first argument as a Target: "main aTest crash: TEXT" names the crash that catches it (n1226x-i-fault-named-crash)."""
+    head, named, crash = text.partition(" crash:")
+    if not named or head.split()[:1] not in (["main"], ["aero"], ["restart"]):
+        return Target(text.split())
+    if not crash.strip():
+        fail(f"{text!r} names no crash: write the text its exception holds after \"crash:\".", 2)
+    target = Target(head.split())
+    target.crash = crash.strip()
+    return target
+
+
 def tests_of(target):
     """The tests a "main" or "aero" fault names one by one, or None: a class name or a pattern picks tests nobody has listed."""
     if target[0] not in ("main", "aero") or len(target) != 2:
@@ -260,7 +283,8 @@ def groups(faults):
     """The faults, by their place in the list, as lists that share their runs: `--group`. One that can share with none is a list alone."""
     made = []
     for number, (target, edits) in enumerate(faults):
-        tests = tests_of(target)
+        # A named crash ends the server for every other test of a shared run.
+        tests = None if getattr(target, "crash", None) else tests_of(target)
         for group in made:
             if tests is None or group["suite"] != target[0] or len(group["faults"]) >= GROUP_FAULTS:
                 continue
@@ -407,7 +431,7 @@ def parse(args):
     if len(args) < 4 or (len(args) - 1) % 3 != 0:
         fail(__doc__, 2)
     edits = [(ROOT / args[i], args[i + 1], args[i + 2]) for i in range(1, len(args), 3)]
-    return args[0].split(), edits
+    return target_of(args[0]), edits
 
 
 def faults_of(args):
@@ -857,6 +881,8 @@ def main():
         if suite and unswappable(edits):
             fail(f"A warm server cannot take a fault in {', '.join(unswappable(edits))}: only what a method does, in a class under "
                  "src/main/java that is no mixin. Run this one without --warm.", 2)
+        if suite and target.crash:
+            fail("A named crash would end the warm server: run this one without --warm.", 2)
         if suite and subprocess.run(["tools/gametest-warm.sh", "status", suite], cwd=ROOT, capture_output=True).returncode != 0:
             fail(f"No warm {suite} server: tools/gametest-warm.sh start {suite}, or run without --warm.", 2)
     if warm:
@@ -970,9 +996,31 @@ def one_tool(run, changes, backup, keep=None):
     return say("NOT caught: the tool's test passed with the fault in.", 1)
 
 
-def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
+def crash_text(log):
+    """What the server crash in a GameTest log says: the exception the server ended on, its causes and their frames. Not the rest of the
+    crash report, whose lists of mods and system facts hold words of any kind. Empty when the server did not crash."""
+    lines, inside = [], False
+    for line in log.splitlines():
+        if "Encountered an unexpected exception" in line:
+            inside = True
+        elif re.match(r"\[\d\d:\d\d:\d\d\] \[", line):
+            inside = False
+        elif inside:
+            lines.append(line)
+    return "\n".join(lines)
+
+
+def crash_of_run(suite, since, folder=None):
+    """`crash_text` of the suite's GameTest log, or nothing when that log is older than the run."""
+    log = (folder or ROOT / "build") / f"gametest-{suite}.log"
+    if not log.is_file() or log.stat().st_mtime < since:
+        return ""
+    return crash_text(log.read_text(errors="replace"))
+
+
+def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None, logs=None):
     """Runs one fault and prints what came of it. Returns its exit status: 0 caught, 1 not caught, 3 proved nothing. `keep`, if given,
-    is a file to write the run's whole output to; `faulted` stands in for `run_faulted` in a test."""
+    is a file to write the run's whole output to; `faulted` stands in for `run_faulted` in a test, and `logs` for build/."""
     run = command(target, warm)
     changes = plan(edits)
     if target[0] == "tool":
@@ -991,6 +1039,16 @@ def one(target, edits, warm=False, backup=BACKUP, keep=None, faulted=None):
     if suite and "cannot be swapped in" in output:
         return say("Proved nothing: this fault cannot be swapped into a running server. Run it without --warm.", 3)
     failures, passed, compiled, ran = read(output)
+    named = getattr(target, "crash", None)
+    if named and not passed:
+        crash = crash_of_run(target[1] if target[0] == "restart" else target[0], started, logs)
+        line = next((line.strip() for line in crash.splitlines() if named in line), None)
+        if line:
+            print(cut(line))
+            print("Caught: the server crashed as named.", flush=True)
+            return 0
+        if crash and not failures:
+            return say(f"Proved nothing: the server crashed, but not with {named!r}." + died_of(crash, changes), 3)
     whole = []
     for line in failures:
         message = line.split("] ", 2)[-1] if "] " in line else line
