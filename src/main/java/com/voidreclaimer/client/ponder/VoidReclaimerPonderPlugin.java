@@ -88,6 +88,10 @@ public final class VoidReclaimerPonderPlugin implements PonderPlugin {
         helper.addStoryBoard(ModBlocks.STATION_CORE.getId(), "station", MachineScenes::station);
         helper.addStoryBoard(ModBlocks.DOCKING_CLAMP.getId(), "station", MachineScenes::station);
         helper.addStoryBoard(ModBlocks.HANGAR_CRADLE.getId(), "hangar_cradle", MachineScenes::hangarCradle);
+        // What crosses to a docked vessel, on each of the three that hold one.
+        helper.addStoryBoard(ModBlocks.DOCKING_CLAMP.getId(), "dock_fill", MachineScenes::dockFill);
+        helper.addStoryBoard(ModBlocks.TUBES.get("docking_collar").getId(), "dock_fill", MachineScenes::dockFill);
+        helper.addStoryBoard(ModBlocks.HANGAR_CRADLE.getId(), "dock_fill", MachineScenes::dockFill);
         helper.addStoryBoard(ModBlocks.MAG_CLAMP.getId(), "mag_clamp", MachineScenes::magClamp);
         helper.addStoryBoard(ModBlocks.REPAIR_BAY.getId(), "repair_bay", MachineScenes::repairBay);
         helper.addStoryBoard(ModBlocks.REPAIR_BAY_FRAME.getId(), "repair_bay", MachineScenes::repairBay);

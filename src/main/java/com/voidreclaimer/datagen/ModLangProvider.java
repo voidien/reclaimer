@@ -3156,6 +3156,13 @@ public final class ModLangProvider extends LanguageProvider {
         add("void_reclaimer.ponder.iris_hatch.text_3", "Fully open, the circle reaches the corners and the whole square is clear for a shuttle");
         add("void_reclaimer.ponder.iris_hatch.text_4", "A hand or redstone works it as it does a Sliding Hatch: a signal at any segment holds the whole iris open");
         add("void_reclaimer.ponder.iris_hatch.text_5", "A computer can open it partway and set its speed. Half open, the middle lets things through and the corners stay shut");
+        add("void_reclaimer.ponder.dock_fill.header", "Filling and Emptying a Docked Vessel");
+        add("void_reclaimer.ponder.dock_fill.text_1", "A Docking Clamp, a Docking Collar and a Hangar Cradle each fill and charge the vessel they hold");
+        add("void_reclaimer.ponder.dock_fill.text_2", "What a pump pushes into the clamp goes into the vessel's own tanks, wherever they stand aboard");
+        add("void_reclaimer.ponder.dock_fill.text_3", "Power from a cable goes in the same way, into the vessel's batteries first");
+        add("void_reclaimer.ponder.dock_fill.text_4", "Use a wrench on it to turn it round: now it gives out what the vessel's tanks and batteries hold");
+        add("void_reclaimer.ponder.dock_fill.text_5", "Turn the pump round too, and it draws the vessel's tanks empty. The wrench again turns the clamp back");
+        add("void_reclaimer.ponder.dock_fill.text_6", "Engineer's Goggles show what crosses and how fast, and how much of it the vessel has");
         add("void_reclaimer.ponder.hangar_cradle.header", "Parking a Vessel on Hangar Cradles");
         add("void_reclaimer.ponder.hangar_cradle.text_1", "Lay Hangar Cradles in a full rectangle, inside a big vessel or a station, and they are one pad");
         add("void_reclaimer.ponder.hangar_cradle.text_2", "A smaller vessel that stops over it, level and square, is drawn down onto it");

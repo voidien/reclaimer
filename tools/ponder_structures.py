@@ -143,6 +143,17 @@ STRUCTURES = {
                 (1, 1, 2): {'Name': 'void_reclaimer:station_core', 'Properties': {'facing': 'west'}},
                 (2, 1, 2): {'Name': 'void_reclaimer:docking_clamp', 'Properties': {'facing': 'east'}}, (2, 2, 2): LEVER,
                 (4, 1, 2): {'Name': 'create:brass_casing'}, (4, 1, 3): {'Name': 'create:brass_casing'}},
+    # A Docking Clamp facing east with a tank and a pump behind it, turned from above, and a Hull Battery on a Wired Conduit beside it; at its
+    # face a small vessel, a deck with a tank, a battery, a Helm and a thruster, which the scene brings in from the east.
+    'dock_fill': dict([((0, 1, 2), TANK), ((1, 1, 2), pump('east')), ((1, 2, 2), {'Name': 'create:cogwheel', 'Properties': {'axis': 'x', 'waterlogged': 'false'}}),
+                       ((0, 2, 2), MOTOR), ((2, 1, 2), {'Name': 'void_reclaimer:docking_clamp', 'Properties': {'facing': 'east'}}),
+                       ((2, 1, 0), {'Name': 'void_reclaimer:hull_battery'}),
+                       ((2, 1, 1), {'Name': 'void_reclaimer:wired_conduit', 'Properties': {
+                           side: str(side in ('north', 'south')).lower() for side in ('north', 'south', 'east', 'west', 'up', 'down')}})]
+                      + [((x, 1, z), {'Name': 'void_reclaimer:steel_hull_plating'}) for x in range(3, 5) for z in range(2, 4)]
+                      + [((3, 2, 2), TANK), ((4, 2, 2), {'Name': 'void_reclaimer:hull_battery'}),
+                         ((3, 2, 3), {'Name': 'void_reclaimer:helm', 'Properties': {'facing': 'west'}}),
+                         ((4, 2, 3), {'Name': 'void_reclaimer:ion_thruster', 'Properties': {'facing': 'east'}})]),
     # A pad of nine Hangar Cradles on the floor, a comparator west of it that points away to a Hull Lamp, a lever north of it, and over it a small
     # ship, a deck with a Helm facing west and two Ion Thrusters astern, which the scene brings down onto the pad's top.
     'hangar_cradle': dict([((x, 1, z), {'Name': 'void_reclaimer:hangar_cradle', 'Properties': {
