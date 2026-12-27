@@ -849,5 +849,53 @@ with tempfile.TemporaryDirectory() as crashed:
     assert verdict == 3 and 'It died of java.lang.NullPointerException' in err.getvalue() \
         and '(Holds.java:17)' in err.getvalue(), ('a run that crashed names its exception and line', verdict, err.getvalue())
 
+# A crash the caller named is a caught fault; an unnamed one, another one, an old log's or a word of the log outside the crash is not
+# (n1226x-i-fault-named-crash).
+target = fault.target_of('aero aTest crash: "held" is null')
+assert (list(target), target.crash) == (['aero', 'aTest'], '"held" is null'), ('the crash is split off', list(target), target.crash)
+assert fault.target_of('main aTest').crash is None, 'no crash named'
+assert list(fault.target_of('tool ./x crash: y')) == ['tool', './x', 'crash:', 'y'], "a tool's own words stay its own"
+try:
+    fault.target_of('main aTest crash: ')
+    raise AssertionError('a crash with no text was taken')
+except SystemExit as error:
+    assert error.code == 2, error.code
+edit = lambda n: [(pathlib.Path('/nowhere'), str(n), 'x')]
+real_fit, fault.fit = fault.fit, lambda edits: True
+assert fault.groups([(fault.target_of('main aTest'), edit(1)), (fault.target_of('main bTest crash: gone'), edit(2)),
+                     (fault.target_of('main cTest'), edit(3))]) == [[0, 2], [1]], 'a named crash shares no server run'
+fault.fit = real_fit
+with tempfile.TemporaryDirectory() as crashed:
+    folder = pathlib.Path(crashed)
+    holds, log = folder / 'Holds.java', folder / 'gametest-aero.log'
+    holds.write_text('int a = 1;\n')
+    full = ('[12:00:00] [Server thread/INFO] [x/]: a line before says left over\n' + CRASH
+            + '[12:00:02] [Server thread/ERROR] [minecraft/MinecraftServer]: This crash report has been saved to: x\n'
+            + '\tMod List: left over\nBUILD FAILED in 9s\n')
+
+    def crash_run(first, text=full, output='the server ended with no test summary:\n', age=0):
+        def faulted(run, changes, backup):
+            log.write_text(text)
+            if age:
+                os.utime(log, (time.time() - age, time.time() - age))
+            return output, 1
+        err, out = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            code = fault.one(fault.target_of(first), [(holds, 'a = 1', 'a = 2')], backup=folder / 'b.json', faulted=faulted, logs=folder)
+        return code, out.getvalue() + err.getvalue()
+
+    said = crash_run('aero aTest crash: "held" is null')
+    assert said[0] == 0 and 'Caught: the server crashed as named.' in said[1], ('the named crash', said)
+    said = crash_run('restart aero aTest crash: "held" is null')
+    assert said[0] == 0, ("a restart test's crash", said)
+    said = crash_run('aero aTest crash: another message')
+    assert said[0] == 3 and "not with 'another message'" in said[1] and 'NullPointerException' in said[1], ('another crash', said)
+    assert crash_run('aero aTest crash: left over')[0] == 3, 'a word outside the crash'
+    assert crash_run('aero aTest')[0] == 3, 'a crash nobody named'
+    assert crash_run('aero aTest crash: "held" is null', age=600)[0] == 3, "an older run's log"
+    assert crash_run('aero aTest crash: "held" is null', output='All 1 required tests passed\n')[0] == 1, 'the tests passed'
+    assert crash_run('aero aTest crash: gone', output='[x] [y] aTest failed at 1, 2, 3! no\n1 required tests failed\n')[0] == 0, \
+        'a failed test is still a caught fault'
+
 sys.stdout, sys.stderr = REAL_OUT, REAL_ERR
 print('ok fault.py')

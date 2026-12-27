@@ -771,6 +771,25 @@ check "a script that only names the ship in a comment is no landing" "0|" "$(su 
 (cd "$tmp/su" && git update-ref refs/remotes/origin/main HEAD && echo d > d.md && git add -A && git commit -qm docs)
 check "a docs branch goes straight to the queue" "0|shipped|" "$(su tools/ship.sh a b c)"
 
+# A ship whose note the fold would refuse takes no ticket (n1226z-i-fold-check-first): the real progress_fold.py, on a committed note, one
+# not committed yet, and a landing script.
+git init -q "$tmp/sn" && (cd "$tmp/sn" && git config user.email t@t && git config user.name t && mkdir -p tools docs/progress \
+    && cp "$(dirname "$heavy")/progress_fold.py" tools/ && echo guide > docs/progress/README.md && echo "no heading" > docs/progress/old.md \
+    && printf '#!/bin/sh\necho shipped >> "%s/sn-ran"\n' "$tmp" > tools/ship.sh && chmod +x tools/ship.sh \
+    && printf 'exec tools/ship.sh a b c\n' > "$tmp/sn-land.sh" \
+    && git add -A && git commit -qm base && git update-ref refs/remotes/origin/main HEAD)
+sn() { rm -f "$tmp/sn-ran"; (cd "$tmp/sn" && bash "$heavy" "$@" >/dev/null 2>"$tmp/sn-err"); echo "$?|$(cat "$tmp/sn-ran" 2>/dev/null)"; }
+check "a ship with no note of its own runs, whatever an old note holds" "0|shipped" "$(sn tools/ship.sh a b c)"
+printf '## Fine (2026-12-26)\n- It works.\n' > "$tmp/sn/docs/progress/new.md"
+check "a ship with a good note runs" "0|shipped" "$(sn tools/ship.sh a b c)"
+printf '## Fine (2026-12-26)\n- It works.\n\n## Ideas for the owner\n- An idea with no id.\n' > "$tmp/sn/docs/progress/new.md"
+check "a note the fold refuses, not committed yet, ships nothing" "1|" "$(sn tools/ship.sh a b c)"
+check "and says so" 1 "$(grep -c 'the fold would refuse this branch' "$tmp/sn-err")"
+check "nor through a landing script" "1|" "$(sn bash "$tmp/sn-land.sh")"
+(cd "$tmp/sn" && git add -A && git commit -qm note)
+check "nor once it is committed" "1|" "$(sn tools/ship.sh a b c)"
+check "and takes no ticket" 0 "$(ls "$tmp/heavy.lock.queue" 2>/dev/null | wc -l)"
+
 # A holder still waiting for the Android build says so (n1201d-queue-android-wait): a stand-in Android build (its command line is
 # what heavy.sh looks for), a job that takes the lock and waits in that loop, and --queue's lines; then the stand-in ends and the job runs.
 bash -c 'exec -a anvil/gradle/wrapper sleep 40' &
