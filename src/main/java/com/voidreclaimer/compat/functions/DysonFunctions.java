@@ -1,0 +1,119 @@
+package com.voidreclaimer.compat.functions;
+
+import com.voidreclaimer.launch.LaunchComplex;
+import com.voidreclaimer.launch.LaunchControllerBlockEntity;
+import com.voidreclaimer.machine.MassDriver;
+import com.voidreclaimer.machine.MassDriverBaseBlockEntity;
+import com.voidreclaimer.machine.PayloadChamberBlockEntity;
+import com.voidreclaimer.machine.QuantumReceiverBlockEntity;
+import dan200.computercraft.api.lua.LuaFunction;
+import java.util.Map;
+
+/**
+ * Lua functions of the Dyson launch chain: the Launch Controller (the launch complex),
+ * the Sub-Light Quantum Receiver, the old inert Kinetic Drive Base and Payload Chamber, plus the sphere's progress from
+ * any of them. A program can assemble or set down the complex; it cannot make it launch (the complex fires on its own
+ * once wound up, as for a player).
+ */
+public class DysonFunctions {
+    /** Whether the ring is complete and the pad filled. */
+    @LuaFunction(mainThread = true)
+    public final boolean isAssembled(LaunchControllerBlockEntity controller) {
+        return controller.assembled();
+    }
+
+    /** Assembles the complex: {@code assembled}, {@code already_assembled}, {@code ring_incomplete}, {@code blocked} or {@code failed}. */
+    @LuaFunction(mainThread = true)
+    public final String assemble(LaunchControllerBlockEntity controller) {
+        return LaunchComplex.assemble(controller).name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Sets the complex down: {@code disassembled}, {@code not_assembled} or {@code failed}. */
+    @LuaFunction(mainThread = true)
+    public final String disassemble(LaunchControllerBlockEntity controller) {
+        return LaunchComplex.disassemble(controller).name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Wind-up of the next launch, 0 to 1. */
+    @LuaFunction(mainThread = true)
+    public final double getProgress(LaunchControllerBlockEntity controller) {
+        return controller.progress();
+    }
+
+    /** Payloads this complex has fired. */
+    @LuaFunction(mainThread = true)
+    public final int getLaunches(LaunchControllerBlockEntity controller) {
+        return controller.launches();
+    }
+
+    @LuaFunction(mainThread = true)
+    public final double getSpeed(LaunchControllerBlockEntity controller) {
+        return controller.getSpeed();
+    }
+
+    /** Whether a payload is loaded. */
+    @LuaFunction(mainThread = true)
+    public final boolean hasPayload(LaunchControllerBlockEntity controller) {
+        return controller.firstPayloadSlot() >= 0;
+    }
+
+    /** The controller's payload slots: slot number to {name, count}. */
+    @LuaFunction(mainThread = true)
+    public final Map<Integer, Map<String, Object>> getItems(LaunchControllerBlockEntity controller) {
+        return LuaValues.items(controller.inventory());
+    }
+
+    // ---- Kinetic Drive Base (the old Mass Driver, inert) ------------------------------------------------------------
+
+    /** Whether the Payload Chamber and Barrel Nozzle sit on top of this base. */
+    @LuaFunction(mainThread = true)
+    public final boolean isAssembled(MassDriverBaseBlockEntity base) {
+        return MassDriver.isAssembled(base.getLevel(), base.getBlockPos());
+    }
+
+    /** Wind-up of the next launch, 0 to 1. */
+    @LuaFunction(mainThread = true)
+    public final double getProgress(MassDriverBaseBlockEntity base) {
+        return base.progress();
+    }
+
+    /** Payloads this driver has fired. */
+    @LuaFunction(mainThread = true)
+    public final int getLaunches(MassDriverBaseBlockEntity base) {
+        return base.launches();
+    }
+
+    @LuaFunction(mainThread = true)
+    public final double getSpeed(MassDriverBaseBlockEntity base) {
+        return base.getSpeed();
+    }
+
+    /** Whether the chamber above holds a payload ready to fire. */
+    @LuaFunction(mainThread = true)
+    public final boolean hasPayload(MassDriverBaseBlockEntity base) {
+        return base.getLevel().getBlockEntity(MassDriver.chamberPos(base.getBlockPos())) instanceof PayloadChamberBlockEntity chamber
+                && chamber.firstPayloadSlot() >= 0;
+    }
+
+    // ---- Payload Chamber --------------------------------------------------------------------------------------------
+
+    /** The chamber's slots: slot number to {name, count}. */
+    @LuaFunction(mainThread = true)
+    public final Map<Integer, Map<String, Object>> getItems(PayloadChamberBlockEntity chamber) {
+        return LuaValues.items(chamber.inventory());
+    }
+
+    // ---- Sub-Light Quantum Receiver ---------------------------------------------------------------------------------
+
+    /** The speed it turns the network at (RPM), 0 before any truss is launched. */
+    @LuaFunction(mainThread = true)
+    public final double getSpeed(QuantumReceiverBlockEntity receiver) {
+        return receiver.getGeneratedSpeed();
+    }
+
+    /** Stress capacity it adds, in SU (capacity per RPM times its speed). */
+    @LuaFunction(mainThread = true)
+    public final double getStressCapacity(QuantumReceiverBlockEntity receiver) {
+        return receiver.calculateAddedStressCapacity() * receiver.getGeneratedSpeed();
+    }
+}

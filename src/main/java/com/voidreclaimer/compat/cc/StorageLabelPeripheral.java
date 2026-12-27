@@ -1,7 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
-import com.voidreclaimer.fabricator.StorageLabelBlock;
+import com.voidreclaimer.compat.functions.StorageLabelFunctions;
 import com.voidreclaimer.fabricator.StorageLabelBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
@@ -13,12 +13,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * Lua functions of the Storage Label (CC: Tweaked generic peripheral; the owner's answers of 2026-12-21): a computer reads what any label
- * shows, sets and clears a plain item, and flips the overflow mark. A Create filter in the slot is a real item, so a computer neither takes
- * it out nor puts one in.
- */
-public final class StorageLabelPeripheral implements GenericPeripheral {
+/** The Storage Label on a CC: Tweaked computer: {@link StorageLabelFunctions}, and the functions that need CC itself. */
+public final class StorageLabelPeripheral extends StorageLabelFunctions implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("storage_label").toString();
@@ -50,23 +46,5 @@ public final class StorageLabelPeripheral implements GenericPeripheral {
             throw new LuaException(item + " is a real filter: put it in by hand");
         }
         return label.setPlain(stack);
-    }
-
-    /** Blanks the label; false, changing nothing, while the slot holds a real filter or the label keeps one that can't be read. */
-    @LuaFunction(mainThread = true)
-    public final boolean clearFilter(StorageLabelBlockEntity label) {
-        return label.setPlain(ItemStack.EMPTY);
-    }
-
-    /** Whether the label is marked as an overflow. */
-    @LuaFunction(mainThread = true)
-    public final boolean isOverflow(StorageLabelBlockEntity label) {
-        return label.overflow();
-    }
-
-    /** Marks the label as an overflow, or takes the mark off, as a wrench does; what it shows stays. */
-    @LuaFunction(mainThread = true)
-    public final void setOverflow(StorageLabelBlockEntity label, boolean overflow) {
-        StorageLabelBlock.setOverflow(label.getLevel(), label.getBlockPos(), label.getBlockState(), overflow);
     }
 }

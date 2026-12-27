@@ -1,6 +1,7 @@
 package com.voidreclaimer.compat.cc;
 
 import com.voidreclaimer.VoidReclaimer;
+import com.voidreclaimer.compat.functions.HullLinkFunctions;
 import com.voidreclaimer.hull.HullLinkBlockEntity;
 import dan200.computercraft.api.lua.LuaException;
 import dan200.computercraft.api.lua.LuaFunction;
@@ -12,41 +13,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-/** Lua functions of the Hull Redstone Link: a script reads its signal, sends one of its own, and changes which way it goes and its frequency, as a hand does. */
-public final class HullLinkPeripheral implements GenericPeripheral {
+/** The Hull Redstone Link on a CC: Tweaked computer: {@link HullLinkFunctions}, and the functions that need CC itself. */
+public final class HullLinkPeripheral extends HullLinkFunctions implements GenericPeripheral {
     @Override
     public String id() {
         return VoidReclaimer.id("hull_link").toString();
-    }
-
-    /** Whether it receives; else it sends. */
-    @LuaFunction(mainThread = true)
-    public final boolean isReceiver(HullLinkBlockEntity link) {
-        return link.isReceiver();
-    }
-
-    /** Has it receive, or send. What a script had it send is forgotten when it switches. */
-    @LuaFunction(mainThread = true)
-    public final void setReceiver(HullLinkBlockEntity link, boolean receiver) {
-        link.setReceiver(receiver);
-    }
-
-    /** Whether it talks only to the Hull Redstone Links of its own vessel that are set so too. */
-    @LuaFunction(mainThread = true)
-    public final boolean isOwnVessel(HullLinkBlockEntity link) {
-        return link.ownVessel();
-    }
-
-    /** Keeps it to its own vessel, or lets it talk to every link in reach. */
-    @LuaFunction(mainThread = true)
-    public final void setOwnVessel(HullLinkBlockEntity link, boolean own) {
-        link.setOwnVessel(own);
-    }
-
-    /** The strength it sends or receives now, 0 to 15. */
-    @LuaFunction(mainThread = true)
-    public final int getSignal(HullLinkBlockEntity link) {
-        return link.strength();
     }
 
     /** Has it send at least {@code strength} (0 to 15), whatever the redstone beside it says; 0 leaves it to the redstone. An error on one that receives. */
